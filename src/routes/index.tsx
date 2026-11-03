@@ -5,6 +5,7 @@ import { useCurrentRound, useServerOffset, useSettings } from "@/lib/data";
 import { PageHeader } from "@/components/exg/AppFrame";
 import { Countdown } from "@/components/exg/Countdown";
 import { KwSection } from "@/components/exg/KwSection";
+import { HOME_PRIZE_PLACES } from "@/lib/prize-display";
 import heroSide from "@/assets/hero-side.jpg";
 
 export const Route = createFileRoute("/")({
@@ -46,11 +47,10 @@ function Home() {
           <div className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/80 to-background/40" />
           <div className="relative p-5 md:p-7">
             {/* Text over the image background */}
-            <div className="text-center md:max-w-[60%] md:text-left">
+            <div className="text-center">
               <p className="text-xs uppercase tracking-widest text-secondary">{t("community")}</p>
               <PrizeSwap
                 label={activeRound ? (lang === "ru" ? activeRound.title_ru : activeRound.title_ro) : t("weeklyPrize")}
-                diamonds={activeRound ? activeRound.prize_diamonds : PRIZE_FALLBACK}
               />
               {activeRound ? (
                 <>
@@ -85,36 +85,38 @@ function Home() {
   );
 }
 
-const PRIZE_FALLBACK = 500; // shown while no round is active, as requested
 const CYCLE_MS = 3200;
 
-function PrizeSwap({ label, diamonds }: { label: string; diamonds: number }) {
-  const [showDiamonds, setShowDiamonds] = useState(false);
+function PrizeSwap({ label }: { label: string }) {
+  const { t } = useI18n();
+  const [phase, setPhase] = useState(0);
   useEffect(() => {
-    const id = setInterval(() => setShowDiamonds((v) => !v), CYCLE_MS);
+    const id = setInterval(() => setPhase((value) => (value + 1) % (HOME_PRIZE_PLACES.length + 1)), CYCLE_MS);
     return () => clearInterval(id);
   }, []);
   return (
-    <div className="relative mt-1 grid min-h-[4.5rem] text-center md:min-h-[5rem] md:text-left">
+    <div className="relative mt-4 grid min-h-28 items-center text-center">
       <span
-        aria-hidden={showDiamonds}
-        className={`prize-swap col-start-1 row-start-1 self-start text-2xl uppercase md:text-3xl ${showDiamonds ? "prize-hidden" : "prize-shown"}`}
+        aria-hidden={phase !== 0}
+        className={`prize-swap col-start-1 row-start-1 text-2xl uppercase md:text-3xl ${phase === 0 ? "prize-shown" : "prize-hidden"}`}
       >
         {label}
       </span>
-      <span
-        aria-hidden={!showDiamonds}
-        className={`prize-swap col-start-1 row-start-1 self-start font-display text-4xl md:text-5xl ${showDiamonds ? "prize-shown" : "prize-hidden"}`}
-      >
-        <span className="prize-amount text-gold">
-          {diamonds.toLocaleString("ro-RO")}
-        </span>{" "}
-        <span className="prize-gems" aria-hidden="true">
-          <span className="gem">💎</span>
-          <span className="gem" style={{ animationDelay: "0.35s" }}>💎</span>
-          <span className="gem" style={{ animationDelay: "0.7s" }}>💎</span>
+      {HOME_PRIZE_PLACES.map(({ place, diamonds }) => (
+        <span
+          key={place}
+          aria-hidden={phase !== place}
+          className={`prize-swap col-start-1 row-start-1 flex flex-col items-center gap-2 ${phase === place ? "prize-shown" : "prize-hidden"}`}
+        >
+          <span className={`font-display text-xs uppercase ${place === 1 ? "text-gold" : place === 2 ? "text-silver" : "text-bronze"}`}>
+            {t("place")} {place}
+          </span>
+          <span className="inline-flex items-center justify-center gap-3 font-display text-4xl md:text-5xl">
+            <span className="prize-amount text-gold">{diamonds}</span>
+            <span className="gem" role="img" aria-label={t("diamonds")}>💎</span>
+          </span>
         </span>
-      </span>
+      ))}
     </div>
   );
 }
