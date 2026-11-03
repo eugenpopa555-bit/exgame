@@ -10,7 +10,7 @@ import { fmtDate } from "@/lib/data";
 import { createInvite, findPlayer, inviteByUid, revokeInvite, setMemberStatus } from "@/lib/exg.functions";
 import { prepareImage, uploadImage } from "@/lib/storage";
 import { EmptyState, PageHeader } from "@/components/exg/AppFrame";
-import { StoredAvatar } from "@/components/exg/Img";
+import { PencilBadge, StoredAvatar } from "@/components/exg/Img";
 import { btnGhost, btnSm, field } from "@/components/exg/ui";
 
 function AddMember({ clanId }: { clanId: string; onChange: () => void }) {
@@ -140,7 +140,7 @@ function ClanPage() {
   const pending = (membersQ.data ?? []).filter((m) => m.status === "pending");
   const inviteUrl = (token: string) => `${window.location.origin}/invite/${token}`;
 
-  const updateClan = async (patch: { logo_url?: string; announcement?: string; require_leader_approval?: boolean }) => {
+  const updateClan = async (patch: { logo_url?: string; slogan?: string | null; announcement?: string; require_leader_approval?: boolean }) => {
     const { error } = await supabase.from("clans").update(patch).eq("id", id);
     if (error) { toast.error(t("error")); return; }
     toast.success(t("saved"));
@@ -153,10 +153,10 @@ function ClanPage() {
       <PageHeader />
       <main className="space-y-5 px-4">
         <section className="glass-card flex flex-col items-center p-6 text-center">
-          <button disabled={!isLeader} onClick={() => logoRef.current?.click()} aria-label={t("logo")}>
+          <button className="group relative" disabled={!isLeader} onClick={() => logoRef.current?.click()} aria-label={t("logo")}>
             <StoredAvatar bucket="clan-logos" path={clan.logo_url} fallback={clan.name ?? "CL"} className="h-24 w-24 border-2 border-primary text-2xl shadow-glow" />
+            {isLeader && <PencilBadge />}
           </button>
-          {isLeader && <span className="mt-1 text-xs text-secondary">{t("logo")}</span>}
           <input
             ref={logoRef}
             type="file"
@@ -173,6 +173,7 @@ function ClanPage() {
             }}
           />
           <h1 className="mt-3 break-all text-xl">{clan.name ?? t("unnamed")}</h1>
+          <SloganEditor slogan={clan.slogan} canEdit={isLeader} onSave={(v) => updateClan({ slogan: v || null })} />
           <p className="text-sm text-muted-foreground">
             Guild ID {clan.guild_id} · {clan.region}
             {clan.level != null && ` · ${t("level")} ${clan.level}`}
@@ -296,4 +297,34 @@ function ClanPage() {
       </main>
     </>
   );
+}
+
+function SloganEditor({ slogan, canEdit, onSave }: { slogan: string | null; canEdit: boolean; onSave: (v: string) => void }) {
+  const { lang } = useI18n();
+  const [editing, setEditing] = useState(false);
+  const [val, setVal] = useState(slogan ?? "");
+  const L = lang === "ru"
+    ? { add: "Добавить слоган клана", save: "Сохранить", cancel: "Отмена", hint: "символов" }
+    : { add: "Adaugă sloganul clanului", save: "Salvează", cancel: "Anulează", hint: "caractere" };
+  if (editing)
+    return (
+      <form className="mt-2 w-full max-w-xs space-y-2" onSubmit={(e) => { e.preventDefault(); onSave(val.trim()); setEditing(false); }}>
+        <input autoFocus className="w-full rounded-xl border border-border bg-input px-3 py-2 text-center text-sm italic" value={val} maxLength={50} onChange={(e) => setVal(e.target.value.slice(0, 50))} />
+        <div className="flex items-center justify-between text-xs">
+          <span className={val.length >= 50 ? "text-destructive" : "text-muted-foreground"}>{val.length}/50 {L.hint}</span>
+          <span className="flex gap-3">
+            <button type="button" className="text-muted-foreground" onClick={() => { setVal(slogan ?? ""); setEditing(false); }}>{L.cancel}</button>
+            <button className="font-semibold text-primary">{L.save}</button>
+          </span>
+        </div>
+      </form>
+    );
+  if (slogan)
+    return (
+      <p className="mt-1.5 max-w-xs break-words text-sm italic text-muted-foreground">
+        “{slogan}”
+        {canEdit && <button className="ml-1.5 text-primary" aria-label={L.add} onClick={() => setEditing(true)}>✎</button>}
+      </p>
+    );
+  return canEdit ? <button className="mt-1.5 text-xs font-semibold text-primary" onClick={() => setEditing(true)}>✎ {L.add}</button> : null;
 }

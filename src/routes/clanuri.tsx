@@ -98,6 +98,7 @@ function Clans() {
                   <StoredAvatar bucket="clan-logos" path={c.logo_url} fallback={c.name ?? "CL"} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{c.name ?? t("unnamed")}</p>
+                    {c.slogan && <p className="truncate text-xs italic text-muted-foreground">“{c.slogan}”</p>}
                     <p className="text-xs text-muted-foreground">
                       ID {c.guild_id} · {c.region}
                     </p>

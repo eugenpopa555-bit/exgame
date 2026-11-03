@@ -29,6 +29,13 @@
       "when": 1793710117212,
       "tag": "0003_clan_wars",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1793719951122,
+      "tag": "0004_clan_slogan",
+      "breakpoints": true
     }
   ]
 }
