@@ -74,8 +74,8 @@ function Home() {
               <img
                 src={heroSide}
                 alt="EX GAMING"
-                width={1024}
-                height={512}
+                width={1152}
+                height={576}
                 className="h-24 w-44 rounded-lg border border-border object-cover shadow-glow md:h-32 md:w-60"
               />
             </div>
