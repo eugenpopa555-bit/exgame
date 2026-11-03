@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { useCurrentRound, useServerOffset, useSettings } from "@/lib/data";
 import { PageHeader } from "@/components/exg/AppFrame";
@@ -47,12 +48,12 @@ function Home() {
             {/* Text over the image background */}
             <div className="text-center md:max-w-[60%] md:text-left">
               <p className="text-xs uppercase tracking-widest text-secondary">{t("community")}</p>
-              <h1 className="mt-1 text-2xl uppercase md:text-3xl">{activeRound ? (lang === "ru" ? activeRound.title_ru : activeRound.title_ro) : t("weeklyPrize")}</h1>
+              <PrizeSwap
+                label={activeRound ? (lang === "ru" ? activeRound.title_ru : activeRound.title_ro) : t("weeklyPrize")}
+                diamonds={activeRound ? activeRound.prize_diamonds : PRIZE_FALLBACK}
+              />
               {activeRound ? (
                 <>
-                  <p className="mt-2 font-display text-4xl text-gold md:text-5xl">
-                    {activeRound.prize_diamonds.toLocaleString(lang === "ru" ? "ru-RU" : "ro-RO")} <span className="text-lg">{t("diamonds")}</span>
-                  </p>
                   <div className="mt-4 inline-block rounded-xl border border-border bg-background/70 px-4 py-3 backdrop-blur-sm">
                     <p className="mb-1 text-xs text-muted-foreground">{t("endsIn")}</p>
                     <Countdown endsAt={activeRound.ends_at} serverOffsetMs={offset} />
