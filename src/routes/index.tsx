@@ -22,8 +22,8 @@ export const Route = createFileRoute("/")({
 function Home() {
   const { t } = useI18n();
   // Prize, round end and rankings come from the admin-configured backend (not connected yet).
-  const prize: number | null = null;
-  const endsAt: string | null = null;
+  const prize = null as number | null;
+  const endsAt = null as string | null;
   return (
     <>
       <PageHeader />
