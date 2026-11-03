@@ -5,7 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
-import { linkFfAccount, leaveClan } from "@/lib/exg.functions";
+import { linkFfAccount, leaveClan, refreshMyFf } from "@/lib/exg.functions";
 import { prepareImage, uploadImage } from "@/lib/storage";
 import { useNotifications } from "@/lib/notifications";
 import { PageHeader, SettingsMenu } from "@/components/exg/AppFrame";
@@ -80,6 +80,25 @@ function Profile() {
   const { unread } = useNotifications();
   const navigate = useNavigate();
   const leave = useServerFn(leaveClan);
+  const recheck = useServerFn(refreshMyFf);
+  const { lang } = useI18n();
+  const [checking, setChecking] = useState(false);
+  const runCheck = async () => {
+    setChecking(true);
+    try {
+      const r = await recheck();
+      const ru = lang === "ru";
+      if (!r.ok || r.status !== "verified") toast.error(t("ffUnavailable"));
+      else toast.success(`${t("ffVerified")}${r.serverRegion ? ` · ${ru ? "сервер" : "server"} ${r.serverRegion}` : ""}`);
+      if (r.ok && r.clan && r.clan.guildApi === "offline")
+        toast.message(ru ? "Очки клана недоступны: сервис кланов Free Fire сейчас не работает." : "Punctele clanului nu sunt disponibile: serviciul de clanuri Free Fire nu funcționează acum.");
+      await refresh();
+    } catch {
+      toast.error(t("error"));
+    } finally {
+      setChecking(false);
+    }
+  };
   const fileRef = useRef<HTMLInputElement>(null);
   const [notif, setNotif] = useState<string>("default");
   useEffect(() => setNotif(typeof Notification === "undefined" ? "unsupported" : Notification.permission), []);
@@ -135,8 +154,8 @@ function Profile() {
             <div className="px-5 py-3 text-sm">
               <p>{t("account")}</p>
               {profile?.ff_uid && (
-                <button className="mt-2 text-xs text-secondary" onClick={() => refresh().then(() => toast.message(t("linkUidHint")))}>
-                  UID: {profile.ff_uid}
+                <button className="mt-2 text-xs text-secondary" disabled={checking} onClick={runCheck}>
+                  UID: {profile.ff_uid} · {checking ? t("loading") : t("check")}
                 </button>
               )}
             </div>

@@ -70,34 +70,66 @@ async function call(path: string, params: Record<string, string>): Promise<unkno
   return null;
 }
 
-export async function lookupAccount(region: string, uid: string): Promise<{ status: FfStatus; data: FfAccount | null }> {
+export type FfAccountFull = FfAccount & { serverRegion: string | null; queriedRegion: string; clan: (FfGuild & { id: string }) | null };
+
+function parseGuild(g: any): FfGuild | null {
+  const name = str(g?.clanName ?? g?.GuildName);
+  if (!name) return null;
+  return {
+    name,
+    level: num(g?.clanLevel ?? g?.GuildLevel ?? g?.five),
+    memberNum: num(g?.memberNum ?? g?.GuildMember ?? g?.seven),
+    capacity: num(g?.capacity ?? g?.GuildCapacity ?? g?.six),
+    captainId: str(g?.captainId ?? g?.GuildOwner ?? g?.four),
+  };
+}
+
+// The community provider serves CIS/RU/EU accounts from its "sg" cluster; the account's real
+// server comes back in basicInfo.region (e.g. "RU"). We report it but never overwrite the user's region.
+export async function lookupAccount(region: string, uid: string): Promise<{ status: FfStatus; data: FfAccountFull | null }> {
+  let queriedRegion = region;
   let j = (await call("api/v1/account", { region, uid })) as any;
   if (!j?.basicInfo && process.env["FF_COMMUNITY_API_KEY"] && region.toLowerCase() !== "sg") {
+    queriedRegion = "SG";
     j = (await call("api/v1/account", { region: "sg", uid })) as any;
   }
   const b = j?.basicInfo ?? j?.AccountInfo ?? null;
   const nickname = str(b?.nickname ?? b?.AccountName);
   if (!nickname) return { status: "unavailable", data: null };
-  const clan = j?.clanBasicInfo ?? j?.clan_info ?? j?.GuildInfo ?? null;
-  return {
-    status: "verified",
-    data: { nickname, level: num(b?.level ?? b?.AccountLevel), guildId: str(clan?.clanId ?? clan?.GuildID) },
-  };
-}
-
-export async function lookupGuild(region: string, guildId: string): Promise<{ status: FfStatus; data: FfGuild | null }> {
-  const j = (await call("api/v1/guildInfo", { region, guildID: guildId })) as any;
-  const g = j?.clan_info ?? j?.clanInfo ?? j?.clanBasicInfo ?? j ?? null;
-  const name = str(g?.clanName ?? g?.GuildName);
-  if (!name) return { status: "unavailable", data: null };
+  const c = j?.clanBasicInfo ?? j?.clan_info ?? j?.GuildInfo ?? null;
+  const cid = str(c?.clanId ?? c?.GuildID);
+  const g = parseGuild(c);
   return {
     status: "verified",
     data: {
-      name,
-      level: num(g?.clanLevel ?? g?.GuildLevel ?? g?.five),
-      memberNum: num(g?.memberNum ?? g?.GuildMember ?? g?.seven),
-      capacity: num(g?.capacity ?? g?.GuildCapacity ?? g?.six),
-      captainId: str(g?.captainId ?? g?.GuildOwner ?? g?.four),
+      nickname,
+      level: num(b?.level ?? b?.AccountLevel),
+      guildId: cid,
+      serverRegion: str(b?.region),
+      queriedRegion,
+      clan: cid && g ? { ...g, id: cid } : null,
     },
   };
+}
+
+export type GuildResult = { status: FfStatus; data: (FfGuild & { weeklyPoints: number | null }) | null; source: "guild" | "captain" | null; guildApi: "ok" | "offline" };
+
+// Guild endpoint first (has weeklyActivityPoints = proto field 37 / "thirtyseven").
+// If it is down, fall back to the captain's account info for name/level/members/leader (no points).
+export async function lookupGuild(region: string, guildId: string, captainUid?: string | null): Promise<GuildResult> {
+  const j = (await call("api/v1/guild", { region, guildId })) as any;
+  const raw = j?.clan_info ?? j?.clanInfo ?? j?.clanBasicInfo ?? null;
+  const g = parseGuild(raw);
+  if (g && str(raw?.clanId ?? guildId) === guildId) {
+    const wp = num(raw?.weeklyActivityPoints ?? raw?.thirtyseven);
+    return { status: "verified", data: { ...g, weeklyPoints: wp }, source: "guild", guildApi: "ok" };
+  }
+  if (captainUid) {
+    const a = await lookupAccount(region, captainUid);
+    if (a.data?.clan && a.data.clan.id === guildId) {
+      const { id: _id, ...rest } = a.data.clan;
+      return { status: "verified", data: { ...rest, weeklyPoints: null }, source: "captain", guildApi: "offline" };
+    }
+  }
+  return { status: "unavailable", data: null, source: null, guildApi: "offline" };
 }
