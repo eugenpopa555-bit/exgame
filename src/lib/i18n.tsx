@@ -1,8 +1,9 @@
+import { extra } from "./i18n-extra";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 export type Lang = "ro" | "ru";
 
-const dict = {
+const base = {
   home: { ro: "Acasă", ru: "Главная" },
   tournament: { ro: "Turneu", ru: "Турнир" },
   messages: { ro: "Mesaje", ru: "Сообщения" },
@@ -61,6 +62,8 @@ const dict = {
   logout: { ro: "Deconectare", ru: "Выйти" },
   soon: { ro: "În curând", ru: "Скоро" },
 } as const;
+
+const dict = { ...base, ...extra };
 
 export type Key = keyof typeof dict;
 
