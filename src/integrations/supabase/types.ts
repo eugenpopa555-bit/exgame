@@ -262,6 +262,7 @@ export type Database = {
           points_updated_at: string | null
           region: string
           require_leader_approval: boolean
+          slogan: string | null
           status: Database["public"]["Enums"]["clan_status"]
         }
         Insert: {
@@ -285,6 +286,7 @@ export type Database = {
           points_updated_at?: string | null
           region: string
           require_leader_approval?: boolean
+          slogan?: string | null
           status?: Database["public"]["Enums"]["clan_status"]
         }
         Update: {
@@ -308,6 +310,7 @@ export type Database = {
           points_updated_at?: string | null
           region?: string
           require_leader_approval?: boolean
+          slogan?: string | null
           status?: Database["public"]["Enums"]["clan_status"]
         }
         Relationships: []
