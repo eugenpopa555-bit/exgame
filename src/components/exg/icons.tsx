@@ -63,8 +63,8 @@ export function GearIcon({ className }: P) {
   );
 }
 
-/** Podium trophy with "FF" engraved; color comes from `tone` (a CSS color var). */
-export function FfCup({ tone, className }: { tone: string; className?: string }) {
+/** Podium trophy with "FF" (or a custom label, e.g. a place number) engraved; color comes from `tone`. */
+export function FfCup({ tone, label = "FF", className }: { tone: string; label?: string; className?: string }) {
   const id = "cup" + tone.replace(/[^a-z]/g, "");
   return (
     <svg viewBox="0 0 64 72" className={className} aria-hidden>
@@ -79,7 +79,7 @@ export function FfCup({ tone, className }: { tone: string; className?: string })
       <path d="M15 6h34v16c0 10-7.6 18-17 18S15 32 15 22V6Z" fill={`url(#${id})`} />
       <path d="M28 40h8v10h-8z" fill={`url(#${id})`} />
       <path d="M20 54h24l3 10H17l3-10Z" fill={`url(#${id})`} />
-      <text x="32" y="28" textAnchor="middle" fontFamily="'Russo One', sans-serif" fontSize="15" fontStyle="italic" fill="var(--background)" opacity=".85">FF</text>
+      <text x="32" y="29" textAnchor="middle" fontFamily="'Russo One', sans-serif" fontSize={label.length > 1 ? 14 : 18} fontStyle="italic" fill="var(--background)" opacity=".85">{label}</text>
     </svg>
   );
 }
