@@ -15,6 +15,13 @@
       "when": 1793705764281,
       "tag": "0001_hero_image_and_realtime",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793708651626,
+      "tag": "0002_clan_requests_notifications",
+      "breakpoints": true
     }
   ]
 }

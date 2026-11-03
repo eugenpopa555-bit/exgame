@@ -7,11 +7,75 @@ import { supabase } from "@/integrations/supabase/client";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { fmtDate } from "@/lib/data";
-import { createInvite, revokeInvite, setMemberStatus } from "@/lib/exg.functions";
+import { createInvite, findPlayer, inviteByUid, revokeInvite, setMemberStatus } from "@/lib/exg.functions";
 import { prepareImage, uploadImage } from "@/lib/storage";
 import { EmptyState, PageHeader } from "@/components/exg/AppFrame";
 import { StoredAvatar } from "@/components/exg/Img";
 import { btnGhost, btnSm, field } from "@/components/exg/ui";
+
+function AddMember({ clanId }: { clanId: string; onChange: () => void }) {
+  const { t } = useI18n();
+  const find = useServerFn(findPlayer);
+  const invite = useServerFn(inviteByUid);
+  const [uid, setUid] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [res, setRes] = useState<Awaited<ReturnType<typeof findPlayer>> | null>(null);
+  return (
+    <section className="glass-card space-y-3 p-5">
+      <h2 className="text-base">{t("addMember")}</h2>
+      <form
+        className="flex gap-2"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setBusy(true);
+          try {
+            setRes(await find({ data: { clanId, uid } }));
+          } catch {
+            toast.error(t("error"));
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        <input className={field} inputMode="numeric" minLength={5} required placeholder={t("ffId")} value={uid} onChange={(e) => (setUid(e.target.value.replace(/\D/g, "")), setRes(null))} />
+        <button className={btnSm} disabled={busy}>{t("check")}</button>
+      </form>
+      {res && !res.found && <p className="text-sm text-gold">{t("playerNotFound")}</p>}
+      {res?.found && (
+        <div className="flex items-center gap-3 rounded-xl border border-border p-3">
+          <StoredAvatar bucket="avatars" path={res.player.avatar_url} fallback={res.player.ff_nickname ?? "?"} className="h-10 w-10" />
+          <div className="min-w-0 flex-1 text-sm">
+            <p className="truncate font-semibold">{res.player.ff_nickname ?? "—"}</p>
+            <p className="text-xs text-muted-foreground">ID {res.player.ff_uid}</p>
+          </div>
+          {res.inThisClan ? (
+            <span className="text-xs text-secondary">{t("alreadyMember")}</span>
+          ) : res.inOtherClan ? (
+            <span className="text-xs text-gold">{t("inOtherClan")}</span>
+          ) : (
+            <button
+              aria-label={t("addMember")}
+              className="grid h-10 w-10 place-items-center rounded-full bg-primary text-xl font-bold text-primary-foreground shadow-glow"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  const r = await invite({ data: { clanId, userId: res.player.id } });
+                  if (r.ok) { toast.success(t("inviteSent")); setRes(null); setUid(""); }
+                  else toast.error(r.error === "already_invited" ? t("alreadyInvited") : r.error === "already_in_clan" ? t("inOtherClan") : t("error"));
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              +
+            </button>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
 
 export const Route = createFileRoute("/clan/$id")({
   head: () => ({
@@ -180,6 +244,8 @@ function ClanPage() {
               ))}
           </section>
         )}
+
+        {canManage && <AddMember clanId={id} onChange={() => membersQ.refetch()} />}
 
         {canManage && pending.length > 0 && (
           <section className="glass-card space-y-2 p-5">

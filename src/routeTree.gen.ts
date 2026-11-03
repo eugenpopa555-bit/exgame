@@ -14,6 +14,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ClanuriRouteImport } from './routes/clanuri'
 import { Route as MesajeRouteImport } from './routes/mesaje'
+import { Route as NotificariRouteImport } from './routes/notificari'
 import { Route as ProfilRouteImport } from './routes/profil'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TurneuRouteImport } from './routes/turneu'
@@ -43,6 +44,11 @@ const ClanuriRoute = ClanuriRouteImport.update({
 const MesajeRoute = MesajeRouteImport.update({
   id: '/mesaje',
   path: '/mesaje',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NotificariRoute = NotificariRouteImport.update({
+  id: '/notificari',
+  path: '/notificari',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProfilRoute = ProfilRouteImport.update({
@@ -77,6 +83,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/clanuri': typeof ClanuriRoute
   '/mesaje': typeof MesajeRoute
+  '/notificari': typeof NotificariRoute
   '/profil': typeof ProfilRoute
   '/reset-password': typeof ResetPasswordRoute
   '/turneu': typeof TurneuRoute
@@ -89,6 +96,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/clanuri': typeof ClanuriRoute
   '/mesaje': typeof MesajeRoute
+  '/notificari': typeof NotificariRoute
   '/profil': typeof ProfilRoute
   '/reset-password': typeof ResetPasswordRoute
   '/turneu': typeof TurneuRoute
@@ -102,6 +110,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/clanuri': typeof ClanuriRoute
   '/mesaje': typeof MesajeRoute
+  '/notificari': typeof NotificariRoute
   '/profil': typeof ProfilRoute
   '/reset-password': typeof ResetPasswordRoute
   '/turneu': typeof TurneuRoute
@@ -116,6 +125,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/clanuri'
     | '/mesaje'
+    | '/notificari'
     | '/profil'
     | '/reset-password'
     | '/turneu'
@@ -128,6 +138,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/clanuri'
     | '/mesaje'
+    | '/notificari'
     | '/profil'
     | '/reset-password'
     | '/turneu'
@@ -140,6 +151,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/clanuri'
     | '/mesaje'
+    | '/notificari'
     | '/profil'
     | '/reset-password'
     | '/turneu'
@@ -153,6 +165,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ClanuriRoute: typeof ClanuriRoute
   MesajeRoute: typeof MesajeRoute
+  NotificariRoute: typeof NotificariRoute
   ProfilRoute: typeof ProfilRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   TurneuRoute: typeof TurneuRoute
@@ -195,6 +208,13 @@ declare module '@tanstack/react-router' {
       path: '/mesaje'
       fullPath: '/mesaje'
       preLoaderRoute: typeof MesajeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/notificari': {
+      id: '/notificari'
+      path: '/notificari'
+      fullPath: '/notificari'
+      preLoaderRoute: typeof NotificariRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/profil': {
@@ -241,6 +261,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ClanuriRoute: ClanuriRoute,
   MesajeRoute: MesajeRoute,
+  NotificariRoute: NotificariRoute,
   ProfilRoute: ProfilRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   TurneuRoute: TurneuRoute,

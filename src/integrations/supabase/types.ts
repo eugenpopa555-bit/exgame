@@ -103,6 +103,44 @@ export type Database = {
           },
         ]
       }
+      clan_join_requests: {
+        Row: {
+          clan_id: string
+          created_at: string
+          id: string
+          invited_by: string
+          responded_at: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          clan_id: string
+          created_at?: string
+          id?: string
+          invited_by: string
+          responded_at?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          clan_id?: string
+          created_at?: string
+          id?: string
+          invited_by?: string
+          responded_at?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clan_join_requests_clan_id_fkey"
+            columns: ["clan_id"]
+            isOneToOne: false
+            referencedRelation: "clans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       clan_members: {
         Row: {
           clan_id: string
@@ -313,6 +351,57 @@ export type Database = {
           },
         ]
       }
+      notifications: {
+        Row: {
+          actor_name: string | null
+          clan_id: string | null
+          clan_name: string | null
+          created_at: string
+          id: string
+          read: boolean
+          request_id: string | null
+          type: string
+          user_id: string
+        }
+        Insert: {
+          actor_name?: string | null
+          clan_id?: string | null
+          clan_name?: string | null
+          created_at?: string
+          id?: string
+          read?: boolean
+          request_id?: string | null
+          type: string
+          user_id: string
+        }
+        Update: {
+          actor_name?: string | null
+          clan_id?: string | null
+          clan_name?: string | null
+          created_at?: string
+          id?: string
+          read?: boolean
+          request_id?: string | null
+          type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_clan_id_fkey"
+            columns: ["clan_id"]
+            isOneToOne: false
+            referencedRelation: "clans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "clan_join_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -507,6 +596,13 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      clan_member_counts: {
+        Args: never
+        Returns: {
+          clan_id: string
+          members: number
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
