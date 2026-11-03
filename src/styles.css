@@ -203,7 +203,6 @@
   0%, 100% { text-shadow: 0 0 10px oklch(0.85 0.13 85 / 35%); }
   50% { text-shadow: 0 0 26px oklch(0.85 0.13 85 / 85%); }
 }
-.prize-gems { display: inline-flex; gap: 0.08em; margin-left: 0.12em; vertical-align: middle; }
 .gem { display: inline-block; animation: diamond-twinkle 1.8s ease-in-out infinite; }
 @keyframes diamond-twinkle {
   0%, 100% { transform: scale(1); filter: drop-shadow(0 0 5px oklch(0.85 0.13 85 / 40%)); }

@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
+- Home prize promotion uses a separate display-only prize schedule; why: animation changes must not overwrite stored rounds or winner payouts.
 - Tournament and Messages share the BackButton control; why: their navigation-free screens need a consistent, always-visible return action.
 - Tournament uses bounded verified-score pages and an independent count/nearest-predecessor query for own-clan standing, ordered by points descending then ID ascending; why: ranks and progress stay correct beyond the loaded page and ties remain stable without editable scores.
 - Privileged writes (clan approval, invites, rounds, winners, bans, Free Fire lookups) go through server functions in `src/lib/exg.functions.ts` that verify the caller; why: game data and admin decisions must not be forgeable from the browser.

@@ -209,6 +209,7 @@ export const extra = {
   back: { ro: "Înapoi", ru: "Назад" },
   yourClan: { ro: "Clanul tău", ru: "Ваш клан" },
   place: { ro: "Locul", ru: "Место" },
+  diamonds: { ro: "diamante", ru: "алмазы" },
   tableClan: { ro: "Clan", ru: "Клан" },
   tablePoints: { ro: "Puncte", ru: "Очки" },
   rankingJoin: { ro: "Înscrie-te într-un clan pentru a-ți vedea poziția.", ru: "Вступите в клан, чтобы увидеть своё место." },
