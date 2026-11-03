@@ -91,7 +91,7 @@ function Tournament() {
           ) : (
             <p className="text-sm text-muted-foreground">{t("prizeNotSet")}</p>
           )}
-          <Countdown endsAt={round?.status === "active" ? round.ends_at : null} serverOffsetMs={offset} />
+          {round?.status === "active" ? <Countdown endsAt={round.ends_at} serverOffsetMs={offset} /> : <p className="text-center text-muted-foreground">{t("noRound")}</p>}
           <p className="text-sm text-destructive">{t("botWarning")}</p>
         </section>
 
