@@ -1,0 +1,89 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
+import { useI18n } from "@/lib/i18n";
+import { useAuth } from "@/lib/auth";
+import { inviteInfo, joinInvite } from "@/lib/exg.functions";
+import { EmptyState, PageHeader } from "@/components/exg/AppFrame";
+import { StoredAvatar } from "@/components/exg/Img";
+import { btn } from "@/components/exg/ui";
+
+export const Route = createFileRoute("/invite/$token")({
+  head: () => ({
+    meta: [
+      { title: "Invitație în clan — EX GAMING" },
+      { name: "description", content: "Ai fost invitat într-un clan Free Fire pe EX GAMING." },
+      { property: "og:title", content: "Invitație în clan — EX GAMING" },
+      { property: "og:description", content: "Ai fost invitat într-un clan Free Fire pe EX GAMING." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: Invite,
+});
+
+function Invite() {
+  const { token } = Route.useParams();
+  const { t } = useI18n();
+  const { ready, userId, profile, refresh } = useAuth();
+  const navigate = useNavigate();
+  const info = useServerFn(inviteInfo);
+  const join = useServerFn(joinInvite);
+  const [busy, setBusy] = useState(false);
+  const q = useQuery({ queryKey: ["invite", token, userId], enabled: !!userId, queryFn: () => info({ data: { token } }) });
+
+  return (
+    <>
+      <PageHeader />
+      <main className="space-y-4 px-4">
+        {!ready ? null : !userId ? (
+          <section className="glass-card space-y-3 p-5 text-center">
+            <p>{t("signInFirst")}</p>
+            <Link to="/auth" search={{ next: `/invite/${token}` }} className={`${btn} block`}>
+              {t("signIn")}
+            </Link>
+          </section>
+        ) : q.isLoading ? (
+          <p className="text-sm text-muted-foreground">{t("loading")}</p>
+        ) : !q.data?.valid ? (
+          <EmptyState title={t("inviteInvalid")} />
+        ) : (
+          <section className="glass-card flex flex-col items-center gap-3 p-6 text-center">
+            <StoredAvatar bucket="clan-logos" path={q.data.clan.logo_url} fallback={q.data.clan.name ?? "CL"} className="h-20 w-20" />
+            <h1 className="text-xl">{q.data.clan.name ?? t("unnamed")}</h1>
+            <p className="text-sm text-muted-foreground">Guild ID {q.data.clan.guild_id}</p>
+            <p className="text-xs text-muted-foreground">{t("inviteNote")}</p>
+            {!profile?.ff_uid ? (
+              <Link to="/profil" className="text-sm text-secondary">
+                {t("linkFirst")}
+              </Link>
+            ) : (
+              <button
+                className={btn}
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  try {
+                    const r = await join({ data: { token } });
+                    if (!r.ok) toast.error(r.error === "already_in_clan" ? t("alreadyInClan") : r.error === "link_uid_first" ? t("linkFirst") : t("inviteInvalid"));
+                    else {
+                      toast.success(r.status === "active" ? t("joinedActive") : t("joinedPending"));
+                      await refresh();
+                      navigate({ to: r.status === "active" ? "/mesaje" : "/profil" });
+                    }
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                {t("joinClan")}
+              </button>
+            )}
+          </section>
+        )}
+      </main>
+    </>
+  );
+}
