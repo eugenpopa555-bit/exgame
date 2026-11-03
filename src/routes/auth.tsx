@@ -71,8 +71,8 @@ function AuthPage() {
     if (pw !== pw2) return toast.error(t("pwMismatch"));
     setBusy(true);
     try {
-      const r: any = await register({ data: { uid, nickname, region, secret: pw, clanName: mode === "leader" ? clanName : "", guildId: mode === "leader" ? guildId : "" } });
-      if (!r.ok) { console.log("DBG", JSON.stringify(r));
+      const r = await register({ data: { uid, nickname, region, secret: pw, clanName: mode === "leader" ? clanName : "", guildId: mode === "leader" ? guildId : "" } });
+      if (!r.ok) {
         toast.error(r.error === "uid_taken" ? t("idUsed") : r.error === "clan_exists" ? t("clanExists") : r.error === "weak_password" ? t("weakPw") : t("invalid"));
         return;
       }

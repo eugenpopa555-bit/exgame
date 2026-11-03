@@ -401,7 +401,7 @@ export const registerPlayer = createServerFn({ method: "POST" })
     const { data: taken } = await db.from("profiles").select("id").eq("ff_uid", data.uid).maybeSingle();
     if (taken) return { ok: false as const, error: "uid_taken" };
     const { data: created, error } = await db.auth.admin.createUser({ email: playerEmail(data.uid), password: data.secret, email_confirm: true });
-    if (error || !created.user) { const weak = (error as { code?: string } | null)?.code === "weak_password" || /password/i.test(error?.message ?? ""); return { ok: false as const, error: (weak ? "weak_password" : "uid_taken") as "weak_password" | "uid_taken", dbg: error?.message }; }
+    if (error || !created.user) { const weak = (error as { code?: string } | null)?.code === "weak_password" || /password/i.test(error?.message ?? ""); return { ok: false as const, error: (weak ? "weak_password" : "uid_taken") as "weak_password" | "uid_taken" }; }
     const id = created.user.id;
     const r = await lookupAccount(data.region, data.uid);
     await db
