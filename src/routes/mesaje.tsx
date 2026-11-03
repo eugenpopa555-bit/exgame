@@ -11,6 +11,8 @@ import { BackButton } from "@/components/exg/BackButton";
 import { ChatPlaneIcon } from "@/components/exg/icons";
 import { StoredAvatar } from "@/components/exg/Img";
 import { RoleBadge, type ClanRank } from "@/components/exg/RoleBadge";
+import { Button } from "@/components/ui/button";
+import { Paperclip, Smile, Send } from "lucide-react";
 
 type Msg = Database["public"]["Tables"]["messages"]["Row"];
 type Author = { id: string; ff_nickname: string | null; avatar_url: string | null };
@@ -346,7 +348,7 @@ function ChatRoom({ clanId }: { clanId: string }) {
         </div>
       )}
       {emojiOpen && (
-        <div className="grid grid-cols-10 gap-1 border-t border-border bg-card px-3 py-2 text-xl">
+        <div className="mx-auto grid w-[calc(100%-2rem)] max-w-sm shrink-0 grid-cols-5 gap-1 rounded-lg border border-border bg-card px-3 py-2 text-xl sm:grid-cols-10">
           {EMOJI.map((e) => (
             <button key={e} onClick={() => setText((v) => v + e)}>
               {e}
@@ -355,15 +357,15 @@ function ChatRoom({ clanId }: { clanId: string }) {
         </div>
       )}
       <form
-        className="flex shrink-0 items-end gap-2 border-t border-border bg-background px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2"
+        className="nav-bar mx-auto mb-[calc(0.75rem+env(safe-area-inset-bottom))] mt-2 grid w-[calc(100%-2rem)] max-w-sm shrink-0 grid-cols-[2rem_minmax(0,1fr)_2rem_2rem] items-center gap-1 rounded-2xl p-1.5"
         onSubmit={(e) => {
           e.preventDefault();
           send();
         }}
       >
-        <button type="button" onClick={() => fileRef.current?.click()} className="grid h-10 w-10 place-items-center text-xl text-muted-foreground" aria-label={t("photo")}>
-          📎
-        </button>
+        <Button type="button" variant="ghost" size="icon" onClick={() => fileRef.current?.click()} className="h-8 w-8 shrink-0 text-muted-foreground" aria-label={t("photo")} title={t("photo")}>
+          <Paperclip />
+        </Button>
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => (onFile(e.target.files?.[0]), (e.target.value = ""))} />
         <textarea
           rows={1}
@@ -377,14 +379,14 @@ function ChatRoom({ clanId }: { clanId: string }) {
             }
           }}
           placeholder={t("writeMessage")}
-          className="max-h-32 min-h-10 flex-1 resize-none rounded-2xl border border-border bg-card px-4 py-2 text-base outline-none focus:border-primary"
+          className="h-9 max-h-24 min-h-9 w-full min-w-0 resize-none rounded-xl border border-border bg-card px-2 py-1.5 text-base leading-5 outline-none focus:border-primary"
         />
-        <button type="button" onClick={() => setEmojiOpen((v) => !v)} className="grid h-10 w-10 place-items-center text-xl" aria-label="Emoji">
-          😊
-        </button>
-        <button disabled={sending || !text.trim()} className="grid h-10 w-10 place-items-center rounded-full bg-primary text-primary-foreground shadow-glow disabled:opacity-50" aria-label="Send">
-          ➤
-        </button>
+        <Button type="button" variant="ghost" size="icon" onClick={() => setEmojiOpen((v) => !v)} className="h-8 w-8 shrink-0 text-gold" aria-label="Emoji" title="Emoji" aria-expanded={emojiOpen}>
+          <Smile />
+        </Button>
+        <Button type="submit" size="icon" disabled={sending || !text.trim()} className="h-8 w-8 shrink-0 rounded-full" aria-label="Send" title="Send">
+          <Send />
+        </Button>
       </form>
     </div>
   );
