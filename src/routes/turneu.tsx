@@ -63,10 +63,11 @@ function Tournament() {
         </div>
       </header>
 
-      <main className="space-y-6 px-3 pb-44">
+      <main className="space-y-6 px-3 pb-52">
         <section className="tournament-podium relative isolate -mx-3 overflow-hidden px-3 pb-5 pt-5">
-          <img src={arena} alt="" width={1152} height={768} className="absolute inset-0 -z-20 h-full w-full object-cover" />
-          <div className="tournament-arena-shade absolute inset-0 -z-10" />
+          {ranked.length > 0 && <img src={arena} alt="" width={1152} height={768} className="absolute inset-0 -z-20 h-full w-full object-cover" />}
+          {ranked.length > 0 && <div className="tournament-arena-shade absolute inset-0 -z-10" />}
+
           {ranked.length ? (
             <div className="grid grid-cols-3 items-end gap-2">
               {podium.map((c, i) => {
@@ -85,11 +86,12 @@ function Tournament() {
               })}
             </div>
           ) : (
-            <div className="flex min-h-48 flex-col items-center justify-center gap-4 text-center">
-              <FfCup tone="var(--gold)" className="h-24 w-24" />
-              <p role={ranking.isError ? "alert" : "status"} className="max-w-64 text-sm font-semibold">{ranking.isPending ? t("loading") : ranking.isError ? t("error") : t("pointsUnavailable")}</p>
-              {ranking.isError && <Button variant="outline" onClick={() => ranking.refetch()}>{t("check")}</Button>}
+            <div className="podium-empty flex min-h-40 flex-col items-center justify-center gap-3 rounded-lg border border-secondary/40 px-4 py-6 text-center">
+              <FfCup tone="var(--gold)" className="h-16 w-16" />
+              <p role={ranking.isError ? "alert" : "status"} className="text-sm font-semibold">{ranking.isPending ? t("loading") : ranking.isError ? t("error") : t("pointsUnavailable")}</p>
+              {ranking.isError && <Button variant="outline" size="sm" onClick={() => ranking.refetch()}>{t("check")}</Button>}
             </div>
+
           )}
         </section>
 
