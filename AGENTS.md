@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
+- Tournament and Messages share the BackButton control; why: their navigation-free screens need a consistent, always-visible return action.
 - Tournament uses bounded verified-score pages and an independent count/nearest-predecessor query for own-clan standing, ordered by points descending then ID ascending; why: ranks and progress stay correct beyond the loaded page and ties remain stable without editable scores.
 - Privileged writes (clan approval, invites, rounds, winners, bans, Free Fire lookups) go through server functions in `src/lib/exg.functions.ts` that verify the caller; why: game data and admin decisions must not be forgeable from the browser.
 - Free Fire data comes only from the server adapter `src/lib/ff.server.ts` (secret `FF_API_BASE_URL`, optional `FF_API_KEY`) and returns "verified" or "unavailable"; why: never show invented nicknames, clans or points.

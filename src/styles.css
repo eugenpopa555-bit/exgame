@@ -177,8 +177,6 @@
 .tournament-heading { background: var(--ranking-surface); }
 .tournament-arena-shade { background: var(--ranking-shade); }
 .tournament-podium { min-height: 17rem; }
-.podium-empty { background: var(--ranking-surface); }
-.tournament-podium:has(> .podium-empty) { min-height: 0; }
 
 
 .podium-gold, .ranking-gold { --podium-tone: var(--gold); color: var(--gold); }
@@ -189,7 +187,7 @@
 .podium-gold { padding-bottom: 1rem; }
 .ranking-table { background: var(--ranking-surface); }
 .ranking-gold, .ranking-silver, .ranking-bronze { background: linear-gradient(90deg, color-mix(in oklch, var(--podium-tone) 14%, transparent), transparent); }
-.own-clan-dock { bottom: calc(5.75rem + env(safe-area-inset-bottom)); }
+.own-clan-dock { bottom: calc(0.5rem + env(safe-area-inset-bottom)); }
 .own-clan-bar { border: 1px solid var(--primary); background: var(--ranking-surface); box-shadow: var(--ranking-shadow); }
 .ranking-progress { appearance: none; border: 0; border-radius: 4px; overflow: hidden; background: var(--muted); }
 .ranking-progress::-webkit-progress-bar { background: var(--muted); }

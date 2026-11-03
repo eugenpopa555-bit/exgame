@@ -7,6 +7,7 @@ import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { prepareImage, uploadImage, useSignedUrl } from "@/lib/storage";
 import { EmptyState, PageHeader } from "@/components/exg/AppFrame";
+import { BackButton } from "@/components/exg/BackButton";
 import { ChatPlaneIcon } from "@/components/exg/icons";
 import { StoredAvatar } from "@/components/exg/Img";
 import { RoleBadge, type ClanRank } from "@/components/exg/RoleBadge";
@@ -33,13 +34,13 @@ const EMOJI = ["😀", "😂", "😍", "😎", "🔥", "👍", "👏", "🙏", "
 function Messages() {
   const { t } = useI18n();
   const { ready, userId, membership } = useAuth();
-  if (!ready) return <PageHeader />;
+  if (!ready) return <MessagesHeader />;
   const active = membership?.status === "active" && membership.clan?.status === "approved";
   if (!userId || !active)
     return (
       <>
-        <PageHeader />
-        <main className="flex h-[80dvh] flex-col items-center justify-center gap-4 px-4">
+        <MessagesHeader />
+        <main className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 overflow-y-auto px-4 py-6">
           <ChatPlaneIcon className="h-16 w-16 text-secondary" />
           <EmptyState title={membership?.status === "pending" ? t("pendingJoin") : t("chatLocked")} />
           {!userId ? (
@@ -52,9 +53,19 @@ function Messages() {
             </Link>
           )}
         </main>
-      </>
+      </div>
     );
   return <ChatRoom clanId={membership!.clan_id} />;
+}
+
+function MessagesHeader() {
+  const { t } = useI18n();
+  return (
+    <header className="flex shrink-0 items-center gap-3 border-b border-border bg-background/90 px-3 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur">
+      <BackButton />
+      <h1 className="min-w-0 text-base">{t("messages")}</h1>
+    </header>
+  );
 }
 
 function ChatImage({ path }: { path: string }) {
@@ -223,7 +234,7 @@ function ChatRoom({ clanId }: { clanId: string }) {
   return (
     <div className="flex h-full flex-col">
       <header className="flex shrink-0 items-center gap-3 border-b border-border bg-background/90 px-3 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur">
-        <Link to="/" aria-label="Înapoi" className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-border bg-card text-xl">‹</Link>
+        <BackButton />
         <StoredAvatar bucket="clan-logos" path={clan.logo_url} fallback={clan.name ?? "CL"} />
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-base">{clan.name ?? t("clanChat")}</h1>

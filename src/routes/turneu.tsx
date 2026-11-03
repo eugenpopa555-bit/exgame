@@ -6,7 +6,8 @@ import { EmptyState, SettingsMenu } from "@/components/exg/AppFrame";
 import { Countdown } from "@/components/exg/Countdown";
 import { StoredAvatar } from "@/components/exg/Img";
 import { useEffect, useRef } from "react";
-import { ArrowLeft, ChevronDown, Crown, LoaderCircle, LockKeyhole } from "lucide-react";
+import { ChevronDown, Crown, LoaderCircle, LockKeyhole } from "lucide-react";
+import { BackButton } from "@/components/exg/BackButton";
 import { Button } from "@/components/ui/button";
 import { useTournamentRanking, useClanStanding } from "@/lib/tournament-data";
 import arena from "@/assets/tournament-arena.jpg";
@@ -52,9 +53,7 @@ function Tournament() {
     <>
       <header className="tournament-heading sticky top-0 z-30 px-3 pb-3 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur">
         <div className="flex items-center gap-2">
-          <Button asChild size="icon" variant="outline" className="shrink-0 border-secondary/50">
-            <Link to="/" aria-label={t("back")}><ArrowLeft /></Link>
-          </Button>
+          <BackButton />
           <div className="flex min-w-0 flex-1 flex-col items-center">
             <Crown className="mb-1 h-6 w-6 text-primary" />
             <h1 className="text-center font-display text-base uppercase text-glow">{t("clanRanking")}</h1>
@@ -63,9 +62,9 @@ function Tournament() {
         </div>
       </header>
 
-      <main className="space-y-6 px-3 pb-52">
+      <main className="space-y-6 px-3 pb-[calc(10rem+env(safe-area-inset-bottom))]">
         <section className="tournament-podium relative isolate -mx-3 overflow-hidden px-3 pb-5 pt-5">
-          {ranked.length > 0 && <img src={arena} alt="" width={1152} height={768} className="absolute inset-0 -z-20 h-full w-full object-cover" />}
+          <img src={arena} alt="" width={1152} height={768} className="absolute inset-0 -z-20 h-full w-full object-cover" />
           {ranked.length > 0 && <div className="tournament-arena-shade absolute inset-0 -z-10" />}
 
           {ranked.length ? (
@@ -85,15 +84,15 @@ function Tournament() {
                 );
               })}
             </div>
-          ) : (
-            <div className="podium-empty flex min-h-40 flex-col items-center justify-center gap-3 rounded-lg border border-secondary/40 px-4 py-6 text-center">
-              <FfCup tone="var(--gold)" className="h-16 w-16" />
-              <p role={ranking.isError ? "alert" : "status"} className="text-sm font-semibold">{ranking.isPending ? t("loading") : ranking.isError ? t("error") : t("pointsUnavailable")}</p>
-              {ranking.isError && <Button variant="outline" size="sm" onClick={() => ranking.refetch()}>{t("check")}</Button>}
-            </div>
-
-          )}
+          ) : null}
         </section>
+
+        {ranked.length === 0 && (
+          <div className="flex flex-col items-center gap-3 px-4 text-center">
+            <p role={ranking.isError ? "alert" : "status"} className="text-sm font-semibold">{ranking.isPending ? t("loading") : ranking.isError ? t("error") : t("pointsUnavailable")}</p>
+            {ranking.isError && <Button variant="outline" size="sm" onClick={() => ranking.refetch()}>{t("check")}</Button>}
+          </div>
+        )}
 
         {ranked.length > 0 && (
           <section className="ranking-table overflow-hidden rounded-lg border border-secondary/40">
