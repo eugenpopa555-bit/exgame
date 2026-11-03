@@ -5,7 +5,7 @@ import { useAuth } from "@/lib/auth";
 import { useUnread } from "@/lib/unread";
 import { StoredAvatar } from "./Img";
 import { useLiveSiteData } from "@/lib/live";
-import { CrownGroupIcon, PlaneBadgeIcon, HomeDragonIcon, TrophyGemIcon } from "./icons";
+import { CrownGroupIcon, PlaneBadgeIcon, TrophyGemIcon } from "./icons";
 
 const tabs: { to: "/" | "/turneu" | "/mesaje" | "/clanuri" | "/profil"; key: Key }[] = [
   { to: "/", key: "home" },
@@ -29,6 +29,14 @@ export function LangSwitch() {
         </button>
       ))}
     </div>
+  );
+}
+
+function HomeExMark({ className }: { className?: string }) {
+  return (
+    <span className={`grid h-7 w-7 place-items-center font-display text-[13px] italic tracking-wide ${className ?? ""}`}>
+      EX
+    </span>
   );
 }
 
@@ -65,7 +73,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
         <ul className="nav-bar mx-auto grid max-w-md grid-cols-5 rounded-3xl px-1 py-1.5">
           {tabs.map(({ to, key }) => {
             const active = to === "/" ? path === "/" : path.startsWith(to);
-            const Icon = { home: HomeDragonIcon, tournament: TrophyGemIcon, messages: PlaneBadgeIcon, clans: CrownGroupIcon, profile: ProfileAvatar }[key as "home"];
+            const Icon = { home: HomeExMark, tournament: TrophyGemIcon, messages: PlaneBadgeIcon, clans: CrownGroupIcon, profile: ProfileAvatar }[key as "home"];
             return (
               <li key={to}>
                 <Link
