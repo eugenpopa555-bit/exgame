@@ -84,7 +84,6 @@ function Profile() {
   const leave = useServerFn(leaveClan);
   const fileRef = useRef<HTMLInputElement>(null);
   const [showSettings, setShowSettings] = useState(false);
-  const [showRules, setShowRules] = useState(false);
   const [notif, setNotif] = useState<string>("default");
   useEffect(() => setNotif(typeof Notification === "undefined" ? "unsupported" : Notification.permission), []);
 
@@ -194,17 +193,6 @@ function Profile() {
         {showSettings && (
           <section className="glass-card divide-y divide-border">
             <h2 className="px-5 py-3 text-base">{t("settings")}</h2>
-            <div className="flex items-center justify-between px-5 py-3 text-sm">
-              {t("language")} <LangSwitch />
-            </div>
-            <button className="flex w-full justify-between px-5 py-3.5 text-sm" onClick={() => setShowRules((v) => !v)}>
-              {t("rules")} <span className="text-muted-foreground">{showRules ? "⌄" : "›"}</span>
-            </button>
-            {showRules && (
-              <p className="whitespace-pre-wrap px-5 py-3 text-sm text-muted-foreground">
-                {(lang === "ru" ? settings?.rules_ru : settings?.rules_ro) || t("noRulesYet")}
-              </p>
-            )}
             <Link to="/turneu" className="flex justify-between px-5 py-3.5 text-sm">
               {t("prizes")} / {t("winners")} <span className="text-muted-foreground">›</span>
             </Link>
