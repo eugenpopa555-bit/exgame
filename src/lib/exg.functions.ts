@@ -724,7 +724,7 @@ export const adminDecideReset = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await requireAdmin(context);
     const db = await admin();
-    const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+    const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0]! % 900000));
     await db
       .from("password_reset_requests")
       .update(data.approve ? { status: "approved", code, approved_at: new Date().toISOString(), attempts: 0 } : { status: "rejected" })
