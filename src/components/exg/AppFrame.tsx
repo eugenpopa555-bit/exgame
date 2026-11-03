@@ -89,7 +89,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
                   <span className={`relative grid h-7 place-items-center ${active ? "text-primary" : ""}`}>
                     <Icon className={key === "messages" ? "h-7 w-7" : "h-6 w-6"} />
                     {key === "messages" && unread > 0 && (
-                      <span className="absolute -right-2 -top-1 min-w-4 rounded-full bg-destructive px-1 text-[10px] leading-4 text-destructive-foreground ring-2 ring-background">
+                      <span className="absolute -right-1.5 -top-0.5 min-w-3.5 rounded-full bg-destructive px-1 text-[9px] leading-3.5 text-destructive-foreground ring-2 ring-background">
                         {unread > 99 ? "99+" : unread}
                       </span>
                     )}
