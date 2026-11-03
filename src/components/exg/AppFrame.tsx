@@ -32,6 +32,14 @@ export function LangSwitch() {
   );
 }
 
+function HomeExMark({ className }: { className?: string }) {
+  return (
+    <span className={`grid h-7 w-7 place-items-center font-display text-[13px] italic tracking-wide ${className ?? ""}`}>
+      EX
+    </span>
+  );
+}
+
 export function Brand() {
   return (
     <span className="font-display text-xl italic">
