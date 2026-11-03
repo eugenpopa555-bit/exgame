@@ -86,7 +86,7 @@ function Profile() {
   const runCheck = async () => {
     setChecking(true);
     try {
-      const r = await recheck();
+      const r = await recheck({ data: { force: true } });
       const ru = lang === "ru";
       if (!r.ok || r.status !== "verified") toast.error(t("ffUnavailable"));
       else toast.success(`${t("ffVerified")}${r.serverRegion ? ` · ${ru ? "сервер" : "server"} ${r.serverRegion}` : ""}`);
