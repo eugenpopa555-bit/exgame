@@ -21,6 +21,7 @@ export const extra = {
   deviceNote: { ro: "Contul rămâne salvat pe acest telefon. Pe alt dispozitiv, administratorul îți poate reseta contul.", ru: "Аккаунт сохраняется на этом телефоне. Для другого устройства администратор может сбросить аккаунт." },
   notificationsTitle: { ro: "Notificări", ru: "Уведомления" },
   noNotifications: { ro: "Nu ai notificări.", ru: "Уведомлений нет." },
+  nJoinRequest: { ro: "cere să intre în clanul", ru: "просится в клан" },
   nInvite: { ro: "te invită în clanul", ru: "приглашает вас в клан" },
   nAccepted: { ro: "a acceptat invitația în", ru: "принял(а) приглашение в" },
   nRejected: { ro: "a refuzat invitația în", ru: "отклонил(а) приглашение в" },

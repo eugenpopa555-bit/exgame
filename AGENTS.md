@@ -20,6 +20,7 @@
 - Profile rows are readable only via `can_see_profile` (self, clanmates/leader, superadmin); cross-clan lookups go through server functions; why: player data is not broadly exposed.
 - Superadmin role is granted manually in the `user_roles` table, never by app code; why: no self-service path to admin.
 - Players register and sign in with Free Fire ID + their own password (hidden synthetic email per ID; device remembers only the last ID, never the password); why: no email is collected, the ID must be unique, and accounts work on any phone.
+- Sign-up first looks up the real Free Fire account (public `lookupForSignup`, minimal projection) for the player to confirm; leaders get clan name/Guild ID from the game, members can send a pending join request to the matching approved clan; why: no typed nicknames or clan names when real data exists.
 - Clan joining goes through leader invites by ID (`clan_join_requests`) answered from `/notificari`; why: members never self-join without the leader and get notified of each answer.
 - Forgotten passwords: player requests a reset by ID, superadmin approves in /admin, the requesting device (holding a one-time secret) receives a 6-digit code and sets a new password via server fns; why: no email exists and passwords are never stored readable.
 - Global player search and friendships go through `src/lib/players.functions.ts`, returning only a public projection; friendship writes are server-only; why: no private profile data or forged requests.

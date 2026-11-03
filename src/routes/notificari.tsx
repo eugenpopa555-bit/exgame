@@ -91,7 +91,7 @@ function NotificationsPage() {
                 );
               }
               const text = t(
-                ({ clan_invite: "nInvite", invite_accepted: "nAccepted", kw_challenge: "nKwChallenge", kw_accepted: "nKwAccepted", kw_rejected: "nKwRejected", kw_closed: "nKwClosed" } as const)[n.type as "clan_invite"] ?? "nRejected",
+                ({ join_request: "nJoinRequest", clan_invite: "nInvite", invite_accepted: "nAccepted", kw_challenge: "nKwChallenge", kw_accepted: "nKwAccepted", kw_rejected: "nKwRejected", kw_closed: "nKwClosed" } as const)[n.type as "clan_invite"] ?? "nRejected",
               );
               const pendingInvite = n.type === "clan_invite" && !n.read && n.request_id;
               return (
@@ -100,6 +100,11 @@ function NotificationsPage() {
                     <b>{n.actor_name ?? "—"}</b> {text} <b className="text-primary">{n.clan_name ?? "—"}</b>
                   </p>
                   <p className="text-xs text-muted-foreground">{fmtDate(n.created_at, lang)}</p>
+                  {n.type === "join_request" && n.clan_id && (
+                    <Link to="/clan/$id" params={{ id: n.clan_id }} className={btnSm + " inline-block"}>
+                      {t("pendingMembers")} ›
+                    </Link>
+                  )}
                   {n.war_id && (
                     <Link to="/kw/$id" params={{ id: n.war_id }} className={btnSm + " inline-block"}>
                       {t("kwOpenChat")} ›

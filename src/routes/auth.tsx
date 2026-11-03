@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
-import { registerPlayer } from "@/lib/exg.functions";
+import { lookupForSignup, registerPlayer } from "@/lib/exg.functions";
 import { forgetUid, getSavedUid, signInFromDevice, signInWithId } from "@/lib/device-account";
 import { PageHeader } from "@/components/exg/AppFrame";
 import { ForgotPassword } from "@/components/exg/ForgotPassword";
@@ -44,6 +44,25 @@ function AuthPage() {
   const [clanName, setClanName] = useState("");
   const [guildId, setGuildId] = useState("");
   const [busy, setBusy] = useState(false);
+  const lookup = useServerFn(lookupForSignup);
+  type Found = Extract<Awaited<ReturnType<typeof lookupForSignup>>, { ok: true }>;
+  const [found, setFound] = useState<Found | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
+  const [manual, setManual] = useState(false);
+  const [requestJoin, setRequestJoin] = useState(true);
+  const ru = lang === "ru";
+  const resetFound = () => { setFound(null); setConfirmed(false); setManual(false); };
+  const find = async () => {
+    if (uid.length < 5) { toast.error(t("invalid")); return; }
+    setBusy(true);
+    try {
+      const r = await lookup({ data: { uid, region } });
+      if (r.ok) { setFound(r); setNickname(r.nickname); setClanName(r.clan?.name ?? ""); setGuildId(r.clan?.guildId ?? ""); }
+      else if (r.error === "uid_taken") toast.error(t("idUsed"));
+      else if (r.error === "unavailable") { toast.message(t("ffUnavailable")); setManual(true); setConfirmed(true); }
+      else toast.error(ru ? "Аккаунт не найден. Проверь ID и регион." : "Contul nu a fost găsit. Verifică ID-ul și regiunea.");
+    } catch { toast.error(t("error")); } finally { setBusy(false); }
+  };
 
   useEffect(() => {
     if (userId) navigate({ to: next ?? "/profil", replace: true });
@@ -69,10 +88,11 @@ function AuthPage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!confirmed) { if (!found) void find(); return; }
     if (pw !== pw2) { toast.error(t("pwMismatch")); return; }
     setBusy(true);
     try {
-      const r = await register({ data: { uid, nickname, region, secret: pw, clanName: mode === "leader" ? clanName : "", guildId: mode === "leader" ? guildId : "" } });
+      const r = await register({ data: { uid, nickname, region, secret: pw, clanName: mode === "leader" ? clanName : "", guildId: mode === "leader" ? guildId : "", leader: mode === "leader", requestJoin: mode === "member" && requestJoin && !!found?.appClan } });
       if (!r.ok) {
         toast.error(r.error === "uid_taken" ? t("idUsed") : r.error === "clan_exists" ? t("clanExists") : r.error === "weak_password" ? t("weakPw") : t("invalid"));
         return;
@@ -133,21 +153,63 @@ function AuthPage() {
               ))}
             </div>
             <div className="grid grid-cols-3 gap-2">
-              <select className={field} value={region} onChange={(e) => setRegion(e.target.value)} aria-label={t("region")}>
+              <select className={field} value={region} disabled={confirmed} onChange={(e) => { setRegion(e.target.value); resetFound(); }} aria-label={t("region")}>
                 {REGIONS.map((r) => <option key={r}>{r}</option>)}
               </select>
-              <input className={`${field} col-span-2`} inputMode="numeric" required minLength={5} placeholder={t("ffId")} value={uid} onChange={(e) => setUid(e.target.value.replace(/\D/g, ""))} />
+              <input className={`${field} col-span-2`} inputMode="numeric" required minLength={5} disabled={confirmed} placeholder={t("ffId")} value={uid} onChange={(e) => { setUid(e.target.value.replace(/\D/g, "")); resetFound(); }} />
             </div>
-            <input className={field} required minLength={2} maxLength={30} placeholder={t("gameName")} value={nickname} onChange={(e) => setNickname(e.target.value)} />
-            {mode === "leader" && (
+            {!found && !confirmed && (
+              <button type="button" className={btn} disabled={busy} onClick={find}>{busy ? t("loading") : ru ? "Найти аккаунт" : "Caută contul"}</button>
+            )}
+            {found && !confirmed && (
+              <div className="space-y-3 rounded-xl border border-primary/60 bg-card p-4 text-center">
+                <p className="text-xs text-muted-foreground">{ru ? "Это ты?" : "Acesta ești tu?"}</p>
+                <p className="break-all text-lg font-semibold">{found.nickname}</p>
+                <p className="text-xs text-muted-foreground">
+                  {found.level != null && `${t("level")} ${found.level}`}{found.serverRegion && ` · ${found.serverRegion}`}
+                </p>
+                {found.clan && <p className="text-sm">{ru ? "Клан" : "Clan"}: <b className="text-primary">{found.clan.name}</b> · ID {found.clan.guildId}</p>}
+                <div className="grid grid-cols-2 gap-2">
+                  <button type="button" className={btn} onClick={() => setConfirmed(true)}>{ru ? "Да, это я" : "Da, sunt eu"}</button>
+                  <button type="button" className="rounded-full border border-border py-2 text-sm" onClick={() => { resetFound(); setUid(""); }}>{ru ? "Нет" : "Nu"}</button>
+                </div>
+              </div>
+            )}
+            {confirmed && (
               <>
-                <input className={field} required minLength={2} maxLength={40} placeholder={t("clanName")} value={clanName} onChange={(e) => setClanName(e.target.value)} />
-                <input className={field} inputMode="numeric" placeholder={t("gameClanId")} value={guildId} onChange={(e) => setGuildId(e.target.value.replace(/\D/g, ""))} />
+                {found ? (
+                  <div className="rounded-xl border border-border bg-card px-4 py-3 text-sm">
+                    <p className="font-semibold">{found.nickname}</p>
+                    {mode === "leader" && (found.clan
+                      ? <p className="text-xs text-muted-foreground">{ru ? "Создаёшь клан" : "Creezi clanul"} <b className="text-primary">{found.clan.name}</b> · ID {found.clan.guildId}</p>
+                      : <p className="text-xs text-gold">{ru ? "В игре ты не состоишь в клане." : "În joc nu faci parte dintr-un clan."}</p>)}
+                    {mode === "member" && found.appClan && (
+                      <label className="mt-2 flex items-center gap-2 text-xs">
+                        <input type="checkbox" checked={requestJoin} onChange={(e) => setRequestJoin(e.target.checked)} />
+                        {ru ? "Отправить лидеру заявку в клан" : "Trimite cerere liderului clanului"} <b className="text-primary">{found.appClan.name}</b>
+                      </label>
+                    )}
+                    {mode === "member" && found.clan && !found.appClan && (
+                      <p className="mt-1 text-xs text-muted-foreground">{ru ? "Твой клан ещё не зарегистрирован в EX GAMING." : "Clanul tău nu este încă înregistrat în EX GAMING."}</p>
+                    )}
+                  </div>
+                ) : manual && (
+                  <>
+                    <input className={field} required minLength={2} maxLength={30} placeholder={t("gameName")} value={nickname} onChange={(e) => setNickname(e.target.value)} />
+                    {mode === "leader" && (
+                      <>
+                        <input className={field} required minLength={2} maxLength={40} placeholder={t("clanName")} value={clanName} onChange={(e) => setClanName(e.target.value)} />
+                        <input className={field} inputMode="numeric" placeholder={t("gameClanId")} value={guildId} onChange={(e) => setGuildId(e.target.value.replace(/\D/g, ""))} />
+                      </>
+                    )}
+                  </>
+                )}
+                <input className={field} type="password" autoComplete="new-password" required minLength={6} maxLength={72} placeholder={t("passwordPh")} value={pw} onChange={(e) => setPw(e.target.value)} />
+                <input className={field} type="password" autoComplete="new-password" required minLength={6} maxLength={72} placeholder={t("password2Ph")} value={pw2} onChange={(e) => setPw2(e.target.value)} />
+                <button className={btn} disabled={busy || (mode === "leader" && !!found && !found.clan)}>{busy ? t("loading") : t("enter")}</button>
+                <button type="button" className="w-full text-center text-xs text-secondary" onClick={resetFound}>{ru ? "Изменить ID" : "Schimbă ID-ul"}</button>
               </>
             )}
-            <input className={field} type="password" autoComplete="new-password" required minLength={6} maxLength={72} placeholder={t("passwordPh")} value={pw} onChange={(e) => setPw(e.target.value)} />
-            <input className={field} type="password" autoComplete="new-password" required minLength={6} maxLength={72} placeholder={t("password2Ph")} value={pw2} onChange={(e) => setPw2(e.target.value)} />
-            <button className={btn} disabled={busy}>{busy ? t("loading") : t("enter")}</button>
             <p className="text-center text-xs text-muted-foreground">{t("pwNote")}</p>
             <p className="text-center text-xs text-muted-foreground">{t("noGarena")}</p>
           </form>

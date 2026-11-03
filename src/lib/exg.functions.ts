@@ -450,8 +450,31 @@ async function createClanFor(userId: string, name: string, region: string, guild
 }
 
 /** Creates the player account from Free Fire ID + in-game name. The device-held secret is the password. */
+/** Public sign-up preview: shows the real Free Fire account so the player can confirm it is theirs. */
+export const lookupForSignup = createServerFn({ method: "POST" })
+  .inputValidator((d: { uid: string; region: string }) => ({ uid: digits(d.uid), region: region(d.region) || "EU" }))
+  .handler(async ({ data }) => {
+    if (data.uid.length < 5) return { ok: false as const, error: "invalid" as const };
+    const db = await admin();
+    const [{ data: taken }, r] = await Promise.all([db.from("profiles").select("id").eq("ff_uid", data.uid).maybeSingle(), lookupAccount(data.region, data.uid)]);
+    if (taken) return { ok: false as const, error: "uid_taken" as const };
+    if (!r.data) return { ok: false as const, error: (r.status === "unavailable" ? "unavailable" : "not_found") as "unavailable" | "not_found" };
+    const gid = r.data.guildId;
+    const { data: appClan } = gid ? await db.from("clans").select("id, name").eq("guild_id", gid).eq("status", "approved").maybeSingle() : { data: null };
+    return {
+      ok: true as const,
+      nickname: r.data.nickname,
+      level: r.data.level,
+      serverRegion: r.data.serverRegion,
+      clan: r.data.clan ? { name: r.data.clan.name, guildId: r.data.clan.id, level: r.data.clan.level, memberNum: r.data.clan.memberNum, isCaptain: r.data.clan.captainId === data.uid } : null,
+      appClan: appClan ? { id: appClan.id, name: appClan.name } : null,
+    };
+  });
+
 export const registerPlayer = createServerFn({ method: "POST" })
-  .inputValidator((d: { uid: string; nickname: string; region: string; secret: string; clanName?: string; guildId?: string }) => ({
+  .inputValidator((d: { uid: string; nickname: string; region: string; secret: string; clanName?: string; guildId?: string; leader?: boolean; requestJoin?: boolean }) => ({
+    leader: !!d.leader,
+    requestJoin: !!d.requestJoin,
     uid: digits(d.uid),
     nickname: clean(d.nickname, 30),
     region: region(d.region) || "EU",
@@ -460,7 +483,7 @@ export const registerPlayer = createServerFn({ method: "POST" })
     guildId: digits(d.guildId),
   }))
   .handler(async ({ data }) => {
-    if (data.uid.length < 5 || data.nickname.length < 2 || data.secret.length < 6) return { ok: false as const, error: "invalid" };
+    if (data.uid.length < 5 || data.secret.length < 6) return { ok: false as const, error: "invalid" };
     const db = await admin();
     const { data: taken } = await db.from("profiles").select("id").eq("ff_uid", data.uid).maybeSingle();
     if (taken) return { ok: false as const, error: "uid_taken" };
@@ -473,15 +496,26 @@ export const registerPlayer = createServerFn({ method: "POST" })
       .update({
         ff_uid: data.uid,
         ff_region: data.region,
-        ff_nickname: r.data?.nickname ?? data.nickname,
+        ff_nickname: r.data?.nickname ?? (data.nickname || `Player ${data.uid}`),
         ff_level: r.data?.level ?? null,
         ff_guild_id: r.data?.guildId ?? null,
         ff_status: r.status,
         ff_checked_at: new Date().toISOString(),
       })
       .eq("id", id);
-    if (data.clanName.length >= 2) {
-      const c = await createClanFor(id, data.clanName, data.region, data.guildId);
+    // Leader: clan name and Guild ID come from the game when available.
+    const clanName = data.leader ? (r.data?.clan?.name || data.clanName) : data.clanName;
+    const guildId = data.leader ? (r.data?.guildId || data.guildId) : data.guildId;
+    if (data.leader && clanName.length < 2) { await db.auth.admin.deleteUser(id); return { ok: false as const, error: "invalid" as const }; }
+    if (!data.leader && data.requestJoin && r.data?.guildId) {
+      const { data: c } = await db.from("clans").select("id, name, leader_id").eq("guild_id", r.data.guildId).eq("status", "approved").maybeSingle();
+      if (c) {
+        await db.from("clan_members").upsert({ clan_id: c.id, user_id: id, role: "member", status: "pending" });
+        await notify({ user_id: c.leader_id, type: "join_request", clan_id: c.id, actor_name: r.data.nickname, clan_name: c.name });
+      }
+    }
+    if (clanName.length >= 2) {
+      const c = await createClanFor(id, clanName, data.region, guildId);
       if (!c.ok) {
         await db.auth.admin.deleteUser(id);
         return { ok: false as const, error: c.error };
