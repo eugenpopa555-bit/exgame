@@ -1,0 +1,97 @@
+import { Link, useRouterState } from "@tanstack/react-router";
+import type { ReactNode } from "react";
+import { useI18n, type Key } from "@/lib/i18n";
+import { ChatPlaneIcon, CrownGroupIcon, HomeDragonIcon, TrophyGemIcon } from "./icons";
+
+const tabs: { to: "/" | "/turneu" | "/mesaje" | "/clanuri" | "/profil"; key: Key }[] = [
+  { to: "/", key: "home" },
+  { to: "/turneu", key: "tournament" },
+  { to: "/mesaje", key: "messages" },
+  { to: "/clanuri", key: "clans" },
+  { to: "/profil", key: "profile" },
+];
+
+export function LangSwitch() {
+  const { lang, setLang } = useI18n();
+  return (
+    <div className="flex rounded-full border border-border bg-card p-0.5 text-xs font-semibold">
+      {(["ro", "ru"] as const).map((l) => (
+        <button
+          key={l}
+          onClick={() => setLang(l)}
+          className={`rounded-full px-2.5 py-1 uppercase transition-colors ${lang === l ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+        >
+          {l}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Brand() {
+  return (
+    <span className="font-display text-xl italic">
+      <span className="text-primary text-glow">EX</span> GAMING
+    </span>
+  );
+}
+
+function ProfileAvatar() {
+  // Shows the clan logo or user's photo once accounts exist; neutral monogram for guests.
+  return (
+    <span className="grid h-7 w-7 place-items-center rounded-full border-2 border-current font-display text-[10px]">
+      EX
+    </span>
+  );
+}
+
+export function AppFrame({ children }: { children: ReactNode }) {
+  const { t } = useI18n();
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  return (
+    <div className="mx-auto min-h-dvh max-w-md pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
+      {children}
+      <nav className="nav-bar fixed inset-x-0 bottom-0 z-40 pb-[env(safe-area-inset-bottom)]">
+        <ul className="mx-auto grid max-w-md grid-cols-5">
+          {tabs.map(({ to, key }) => {
+            const active = to === "/" ? path === "/" : path.startsWith(to);
+            const Icon = { home: HomeDragonIcon, tournament: TrophyGemIcon, messages: ChatPlaneIcon, clans: CrownGroupIcon, profile: ProfileAvatar }[key as "home"];
+            return (
+              <li key={to}>
+                <Link
+                  to={to}
+                  className={`relative flex flex-col items-center gap-1 pb-2.5 pt-2 text-[11px] font-semibold transition-colors ${active ? "text-primary text-glow" : "text-muted-foreground"}`}
+                >
+                  <span className={`grid h-7 place-items-center ${key === "messages" ? "text-secondary" : ""} ${active ? "drop-shadow-[var(--glow)]" : ""}`}>
+                    <Icon className="h-7 w-7" />
+                  </span>
+                  {t(key)}
+                  {active && <span className="absolute bottom-0 h-1 w-10 rounded-full bg-primary shadow-glow" />}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </div>
+  );
+}
+
+export function PageHeader({ title, right }: { title?: string; right?: ReactNode }) {
+  return (
+    <header className="sticky top-0 z-30 flex items-center justify-between bg-background/80 px-4 py-3 backdrop-blur">
+      <Brand />
+      {right ?? <LangSwitch />}
+      {title && <h1 className="sr-only">{title}</h1>}
+    </header>
+  );
+}
+
+export function EmptyState({ title, hint }: { title: string; hint?: string }) {
+  return (
+    <div className="glass-card px-5 py-8 text-center">
+      <p className="font-semibold">{title}</p>
+      {hint && <p className="mt-1.5 text-sm text-muted-foreground">{hint}</p>}
+    </div>
+  );
+}

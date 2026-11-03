@@ -10,33 +10,73 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ClanuriRouteImport } from './routes/clanuri'
+import { Route as MesajeRouteImport } from './routes/mesaje'
+import { Route as ProfilRouteImport } from './routes/profil'
+import { Route as TurneuRouteImport } from './routes/turneu'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ClanuriRoute = ClanuriRouteImport.update({
+  id: '/clanuri',
+  path: '/clanuri',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MesajeRoute = MesajeRouteImport.update({
+  id: '/mesaje',
+  path: '/mesaje',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProfilRoute = ProfilRouteImport.update({
+  id: '/profil',
+  path: '/profil',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TurneuRoute = TurneuRouteImport.update({
+  id: '/turneu',
+  path: '/turneu',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/clanuri': typeof ClanuriRoute
+  '/mesaje': typeof MesajeRoute
+  '/profil': typeof ProfilRoute
+  '/turneu': typeof TurneuRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/clanuri': typeof ClanuriRoute
+  '/mesaje': typeof MesajeRoute
+  '/profil': typeof ProfilRoute
+  '/turneu': typeof TurneuRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/clanuri': typeof ClanuriRoute
+  '/mesaje': typeof MesajeRoute
+  '/profil': typeof ProfilRoute
+  '/turneu': typeof TurneuRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/clanuri' | '/mesaje' | '/profil' | '/turneu'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/clanuri' | '/mesaje' | '/profil' | '/turneu'
+  id: '__root__' | '/' | '/clanuri' | '/mesaje' | '/profil' | '/turneu'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ClanuriRoute: typeof ClanuriRoute
+  MesajeRoute: typeof MesajeRoute
+  ProfilRoute: typeof ProfilRoute
+  TurneuRoute: typeof TurneuRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +88,43 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/clanuri': {
+      id: '/clanuri'
+      path: '/clanuri'
+      fullPath: '/clanuri'
+      preLoaderRoute: typeof ClanuriRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mesaje': {
+      id: '/mesaje'
+      path: '/mesaje'
+      fullPath: '/mesaje'
+      preLoaderRoute: typeof MesajeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/profil': {
+      id: '/profil'
+      path: '/profil'
+      fullPath: '/profil'
+      preLoaderRoute: typeof ProfilRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/turneu': {
+      id: '/turneu'
+      path: '/turneu'
+      fullPath: '/turneu'
+      preLoaderRoute: typeof TurneuRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ClanuriRoute: ClanuriRoute,
+  MesajeRoute: MesajeRoute,
+  ProfilRoute: ProfilRoute,
+  TurneuRoute: TurneuRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
