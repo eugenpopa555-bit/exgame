@@ -59,7 +59,7 @@ function Home() {
                   </div>
                   <div className="mt-4 flex flex-wrap justify-center gap-3 md:justify-start">
                     <Link to="/turneu" className="rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground shadow-glow transition-transform active:scale-95">
-                      {t("fullRules")}
+                      {t("tournament")}
                     </Link>
                     <Link to="/clanuri" className="rounded-full border border-border bg-background/50 px-5 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/60">
                       {t("clans")}
@@ -75,13 +75,9 @@ function Home() {
 
         <KwSection />
 
-        <section className="glass-card p-5">
-          <h2 className="text-lg">{t("rules")}</h2>
-          <p className="mt-2 text-sm text-muted-foreground">{t("rulesSummary")}</p>
-          <p className="mt-2 text-sm text-destructive">{t("botWarning")}</p>
-          <Link to="/turneu" className="mt-4 inline-flex rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-glow">
-            {t("fullRules")}
-          </Link>
+        <section className="glass-card border-l-4 border-l-destructive p-4">
+          <h2 className="text-sm uppercase tracking-widest text-destructive">{t("important")}:</h2>
+          <p className="mt-1.5 text-sm">{t("botWarningFull")}</p>
         </section>
       </main>
     </>

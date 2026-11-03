@@ -37,6 +37,11 @@ const base = {
     ro: "Utilizarea boților pentru acumularea artificială de puncte este interzisă.",
     ru: "Использование ботов для искусственного набора очков запрещено.",
   },
+  important: { ro: "Important", ru: "Важно" },
+  botWarningFull: {
+    ro: "Boții cumpărați de pe Telegram sau din alte surse nu se iau în calcul. Clanurile care folosesc boți pot fi excluse din turneu.",
+    ru: "Боты, купленные в Telegram или где-либо ещё, не засчитываются. Кланы, которые используют ботов, могут быть исключены из турнира.",
+  },
   clanRanking: { ro: "Clasament clanuri", ru: "Рейтинг кланов" },
   rankUnavailable: { ro: "Clasamentul nu este disponibil încă", ru: "Рейтинг пока недоступен" },
   rankHint: {

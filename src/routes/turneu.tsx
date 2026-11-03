@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useI18n } from "@/lib/i18n";
-import { fmtDate, useCurrentRound, useRankedClans, useServerOffset, useSettings, useWinners } from "@/lib/data";
+import { fmtDate, useCurrentRound, useRankedClans, useServerOffset, useWinners } from "@/lib/data";
 import { EmptyState, PageHeader } from "@/components/exg/AppFrame";
 import { Countdown } from "@/components/exg/Countdown";
 import { StoredAvatar } from "@/components/exg/Img";
@@ -25,10 +25,8 @@ function Tournament() {
   const { data: clans } = useRankedClans();
   const { data: round } = useCurrentRound();
   const { data: winners } = useWinners();
-  const { data: settings } = useSettings();
   const ranked = (clans ?? []).filter((c) => c.points_status === "verified" && c.points != null);
   const podium = [ranked[1], ranked[0], ranked[2]];
-  const rules = lang === "ru" ? settings?.rules_ru : settings?.rules_ro;
 
   return (
     <>
@@ -115,10 +113,6 @@ function Tournament() {
           <p className="text-sm text-destructive">{t("botWarning")}</p>
         </section>
 
-        <section className="glass-card p-5">
-          <h2 className="text-lg">{t("fullRules")}</h2>
-          <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{rules || t("noRulesYet")}</p>
-        </section>
 
         <section>
           <h2 className="mb-3 text-lg">{t("winnersHistory")}</h2>
