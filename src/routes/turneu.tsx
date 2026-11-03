@@ -200,7 +200,7 @@ function YourClanCard() {
   const loc = lang === "ru" ? "ru-RU" : "ro-RO";
   const result = standing.data;
   return (
-    <aside aria-label={t("yourClan")} className="own-clan-dock fixed inset-x-0 z-40 mx-auto max-w-md px-2.5">
+    <aside aria-label={t("yourClan")} className="own-clan-dock fixed inset-x-0 z-40 mx-auto max-w-sm px-2.5">
       <div className="own-clan-bar rounded-2xl px-2.5 py-1.5">
         {clan ? (
           <div className="flex items-center gap-2">
