@@ -71,7 +71,10 @@ async function call(path: string, params: Record<string, string>): Promise<unkno
 }
 
 export async function lookupAccount(region: string, uid: string): Promise<{ status: FfStatus; data: FfAccount | null }> {
-  const j = (await call("api/v1/account", { region, uid })) as any;
+  let j = (await call("api/v1/account", { region, uid })) as any;
+  if (!j?.basicInfo && process.env["FF_COMMUNITY_API_KEY"] && region.toLowerCase() !== "sg") {
+    j = (await call("api/v1/account", { region: "sg", uid })) as any;
+  }
   const b = j?.basicInfo ?? j?.AccountInfo ?? null;
   const nickname = str(b?.nickname ?? b?.AccountName);
   if (!nickname) return { status: "unavailable", data: null };
