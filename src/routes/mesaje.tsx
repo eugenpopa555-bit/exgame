@@ -6,7 +6,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { prepareImage, uploadImage, useSignedUrl } from "@/lib/storage";
-import { EmptyState, PageHeader } from "@/components/exg/AppFrame";
+import { EmptyState } from "@/components/exg/AppFrame";
 import { BackButton } from "@/components/exg/BackButton";
 import { ChatPlaneIcon } from "@/components/exg/icons";
 import { StoredAvatar } from "@/components/exg/Img";
@@ -38,7 +38,7 @@ function Messages() {
   const active = membership?.status === "active" && membership.clan?.status === "approved";
   if (!userId || !active)
     return (
-      <>
+      <div className="flex h-full flex-col">
         <MessagesHeader />
         <main className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 overflow-y-auto px-4 py-6">
           <ChatPlaneIcon className="h-16 w-16 text-secondary" />
