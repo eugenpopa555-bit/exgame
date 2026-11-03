@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/exg/AppFrame";
 import { btn, field } from "@/components/exg/ui";
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (s: Record<string, unknown>) => ({ next: typeof s.next === "string" && s.next.startsWith("/") ? s.next : undefined }),
+  validateSearch: (s: Record<string, unknown>) => ({ next: typeof s["next"] === "string" && s["next"].startsWith("/") ? s["next"] : undefined }),
   head: () => ({
     meta: [
       { title: "Conectare — EX GAMING" },

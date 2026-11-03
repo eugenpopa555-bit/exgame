@@ -108,9 +108,9 @@ function Profile() {
   const onPhoto = async (f: File | undefined) => {
     if (!f || !userId) return;
     const blob = await prepareImage(f, 3, 512);
-    if (!blob) return toast.error(t("photoTooBig"));
+    if (!blob) { toast.error(t("photoTooBig")); return; }
     const path = await uploadImage("avatars", userId, blob);
-    if (!path) return toast.error(t("error"));
+    if (!path) { toast.error(t("error")); return; }
     await supabase.from("profiles").update({ avatar_url: path }).eq("id", userId);
     await refresh();
     toast.success(t("saved"));

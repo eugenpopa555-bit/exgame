@@ -187,9 +187,9 @@ function ChatRoom({ clanId }: { clanId: string }) {
   const onFile = async (f: File | undefined) => {
     if (!f) return;
     const blob = await prepareImage(f, 5);
-    if (!blob) return toast.error(t("photoTooBig"));
+    if (!blob) { toast.error(t("photoTooBig")); return; }
     const path = await uploadImage("chat-images", clanId, blob);
-    if (!path) return toast.error(t("error"));
+    if (!path) { toast.error(t("error")); return; }
     await send(path);
   };
 

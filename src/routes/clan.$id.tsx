@@ -78,7 +78,7 @@ function ClanPage() {
 
   const updateClan = async (patch: { logo_url?: string; announcement?: string; require_leader_approval?: boolean }) => {
     const { error } = await supabase.from("clans").update(patch).eq("id", id);
-    if (error) return toast.error(t("error"));
+    if (error) { toast.error(t("error")); return; }
     toast.success(t("saved"));
     clanQ.refetch();
     refresh();
@@ -102,9 +102,9 @@ function ClanPage() {
               const f = e.target.files?.[0];
               if (!f) return;
               const blob = await prepareImage(f, 3, 512);
-              if (!blob) return toast.error(t("photoTooBig"));
+              if (!blob) { toast.error(t("photoTooBig")); return; }
               const path = await uploadImage("clan-logos", id, blob);
-              if (!path) return toast.error(t("error"));
+              if (!path) { toast.error(t("error")); return; }
               updateClan({ logo_url: path });
             }}
           />
@@ -193,7 +193,7 @@ function ClanPage() {
                     UID {m.p?.ff_uid} {m.p?.ff_guild_id === clan.guild_id ? "✓" : ""}
                   </p>
                 </div>
-                <button className={btnSm} onClick={() => setStatus({ data: { clanId: id, userId: m.user_id, status: "active" } }).then((r) => (r.ok ? membersQ.refetch() : toast.error(t("alreadyInClan"))))}>
+                <button className={btnSm} onClick={() => setStatus({ data: { clanId: id, userId: m.user_id, status: "active" } }).then((r) => { if (r.ok) membersQ.refetch(); else toast.error(t("alreadyInClan")); })}>
                   {t("approve")}
                 </button>
                 <button className={btnGhost} onClick={() => setStatus({ data: { clanId: id, userId: m.user_id, status: "removed" } }).then(() => membersQ.refetch())}>
