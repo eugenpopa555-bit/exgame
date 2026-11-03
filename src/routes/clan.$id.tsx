@@ -18,6 +18,8 @@ function AddMember({ clanId }: { clanId: string; onChange: () => void }) {
   const { t } = useI18n();
   const find = useServerFn(findPlayer);
   const invite = useServerFn(inviteByUid);
+  const mk = useServerFn(createInvite);
+  const ru = useI18n().lang === "ru";
   const [uid, setUid] = useState("");
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<Awaited<ReturnType<typeof findPlayer>> | null>(null);
@@ -43,17 +45,26 @@ function AddMember({ clanId }: { clanId: string; onChange: () => void }) {
       </form>
       {res && !res.found && <p className="text-sm text-gold">{t("playerNotFound")}</p>}
       {res?.found && (
-        <div className="flex items-center gap-3 rounded-xl border border-border p-3">
-          <StoredAvatar bucket="avatars" path={res.player.avatar_url} fallback={res.player.ff_nickname ?? "?"} className="h-10 w-10" />
+        <div className="podium-entry flex items-center gap-3 rounded-xl border border-border p-3">
+          <StoredAvatar bucket="avatars" path={res.player?.avatar_url ?? null} fallback={res.ff?.nickname ?? res.player?.ff_nickname ?? "?"} className="h-11 w-11" />
           <div className="min-w-0 flex-1 text-sm">
-            <p className="truncate font-semibold">{res.player.ff_nickname ?? "—"}</p>
-            <p className="text-xs text-muted-foreground">ID {res.player.ff_uid}</p>
+            <p className="truncate text-base font-semibold">{res.ff?.nickname ?? res.player?.ff_nickname ?? "—"}</p>
+            <p className="text-xs text-muted-foreground">
+              ID {uid}
+              {res.ff?.level != null && ` · ${t("level")} ${res.ff.level}`}
+              {res.ff?.region && ` · ${res.ff.region}`}
+            </p>
+            {res.ff?.clanName && <p className="truncate text-xs text-muted-foreground">{ru ? "Клан" : "Clan"}: {res.ff.clanName}</p>}
+            <p className={`text-[11px] ${res.player ? "text-secondary" : "text-gold"}`}>
+              {res.player ? (ru ? "Зарегистрирован в EX GAMING" : "Înregistrat în EX GAMING") : (ru ? "Не зарегистрирован в EX GAMING" : "Neînregistrat în EX GAMING")}
+              {!res.ff && ` · ${t("ffUnavailable")}`}
+            </p>
           </div>
           {res.inThisClan ? (
             <span className="text-xs text-secondary">{t("alreadyMember")}</span>
           ) : res.inOtherClan ? (
             <span className="text-xs text-gold">{t("inOtherClan")}</span>
-          ) : (
+          ) : res.player ? (
             <button
               aria-label={t("addMember")}
               className="grid h-10 w-10 place-items-center rounded-full bg-primary text-xl font-bold text-primary-foreground shadow-glow"
@@ -61,7 +72,7 @@ function AddMember({ clanId }: { clanId: string; onChange: () => void }) {
               onClick={async () => {
                 setBusy(true);
                 try {
-                  const r = await invite({ data: { clanId, userId: res.player.id } });
+                  const r = await invite({ data: { clanId, userId: res.player!.id } });
                   if (r.ok) { toast.success(t("inviteSent")); setRes(null); setUid(""); }
                   else toast.error(r.error === "already_invited" ? t("alreadyInvited") : r.error === "already_in_clan" ? t("inOtherClan") : t("error"));
                 } finally {
@@ -70,6 +81,27 @@ function AddMember({ clanId }: { clanId: string; onChange: () => void }) {
               }}
             >
               +
+            </button>
+          ) : (
+            <button
+              className={btnSm}
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  const { token } = await mk({ data: { clanId, days: 7 } });
+                  const link = `${window.location.origin}/invite/${token}`;
+                  const text = `${ru ? "Приглашение в клан на EX GAMING" : "Invitație în clan pe EX GAMING"}: ${link}`;
+                  if (navigator.share) await navigator.share({ text }).catch(() => {});
+                  else { await navigator.clipboard.writeText(link); toast.success(ru ? "Ссылка скопирована" : "Link copiat"); }
+                } catch {
+                  toast.error(t("error"));
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              {ru ? "Ссылка" : "Link invitație"}
             </button>
           )}
         </div>
