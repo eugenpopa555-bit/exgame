@@ -11,7 +11,7 @@ import { useSettings } from "@/lib/data";
 import { useNotifications } from "@/lib/notifications";
 import { LangSwitch, PageHeader } from "@/components/exg/AppFrame";
 import { GearIcon } from "@/components/exg/icons";
-import { StoredAvatar } from "@/components/exg/Img";
+import { PencilBadge, StoredAvatar } from "@/components/exg/Img";
 import { btn, btnGhost, field } from "@/components/exg/ui";
 
 const REGIONS = ["EU", "IND", "BR", "SG", "RU", "ID", "TW", "US", "VN", "TH", "ME", "PK", "CIS", "BD", "NA", "SAC"];
@@ -143,8 +143,9 @@ function Profile() {
       <main className="space-y-5 px-4">
         {profile?.banned && <p className="glass-card p-4 text-sm text-destructive">{t("banned")}</p>}
         <section className="glass-card flex flex-col items-center p-6 text-center">
-          <button onClick={() => fileRef.current?.click()} aria-label={t("changePhoto")}>
+          <button className="group relative" onClick={() => fileRef.current?.click()} aria-label={t("changePhoto")}>
             <StoredAvatar bucket="avatars" path={profile?.avatar_url} fallback={profile?.ff_nickname ?? "EX"} className="h-24 w-24 border-2 border-primary text-2xl shadow-glow" />
+            <PencilBadge />
           </button>
           <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => onPhoto(e.target.files?.[0])} />
           <h1 className="mt-3 break-all text-xl">{profile?.ff_nickname ?? "—"}</h1>
@@ -193,9 +194,6 @@ function Profile() {
         {showSettings && (
           <section className="glass-card divide-y divide-border">
             <h2 className="px-5 py-3 text-base">{t("settings")}</h2>
-            <button className="flex w-full justify-between px-5 py-3.5 text-sm" onClick={() => fileRef.current?.click()}>
-              {t("changePhoto")} <span className="text-muted-foreground">›</span>
-            </button>
             <div className="flex items-center justify-between px-5 py-3 text-sm">
               {t("language")} <LangSwitch />
             </div>
