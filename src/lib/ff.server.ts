@@ -75,7 +75,7 @@ export async function lookupAccount(region: string, uid: string): Promise<{ stat
   const b = j?.basicInfo ?? j?.AccountInfo ?? null;
   const nickname = str(b?.nickname ?? b?.AccountName);
   if (!nickname) return { status: "unavailable", data: null };
-  const clan = j?.clanBasicInfo ?? j?.GuildInfo ?? null;
+  const clan = j?.clanBasicInfo ?? j?.clan_info ?? j?.GuildInfo ?? null;
   return {
     status: "verified",
     data: { nickname, level: num(b?.level ?? b?.AccountLevel), guildId: str(clan?.clanId ?? clan?.GuildID) },
@@ -84,17 +84,17 @@ export async function lookupAccount(region: string, uid: string): Promise<{ stat
 
 export async function lookupGuild(region: string, guildId: string): Promise<{ status: FfStatus; data: FfGuild | null }> {
   const j = (await call("api/v1/guildInfo", { region, guildID: guildId })) as any;
-  const g = j?.clanBasicInfo ?? j ?? null;
+  const g = j?.clan_info ?? j?.clanInfo ?? j?.clanBasicInfo ?? j ?? null;
   const name = str(g?.clanName ?? g?.GuildName);
   if (!name) return { status: "unavailable", data: null };
   return {
     status: "verified",
     data: {
       name,
-      level: num(g?.clanLevel ?? g?.GuildLevel),
-      memberNum: num(g?.memberNum ?? g?.GuildMember),
-      capacity: num(g?.capacity ?? g?.GuildCapacity),
-      captainId: str(g?.captainId ?? g?.GuildOwner),
+      level: num(g?.clanLevel ?? g?.GuildLevel ?? g?.five),
+      memberNum: num(g?.memberNum ?? g?.GuildMember ?? g?.seven),
+      capacity: num(g?.capacity ?? g?.GuildCapacity ?? g?.six),
+      captainId: str(g?.captainId ?? g?.GuildOwner ?? g?.four),
     },
   };
 }
