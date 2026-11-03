@@ -211,4 +211,9 @@ export const extra = {
   place: { ro: "Locul", ru: "Место" },
   tableClan: { ro: "Clan", ru: "Клан" },
   tablePoints: { ro: "Puncte", ru: "Очки" },
+  rankingJoin: { ro: "Înscrie-te într-un clan pentru a-ți vedea poziția.", ru: "Вступите в клан, чтобы увидеть своё место." },
+  rankingMore: { ro: "Mai multe clanuri", ru: "Больше кланов" },
+  rankingGap: { ro: "puncte până la locul superior", ru: "очков до следующего места" },
+  rankingFirst: { ro: "În fruntea clasamentului", ru: "Лидер рейтинга" },
+  rankingTie: { ro: "La egalitate de puncte", ru: "Равное количество очков" },
 } as const;
