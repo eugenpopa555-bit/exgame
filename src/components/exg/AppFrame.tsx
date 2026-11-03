@@ -1,5 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useSettings } from "@/lib/data";
 import { useI18n, type Key } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
@@ -139,7 +140,7 @@ export function SettingsMenu({ children }: { children?: ReactNode }) {
       <button aria-label={t("settings")} onClick={() => setOpen(true)} className="grid h-9 w-9 place-items-center rounded-full border border-border bg-card/70 text-muted-foreground transition-colors hover:text-primary">
         <GearIcon className="h-5 w-5" />
       </button>
-      {open && (
+      {open && createPortal(
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-background/70 backdrop-blur-sm" onClick={() => setOpen(false)}>
           <div
             role="dialog"
@@ -168,7 +169,8 @@ export function SettingsMenu({ children }: { children?: ReactNode }) {
               {children}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );
