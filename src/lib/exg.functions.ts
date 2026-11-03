@@ -396,7 +396,7 @@ export const registerPlayer = createServerFn({ method: "POST" })
     guildId: digits(d.guildId),
   }))
   .handler(async ({ data }) => {
-    if (data.uid.length < 5 || data.nickname.length < 2 || data.secret.length < 32) return { ok: false as const, error: "invalid" };
+    if (data.uid.length < 5 || data.nickname.length < 2 || data.secret.length < 6) return { ok: false as const, error: "invalid" };
     const db = await admin();
     const { data: taken } = await db.from("profiles").select("id").eq("ff_uid", data.uid).maybeSingle();
     if (taken) return { ok: false as const, error: "uid_taken" };
