@@ -1,5 +1,7 @@
 # Tournament redesign
-- [ ] Premium podium and compact ranking connected to verified scores.
-- [ ] Progressive paginated loading and independent own-clan position.
-- [ ] Fixed clan bar above unchanged navigation, RO/RU and small-screen checks.
-- [ ] Ranking-rule tests and browser verification; preserve all existing data.
+- [x] Podium and compact ranking connected to stored verified scores.
+- [x] Progressive paginated loading and independent own-clan position.
+- [x] Fixed clan bar above unchanged navigation, RO/RU and small-screen checks.
+- [x] Six tests passed; live unavailable state, scrolling and fixed bar checked at four screen sizes; all existing data preserved.
+- [ ] Live Free Fire points synchronization: blocked by missing provider points endpoint/contract; existing adapter only retrieves guild metadata.
+- [ ] Populated own-clan end-to-end check: blocked by no requesting-user session and no live verified ranking returned by the app.
