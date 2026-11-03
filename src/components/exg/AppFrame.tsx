@@ -4,7 +4,7 @@ import { useI18n, type Key } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { useUnread } from "@/lib/unread";
 import { StoredAvatar } from "./Img";
-import { ChatPlaneIcon, CrownGroupIcon, HomeDragonIcon, TrophyGemIcon } from "./icons";
+import { CrownGroupIcon, PlaneBadgeIcon, HomeDragonIcon, TrophyGemIcon } from "./icons";
 
 const tabs: { to: "/" | "/turneu" | "/mesaje" | "/clanuri" | "/profil"; key: Key }[] = [
   { to: "/", key: "home" },
@@ -57,29 +57,30 @@ export function AppFrame({ children }: { children: ReactNode }) {
   const unread = useUnread(path.startsWith("/mesaje"));
   if (path.startsWith("/admin")) return <div className="mx-auto min-h-dvh max-w-5xl">{children}</div>;
   return (
-    <div className="mx-auto min-h-dvh max-w-md pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
+    <div className="mx-auto min-h-dvh max-w-md pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
       {children}
-      <nav className="nav-bar fixed inset-x-0 bottom-0 z-40 pb-[env(safe-area-inset-bottom)]">
-        <ul className="mx-auto grid max-w-md grid-cols-5">
+      <nav className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
+        <ul className="nav-bar mx-auto grid max-w-md grid-cols-5 rounded-3xl px-1 py-1.5">
           {tabs.map(({ to, key }) => {
             const active = to === "/" ? path === "/" : path.startsWith(to);
-            const Icon = { home: HomeDragonIcon, tournament: TrophyGemIcon, messages: ChatPlaneIcon, clans: CrownGroupIcon, profile: ProfileAvatar }[key as "home"];
+            const Icon = { home: HomeDragonIcon, tournament: TrophyGemIcon, messages: PlaneBadgeIcon, clans: CrownGroupIcon, profile: ProfileAvatar }[key as "home"];
             return (
               <li key={to}>
                 <Link
                   to={to}
-                  className={`relative flex flex-col items-center gap-1 pb-2.5 pt-2 text-[11px] font-semibold transition-colors ${active ? "text-primary text-glow" : "text-muted-foreground"}`}
+                  aria-label={t(key)}
+                  className={`group relative flex flex-col items-center gap-0.5 rounded-2xl py-1.5 text-[10.5px] font-semibold transition-colors duration-300 active:scale-90 ${active ? "text-foreground" : "text-muted-foreground"}`}
                 >
-                  <span className={`grid h-7 place-items-center ${key === "messages" ? "text-secondary" : ""} ${active ? "drop-shadow-[var(--glow)]" : ""}`}>
-                    <Icon className="h-7 w-7" />
+                  <span className={`absolute inset-x-1.5 inset-y-0 rounded-2xl bg-primary/15 ring-1 ring-primary/30 transition-all duration-300 ${active ? "scale-100 opacity-100" : "scale-75 opacity-0"}`} />
+                  <span className={`relative grid h-8 place-items-center transition-transform duration-300 ease-out ${active ? "-translate-y-0.5 scale-110 drop-shadow-[var(--glow)]" : "group-hover:scale-105"}`}>
+                    <Icon className={key === "messages" ? "h-8 w-8" : "h-7 w-7"} />
                     {key === "messages" && unread > 0 && (
-                      <span className="absolute right-[calc(50%-1.4rem)] top-1 min-w-4 rounded-full bg-destructive px-1 text-[10px] leading-4 text-destructive-foreground">
+                      <span className="absolute -right-2 -top-1 min-w-4 rounded-full bg-destructive px-1 text-[10px] leading-4 text-destructive-foreground ring-2 ring-background">
                         {unread > 99 ? "99+" : unread}
                       </span>
                     )}
                   </span>
-                  {t(key)}
-                  {active && <span className="absolute bottom-0 h-1 w-10 rounded-full bg-primary shadow-glow" />}
+                  <span className={`relative transition-colors ${active ? "text-primary" : ""}`}>{t(key)}</span>
                 </Link>
               </li>
             );
