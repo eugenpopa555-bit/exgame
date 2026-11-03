@@ -35,6 +35,7 @@ function Tournament() {
       <PageHeader />
       <main className="space-y-6 px-4">
         <h1 className="text-center text-2xl">{t("clanRanking")}</h1>
+        <h2 className="text-center text-sm uppercase tracking-widest text-gold">{t("top3")}</h2>
         {ranked.length ? (
           <div className="grid grid-cols-3 items-end gap-2">
             {podium.map((c, i) =>
@@ -55,6 +56,25 @@ function Tournament() {
         ) : (
           <EmptyState title={t("pointsUnavailable")} hint={t("rankHint")} />
         )}
+
+        <section>
+          <h2 className="mb-3 text-lg">🏆 {t("lastWinner")}</h2>
+          {winners?.[0]?.clan ? (
+            <div className="glass-card flex items-center gap-4 p-4">
+              <StoredAvatar bucket="clan-logos" path={winners[0].clan.logo_url} fallback={winners[0].clan.name ?? "CL"} className="h-14 w-14" />
+              <div className="min-w-0">
+                <p className="truncate font-display text-lg">{winners[0].clan.name}</p>
+                <p className="text-sm text-gold">
+                  {winners[0].points != null ? `${winners[0].points.toLocaleString()} ${t("points")} · ` : ""}
+                  {winners[0].prize_diamonds} {t("diamonds")}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">{t("congrats")}</p>
+              </div>
+            </div>
+          ) : (
+            <EmptyState title={t("noWinner")} />
+          )}
+        </section>
 
         {!!clans?.length && (
           <ul className="glass-card divide-y divide-border">
