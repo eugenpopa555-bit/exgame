@@ -67,7 +67,7 @@ function Invite() {
                   setBusy(true);
                   try {
                     const r = await join({ data: { token } });
-                    if (!r.ok) toast.error(r.error === "already_in_clan" ? t("alreadyInClan") : r.error === "link_uid_first" ? t("linkFirst") : t("inviteInvalid"));
+                    if (!r.ok) toast.error(r.error === "not_in_clan" ? t("notInFfClan") : r.error === "unavailable" ? t("clanCheckDown") : r.error === "already_in_clan" ? t("alreadyInClan") : r.error === "link_uid_first" ? t("linkFirst") : t("inviteInvalid"));
                     else {
                       toast.success(r.status === "active" ? t("joinedActive") : t("joinedPending"));
                       await refresh();

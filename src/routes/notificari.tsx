@@ -87,7 +87,7 @@ function NotificationsPage() {
                             setBusy(n.id);
                             try {
                               const r = await respond({ data: { requestId: n.request_id!, accept } });
-                              if (!r.ok) toast.error(r.error === "already_in_clan" ? t("alreadyInClan") : t("error"));
+                              if (!r.ok) toast.error(r.error === "not_in_clan" ? t("notInFfClan") : r.error === "unavailable" ? t("clanCheckDown") : r.error === "already_in_clan" ? t("alreadyInClan") : t("error"));
                               else {
                                 toast.success(t("saved"));
                                 await refresh();
