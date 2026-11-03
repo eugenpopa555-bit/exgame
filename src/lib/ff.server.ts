@@ -33,19 +33,25 @@ async function log(endpoint: string, status: string, message: string) {
   }
 }
 
+const COMMUNITY_BASE = "https://developers.freefirecommunity.com/";
+
 async function call(path: string, params: Record<string, string>): Promise<unknown | null> {
-  const base = process.env["FF_API_BASE_URL"];
+  // Preferred provider: developers.freefirecommunity.com (secret FF_COMMUNITY_API_KEY, sent as x-api-key).
+  const communityKey = process.env["FF_COMMUNITY_API_KEY"];
+  const base = communityKey ? COMMUNITY_BASE : process.env["FF_API_BASE_URL"];
   if (!base) {
-    await log(path, "unavailable", "FF_API_BASE_URL not configured");
+    await log(path, "unavailable", "Free Fire provider not configured");
     return null;
   }
+  if (communityKey && path === "api/v1/account") path = "api/v1/info";
   const url = new URL(path, base.endsWith("/") ? base : base + "/");
-  Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
-  const key = process.env["FF_API_KEY"];
-  if (key) url.searchParams.set("key", key);
+  Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, communityKey && k === "region" ? v.toLowerCase() : v));
+  const headers: Record<string, string> = { "User-Agent": "EXGaming/1.0 (+https://exgame.lovable.app)" };
+  if (communityKey) headers["x-api-key"] = communityKey;
+  else if (process.env["FF_API_KEY"]) url.searchParams.set("key", process.env["FF_API_KEY"]!);
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      const res = await fetch(url, { headers, signal: AbortSignal.timeout(8000) });
       if (res.status === 429 || res.status >= 500) {
         await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
         continue;
