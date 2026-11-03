@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth";
 import { fmtDate } from "@/lib/data";
 import { useNotifications } from "@/lib/notifications";
 import { respondInvite } from "@/lib/exg.functions";
+import { respondFriendRequest } from "@/lib/players.functions";
 import { EmptyState, PageHeader } from "@/components/exg/AppFrame";
 import { btnGhost, btnSm } from "@/components/exg/ui";
 
@@ -30,11 +31,12 @@ function NotificationsPage() {
   const { ready, userId, refresh } = useAuth();
   const { data, refetch, unread } = useNotifications();
   const respond = useServerFn(respondInvite);
+  const respondFriend = useServerFn(respondFriendRequest);
   const [busy, setBusy] = useState<string | null>(null);
 
   useEffect(() => {
     if (!userId || !unread) return;
-    const ids = (data ?? []).filter((n) => !n.read && n.type !== "clan_invite" && n.type !== "kw_challenge").map((n) => n.id);
+    const ids = (data ?? []).filter((n) => !n.read && n.type !== "clan_invite" && n.type !== "kw_challenge" && n.type !== "friend_request").map((n) => n.id);
     if (ids.length) supabase.from("notifications").update({ read: true }).in("id", ids).then(() => refetch());
   }, [userId, unread, data, refetch]);
 
@@ -61,6 +63,33 @@ function NotificationsPage() {
         ) : (
           <ul className="space-y-2">
             {data.map((n) => {
+              if (n.type.startsWith("friend_")) {
+                const ru = lang === "ru";
+                const msg = { friend_request: ru ? "хочет добавить тебя в друзья" : "vrea să fie prietenul tău", friend_accepted: ru ? "принял(а) твою заявку в друзья" : "a acceptat cererea de prietenie", friend_rejected: ru ? "отклонил(а) твою заявку в друзья" : "a respins cererea de prietenie" }[n.type] ?? "";
+                const pending = n.type === "friend_request" && !n.read && n.friendship_id;
+                return (
+                  <li key={n.id} className={`glass-card space-y-2 p-4 text-sm ${!n.read ? "border-primary/60" : ""}`}>
+                    <p><b>{n.actor_name ?? "—"}</b> {msg}</p>
+                    <p className="text-xs text-muted-foreground">{fmtDate(n.created_at, lang)}</p>
+                    {pending && (
+                      <div className="flex gap-2">
+                        {[true, false].map((accept) => (
+                          <button key={String(accept)} className={accept ? btnSm : btnGhost} disabled={busy === n.id} onClick={async () => {
+                            setBusy(n.id);
+                            try {
+                              const r = await respondFriend({ data: { friendshipId: n.friendship_id!, accept } });
+                              r.ok ? toast.success(t("saved")) : toast.error(t("error"));
+                              await refetch();
+                            } finally {
+                              setBusy(null);
+                            }
+                          }}>{accept ? t("accept") : t("reject")}</button>
+                        ))}
+                      </div>
+                    )}
+                  </li>
+                );
+              }
               const text = t(
                 ({ clan_invite: "nInvite", invite_accepted: "nAccepted", kw_challenge: "nKwChallenge", kw_accepted: "nKwAccepted", kw_rejected: "nKwRejected", kw_closed: "nKwClosed" } as const)[n.type as "clan_invite"] ?? "nRejected",
               );

@@ -50,6 +50,13 @@
       "when": 1793736274269,
       "tag": "0006_tighten_profiles_and_media",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1793736940337,
+      "tag": "0007_friendships",
+      "breakpoints": true
     }
   ]
 }

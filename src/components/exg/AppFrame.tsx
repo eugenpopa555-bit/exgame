@@ -8,6 +8,7 @@ import { useUnread } from "@/lib/unread";
 import { StoredAvatar } from "./Img";
 import { useLiveSiteData } from "@/lib/live";
 import { CrownGroupIcon, GearIcon, PlaneBadgeIcon, TrophyGemIcon } from "./icons";
+import { GlobalSearch } from "./GlobalSearch";
 
 const tabs: { to: "/" | "/turneu" | "/mesaje" | "/clanuri" | "/profil"; key: Key }[] = [
   { to: "/", key: "home" },
@@ -108,7 +109,8 @@ export function AppFrame({ children }: { children: ReactNode }) {
 export function PageHeader({ title, right }: { title?: string; right?: ReactNode }) {
   return (
     <header className="sticky top-0 z-30 flex items-center justify-between bg-background/80 px-4 py-3 backdrop-blur">
-      <Brand />
+      <span className="shrink-0"><Brand /></span>
+      <GlobalSearch />
       {right ?? <SettingsMenu />}
       {title && <h1 className="sr-only">{title}</h1>}
     </header>
