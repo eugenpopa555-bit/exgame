@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 
-/** endsAt must come from the server (UTC). serverOffsetMs corrects the device clock. */
-export function Countdown({ endsAt, serverOffsetMs = 0 }: { endsAt: string | null; serverOffsetMs?: number }) {
+/** endsAt comes from the server (UTC); serverOffsetMs corrects the device clock so everyone sees the same time. */
+export function Countdown({ endsAt, serverOffsetMs = 0 }: { endsAt: string; serverOffsetMs?: number }) {
   const { t } = useI18n();
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
@@ -11,16 +11,8 @@ export function Countdown({ endsAt, serverOffsetMs = 0 }: { endsAt: string | nul
     return () => clearInterval(id);
   }, [serverOffsetMs]);
 
-  if (!endsAt) return <p className="text-center text-muted-foreground">{t("noRound")}</p>;
-  if (now === null) return <div className="h-16" />;
+  if (now === null) return <div className="h-14" />;
   const left = Math.max(0, new Date(endsAt).getTime() - now);
-  if (left === 0)
-    return (
-      <div className="text-center">
-        <p className="font-display text-xl">{t("weekEnded")}</p>
-        <p className="text-sm text-muted-foreground">{t("awaitingValidation")}</p>
-      </div>
-    );
   const s = Math.floor(left / 1000);
   const parts = [
     [Math.floor(s / 86400), t("days")],
@@ -29,16 +21,24 @@ export function Countdown({ endsAt, serverOffsetMs = 0 }: { endsAt: string | nul
     [s % 60, t("seconds")],
   ] as const;
   return (
-    <div className="flex items-start justify-center gap-2 tabular-nums">
-      {parts.map(([v, l], i) => (
-        <div key={l} className="flex items-start gap-2">
-          <div className="text-center">
-            <div className="font-display text-4xl">{String(v).padStart(2, "0")}</div>
-            <div className="text-[11px] text-muted-foreground">{l}</div>
+    <div className="text-center">
+      <div className="flex items-start justify-center gap-1.5 tabular-nums" aria-live="off">
+        {parts.map(([v, l], i) => (
+          <div key={l} className="flex items-start gap-1.5">
+            <div className="min-w-12 text-center">
+              <div className={`font-display text-3xl leading-none ${left === 0 ? "text-muted-foreground" : ""}`}>{String(v).padStart(2, "0")}</div>
+              <div className="mt-1 text-[10px] uppercase tracking-wider text-muted-foreground">{l}</div>
+            </div>
+            {i < 3 && <span className="font-display text-2xl leading-none text-primary/70">:</span>}
           </div>
-          {i < 3 && <span className="font-display text-4xl text-primary">:</span>}
+        ))}
+      </div>
+      {left === 0 && (
+        <div className="mt-3">
+          <p className="font-display text-lg text-gold">{t("roundEnded")}</p>
+          <p className="text-xs text-muted-foreground">{t("awaitingValidation")}</p>
         </div>
-      ))}
+      )}
     </div>
   );
 }

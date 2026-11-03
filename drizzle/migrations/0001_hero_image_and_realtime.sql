@@ -1,0 +1,10 @@
+ALTER TABLE public.site_settings ADD COLUMN IF NOT EXISTS hero_image_path text;
+ALTER TABLE public.site_settings ADD COLUMN IF NOT EXISTS hero_width int;
+ALTER TABLE public.site_settings ADD COLUMN IF NOT EXISTS hero_height int;
+CREATE POLICY "site media read" ON storage.objects FOR SELECT TO anon, authenticated USING (bucket_id = 'site-media');
+CREATE POLICY "site media admin insert" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'site-media' AND public.has_role(auth.uid(),'superadmin'));
+CREATE POLICY "site media admin update" ON storage.objects FOR UPDATE TO authenticated USING (bucket_id = 'site-media' AND public.has_role(auth.uid(),'superadmin'));
+CREATE POLICY "site media admin delete" ON storage.objects FOR DELETE TO authenticated USING (bucket_id = 'site-media' AND public.has_role(auth.uid(),'superadmin'));
+ALTER PUBLICATION supabase_realtime ADD TABLE public.site_settings;
+ALTER PUBLICATION supabase_realtime ADD TABLE public.rounds;
+ALTER PUBLICATION supabase_realtime ADD TABLE public.winners;

@@ -12,12 +12,14 @@ import {
   adminConfirmWinner,
   adminSaveRound,
   adminSaveSettings,
+  adminSetHero,
   adminSetClanStatus,
   adminSetWinnerStatus,
   adminSyncClan,
 } from "@/lib/exg.functions";
 import { Brand, LangSwitch } from "@/components/exg/AppFrame";
 import { btnGhost, btnSm, field } from "@/components/exg/ui";
+import { prepareImage, uploadImage, useSignedUrl } from "@/lib/storage";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -34,12 +36,12 @@ export const Route = createFileRoute("/admin")({
   component: Admin,
 });
 
-const TABS = ["admin_apps", "admin_round", "admin_winners", "admin_users", "admin_reports", "admin_rules", "admin_logs"] as const;
+const TABS = ["admin_hero", "admin_apps", "admin_round", "admin_winners", "admin_users", "admin_reports", "admin_rules", "admin_logs"] as const;
 
 function Admin() {
   const { t } = useI18n();
   const { ready, isAdmin } = useAuth();
-  const [tab, setTab] = useState<(typeof TABS)[number]>("admin_apps");
+  const [tab, setTab] = useState<(typeof TABS)[number]>("admin_hero");
   return (
     <div className="px-4 pb-10">
       <header className="flex items-center justify-between py-3">
@@ -60,6 +62,7 @@ function Admin() {
               </button>
             ))}
           </nav>
+          {tab === "admin_hero" && <HeroTab />}
           {tab === "admin_apps" && <ClansTab />}
           {tab === "admin_round" && <RoundTab />}
           {tab === "admin_winners" && <WinnersTab />}
@@ -341,6 +344,57 @@ function ReportsTab() {
         </div>
       ))}
       {q.data?.length === 0 && <p className="text-sm text-muted-foreground">{t("empty")}</p>}
+    </div>
+  );
+}
+
+function HeroTab() {
+  const { t } = useI18n();
+  const setHero = useServerFn(adminSetHero);
+  const q = useQuery({ queryKey: ["settings"], queryFn: async () => (await supabase.from("site_settings").select("*").eq("id", 1).maybeSingle()).data });
+  const url = useSignedUrl("site-media", q.data?.hero_image_path);
+  const [busy, setBusy] = useState(false);
+  const onFile = async (file?: File) => {
+    if (!file) return;
+    setBusy(true);
+    try {
+      const blob = await prepareImage(file, 10, 1920);
+      if (!blob) throw new Error("bad");
+      const bmp = await createImageBitmap(blob);
+      const path = await uploadImage("site-media", "hero", blob);
+      if (!path) throw new Error("upload");
+      const r = await setHero({ data: { path, width: bmp.width, height: bmp.height } });
+      if (!r.ok) throw new Error("save");
+      toast.success(t("saved"));
+      q.refetch();
+    } catch {
+      toast.error(t("error"));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="glass-card space-y-3 p-4">
+      <p className="text-xs text-muted-foreground">{t("heroHint")}</p>
+      {url ? <img src={url} alt="" className="block h-auto w-full max-w-xl rounded-xl border border-border" /> : <p className="text-sm">{t("heroNone")}</p>}
+      <div className="flex flex-wrap gap-2">
+        <label className={`${btnSm} cursor-pointer ${busy ? "pointer-events-none opacity-60" : ""}`}>
+          {busy ? "…" : t("heroUpload")}
+          <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
+        </label>
+        {q.data?.hero_image_path && (
+          <button
+            className={btnGhost}
+            onClick={async () => {
+              await setHero({ data: { path: null } });
+              toast.success(t("saved"));
+              q.refetch();
+            }}
+          >
+            {t("heroRemove")}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

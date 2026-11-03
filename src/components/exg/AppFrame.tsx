@@ -4,6 +4,7 @@ import { useI18n, type Key } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { useUnread } from "@/lib/unread";
 import { StoredAvatar } from "./Img";
+import { useLiveSiteData } from "@/lib/live";
 import { CrownGroupIcon, PlaneBadgeIcon, HomeDragonIcon, TrophyGemIcon } from "./icons";
 
 const tabs: { to: "/" | "/turneu" | "/mesaje" | "/clanuri" | "/profil"; key: Key }[] = [
@@ -55,6 +56,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const unread = useUnread(path.startsWith("/mesaje"));
+  useLiveSiteData();
   if (path.startsWith("/admin")) return <div className="mx-auto min-h-dvh max-w-5xl">{children}</div>;
   return (
     <div className="mx-auto min-h-dvh max-w-md pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
