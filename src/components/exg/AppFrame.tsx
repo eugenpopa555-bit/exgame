@@ -74,7 +74,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
     <div className="mx-auto min-h-dvh max-w-md pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
       {children}
       <nav className="fixed inset-x-0 bottom-0 z-40 px-2.5 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-        <ul className="nav-bar mx-auto grid max-w-md grid-cols-5 rounded-2xl px-0.5 py-1">
+        <ul className="nav-bar mx-auto grid max-w-sm grid-cols-5 rounded-2xl px-0.5 py-1">
           {tabs.map(({ to, key }) => {
             const active = to === "/" ? path === "/" : path.startsWith(to);
             const Icon = { home: HomeExMark, tournament: TrophyGemIcon, messages: PlaneBadgeIcon, clans: CrownGroupIcon, profile: ProfileAvatar }[key as "home"];
