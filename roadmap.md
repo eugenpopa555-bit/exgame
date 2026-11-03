@@ -11,3 +11,4 @@
 - [x] Critical security findings fixed (profiles visibility, photo/logo/site image access).
 - [x] Global player search in the top bar (UID via Free Fire, nickname for registered players), player profile, friend requests (sent/accepted/rejected), invite link.
 - [ ] Friend request flow between two accounts: blocked, only one account exists. Direct messages between friends: not built (chat is clan-only).
+- [x] Android APK export (Capacitor wrapper loading https://exgame.app, signed release build, EX GAMING launcher icon + splash): saved as EX-GAMING-v1.0.0.apk.
