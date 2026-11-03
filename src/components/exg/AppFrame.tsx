@@ -69,6 +69,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
   useLiveSiteData();
   if (path.startsWith("/admin")) return <div className="mx-auto min-h-dvh max-w-5xl">{children}</div>;
   if (path.startsWith("/mesaje")) return <div className="fixed inset-0 mx-auto max-w-md overflow-hidden">{children}</div>;
+  if (path.startsWith("/turneu")) return <div className="mx-auto min-h-dvh max-w-md overflow-x-clip">{children}</div>;
   return (
     <div className="mx-auto min-h-dvh max-w-md pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
       {children}
