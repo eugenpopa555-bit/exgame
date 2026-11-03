@@ -14,16 +14,511 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      api_sync_logs: {
+        Row: {
+          created_at: string
+          endpoint: string
+          id: string
+          message: string | null
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          endpoint: string
+          id?: string
+          message?: string | null
+          status: string
+        }
+        Update: {
+          created_at?: string
+          endpoint?: string
+          id?: string
+          message?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
+      audit_logs: {
+        Row: {
+          action: string
+          admin_id: string
+          created_at: string
+          details: Json | null
+          id: string
+          target: string | null
+        }
+        Insert: {
+          action: string
+          admin_id: string
+          created_at?: string
+          details?: Json | null
+          id?: string
+          target?: string | null
+        }
+        Update: {
+          action?: string
+          admin_id?: string
+          created_at?: string
+          details?: Json | null
+          id?: string
+          target?: string | null
+        }
+        Relationships: []
+      }
+      clan_invites: {
+        Row: {
+          clan_id: string
+          created_at: string
+          created_by: string
+          expires_at: string
+          id: string
+          revoked: boolean
+          token: string
+        }
+        Insert: {
+          clan_id: string
+          created_at?: string
+          created_by: string
+          expires_at: string
+          id?: string
+          revoked?: boolean
+          token: string
+        }
+        Update: {
+          clan_id?: string
+          created_at?: string
+          created_by?: string
+          expires_at?: string
+          id?: string
+          revoked?: boolean
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clan_invites_clan_id_fkey"
+            columns: ["clan_id"]
+            isOneToOne: false
+            referencedRelation: "clans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      clan_members: {
+        Row: {
+          clan_id: string
+          created_at: string
+          last_read_at: string
+          role: string
+          status: Database["public"]["Enums"]["member_status"]
+          user_id: string
+        }
+        Insert: {
+          clan_id: string
+          created_at?: string
+          last_read_at?: string
+          role?: string
+          status?: Database["public"]["Enums"]["member_status"]
+          user_id: string
+        }
+        Update: {
+          clan_id?: string
+          created_at?: string
+          last_read_at?: string
+          role?: string
+          status?: Database["public"]["Enums"]["member_status"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clan_members_clan_id_fkey"
+            columns: ["clan_id"]
+            isOneToOne: false
+            referencedRelation: "clans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clan_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      clans: {
+        Row: {
+          announcement: string | null
+          api_checked_at: string | null
+          api_status: string
+          capacity: number | null
+          captain_id: string | null
+          captain_match: boolean | null
+          created_at: string
+          guild_id: string
+          id: string
+          leader_id: string
+          leader_note: string | null
+          level: number | null
+          logo_url: string | null
+          member_num: number | null
+          name: string | null
+          points: number | null
+          points_status: string
+          points_updated_at: string | null
+          region: string
+          require_leader_approval: boolean
+          status: Database["public"]["Enums"]["clan_status"]
+        }
+        Insert: {
+          announcement?: string | null
+          api_checked_at?: string | null
+          api_status?: string
+          capacity?: number | null
+          captain_id?: string | null
+          captain_match?: boolean | null
+          created_at?: string
+          guild_id: string
+          id?: string
+          leader_id: string
+          leader_note?: string | null
+          level?: number | null
+          logo_url?: string | null
+          member_num?: number | null
+          name?: string | null
+          points?: number | null
+          points_status?: string
+          points_updated_at?: string | null
+          region: string
+          require_leader_approval?: boolean
+          status?: Database["public"]["Enums"]["clan_status"]
+        }
+        Update: {
+          announcement?: string | null
+          api_checked_at?: string | null
+          api_status?: string
+          capacity?: number | null
+          captain_id?: string | null
+          captain_match?: boolean | null
+          created_at?: string
+          guild_id?: string
+          id?: string
+          leader_id?: string
+          leader_note?: string | null
+          level?: number | null
+          logo_url?: string | null
+          member_num?: number | null
+          name?: string | null
+          points?: number | null
+          points_status?: string
+          points_updated_at?: string | null
+          region?: string
+          require_leader_approval?: boolean
+          status?: Database["public"]["Enums"]["clan_status"]
+        }
+        Relationships: []
+      }
+      message_reports: {
+        Row: {
+          created_at: string
+          id: string
+          message_id: string
+          reason: string | null
+          reporter_id: string
+          resolved: boolean
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          message_id: string
+          reason?: string | null
+          reporter_id: string
+          resolved?: boolean
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message_id?: string
+          reason?: string | null
+          reporter_id?: string
+          resolved?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_reports_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      messages: {
+        Row: {
+          body: string | null
+          clan_id: string
+          created_at: string
+          deleted: boolean
+          edited_at: string | null
+          id: string
+          image_path: string | null
+          pinned: boolean
+          reply_to: string | null
+          user_id: string
+        }
+        Insert: {
+          body?: string | null
+          clan_id: string
+          created_at?: string
+          deleted?: boolean
+          edited_at?: string | null
+          id?: string
+          image_path?: string | null
+          pinned?: boolean
+          reply_to?: string | null
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          clan_id?: string
+          created_at?: string
+          deleted?: boolean
+          edited_at?: string | null
+          id?: string
+          image_path?: string | null
+          pinned?: boolean
+          reply_to?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_clan_id_fkey"
+            columns: ["clan_id"]
+            isOneToOne: false
+            referencedRelation: "clans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_reply_to_fkey"
+            columns: ["reply_to"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          banned: boolean
+          created_at: string
+          ff_checked_at: string | null
+          ff_guild_id: string | null
+          ff_level: number | null
+          ff_nickname: string | null
+          ff_region: string | null
+          ff_status: string
+          ff_uid: string | null
+          id: string
+          lang: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          banned?: boolean
+          created_at?: string
+          ff_checked_at?: string | null
+          ff_guild_id?: string | null
+          ff_level?: number | null
+          ff_nickname?: string | null
+          ff_region?: string | null
+          ff_status?: string
+          ff_uid?: string | null
+          id: string
+          lang?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          banned?: boolean
+          created_at?: string
+          ff_checked_at?: string | null
+          ff_guild_id?: string | null
+          ff_level?: number | null
+          ff_nickname?: string | null
+          ff_region?: string | null
+          ff_status?: string
+          ff_uid?: string | null
+          id?: string
+          lang?: string
+        }
+        Relationships: []
+      }
+      rounds: {
+        Row: {
+          created_at: string
+          ends_at: string
+          id: string
+          prize_diamonds: number
+          starts_at: string
+          status: string
+          timezone: string
+          title_ro: string
+          title_ru: string
+        }
+        Insert: {
+          created_at?: string
+          ends_at: string
+          id?: string
+          prize_diamonds: number
+          starts_at: string
+          status?: string
+          timezone?: string
+          title_ro: string
+          title_ru: string
+        }
+        Update: {
+          created_at?: string
+          ends_at?: string
+          id?: string
+          prize_diamonds?: number
+          starts_at?: string
+          status?: string
+          timezone?: string
+          title_ro?: string
+          title_ru?: string
+        }
+        Relationships: []
+      }
+      site_settings: {
+        Row: {
+          announcement_ro: string
+          announcement_ru: string
+          id: number
+          rules_ro: string
+          rules_ru: string
+          updated_at: string
+        }
+        Insert: {
+          announcement_ro?: string
+          announcement_ru?: string
+          id?: number
+          rules_ro?: string
+          rules_ru?: string
+          updated_at?: string
+        }
+        Update: {
+          announcement_ro?: string
+          announcement_ru?: string
+          id?: number
+          rules_ro?: string
+          rules_ru?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      winners: {
+        Row: {
+          clan_id: string
+          confirmed_at: string | null
+          created_at: string
+          id: string
+          period_end: string | null
+          period_start: string | null
+          points: number | null
+          prize_diamonds: number
+          round_id: string | null
+          status: Database["public"]["Enums"]["winner_status"]
+        }
+        Insert: {
+          clan_id: string
+          confirmed_at?: string | null
+          created_at?: string
+          id?: string
+          period_end?: string | null
+          period_start?: string | null
+          points?: number | null
+          prize_diamonds: number
+          round_id?: string | null
+          status?: Database["public"]["Enums"]["winner_status"]
+        }
+        Update: {
+          clan_id?: string
+          confirmed_at?: string | null
+          created_at?: string
+          id?: string
+          period_end?: string | null
+          period_start?: string | null
+          points?: number | null
+          prize_diamonds?: number
+          round_id?: string | null
+          status?: Database["public"]["Enums"]["winner_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "winners_clan_id_fkey"
+            columns: ["clan_id"]
+            isOneToOne: false
+            referencedRelation: "clans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "winners_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: false
+            referencedRelation: "rounds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      is_active_member: {
+        Args: { _clan: string; _user: string }
+        Returns: boolean
+      }
+      is_clan_leader: {
+        Args: { _clan: string; _user: string }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "superadmin"
+      clan_status: "pending" | "approved" | "rejected" | "suspended"
+      member_status: "pending" | "active" | "removed"
+      winner_status: "pending" | "confirmed" | "delivered"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +645,11 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["superadmin"],
+      clan_status: ["pending", "approved", "rejected", "suspended"],
+      member_status: ["pending", "active", "removed"],
+      winner_status: ["pending", "confirmed", "delivered"],
+    },
   },
 } as const
