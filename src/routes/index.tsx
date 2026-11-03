@@ -39,38 +39,54 @@ function Home() {
       <PageHeader />
       <main className="space-y-5 px-4">
         {announcement && <p className="rounded-xl border border-primary/40 bg-primary/10 px-4 py-2 text-sm">📣 {announcement}</p>}
-        {settings?.hero_image_path && (
-          <section className="overflow-hidden rounded-2xl border border-border bg-card">
-            {heroUrl ? (
-              <img
-                src={heroUrl}
-                alt="EX GAMING"
-                width={settings.hero_width ?? undefined}
-                height={settings.hero_height ?? undefined}
-                className="mx-auto block h-auto max-h-[70vh] w-auto max-w-full"
-              />
-            ) : (
-              <div style={{ aspectRatio: `${settings.hero_width ?? 16} / ${settings.hero_height ?? 9}` }} className="w-full animate-pulse bg-muted" />
-            )}
-          </section>
-        )}
 
-        <section className="glass-card p-5 text-center">
-          <p className="text-xs uppercase tracking-widest text-secondary">{t("community")}</p>
-          <h1 className="mt-1 text-2xl uppercase">{activeRound ? (lang === "ru" ? activeRound.title_ru : activeRound.title_ro) : t("weeklyPrize")}</h1>
-          {activeRound ? (
-            <>
-              <p className="font-display text-4xl text-gold">
-                {activeRound.prize_diamonds.toLocaleString(lang === "ru" ? "ru-RU" : "ro-RO")} <span className="text-lg">{t("diamonds")}</span>
-              </p>
-              <div className="mt-4 border-t border-border pt-4">
-                <p className="mb-2 text-xs text-muted-foreground">{t("endsIn")}</p>
-                <Countdown endsAt={activeRound.ends_at} serverOffsetMs={offset} />
+        <section className="relative overflow-hidden rounded-2xl border border-border bg-card">
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(124,58,237,0.25),transparent_55%),radial-gradient(ellipse_at_bottom_right,rgba(59,130,246,0.18),transparent_55%)]" />
+          <div className="relative grid gap-5 p-5 md:grid-cols-[1.1fr_1fr] md:items-center md:gap-6 md:p-7">
+            {/* Text — first (left on desktop, top on mobile) */}
+            <div className="text-center md:text-left">
+              <p className="text-xs uppercase tracking-widest text-secondary">{t("community")}</p>
+              <h1 className="mt-1 text-2xl uppercase md:text-3xl">{activeRound ? (lang === "ru" ? activeRound.title_ru : activeRound.title_ro) : t("weeklyPrize")}</h1>
+              {activeRound ? (
+                <>
+                  <p className="mt-2 font-display text-4xl text-gold md:text-5xl">
+                    {activeRound.prize_diamonds.toLocaleString(lang === "ru" ? "ru-RU" : "ro-RO")} <span className="text-lg">{t("diamonds")}</span>
+                  </p>
+                  <div className="mt-4 inline-block rounded-xl border border-border bg-background/60 px-4 py-3">
+                    <p className="mb-1 text-xs text-muted-foreground">{t("endsIn")}</p>
+                    <Countdown endsAt={activeRound.ends_at} serverOffsetMs={offset} />
+                  </div>
+                  <div className="mt-4 flex flex-wrap justify-center gap-3 md:justify-start">
+                    <Link to="/turneu" className="rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground shadow-glow transition-transform active:scale-95">
+                      {t("fullRules")}
+                    </Link>
+                    <Link to="/clanuri" className="rounded-full border border-border px-5 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/60">
+                      {t("clans")}
+                    </Link>
+                  </div>
+                </>
+              ) : (
+                <p className="mt-2 text-sm text-muted-foreground">{t("noRound")}</p>
+              )}
+            </div>
+
+            {/* Image — second (right on desktop, below on mobile) */}
+            {settings?.hero_image_path && (
+              <div className="order-2 md:order-none">
+                {heroUrl ? (
+                  <img
+                    src={heroUrl}
+                    alt="EX GAMING"
+                    width={settings.hero_width ?? undefined}
+                    height={settings.hero_height ?? undefined}
+                    className="mx-auto block h-auto max-h-[46vh] w-auto max-w-full rounded-xl border border-border shadow-glow md:max-h-[340px]"
+                  />
+                ) : (
+                  <div style={{ aspectRatio: `${settings.hero_width ?? 16} / ${settings.hero_height ?? 9}` }} className="w-full animate-pulse rounded-xl bg-muted" />
+                )}
               </div>
-            </>
-          ) : (
-            <p className="mt-1 text-sm text-muted-foreground">{t("noRound")}</p>
-          )}
+            )}
+          </div>
         </section>
 
         <section>
