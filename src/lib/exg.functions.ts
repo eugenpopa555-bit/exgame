@@ -331,6 +331,25 @@ export const adminSaveSettings = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const adminSetHero = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { path: string | null; width?: number; height?: number }) => ({
+    path: d.path ? clean(d.path, 200) : null,
+    width: d.path ? Math.round(Number(d.width)) || null : null,
+    height: d.path ? Math.round(Number(d.height)) || null : null,
+  }))
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context);
+    if (data.path && !/^hero\/[\w-]+\.(webp|gif)$/.test(data.path)) return { ok: false as const };
+    const db = await admin();
+    await db
+      .from("site_settings")
+      .update({ hero_image_path: data.path, hero_width: data.width, hero_height: data.height, updated_at: new Date().toISOString() })
+      .eq("id", 1);
+    await audit(context.userId, "hero_update", data.path, null);
+    return { ok: true as const };
+  });
+
 export const adminBanUser = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { userId: string; banned: boolean }) => ({ userId: clean(d.userId), banned: !!d.banned }))

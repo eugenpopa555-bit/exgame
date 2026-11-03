@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
-type Bucket = "avatars" | "clan-logos" | "chat-images";
+type Bucket = "avatars" | "clan-logos" | "chat-images" | "site-media";
 const cache = new Map<string, { url: string; exp: number }>();
 
 export async function signedUrl(bucket: Bucket, path: string): Promise<string | null> {

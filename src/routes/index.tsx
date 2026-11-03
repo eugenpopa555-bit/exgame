@@ -1,11 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import hero from "@/assets/hero-banner.jpg";
 import { useI18n } from "@/lib/i18n";
 import { useCurrentRound, useRankedClans, useServerOffset, useSettings, useWinners } from "@/lib/data";
 import { EmptyState, PageHeader } from "@/components/exg/AppFrame";
 import { Countdown } from "@/components/exg/Countdown";
 import { TrophyGemIcon } from "@/components/exg/icons";
 import { StoredAvatar } from "@/components/exg/Img";
+import { useSignedUrl } from "@/lib/storage";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -31,6 +31,7 @@ function Home() {
   const top = (clans ?? []).filter((c) => c.points_status === "verified" && c.points != null).slice(0, 3);
   const last = winners?.[0];
   const activeRound = round && round.status === "active" ? round : null;
+  const heroUrl = useSignedUrl("site-media", settings?.hero_image_path);
   const announcement = lang === "ru" ? settings?.announcement_ru : settings?.announcement_ro;
 
   return (
@@ -38,25 +39,38 @@ function Home() {
       <PageHeader />
       <main className="space-y-5 px-4">
         {announcement && <p className="rounded-xl border border-primary/40 bg-primary/10 px-4 py-2 text-sm">📣 {announcement}</p>}
-        <section className="relative overflow-hidden rounded-2xl border border-border">
-          <img src={hero} alt="" width={1280} height={720} className="h-52 w-full object-cover object-right" />
-          <div className="absolute inset-0 bg-gradient-to-r from-background via-background/60 to-transparent" />
-          <div className="absolute inset-0 flex flex-col justify-end p-5">
-            <p className="text-xs uppercase tracking-widest text-secondary">{t("community")}</p>
-            <h1 className="mt-1 text-2xl uppercase">{activeRound ? (lang === "ru" ? activeRound.title_ru : activeRound.title_ro) : t("weeklyPrize")}</h1>
-            {activeRound ? (
+        {settings?.hero_image_path && (
+          <section className="overflow-hidden rounded-2xl border border-border bg-card">
+            {heroUrl ? (
+              <img
+                src={heroUrl}
+                alt="EX GAMING"
+                width={settings.hero_width ?? undefined}
+                height={settings.hero_height ?? undefined}
+                className="block h-auto w-full"
+              />
+            ) : (
+              <div style={{ aspectRatio: `${settings.hero_width ?? 16} / ${settings.hero_height ?? 9}` }} className="w-full animate-pulse bg-muted" />
+            )}
+          </section>
+        )}
+
+        <section className="glass-card p-5 text-center">
+          <p className="text-xs uppercase tracking-widest text-secondary">{t("community")}</p>
+          <h1 className="mt-1 text-2xl uppercase">{activeRound ? (lang === "ru" ? activeRound.title_ru : activeRound.title_ro) : t("weeklyPrize")}</h1>
+          {activeRound ? (
+            <>
               <p className="font-display text-4xl text-gold">
                 {activeRound.prize_diamonds.toLocaleString(lang === "ru" ? "ru-RU" : "ro-RO")} <span className="text-lg">{t("diamonds")}</span>
               </p>
-            ) : (
-              <p className="text-sm text-muted-foreground">{t("prizeNotSet")}</p>
-            )}
-          </div>
-        </section>
-
-        <section className="py-2">
-          {activeRound && <p className="mb-2 text-center text-sm text-muted-foreground">{t("endsIn")}</p>}
-          <Countdown endsAt={activeRound?.ends_at ?? null} serverOffsetMs={offset} />
+              <div className="mt-4 border-t border-border pt-4">
+                <p className="mb-2 text-xs text-muted-foreground">{t("endsIn")}</p>
+                <Countdown endsAt={activeRound.ends_at} serverOffsetMs={offset} />
+              </div>
+            </>
+          ) : (
+            <p className="mt-1 text-sm text-muted-foreground">{t("noRound")}</p>
+          )}
         </section>
 
         <section>
