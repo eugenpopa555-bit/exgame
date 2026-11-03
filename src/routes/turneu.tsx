@@ -184,7 +184,8 @@ function YourClanCard({ ranked }: { ranked: ClanRow[] }) {
   const clan = membership?.status === "active" && membership.clan?.status === "approved" ? membership.clan : null;
   const idx = clan ? ranked.findIndex((c) => c.id === clan.id) : -1;
   const leaderPts = ranked[0]?.points ?? null;
-  const pct = idx >= 0 && leaderPts ? Math.round(((ranked[idx].points ?? 0) / leaderPts) * 100) : null;
+  const myRow = idx >= 0 ? ranked[idx] : undefined;
+  const pct = myRow && leaderPts ? Math.round(((myRow.points ?? 0) / leaderPts) * 100) : null;
 
   return (
     <section className="glass-card border border-primary/40 shadow-glow">
@@ -202,7 +203,7 @@ function YourClanCard({ ranked }: { ranked: ClanRow[] }) {
                   </span>
                 </div>
                 <p className="mt-1 text-sm text-gold">
-                  {(ranked[idx].points ?? 0).toLocaleString(loc)} {t("points")}
+                  {(myRow?.points ?? 0).toLocaleString(loc)} {t("points")}
                 </p>
                 {pct != null && (
                   <div className="mt-2 flex items-center gap-2">
