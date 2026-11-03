@@ -69,7 +69,7 @@ export const applyClan = createServerFn({ method: "POST" })
     if (!data.region || data.guildId.length < 4) return { ok: false as const, error: "invalid" };
     const { data: existing } = await db.from("clans").select("id, status").eq("region", data.region).eq("guild_id", data.guildId).maybeSingle();
     if (existing && existing.status !== "rejected") return { ok: false as const, error: "clan_exists" };
-    const g = await lookupGuild(data.region, data.guildId);
+    const g = await lookupGuild(data.region, data.guildId, me.ff_uid);
     const row = {
       region: data.region,
       guild_id: data.guildId,
