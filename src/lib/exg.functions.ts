@@ -179,6 +179,23 @@ export const setMemberStatus = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
+/** Clan leader (or superadmin) sets an in-clan rank for a member. */
+export const setMemberRole = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { clanId: string; userId: string; role: string }) => ({
+    clanId: clean(d.clanId),
+    userId: clean(d.userId),
+    role: (["member", "officer", "coleader"].includes(d.role) ? d.role : "member") as "member" | "officer" | "coleader",
+  }))
+  .handler(async ({ data, context }) => {
+    if (!(await canManage(context, data.clanId))) throw new Error("forbidden");
+    const db = await admin();
+    const { data: c } = await db.from("clans").select("leader_id").eq("id", data.clanId).single();
+    if (c?.leader_id === data.userId) throw new Error("forbidden");
+    await db.from("clan_members").update({ role: data.role }).eq("clan_id", data.clanId).eq("user_id", data.userId).eq("status", "active");
+    return { ok: true as const };
+  });
+
 export const leaveClan = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {

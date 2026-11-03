@@ -7,10 +7,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { fmtDate } from "@/lib/data";
-import { createInvite, findPlayer, inviteByUid, revokeInvite, setMemberStatus } from "@/lib/exg.functions";
+import { createInvite, findPlayer, inviteByUid, revokeInvite, setMemberRole, setMemberStatus } from "@/lib/exg.functions";
 import { prepareImage, uploadImage } from "@/lib/storage";
 import { EmptyState, PageHeader } from "@/components/exg/AppFrame";
 import { PencilBadge, StoredAvatar } from "@/components/exg/Img";
+import { RoleBadge, rankLabel, type ClanRank } from "@/components/exg/RoleBadge";
 import { btnGhost, btnSm, field } from "@/components/exg/ui";
 
 function AddMember({ clanId }: { clanId: string; onChange: () => void }) {
@@ -99,6 +100,7 @@ function ClanPage() {
   const mkInvite = useServerFn(createInvite);
   const rmInvite = useServerFn(revokeInvite);
   const setStatus = useServerFn(setMemberStatus);
+  const setRole = useServerFn(setMemberRole);
 
   const clanQ = useQuery({
     queryKey: ["clan", id, userId],
@@ -276,19 +278,39 @@ function ClanPage() {
             <h2 className="text-base">
               {t("members")} ({visible.length})
             </h2>
-            {visible.map((m) => (
-              <div key={m.user_id} className="flex items-center gap-2">
-                <StoredAvatar bucket="avatars" path={m.p?.avatar_url} fallback={m.p?.ff_nickname ?? "?"} className="h-9 w-9" />
-                <p className="min-w-0 flex-1 truncate text-sm">
-                  {m.p?.ff_nickname ?? "—"} {m.role === "leader" && <span className="text-xs text-gold">· {t("leader")}</span>}
-                </p>
-                {canManage && m.role !== "leader" && (
-                  <button className={btnGhost} onClick={() => setStatus({ data: { clanId: id, userId: m.user_id, status: "removed" } }).then(() => membersQ.refetch())}>
-                    {t("remove")}
-                  </button>
-                )}
-              </div>
-            ))}
+            {visible.map((m) => {
+              const rank: ClanRank = m.user_id === clan.leader_id ? "leader" : m.role === "coleader" ? "coleader" : m.role === "officer" ? "officer" : "member";
+              return (
+                <div key={m.user_id} className="flex items-center gap-2">
+                  <StoredAvatar bucket="avatars" path={m.p?.avatar_url} fallback={m.p?.ff_nickname ?? "?"} className="h-9 w-9" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm">{m.p?.ff_nickname ?? "—"}</p>
+                    <RoleBadge rank={rank} />
+                  </div>
+                  {canManage && rank !== "leader" && (
+                    <>
+                      <select
+                        aria-label="Rang"
+                        className="rounded-lg border border-border bg-input px-2 py-1 text-xs"
+                        value={rank}
+                        onChange={(e) =>
+                          setRole({ data: { clanId: id, userId: m.user_id, role: e.target.value } })
+                            .then(() => { toast.success(t("saved")); membersQ.refetch(); })
+                            .catch(() => toast.error(t("error")))
+                        }
+                      >
+                        {(["member", "officer", "coleader"] as const).map((r) => (
+                          <option key={r} value={r}>{rankLabel(r, lang)}</option>
+                        ))}
+                      </select>
+                      <button className={btnGhost} onClick={() => setStatus({ data: { clanId: id, userId: m.user_id, status: "removed" } }).then(() => membersQ.refetch())}>
+                        {t("remove")}
+                      </button>
+                    </>
+                  )}
+                </div>
+              );
+            })}
             <Link to="/mesaje" className="block pt-2 text-sm text-secondary">
               {t("openChat")} ›
             </Link>
