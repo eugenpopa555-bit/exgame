@@ -79,10 +79,10 @@ export function AppFrame({ children }: { children: ReactNode }) {
                 <Link
                   to={to}
                   aria-label={t(key)}
-                  className={`group relative flex flex-col items-center gap-0.5 rounded-2xl py-1.5 text-[10.5px] font-semibold transition-colors duration-300 active:scale-90 ${active ? "text-foreground" : "text-muted-foreground"}`}
+                  aria-current={active ? "page" : undefined}
+                  className={`group relative flex flex-col items-center gap-0.5 rounded-2xl py-1.5 text-[10.5px] font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${active ? "text-foreground" : "text-muted-foreground"}`}
                 >
-                  <span className={`absolute inset-x-1.5 inset-y-0 rounded-2xl bg-primary/15 ring-1 ring-primary/30 transition-all duration-300 ${active ? "scale-100 opacity-100" : "scale-75 opacity-0"}`} />
-                  <span className={`relative grid h-8 place-items-center transition-transform duration-300 ease-out ${active ? "-translate-y-0.5 scale-110 drop-shadow-[var(--glow)]" : "group-hover:scale-105"}`}>
+                  <span className={`relative grid h-8 place-items-center ${active ? "text-primary" : ""}`}>
                     <Icon className={key === "messages" ? "h-8 w-8" : "h-7 w-7"} />
                     {key === "messages" && unread > 0 && (
                       <span className="absolute -right-2 -top-1 min-w-4 rounded-full bg-destructive px-1 text-[10px] leading-4 text-destructive-foreground ring-2 ring-background">
