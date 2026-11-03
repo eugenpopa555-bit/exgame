@@ -4,6 +4,7 @@ import { fmtDate, useCurrentRound, useRankedClans, useServerOffset, useWinners }
 import { EmptyState, PageHeader } from "@/components/exg/AppFrame";
 import { Countdown } from "@/components/exg/Countdown";
 import { StoredAvatar } from "@/components/exg/Img";
+import { FfCup } from "@/components/exg/icons";
 
 export const Route = createFileRoute("/turneu")({
   head: () => ({
@@ -36,23 +37,39 @@ function Tournament() {
         <h2 className="text-center text-sm uppercase tracking-widest text-gold">{t("top3")}</h2>
         {ranked.length ? (
           <div className="grid grid-cols-3 items-end gap-2">
-            {podium.map((c, i) =>
-              c ? (
-                <div key={c.id} className="flex flex-col items-center text-center">
-                  <StoredAvatar bucket="clan-logos" path={c.logo_url} fallback={c.name ?? "CL"} className={i === 1 ? "h-16 w-16 border-2 border-gold" : "h-12 w-12"} />
-                  <p className="mt-1 w-full truncate text-xs font-semibold">{c.name}</p>
-                  <p className="text-xs text-gold">{c.points!.toLocaleString()}</p>
-                  <div className={`mt-1 w-full rounded-t-xl bg-gradient-to-t from-primary/10 to-primary/40 font-display ${i === 1 ? "h-24" : i === 0 ? "h-16" : "h-12"} grid place-items-center text-2xl`}>
-                    {i === 1 ? 1 : i === 0 ? 2 : 3}
-                  </div>
-                </div>
-              ) : (
-                <div key={i} />
-              ),
-            )}
+            {podium.map((c, i) => {
+              if (!c) return <div key={i} />;
+              const place = i === 1 ? 1 : i === 0 ? 2 : 3;
+              const tone = place === 1 ? "var(--gold)" : place === 2 ? "var(--silver)" : "var(--bronze)";
+              return (
+                <Link key={c.id} to="/clan/$id" params={{ id: c.id }} className="flex flex-col items-center text-center transition-transform active:scale-95">
+                  <span className="font-display text-sm" style={{ color: tone }}>#{place}</span>
+                  <FfCup tone={tone} className={`drop-shadow-[0_0_14px_color-mix(in_oklab,currentColor_40%,transparent)] ${place === 1 ? "h-28 w-24" : "h-20 w-16"}`} />
+                  <p className="mt-2 w-full truncate text-sm font-semibold">{c.name ?? t("unnamed")}</p>
+                  <p className="text-[11px] text-muted-foreground">ID {c.guild_id}</p>
+                </Link>
+              );
+            })}
           </div>
         ) : (
           <EmptyState title={t("pointsUnavailable")} hint={t("rankHint")} />
+        )}
+
+        {ranked.length > 3 && (
+          <ul className="glass-card divide-y divide-border">
+            {ranked.slice(3).map((c, i) => (
+              <li key={c.id}>
+                <Link to="/clan/$id" params={{ id: c.id }} className="flex items-center gap-3 px-4 py-3">
+                  <span className="w-9 font-display text-sm text-muted-foreground">#{i + 4}</span>
+                  <StoredAvatar bucket="clan-logos" path={c.logo_url} fallback={c.name ?? "CL"} className="h-9 w-9" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold">{c.name ?? t("unnamed")}</p>
+                    <p className="text-xs text-gold">{c.points!.toLocaleString()} {t("points")}</p>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
         )}
 
         <section>
@@ -73,26 +90,6 @@ function Tournament() {
             <EmptyState title={t("noWinner")} />
           )}
         </section>
-
-        {!!clans?.length && (
-          <ul className="glass-card divide-y divide-border">
-            {clans.map((c, i) => (
-              <li key={c.id}>
-                <Link to="/clan/$id" params={{ id: c.id }} className="flex items-center gap-3 px-4 py-3">
-                  <span className="w-5 text-sm text-muted-foreground">{c.points_status === "verified" ? i + 1 : "–"}</span>
-                  <StoredAvatar bucket="clan-logos" path={c.logo_url} fallback={c.name ?? "CL"} className="h-9 w-9" />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">{c.name ?? t("unnamed")}</p>
-                    <p className="text-[11px] text-muted-foreground">
-                      ID {c.guild_id} · {t("updated")} {fmtDate(c.points_updated_at, lang)}
-                    </p>
-                  </div>
-                  <span className="text-sm text-gold">{c.points_status === "verified" && c.points != null ? c.points.toLocaleString() : "—"}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
 
         <section className="glass-card space-y-3 p-5">
           <h2 className="text-lg text-gold">{t("activePrize")}</h2>
