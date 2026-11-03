@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useI18n } from "@/lib/i18n";
-import { fmtDate, useCurrentRound, useRankedClans, useServerOffset, useSettings, useWinners } from "@/lib/data";
+import { fmtDate, useCurrentRound, useRankedClans, useServerOffset, useWinners } from "@/lib/data";
 import { EmptyState, PageHeader } from "@/components/exg/AppFrame";
 import { Countdown } from "@/components/exg/Countdown";
 import { StoredAvatar } from "@/components/exg/Img";

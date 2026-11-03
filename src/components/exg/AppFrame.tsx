@@ -1,11 +1,12 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { useSettings } from "@/lib/data";
 import { useI18n, type Key } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { useUnread } from "@/lib/unread";
 import { StoredAvatar } from "./Img";
 import { useLiveSiteData } from "@/lib/live";
-import { CrownGroupIcon, PlaneBadgeIcon, TrophyGemIcon } from "./icons";
+import { CrownGroupIcon, GearIcon, PlaneBadgeIcon, TrophyGemIcon } from "./icons";
 
 const tabs: { to: "/" | "/turneu" | "/mesaje" | "/clanuri" | "/profil"; key: Key }[] = [
   { to: "/", key: "home" },
@@ -105,7 +106,7 @@ export function PageHeader({ title, right }: { title?: string; right?: ReactNode
   return (
     <header className="sticky top-0 z-30 flex items-center justify-between bg-background/80 px-4 py-3 backdrop-blur">
       <Brand />
-      {right ?? <LangSwitch />}
+      {right ?? <SettingsMenu />}
       {title && <h1 className="sr-only">{title}</h1>}
     </header>
   );
@@ -117,5 +118,58 @@ export function EmptyState({ title, hint }: { title: string; hint?: string }) {
       <p className="font-semibold">{title}</p>
       {hint && <p className="mt-1.5 text-sm text-muted-foreground">{hint}</p>}
     </div>
+  );
+}
+
+/** Gear button in the top-right corner: language, rules and (optionally) account rows. */
+export function SettingsMenu({ children }: { children?: ReactNode }) {
+  const { t, lang } = useI18n();
+  const { data: settings } = useSettings();
+  const [open, setOpen] = useState(false);
+  const [showRules, setShowRules] = useState(false);
+  const rules = lang === "ru" ? settings?.rules_ru : settings?.rules_ro;
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+  return (
+    <>
+      <button aria-label={t("settings")} onClick={() => setOpen(true)} className="grid h-9 w-9 place-items-center rounded-full border border-border bg-card/70 text-muted-foreground transition-colors hover:text-primary">
+        <GearIcon className="h-5 w-5" />
+      </button>
+      {open && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-background/70 backdrop-blur-sm" onClick={() => setOpen(false)}>
+          <div
+            role="dialog"
+            aria-label={t("settings")}
+            className="glass-card mb-[env(safe-area-inset-bottom)] max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-b-none pb-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-border" />
+            <div className="flex items-center justify-between px-5 pb-2 pt-3">
+              <h2 className="text-lg">{t("settings")}</h2>
+              <button aria-label="×" onClick={() => setOpen(false)} className="text-2xl leading-none text-muted-foreground">×</button>
+            </div>
+            <div className="divide-y divide-border">
+              <div className="flex items-center justify-between px-5 py-3.5 text-sm">
+                {t("language")} <LangSwitch />
+              </div>
+              <button className="flex w-full items-center justify-between px-5 py-3.5 text-sm" onClick={() => setShowRules((v) => !v)}>
+                {t("rules")} <span className={`text-muted-foreground transition-transform ${showRules ? "rotate-90" : ""}`}>›</span>
+              </button>
+              {showRules && (
+                <div className="space-y-2 px-5 py-3 text-sm">
+                  <p className="whitespace-pre-wrap text-muted-foreground">{rules || t("rulesSummary")}</p>
+                  <p className="text-destructive">{t("botWarningFull")}</p>
+                </div>
+              )}
+              {children}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
