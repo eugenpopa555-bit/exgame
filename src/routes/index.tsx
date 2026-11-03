@@ -47,7 +47,7 @@ function Home() {
                 alt="EX GAMING"
                 width={settings.hero_width ?? undefined}
                 height={settings.hero_height ?? undefined}
-                className="block h-auto w-full"
+                className="mx-auto block h-auto max-h-[70vh] w-auto max-w-full"
               />
             ) : (
               <div style={{ aspectRatio: `${settings.hero_width ?? 16} / ${settings.hero_height ?? 9}` }} className="w-full animate-pulse bg-muted" />
