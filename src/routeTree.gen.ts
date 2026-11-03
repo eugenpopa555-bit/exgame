@@ -20,6 +20,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TurneuRouteImport } from './routes/turneu'
 import { Route as ClanIdRouteImport } from './routes/clan.$id'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
+import { Route as KwIdRouteImport } from './routes/kw.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -76,6 +77,11 @@ const InviteTokenRoute = InviteTokenRouteImport.update({
   path: '/invite/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const KwIdRoute = KwIdRouteImport.update({
+  id: '/kw/$id',
+  path: '/kw/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -89,6 +95,7 @@ export interface FileRoutesByFullPath {
   '/turneu': typeof TurneuRoute
   '/clan/$id': typeof ClanIdRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/kw/$id': typeof KwIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -102,6 +109,7 @@ export interface FileRoutesByTo {
   '/turneu': typeof TurneuRoute
   '/clan/$id': typeof ClanIdRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/kw/$id': typeof KwIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -116,6 +124,7 @@ export interface FileRoutesById {
   '/turneu': typeof TurneuRoute
   '/clan/$id': typeof ClanIdRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/kw/$id': typeof KwIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -131,6 +140,7 @@ export interface FileRouteTypes {
     | '/turneu'
     | '/clan/$id'
     | '/invite/$token'
+    | '/kw/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -144,6 +154,7 @@ export interface FileRouteTypes {
     | '/turneu'
     | '/clan/$id'
     | '/invite/$token'
+    | '/kw/$id'
   id:
     | '__root__'
     | '/'
@@ -157,6 +168,7 @@ export interface FileRouteTypes {
     | '/turneu'
     | '/clan/$id'
     | '/invite/$token'
+    | '/kw/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -171,6 +183,7 @@ export interface RootRouteChildren {
   TurneuRoute: typeof TurneuRoute
   ClanIdRoute: typeof ClanIdRoute
   InviteTokenRoute: typeof InviteTokenRoute
+  KwIdRoute: typeof KwIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -252,6 +265,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InviteTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/kw/$id': {
+      id: '/kw/$id'
+      path: '/kw/$id'
+      fullPath: '/kw/$id'
+      preLoaderRoute: typeof KwIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -267,6 +287,7 @@ const rootRouteChildren: RootRouteChildren = {
   TurneuRoute: TurneuRoute,
   ClanIdRoute: ClanIdRoute,
   InviteTokenRoute: InviteTokenRoute,
+  KwIdRoute: KwIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
