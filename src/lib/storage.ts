@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { signMedia } from "@/lib/media.functions";
 
 type Bucket = "avatars" | "clan-logos" | "chat-images" | "site-media";
 const cache = new Map<string, { url: string; exp: number }>();
