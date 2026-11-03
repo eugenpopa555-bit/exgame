@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { refreshMyFf } from "@/lib/exg.functions";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
@@ -80,6 +81,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     return () => sub.subscription.unsubscribe();
   }, [load]);
+
+  // Background Free Fire refresh on app entry (server caches for 30 min).
+  const syncedFor = useRef<string | null>(null);
+  useEffect(() => {
+    const uid = session?.user.id;
+    if (!uid || !profile?.ff_uid || syncedFor.current === uid) return;
+    syncedFor.current = uid;
+    refreshMyFf({ data: {} })
+      .then((r) => { if (r.ok && !r.cached) void load(uid); })
+      .catch(() => {});
+  }, [session?.user.id, profile?.ff_uid, load]);
 
   // Persist language choice to the account.
   useEffect(() => {
