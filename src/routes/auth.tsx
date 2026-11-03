@@ -68,7 +68,7 @@ function AuthPage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (pw !== pw2) return toast.error(t("pwMismatch"));
+    if (pw !== pw2) { toast.error(t("pwMismatch")); return; }
     setBusy(true);
     try {
       const r = await register({ data: { uid, nickname, region, secret: pw, clanName: mode === "leader" ? clanName : "", guildId: mode === "leader" ? guildId : "" } });
