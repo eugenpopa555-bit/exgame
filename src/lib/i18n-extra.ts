@@ -138,6 +138,7 @@ export const extra = {
   admin_round: { ro: "Rundă și premiu", ru: "Раунд и приз" },
   admin_winners: { ro: "Câștigători", ru: "Победители" },
   admin_users: { ro: "Utilizatori", ru: "Пользователи" },
+  admin_resets: { ro: "Parole uitate", ru: "Забытые пароли" },
   admin_reports: { ro: "Rapoarte", ru: "Жалобы" },
   admin_hero: { ro: "Imagine principală", ru: "Главная картинка" },
   heroHint: { ro: "JPG, PNG sau WEBP, până la 10 MB. Proporțiile se păstrează.", ru: "JPG, PNG или WEBP до 10 МБ. Пропорции сохраняются." },

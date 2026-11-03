@@ -510,6 +510,45 @@ export type Database = {
           },
         ]
       }
+      password_reset_requests: {
+        Row: {
+          approved_at: string | null
+          attempts: number
+          code: string | null
+          created_at: string
+          ff_uid: string
+          id: string
+          nickname: string | null
+          secret_hash: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          approved_at?: string | null
+          attempts?: number
+          code?: string | null
+          created_at?: string
+          ff_uid: string
+          id?: string
+          nickname?: string | null
+          secret_hash: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          approved_at?: string | null
+          attempts?: number
+          code?: string | null
+          created_at?: string
+          ff_uid?: string
+          id?: string
+          nickname?: string | null
+          secret_hash?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null

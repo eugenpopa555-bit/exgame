@@ -36,6 +36,13 @@
       "when": 1793719951122,
       "tag": "0004_clan_slogan",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1793721895409,
+      "tag": "0005_password_reset_requests",
+      "breakpoints": true
     }
   ]
 }

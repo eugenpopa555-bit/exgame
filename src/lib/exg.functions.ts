@@ -638,3 +638,98 @@ export const sendKwMessage = createServerFn({ method: "POST" })
     await db.from("kw_messages").insert({ war_id: data.warId, user_id: context.userId, author_name: me?.ff_nickname ?? null, clan_id: clan.id, body: data.body });
     return { ok: true as const };
   });
+
+// ---------- Password reset (admin-approved) ----------
+async function sha256(s: string) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, "0")).join("");
+}
+const RESET_TTL_MS = 24 * 3600_000;
+
+/** Public: player who forgot the password asks the admin for a reset code. */
+export const requestPasswordReset = createServerFn({ method: "POST" })
+  .inputValidator((d: { uid: string }) => ({ uid: clean(d.uid, 20).replace(/\D/g, "") }))
+  .handler(async ({ data }) => {
+    if (data.uid.length < 5) return { ok: false as const, error: "invalid" as const };
+    const db = await admin();
+    const { data: p } = await db.from("profiles").select("id, ff_nickname").eq("ff_uid", data.uid).maybeSingle();
+    if (!p) return { ok: false as const, error: "not_found" as const };
+    await db.from("password_reset_requests").update({ status: "rejected" }).eq("user_id", p.id).eq("status", "pending");
+    const secret = Array.from(crypto.getRandomValues(new Uint8Array(24)), (x) => x.toString(16).padStart(2, "0")).join("");
+    const { data: row, error } = await db
+      .from("password_reset_requests")
+      .insert({ user_id: p.id, ff_uid: data.uid, nickname: p.ff_nickname, secret_hash: await sha256(secret) })
+      .select("id")
+      .single();
+    if (error || !row) return { ok: false as const, error: "invalid" as const };
+    return { ok: true as const, requestId: row.id, secret };
+  });
+
+async function loadReset(requestId: string, secret: string) {
+  const db = await admin();
+  const { data: r } = await db.from("password_reset_requests").select("*").eq("id", requestId).maybeSingle();
+  if (!r || r.secret_hash !== (await sha256(secret))) return { db, r: null };
+  if (Date.now() - new Date(r.created_at).getTime() > RESET_TTL_MS) return { db, r: null };
+  return { db, r };
+}
+
+/** Public: the requesting device polls; once approved it receives the code (only with its secret). */
+export const checkPasswordReset = createServerFn({ method: "POST" })
+  .inputValidator((d: { requestId: string; secret: string }) => ({ requestId: clean(d.requestId, 40), secret: clean(d.secret, 80) }))
+  .handler(async ({ data }) => {
+    const { r } = await loadReset(data.requestId, data.secret);
+    if (!r) return { status: "expired" as const, code: null };
+    return { status: r.status as "pending" | "approved" | "rejected" | "used", code: r.status === "approved" ? r.code : null };
+  });
+
+export const completePasswordReset = createServerFn({ method: "POST" })
+  .inputValidator((d: { requestId: string; secret: string; code: string; password: string }) => ({
+    requestId: clean(d.requestId, 40),
+    secret: clean(d.secret, 80),
+    code: clean(d.code, 10),
+    password: String(d.password ?? "").slice(0, 72),
+  }))
+  .handler(async ({ data }) => {
+    if (data.password.length < 6) return { ok: false as const, error: "weak_password" as const };
+    const { db, r } = await loadReset(data.requestId, data.secret);
+    if (!r || r.status !== "approved" || r.attempts >= 5) return { ok: false as const, error: "expired" as const };
+    if (r.code !== data.code) {
+      await db.from("password_reset_requests").update({ attempts: r.attempts + 1 }).eq("id", r.id);
+      return { ok: false as const, error: "bad_code" as const };
+    }
+    const { error } = await db.auth.admin.updateUserById(r.user_id, { password: data.password });
+    if (error) return { ok: false as const, error: "weak_password" as const };
+    await db.from("password_reset_requests").update({ status: "used" }).eq("id", r.id);
+    return { ok: true as const, uid: r.ff_uid };
+  });
+
+export const adminListResets = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await requireAdmin(context);
+    const db = await admin();
+    const since = new Date(Date.now() - RESET_TTL_MS).toISOString();
+    const { data } = await db
+      .from("password_reset_requests")
+      .select("id, ff_uid, nickname, status, created_at")
+      .in("status", ["pending", "approved"])
+      .gte("created_at", since)
+      .order("created_at", { ascending: false });
+    return data ?? [];
+  });
+
+export const adminDecideReset = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string; approve: boolean }) => ({ id: clean(d.id, 40), approve: !!d.approve }))
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context);
+    const db = await admin();
+    const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+    await db
+      .from("password_reset_requests")
+      .update(data.approve ? { status: "approved", code, approved_at: new Date().toISOString(), attempts: 0 } : { status: "rejected" })
+      .eq("id", data.id)
+      .eq("status", "pending");
+    await audit(context.userId, data.approve ? "reset_approve" : "reset_reject", data.id, null);
+    return { ok: true as const };
+  });

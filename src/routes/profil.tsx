@@ -9,6 +9,7 @@ import { linkFfAccount, leaveClan } from "@/lib/exg.functions";
 import { prepareImage, uploadImage } from "@/lib/storage";
 import { useNotifications } from "@/lib/notifications";
 import { PageHeader, SettingsMenu } from "@/components/exg/AppFrame";
+import { ChangePassword } from "@/components/exg/ForgotPassword";
 import { PencilBadge, StoredAvatar } from "@/components/exg/Img";
 import { btn, btnGhost, field } from "@/components/exg/ui";
 
@@ -115,6 +116,7 @@ function Profile() {
 
   const accountRows = (
     <>
+            <ChangePassword uid={profile?.ff_uid} />
             <Link to="/turneu" className="flex justify-between px-5 py-3.5 text-sm">
               {t("prizes")} / {t("winners")} <span className="text-muted-foreground">›</span>
             </Link>
