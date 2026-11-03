@@ -315,6 +315,48 @@ export type Database = {
         }
         Relationships: []
       }
+      friendships: {
+        Row: {
+          addressee_id: string
+          created_at: string
+          id: string
+          requester_id: string
+          responded_at: string | null
+          status: string
+        }
+        Insert: {
+          addressee_id: string
+          created_at?: string
+          id?: string
+          requester_id: string
+          responded_at?: string | null
+          status?: string
+        }
+        Update: {
+          addressee_id?: string
+          created_at?: string
+          id?: string
+          requester_id?: string
+          responded_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "friendships_addressee_id_fkey"
+            columns: ["addressee_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "friendships_requester_id_fkey"
+            columns: ["requester_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       kw_messages: {
         Row: {
           author_name: string | null
@@ -455,6 +497,7 @@ export type Database = {
           clan_id: string | null
           clan_name: string | null
           created_at: string
+          friendship_id: string | null
           id: string
           read: boolean
           request_id: string | null
@@ -467,6 +510,7 @@ export type Database = {
           clan_id?: string | null
           clan_name?: string | null
           created_at?: string
+          friendship_id?: string | null
           id?: string
           read?: boolean
           request_id?: string | null
@@ -479,6 +523,7 @@ export type Database = {
           clan_id?: string | null
           clan_name?: string | null
           created_at?: string
+          friendship_id?: string | null
           id?: string
           read?: boolean
           request_id?: string | null
@@ -492,6 +537,13 @@ export type Database = {
             columns: ["clan_id"]
             isOneToOne: false
             referencedRelation: "clans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_friendship_id_fkey"
+            columns: ["friendship_id"]
+            isOneToOne: false
+            referencedRelation: "friendships"
             referencedColumns: ["id"]
           },
           {
