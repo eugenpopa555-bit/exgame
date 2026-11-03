@@ -9,3 +9,5 @@
 - [ ] Second real account test: blocked, only one account exists.
 - [ ] Populated own-clan end-to-end check: blocked by no requesting-user session and no live verified ranking returned by the app.- [x] Auto profile refresh on app entry (30-min cache), Free Fire player search with invite link, guild check on invite accept, chat removal after confirmed clan change.
 - [x] Critical security findings fixed (profiles visibility, photo/logo/site image access).
+- [x] Global player search in the top bar (UID via Free Fire, nickname for registered players), player profile, friend requests (sent/accepted/rejected), invite link.
+- [ ] Friend request flow between two accounts: blocked, only one account exists. Direct messages between friends: not built (chat is clan-only).
