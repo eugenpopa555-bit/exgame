@@ -36,7 +36,7 @@ export function LangSwitch() {
 
 function HomeExMark({ className }: { className?: string }) {
   return (
-    <span className={`grid h-7 w-7 place-items-center font-display text-[13px] italic tracking-wide ${className ?? ""}`}>
+    <span className={`grid h-6 w-6 place-items-center font-display text-[11px] italic tracking-wide ${className ?? ""}`}>
       EX
     </span>
   );
@@ -53,10 +53,10 @@ export function Brand() {
 function ProfileAvatar() {
   const { profile, membership } = useAuth();
   const clan = membership?.status === "active" ? membership.clan : null;
-  if (clan?.logo_url) return <StoredAvatar bucket="clan-logos" path={clan.logo_url} fallback="EX" className="h-7 w-7 border-2 border-current" />;
-  if (profile?.avatar_url) return <StoredAvatar bucket="avatars" path={profile.avatar_url} fallback="EX" className="h-7 w-7 border-2 border-current" />;
+  if (clan?.logo_url) return <StoredAvatar bucket="clan-logos" path={clan.logo_url} fallback="EX" className="h-6 w-6 border-2 border-current" />;
+  if (profile?.avatar_url) return <StoredAvatar bucket="avatars" path={profile.avatar_url} fallback="EX" className="h-6 w-6 border-2 border-current" />;
   return (
-    <span className="grid h-7 w-7 place-items-center rounded-full border-2 border-current font-display text-[10px]">
+    <span className="grid h-6 w-6 place-items-center rounded-full border-2 border-current font-display text-[9px]">
       {(profile?.ff_nickname ?? "EX").slice(0, 2).toUpperCase()}
     </span>
   );
@@ -71,10 +71,10 @@ export function AppFrame({ children }: { children: ReactNode }) {
   if (path.startsWith("/mesaje")) return <div className="fixed inset-0 mx-auto max-w-md overflow-hidden">{children}</div>;
   if (path.startsWith("/turneu")) return <div className="mx-auto min-h-dvh max-w-md overflow-x-clip">{children}</div>;
   return (
-    <div className="mx-auto min-h-dvh max-w-md pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
+    <div className="mx-auto min-h-dvh max-w-md pb-[calc(5rem+env(safe-area-inset-bottom))]">
       {children}
-      <nav className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
-        <ul className="nav-bar mx-auto grid max-w-md grid-cols-5 rounded-3xl px-1 py-1.5">
+      <nav className="fixed inset-x-0 bottom-0 z-40 px-2.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))]">
+        <ul className="nav-bar mx-auto grid max-w-md grid-cols-5 rounded-2xl px-0.5 py-1">
           {tabs.map(({ to, key }) => {
             const active = to === "/" ? path === "/" : path.startsWith(to);
             const Icon = { home: HomeExMark, tournament: TrophyGemIcon, messages: PlaneBadgeIcon, clans: CrownGroupIcon, profile: ProfileAvatar }[key as "home"];
@@ -84,10 +84,10 @@ export function AppFrame({ children }: { children: ReactNode }) {
                   to={to}
                   aria-label={t(key)}
                   aria-current={active ? "page" : undefined}
-                  className={`group relative flex flex-col items-center gap-0.5 rounded-2xl py-1.5 text-[10.5px] font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${active ? "text-foreground" : "text-muted-foreground"}`}
+                  className={`group relative flex flex-col items-center gap-0 rounded-2xl py-1 text-[9.5px] font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${active ? "text-foreground" : "text-muted-foreground"}`}
                 >
-                  <span className={`relative grid h-8 place-items-center ${active ? "text-primary" : ""}`}>
-                    <Icon className={key === "messages" ? "h-8 w-8" : "h-7 w-7"} />
+                  <span className={`relative grid h-7 place-items-center ${active ? "text-primary" : ""}`}>
+                    <Icon className={key === "messages" ? "h-7 w-7" : "h-6 w-6"} />
                     {key === "messages" && unread > 0 && (
                       <span className="absolute -right-2 -top-1 min-w-4 rounded-full bg-destructive px-1 text-[10px] leading-4 text-destructive-foreground ring-2 ring-background">
                         {unread > 99 ? "99+" : unread}
