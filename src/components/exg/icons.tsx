@@ -1,16 +1,25 @@
 type P = { className?: string };
 
-/** Original dragon mark inside a house (used instead of third-party logos). */
+/** Original EX GAMING dragon mark (no third-party logos, no house frame). */
 export function HomeDragonIcon({ className }: P) {
   return (
     <svg viewBox="0 0 32 32" className={className} fill="none">
-      <path d="M4 15 16 4l12 11" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M7 13v14h18V13" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" />
-      <path
-        d="M11 21c1.5-4 6-5.5 9-3.5-2-.2-3.4.6-4 1.8 2.2-.6 4 .3 4.6 2-1.4-.8-3-.7-4.2.2-1 .8-2.6.8-3.6.2l2-1.2c-1.6.2-2.9.4-3.8.5Z"
-        fill="var(--brand-red)"
-      />
+      <path d="M5 21c2.5-8 10-12.5 18-9.5-3.4-.3-6 1-7 3.2 3.8-1 7.2.5 8.4 3.6-2.5-1.4-5.4-1.3-7.5.3-1.8 1.4-4.6 1.4-6.4.3l3.5-2.1c-2.8.4-5.2.8-9 4.2Z" fill="var(--brand-red)" />
+      <path d="M21 9.5 26 6l-1.6 5.2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="20" cy="15" r="1.1" fill="currentColor" />
     </svg>
+  );
+}
+
+/** White paper plane on a blue round badge. */
+export function PlaneBadgeIcon({ className }: P) {
+  return (
+    <span className={`tg-badge grid place-items-center rounded-full ${className ?? ""}`}>
+      <svg viewBox="0 0 24 24" className="h-[58%] w-[58%] -translate-x-[1px]" fill="none">
+        <path d="M21.5 3.5 2.8 10.8c-.9.4-.9 1.6 0 1.9l4.6 1.5 1.8 5.6c.2.7 1.1.9 1.6.4l2.6-2.5 4.7 3.5c.6.4 1.4.1 1.6-.6L22.9 5c.2-1-.6-1.8-1.4-1.5Z" fill="var(--primary-foreground)" />
+        <path d="m7.4 14.2 10.8-7.6-8.3 9.2-.7 3.6" stroke="var(--tg-blue-deep)" strokeWidth="1.1" strokeLinejoin="round" opacity=".55" />
+      </svg>
+    </span>
   );
 }
 
