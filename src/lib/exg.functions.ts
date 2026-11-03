@@ -361,3 +361,164 @@ export const adminBanUser = createServerFn({ method: "POST" })
     await audit(context.userId, data.banned ? "user_ban" : "user_unban", data.userId, null);
     return { ok: true };
   });
+
+// ---------- Free Fire ID accounts (no email shown to the player) ----------
+
+const playerEmail = (uid: string) => `ff${uid}@players.exgaming.app`;
+
+async function notify(row: { user_id: string; type: string; clan_id?: string | null; request_id?: string | null; actor_name?: string | null; clan_name?: string | null }) {
+  const db = await admin();
+  await db.from("notifications").insert(row);
+}
+
+async function createClanFor(userId: string, name: string, region: string, guildId: string) {
+  const db = await admin();
+  const gid = guildId || `EX${crypto.getRandomValues(new Uint32Array(1))[0].toString(36).toUpperCase()}`;
+  const { data: c, error } = await db
+    .from("clans")
+    .insert({ name, region, guild_id: gid, leader_id: userId, status: "approved", api_status: "unavailable" })
+    .select("id")
+    .single();
+  if (error || !c) return { ok: false as const, error: error?.code === "23505" ? "clan_exists" : "failed" };
+  await db.from("clan_members").update({ status: "removed" }).eq("user_id", userId).eq("status", "active");
+  await db.from("clan_members").upsert({ clan_id: c.id, user_id: userId, role: "leader", status: "active" });
+  return { ok: true as const, clanId: c.id };
+}
+
+/** Creates the player account from Free Fire ID + in-game name. The device-held secret is the password. */
+export const registerPlayer = createServerFn({ method: "POST" })
+  .inputValidator((d: { uid: string; nickname: string; region: string; secret: string; clanName?: string; guildId?: string }) => ({
+    uid: digits(d.uid),
+    nickname: clean(d.nickname, 30),
+    region: region(d.region) || "EU",
+    secret: clean(d.secret, 128),
+    clanName: clean(d.clanName, 40),
+    guildId: digits(d.guildId),
+  }))
+  .handler(async ({ data }) => {
+    if (data.uid.length < 5 || data.nickname.length < 2 || data.secret.length < 32) return { ok: false as const, error: "invalid" };
+    const db = await admin();
+    const { data: taken } = await db.from("profiles").select("id").eq("ff_uid", data.uid).maybeSingle();
+    if (taken) return { ok: false as const, error: "uid_taken" };
+    const { data: created, error } = await db.auth.admin.createUser({ email: playerEmail(data.uid), password: data.secret, email_confirm: true });
+    if (error || !created.user) return { ok: false as const, error: "uid_taken" };
+    const id = created.user.id;
+    const r = await lookupAccount(data.region, data.uid);
+    await db
+      .from("profiles")
+      .update({
+        ff_uid: data.uid,
+        ff_region: data.region,
+        ff_nickname: r.data?.nickname ?? data.nickname,
+        ff_level: r.data?.level ?? null,
+        ff_guild_id: r.data?.guildId ?? null,
+        ff_status: r.status,
+        ff_checked_at: new Date().toISOString(),
+      })
+      .eq("id", id);
+    if (data.clanName.length >= 2) {
+      const c = await createClanFor(id, data.clanName, data.region, data.guildId);
+      if (!c.ok) {
+        await db.auth.admin.deleteUser(id);
+        return { ok: false as const, error: c.error };
+      }
+    }
+    return { ok: true as const, email: playerEmail(data.uid) };
+  });
+
+export const createOwnClan = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { name: string; guildId?: string }) => ({ name: clean(d.name, 40), guildId: digits(d.guildId) }))
+  .handler(async ({ data, context }) => {
+    if (data.name.length < 2) return { ok: false as const, error: "invalid" };
+    const db = await admin();
+    const { data: me } = await db.from("profiles").select("ff_region, banned").eq("id", context.userId).single();
+    if (me?.banned) return { ok: false as const, error: "banned" };
+    const { data: led } = await db.from("clans").select("id").eq("leader_id", context.userId).in("status", ["approved", "pending"]).maybeSingle();
+    if (led) return { ok: false as const, error: "clan_exists" };
+    return createClanFor(context.userId, data.name, me?.ff_region ?? "EU", data.guildId);
+  });
+
+async function requireLeader(ctx: { supabase: any; userId: string }, clanId: string) {
+  if (!(await canManage(ctx, clanId))) throw new Error("forbidden");
+  const db = await admin();
+  const { data: c } = await db.from("clans").select("id, name").eq("id", clanId).single();
+  const { data: me } = await db.from("profiles").select("ff_nickname").eq("id", ctx.userId).single();
+  return { db, clanName: c?.name ?? null, myName: me?.ff_nickname ?? null };
+}
+
+export const findPlayer = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { clanId: string; uid: string }) => ({ clanId: clean(d.clanId), uid: digits(d.uid) }))
+  .handler(async ({ data, context }) => {
+    const { db } = await requireLeader(context, data.clanId);
+    const { data: p } = await db.from("profiles").select("id, ff_uid, ff_nickname, avatar_url").eq("ff_uid", data.uid).maybeSingle();
+    if (!p) return { found: false as const };
+    const { data: m } = await db.from("clan_members").select("clan_id").eq("user_id", p.id).eq("status", "active").maybeSingle();
+    return { found: true as const, player: p, inThisClan: m?.clan_id === data.clanId, inOtherClan: !!m && m.clan_id !== data.clanId };
+  });
+
+export const inviteByUid = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { clanId: string; userId: string }) => ({ clanId: clean(d.clanId), userId: clean(d.userId) }))
+  .handler(async ({ data, context }) => {
+    const { db, clanName, myName } = await requireLeader(context, data.clanId);
+    if (data.userId === context.userId) return { ok: false as const, error: "invalid" };
+    const { data: m } = await db.from("clan_members").select("clan_id").eq("user_id", data.userId).eq("status", "active").maybeSingle();
+    if (m) return { ok: false as const, error: "already_in_clan" };
+    const { data: req, error } = await db
+      .from("clan_join_requests")
+      .insert({ clan_id: data.clanId, user_id: data.userId, invited_by: context.userId })
+      .select("id")
+      .single();
+    if (error || !req) return { ok: false as const, error: error?.code === "23505" ? "already_invited" : "failed" };
+    await notify({ user_id: data.userId, type: "clan_invite", clan_id: data.clanId, request_id: req.id, actor_name: myName, clan_name: clanName });
+    return { ok: true as const };
+  });
+
+export const respondInvite = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { requestId: string; accept: boolean }) => ({ requestId: clean(d.requestId), accept: !!d.accept }))
+  .handler(async ({ data, context }) => {
+    const db = await admin();
+    const { data: req } = await db.from("clan_join_requests").select("*").eq("id", data.requestId).eq("user_id", context.userId).maybeSingle();
+    if (!req || req.status !== "pending") return { ok: false as const, error: "invalid" };
+    const { data: c } = await db.from("clans").select("id, name, status").eq("id", req.clan_id).single();
+    const { data: me } = await db.from("profiles").select("ff_nickname, banned").eq("id", context.userId).single();
+    if (data.accept) {
+      if (!c || c.status !== "approved" || me?.banned) return { ok: false as const, error: "invalid" };
+      const { data: m } = await db.from("clan_members").select("clan_id").eq("user_id", context.userId).eq("status", "active").maybeSingle();
+      if (m && m.clan_id !== c.id) return { ok: false as const, error: "already_in_clan" };
+      await db.from("clan_members").upsert({ clan_id: c.id, user_id: context.userId, role: "member", status: "active" });
+    }
+    await db.from("clan_join_requests").update({ status: data.accept ? "accepted" : "rejected", responded_at: new Date().toISOString() }).eq("id", req.id);
+    await db.from("notifications").update({ read: true }).eq("request_id", req.id).eq("user_id", context.userId);
+    await notify({ user_id: req.invited_by, type: data.accept ? "invite_accepted" : "invite_rejected", clan_id: req.clan_id, actor_name: me?.ff_nickname ?? null, clan_name: c?.name ?? null });
+    return { ok: true as const };
+  });
+
+export const adminDeleteUser = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { userId: string }) => ({ userId: clean(d.userId) }))
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context);
+    if (data.userId === context.userId) throw new Error("forbidden");
+    const db = await admin();
+    const uid = data.userId;
+    const { data: msgs } = await db.from("messages").select("id").eq("user_id", uid);
+    const ids = (msgs ?? []).map((m) => m.id);
+    if (ids.length) {
+      await db.from("messages").update({ reply_to: null }).in("reply_to", ids);
+      await db.from("message_reports").delete().in("message_id", ids);
+      await db.from("messages").delete().in("id", ids);
+    }
+    await db.from("message_reports").delete().eq("reporter_id", uid);
+    await db.from("clan_members").delete().eq("user_id", uid);
+    await db.from("clan_join_requests").delete().or(`user_id.eq.${uid},invited_by.eq.${uid}`);
+    await db.from("notifications").delete().eq("user_id", uid);
+    await db.from("clans").update({ status: "suspended" }).eq("leader_id", uid);
+    const { error } = await db.auth.admin.deleteUser(uid);
+    if (error) return { ok: false as const };
+    await audit(context.userId, "user_delete", uid, null);
+    return { ok: true as const };
+  });
