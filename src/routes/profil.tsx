@@ -7,10 +7,8 @@ import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { linkFfAccount, leaveClan } from "@/lib/exg.functions";
 import { prepareImage, uploadImage } from "@/lib/storage";
-import { useSettings } from "@/lib/data";
 import { useNotifications } from "@/lib/notifications";
-import { LangSwitch, PageHeader } from "@/components/exg/AppFrame";
-import { GearIcon } from "@/components/exg/icons";
+import { PageHeader, SettingsMenu } from "@/components/exg/AppFrame";
 import { PencilBadge, StoredAvatar } from "@/components/exg/Img";
 import { btn, btnGhost, field } from "@/components/exg/ui";
 
@@ -76,14 +74,12 @@ function LinkUid() {
 }
 
 function Profile() {
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
   const { ready, userId, profile, membership, ledClan, isAdmin, refresh, signOut } = useAuth();
-  const { data: settings } = useSettings();
   const { unread } = useNotifications();
   const navigate = useNavigate();
   const leave = useServerFn(leaveClan);
   const fileRef = useRef<HTMLInputElement>(null);
-  const [showSettings, setShowSettings] = useState(false);
   const [notif, setNotif] = useState<string>("default");
   useEffect(() => setNotif(typeof Notification === "undefined" ? "unsupported" : Notification.permission), []);
 
@@ -117,6 +113,55 @@ function Profile() {
     toast.success(t("saved"));
   };
 
+  const accountRows = (
+    <>
+            <Link to="/turneu" className="flex justify-between px-5 py-3.5 text-sm">
+              {t("prizes")} / {t("winners")} <span className="text-muted-foreground">›</span>
+            </Link>
+            <div className="flex items-center justify-between px-5 py-3 text-sm">
+              {t("notifications")}
+              {notif === "unsupported" ? (
+                <span className="text-xs text-muted-foreground">{t("notSupported")}</span>
+              ) : notif === "granted" ? (
+                <span className="text-xs text-secondary">{t("enabled")}</span>
+              ) : (
+                <button className={btnGhost} onClick={async () => setNotif(await Notification.requestPermission())}>
+                  {t("enable")}
+                </button>
+              )}
+            </div>
+            <div className="px-5 py-3 text-sm">
+              <p>{t("account")}</p>
+              {profile?.ff_uid && (
+                <button className="mt-2 text-xs text-secondary" onClick={() => refresh().then(() => toast.message(t("linkUidHint")))}>
+                  UID: {profile.ff_uid}
+                </button>
+              )}
+            </div>
+            {membership && membership.role !== "leader" && (
+              <button
+                className="w-full px-5 py-3.5 text-left text-sm text-destructive"
+                onClick={async () => {
+                  await leave();
+                  await refresh();
+                }}
+              >
+                {t("leaveClan")}
+              </button>
+            )}
+            <p className="px-5 py-3 text-xs text-muted-foreground">{t("privacy")}: {t("noGarena")}</p>
+            <button
+              className="w-full px-5 py-3.5 text-left text-sm text-destructive"
+              onClick={async () => {
+                await signOut();
+                navigate({ to: "/auth", search: { next: undefined }, replace: true });
+              }}
+            >
+              {t("logout")}
+            </button>
+    </>
+  );
+
   return (
     <>
       <PageHeader
@@ -133,9 +178,7 @@ function Profile() {
                 </span>
               )}
             </Link>
-            <button aria-label={t("settings")} onClick={() => setShowSettings((v) => !v)}>
-              <GearIcon className={`h-6 w-6 ${showSettings ? "text-primary" : "text-muted-foreground"}`} />
-            </button>
+            <SettingsMenu>{accountRows}</SettingsMenu>
           </div>
         }
       />
@@ -190,55 +233,6 @@ function Profile() {
           </Link>
         )}
 
-        {showSettings && (
-          <section className="glass-card divide-y divide-border">
-            <h2 className="px-5 py-3 text-base">{t("settings")}</h2>
-            <Link to="/turneu" className="flex justify-between px-5 py-3.5 text-sm">
-              {t("prizes")} / {t("winners")} <span className="text-muted-foreground">›</span>
-            </Link>
-            <div className="flex items-center justify-between px-5 py-3 text-sm">
-              {t("notifications")}
-              {notif === "unsupported" ? (
-                <span className="text-xs text-muted-foreground">{t("notSupported")}</span>
-              ) : notif === "granted" ? (
-                <span className="text-xs text-secondary">{t("enabled")}</span>
-              ) : (
-                <button className={btnGhost} onClick={async () => setNotif(await Notification.requestPermission())}>
-                  {t("enable")}
-                </button>
-              )}
-            </div>
-            <div className="px-5 py-3 text-sm">
-              <p>{t("account")}</p>
-              {profile?.ff_uid && (
-                <button className="mt-2 text-xs text-secondary" onClick={() => refresh().then(() => toast.message(t("linkUidHint")))}>
-                  UID: {profile.ff_uid}
-                </button>
-              )}
-            </div>
-            {membership && membership.role !== "leader" && (
-              <button
-                className="w-full px-5 py-3.5 text-left text-sm text-destructive"
-                onClick={async () => {
-                  await leave();
-                  await refresh();
-                }}
-              >
-                {t("leaveClan")}
-              </button>
-            )}
-            <p className="px-5 py-3 text-xs text-muted-foreground">{t("privacy")}: {t("noGarena")}</p>
-            <button
-              className="w-full px-5 py-3.5 text-left text-sm text-destructive"
-              onClick={async () => {
-                await signOut();
-                navigate({ to: "/auth", search: { next: undefined }, replace: true });
-              }}
-            >
-              {t("logout")}
-            </button>
-          </section>
-        )}
       </main>
     </>
   );

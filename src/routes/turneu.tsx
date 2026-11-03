@@ -25,7 +25,6 @@ function Tournament() {
   const { data: clans } = useRankedClans();
   const { data: round } = useCurrentRound();
   const { data: winners } = useWinners();
-  const { data: settings } = useSettings();
   const ranked = (clans ?? []).filter((c) => c.points_status === "verified" && c.points != null);
   const podium = [ranked[1], ranked[0], ranked[2]];
 
