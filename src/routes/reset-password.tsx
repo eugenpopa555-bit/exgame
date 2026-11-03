@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useI18n } from "@/lib/i18n";
 import { PageHeader } from "@/components/exg/AppFrame";
-import { btn, field } from "./auth";
+import { btn, field } from "@/components/exg/ui";
 
 export const Route = createFileRoute("/reset-password")({
   head: () => ({

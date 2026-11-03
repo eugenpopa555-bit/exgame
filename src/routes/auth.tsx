@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { PageHeader } from "@/components/exg/AppFrame";
+import { btn, field } from "@/components/exg/ui";
 
 export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>) => ({ next: typeof s.next === "string" && s.next.startsWith("/") ? s.next : undefined }),
@@ -21,8 +22,6 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
-export const field = "w-full rounded-xl border border-border bg-card px-4 py-3 text-sm outline-none focus:border-primary";
-export const btn = "w-full rounded-full bg-primary py-3 text-sm font-semibold text-primary-foreground shadow-glow disabled:opacity-50";
 
 function AuthPage() {
   const { t, lang } = useI18n();

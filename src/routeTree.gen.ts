@@ -10,14 +10,21 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ClanuriRouteImport } from './routes/clanuri'
 import { Route as MesajeRouteImport } from './routes/mesaje'
 import { Route as ProfilRouteImport } from './routes/profil'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TurneuRouteImport } from './routes/turneu'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ClanuriRoute = ClanuriRouteImport.update({
@@ -35,6 +42,11 @@ const ProfilRoute = ProfilRouteImport.update({
   path: '/profil',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TurneuRoute = TurneuRouteImport.update({
   id: '/turneu',
   path: '/turneu',
@@ -43,39 +55,69 @@ const TurneuRoute = TurneuRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/clanuri': typeof ClanuriRoute
   '/mesaje': typeof MesajeRoute
   '/profil': typeof ProfilRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/turneu': typeof TurneuRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/clanuri': typeof ClanuriRoute
   '/mesaje': typeof MesajeRoute
   '/profil': typeof ProfilRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/turneu': typeof TurneuRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/clanuri': typeof ClanuriRoute
   '/mesaje': typeof MesajeRoute
   '/profil': typeof ProfilRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/turneu': typeof TurneuRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/clanuri' | '/mesaje' | '/profil' | '/turneu'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/clanuri'
+    | '/mesaje'
+    | '/profil'
+    | '/reset-password'
+    | '/turneu'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/clanuri' | '/mesaje' | '/profil' | '/turneu'
-  id: '__root__' | '/' | '/clanuri' | '/mesaje' | '/profil' | '/turneu'
+  to:
+    | '/'
+    | '/auth'
+    | '/clanuri'
+    | '/mesaje'
+    | '/profil'
+    | '/reset-password'
+    | '/turneu'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth'
+    | '/clanuri'
+    | '/mesaje'
+    | '/profil'
+    | '/reset-password'
+    | '/turneu'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthRoute: typeof AuthRoute
   ClanuriRoute: typeof ClanuriRoute
   MesajeRoute: typeof MesajeRoute
   ProfilRoute: typeof ProfilRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   TurneuRoute: typeof TurneuRoute
 }
 
@@ -86,6 +128,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/clanuri': {
@@ -109,6 +158,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfilRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/turneu': {
       id: '/turneu'
       path: '/turneu'
@@ -121,9 +177,11 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthRoute: AuthRoute,
   ClanuriRoute: ClanuriRoute,
   MesajeRoute: MesajeRoute,
   ProfilRoute: ProfilRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   TurneuRoute: TurneuRoute,
 }
 export const routeTree = rootRouteImport
