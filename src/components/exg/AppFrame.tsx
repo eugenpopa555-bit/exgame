@@ -5,7 +5,7 @@ import { useAuth } from "@/lib/auth";
 import { useUnread } from "@/lib/unread";
 import { StoredAvatar } from "./Img";
 import { useLiveSiteData } from "@/lib/live";
-import { CrownGroupIcon, PlaneBadgeIcon, HomeDragonIcon, TrophyGemIcon } from "./icons";
+import { CrownGroupIcon, PlaneBadgeIcon, TrophyGemIcon } from "./icons";
 
 const tabs: { to: "/" | "/turneu" | "/mesaje" | "/clanuri" | "/profil"; key: Key }[] = [
   { to: "/", key: "home" },
