@@ -151,8 +151,9 @@ const toLocalInput = (iso: string) => {
 function RoundTab() {
   const { t, lang } = useI18n();
   const save = useServerFn(adminSaveRound);
+  type RoundForm = { id?: string | undefined; title_ro: string; title_ru: string; prize_diamonds: number; starts_at: string; ends_at: string; timezone: string; status: string };
   const q = useQuery({ queryKey: ["admin-rounds"], queryFn: async () => (await supabase.from("rounds").select("*").order("starts_at", { ascending: false }).limit(10)).data ?? [] });
-  const empty = { id: undefined as string | undefined, title_ro: "Premiul săptămânii", title_ru: "Приз недели", prize_diamonds: 1000, starts_at: "", ends_at: "", timezone: "Europe/Chisinau", status: "active" };
+  const empty: RoundForm = { id: undefined, title_ro: "Premiul săptămânii", title_ru: "Приз недели", prize_diamonds: 1000, starts_at: "", ends_at: "", timezone: "Europe/Chisinau", status: "active" };
   const [f, setF] = useState(empty);
   const set = (k: keyof typeof f, v: string | number) => setF((x) => ({ ...x, [k]: v }));
   return (
@@ -161,8 +162,9 @@ function RoundTab() {
         className="glass-card grid gap-2 p-4 sm:grid-cols-2"
         onSubmit={async (e) => {
           e.preventDefault();
-          const r = await save({ data: { ...f, starts_at: new Date(f.starts_at).toISOString(), ends_at: new Date(f.ends_at).toISOString() } }).catch(() => null);
-          if (!r?.ok) return toast.error(t("invalid"));
+          const { id: rid, ...rest } = f;
+          const r = await save({ data: { ...rest, ...(rid ? { id: rid } : {}), starts_at: new Date(f.starts_at).toISOString(), ends_at: new Date(f.ends_at).toISOString() } }).catch(() => null);
+          if (!r?.ok) { toast.error(t("invalid")); return; }
           toast.success(t("saved"));
           setF(empty);
           q.refetch();
@@ -264,7 +266,7 @@ function WinnersTab() {
           disabled={!roundId || !clanId}
           onClick={async () => {
             const r = await confirm({ data: { roundId, clanId } }).catch(() => null);
-            if (!r?.ok) return toast.error(t("error"));
+            if (!r?.ok) { toast.error(t("error")); return; }
             toast.success(t("saved"));
             winners.refetch();
           }}

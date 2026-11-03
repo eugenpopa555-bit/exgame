@@ -55,7 +55,7 @@ async function call(path: string, params: Record<string, string>): Promise<unkno
         return null;
       }
       const json = await res.json();
-      await log(path, "ok", `${params.region ?? ""} ${params.uid ?? params.guildID ?? ""}`);
+      await log(path, "ok", `${params["region"] ?? ""} ${params["uid"] ?? params["guildID"] ?? ""}`);
       return json;
     } catch (e) {
       if (attempt === 1) await log(path, "error", e instanceof Error ? e.message : "fetch failed");
@@ -65,7 +65,7 @@ async function call(path: string, params: Record<string, string>): Promise<unkno
 }
 
 export async function lookupAccount(region: string, uid: string): Promise<{ status: FfStatus; data: FfAccount | null }> {
-  const j = (await call("api/v1/account", { region, uid })) as Record<string, any> | null;
+  const j = (await call("api/v1/account", { region, uid })) as any;
   const b = j?.basicInfo ?? j?.AccountInfo ?? null;
   const nickname = str(b?.nickname ?? b?.AccountName);
   if (!nickname) return { status: "unavailable", data: null };
@@ -77,7 +77,7 @@ export async function lookupAccount(region: string, uid: string): Promise<{ stat
 }
 
 export async function lookupGuild(region: string, guildId: string): Promise<{ status: FfStatus; data: FfGuild | null }> {
-  const j = (await call("api/v1/guildInfo", { region, guildID: guildId })) as Record<string, any> | null;
+  const j = (await call("api/v1/guildInfo", { region, guildID: guildId })) as any;
   const g = j?.clanBasicInfo ?? j ?? null;
   const name = str(g?.clanName ?? g?.GuildName);
   if (!name) return { status: "unavailable", data: null };
