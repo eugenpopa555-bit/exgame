@@ -194,3 +194,18 @@
 .ranking-progress::-webkit-progress-value { background: var(--ranking-dock); }
 .ranking-progress::-moz-progress-bar { background: var(--ranking-dock); }
 @keyframes podium-reveal { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+.prize-swap { transition: opacity 450ms ease, transform 450ms ease, filter 450ms ease; }
+.prize-shown { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+.prize-hidden { opacity: 0; transform: translateY(10px) scale(0.94); filter: blur(6px); pointer-events: none; }
+.prize-amount { animation: prize-glow 2.4s ease-in-out infinite; }
+@keyframes prize-glow {
+  0%, 100% { text-shadow: 0 0 10px oklch(0.85 0.13 85 / 35%); }
+  50% { text-shadow: 0 0 26px oklch(0.85 0.13 85 / 85%); }
+}
+.prize-gems { display: inline-flex; gap: 0.08em; margin-left: 0.12em; vertical-align: middle; }
+.gem { display: inline-block; animation: diamond-twinkle 1.8s ease-in-out infinite; }
+@keyframes diamond-twinkle {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 5px oklch(0.85 0.13 85 / 40%)); }
+  50% { transform: scale(1.18); filter: drop-shadow(0 0 16px oklch(0.85 0.13 85 / 95%)); }
+}

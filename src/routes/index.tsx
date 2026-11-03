@@ -84,3 +84,37 @@ function Home() {
     </>
   );
 }
+
+const PRIZE_FALLBACK = 500; // shown while no round is active, as requested
+const CYCLE_MS = 3200;
+
+function PrizeSwap({ label, diamonds }: { label: string; diamonds: number }) {
+  const [showDiamonds, setShowDiamonds] = useState(false);
+  useEffect(() => {
+    const id = setInterval(() => setShowDiamonds((v) => !v), CYCLE_MS);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <div className="relative mt-1 grid min-h-[4.5rem] text-center md:min-h-[5rem] md:text-left">
+      <span
+        aria-hidden={showDiamonds}
+        className={`prize-swap col-start-1 row-start-1 self-start text-2xl uppercase md:text-3xl ${showDiamonds ? "prize-hidden" : "prize-shown"}`}
+      >
+        {label}
+      </span>
+      <span
+        aria-hidden={!showDiamonds}
+        className={`prize-swap col-start-1 row-start-1 self-start font-display text-4xl md:text-5xl ${showDiamonds ? "prize-shown" : "prize-hidden"}`}
+      >
+        <span className="prize-amount text-gold">
+          {diamonds.toLocaleString("ro-RO")}
+        </span>{" "}
+        <span className="prize-gems" aria-hidden="true">
+          <span className="gem">💎</span>
+          <span className="gem" style={{ animationDelay: "0.35s" }}>💎</span>
+          <span className="gem" style={{ animationDelay: "0.7s" }}>💎</span>
+        </span>
+      </span>
+    </div>
+  );
+}
