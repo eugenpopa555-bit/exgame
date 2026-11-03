@@ -1,14 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useI18n } from "@/lib/i18n";
-import { fmtDate, useCurrentRound, useRankedClans, useServerOffset, useWinners } from "@/lib/data";
+import { fmtDate, useCurrentRound, useServerOffset, useWinners } from "@/lib/data";
 import { useAuth } from "@/lib/auth";
 import { EmptyState, SettingsMenu } from "@/components/exg/AppFrame";
 import { Countdown } from "@/components/exg/Countdown";
 import { StoredAvatar } from "@/components/exg/Img";
-import type { Database } from "@/integrations/supabase/types";
-import { CrownGroupIcon, FfCup } from "@/components/exg/icons";
+import { useEffect, useRef } from "react";
+import { ArrowLeft, ChevronDown, Crown, LoaderCircle, LockKeyhole } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useTournamentRanking, useClanStanding } from "@/lib/tournament-data";
+import arena from "@/assets/tournament-arena.jpg";
+import { FfCup } from "@/components/exg/icons";
 
-type ClanRow = Database["public"]["Tables"]["clans"]["Row"];
+
 
 export const Route = createFileRoute("/turneu")({
   head: () => ({
@@ -27,88 +31,97 @@ export const Route = createFileRoute("/turneu")({
 function Tournament() {
   const { t, lang } = useI18n();
   const offset = useServerOffset();
-  const { data: clans } = useRankedClans();
+  const ranking = useTournamentRanking();
+  const sentinel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const target = sentinel.current;
+    if (!target || !ranking.hasNextPage || ranking.isFetchingNextPage || ranking.isError) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) void ranking.fetchNextPage();
+    }, { rootMargin: "240px" });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [ranking.hasNextPage, ranking.isFetchingNextPage, ranking.isError, ranking.fetchNextPage]);
   const { data: round } = useCurrentRound();
   const { data: winners } = useWinners();
-  const ranked = (clans ?? []).filter((c) => c.points_status === "verified" && c.points != null);
+  const ranked = ranking.data?.pages.flatMap(page => page.rows) ?? [];
   const podium = [ranked[1], ranked[0], ranked[2]];
   const loc = lang === "ru" ? "ru-RU" : "ro-RO";
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-border bg-background/90 px-3 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur">
+      <header className="tournament-heading sticky top-0 z-30 px-3 pb-3 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur">
         <div className="flex items-center gap-2">
-          <Link to="/" aria-label={t("back")} className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-border bg-card text-xl transition-colors hover:border-primary/60">
-            ‹
-          </Link>
+          <Button asChild size="icon" variant="outline" className="shrink-0 border-secondary/50">
+            <Link to="/" aria-label={t("back")}><ArrowLeft /></Link>
+          </Button>
           <div className="flex min-w-0 flex-1 flex-col items-center">
-            <CrownGroupIcon className="mb-0.5 h-5 w-5" />
-            <h1 className="truncate font-display text-base uppercase tracking-wide text-glow">{t("clanRanking")}</h1>
+            <Crown className="mb-1 h-6 w-6 text-primary" />
+            <h1 className="text-center font-display text-base uppercase text-glow">{t("clanRanking")}</h1>
           </div>
           <SettingsMenu />
         </div>
       </header>
 
-      <main className="space-y-6 px-4 pb-10">
-        {ranked.length ? (
-          <section className="rounded-2xl border border-border bg-gradient-to-b from-primary/15 via-transparent to-transparent px-3 pb-5 pt-4">
+      <main className="space-y-6 px-3 pb-44">
+        <section className="tournament-podium relative isolate -mx-3 overflow-hidden px-3 pb-5 pt-5">
+          <img src={arena} alt="" width={1152} height={768} className="absolute inset-0 -z-20 h-full w-full object-cover" />
+          <div className="tournament-arena-shade absolute inset-0 -z-10" />
+          {ranked.length ? (
             <div className="grid grid-cols-3 items-end gap-2">
               {podium.map((c, i) => {
-                if (!c) return <div key={i} />;
                 const place = i === 1 ? 1 : i === 0 ? 2 : 3;
-                const tone = place === 1 ? "var(--gold)" : place === 2 ? "var(--silver)" : "var(--bronze)";
+                const tone = place === 1 ? "gold" : place === 2 ? "silver" : "bronze";
+                if (!c || c.points === null) return <div key={place} />;
                 return (
-                  <Link key={c.id} to="/clan/$id" params={{ id: c.id }} className="flex flex-col items-center text-center transition-transform active:scale-95">
-                    <FfCup tone={tone} label={String(place)} className={`drop-shadow-lg ${place === 1 ? "h-28 w-24" : "h-20 w-16"}`} />
-                    <p className="mt-2 w-full truncate text-sm font-semibold">{c.name ?? t("unnamed")}</p>
-                    <span className="mt-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-semibold" style={{ color: tone }}>
-                      {c.points!.toLocaleString(loc)} {t("points")}
-                    </span>
+                  <Link key={c.id} to="/clan/$id" params={{ id: c.id }} className={`podium-entry podium-${tone} flex min-w-0 flex-col items-center text-center`}>
+                    <FfCup tone={`var(--${tone})`} label={String(place)} className={place === 1 ? "podium-cup h-36 w-28" : "podium-cup h-28 w-24"} />
+                    <StoredAvatar bucket="clan-logos" path={c.logo_url} fallback={c.name ?? "CL"} className="h-10 w-10 border-2 border-current" />
+                    <p className="mt-2 line-clamp-2 w-full break-words text-sm font-semibold text-foreground">{c.name ?? t("unnamed")}</p>
+                    <p className="mt-1 font-display text-sm">{c.points.toLocaleString(loc)}</p>
+                    <span className="text-[11px] text-foreground/80">{t("points")} · #{place}</span>
                   </Link>
                 );
               })}
             </div>
-          </section>
-        ) : (
-          <EmptyState title={t("pointsUnavailable")} hint={t("rankHint")} />
-        )}
+          ) : (
+            <div className="flex min-h-48 flex-col items-center justify-center gap-4 text-center">
+              <FfCup tone="var(--gold)" className="h-24 w-24" />
+              <p role={ranking.isError ? "alert" : "status"} className="max-w-64 text-sm font-semibold">{ranking.isPending ? t("loading") : ranking.isError ? t("error") : t("pointsUnavailable")}</p>
+              {ranking.isError && <Button variant="outline" onClick={() => ranking.refetch()}>{t("check")}</Button>}
+            </div>
+          )}
+        </section>
 
         {ranked.length > 0 && (
-          <section className="glass-card overflow-hidden">
-            <div className="grid grid-cols-[2.75rem_1fr_auto] gap-2 border-b border-border bg-background/40 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
-              <span>#</span>
-              <span>{t("tableClan")}</span>
-              <span className="text-right">{t("tablePoints")}</span>
+          <section className="ranking-table overflow-hidden rounded-lg border border-secondary/40">
+            <div className="grid grid-cols-[2rem_minmax(0,1fr)_auto] gap-2 border-b border-secondary/40 bg-muted/60 px-3 py-2 text-xs font-semibold text-muted-foreground">
+              <span className="text-center">#</span><span>{t("tableClan")}</span><span>{t("tablePoints")}</span>
             </div>
-            <ul className="divide-y divide-border">
-              {ranked.map((c, i) => {
-                const place = i + 1;
-                const tone = place === 1 ? "var(--gold)" : place === 2 ? "var(--silver)" : place === 3 ? "var(--bronze)" : "var(--muted-foreground)";
-                return (
-                  <li key={c.id}>
-                    <Link to="/clan/$id" params={{ id: c.id }} className="grid grid-cols-[2.75rem_1fr_auto] items-center gap-2 px-4 py-3 transition-colors hover:bg-muted/40">
-                      <span className="grid h-7 w-7 place-items-center justify-self-center rounded-full font-display text-xs" style={{ color: tone, border: `1.5px solid ${tone}` }}>
-                        {place}
-                      </span>
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <StoredAvatar bucket="clan-logos" path={c.logo_url} fallback={c.name ?? "CL"} className="h-8 w-8" />
-                        <p className="min-w-0 truncate text-sm font-semibold">{c.name ?? t("unnamed")}</p>
-                      </div>
-                      <div className="whitespace-nowrap text-right">
-                        <span className="font-display text-sm text-gold">{c.points!.toLocaleString(loc)}</span>
-                        <span className="ml-1 text-[11px] text-muted-foreground">{t("points")}</span>
-                      </div>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+            <ol className="divide-y divide-border">
+              {ranked.map((c, i) => (
+                <li key={c.id} className={i < 3 ? `ranking-${["gold", "silver", "bronze"][i]}` : ""}>
+                  <Link to="/clan/$id" params={{ id: c.id }} className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-2 px-3 py-2.5 transition-colors hover:bg-muted/40">
+                    <span className="text-center font-display text-sm">{i + 1}</span>
+                    <div className="flex min-w-0 items-center gap-2">
+                      <StoredAvatar bucket="clan-logos" path={c.logo_url} fallback={c.name ?? "CL"} className="h-8 w-8 shrink-0" />
+                      <p className="min-w-0 break-words text-sm font-semibold text-foreground">{c.name ?? t("unnamed")}</p>
+                    </div>
+                    <span className="font-display text-sm text-foreground">{c.points?.toLocaleString(loc)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+            <div ref={sentinel} className="flex min-h-10 items-center justify-center">
+              {ranking.hasNextPage && <Button variant="ghost" size="sm" disabled={ranking.isFetchingNextPage} onClick={() => ranking.fetchNextPage()}>
+                {ranking.isFetchingNextPage ? <LoaderCircle className="animate-spin" /> : <ChevronDown />}{t("rankingMore")}
+              </Button>}
+            </div>
+            {ranking.isFetchNextPageError && <p role="alert" className="px-3 pb-3 text-center text-sm text-destructive">{t("error")}</p>}
           </section>
         )}
 
-        <YourClanCard ranked={ranked} />
-
-        <section className="glass-card space-y-3 p-5">
+        <section className="space-y-3 border-t border-border py-4">
           <h2 className="text-lg text-gold">{t("activePrize")}</h2>
           {round ? (
             <div className="text-sm">
@@ -173,55 +186,42 @@ function Tournament() {
           )}
         </section>
       </main>
+      <YourClanCard />
     </>
   );
 }
 
-function YourClanCard({ ranked }: { ranked: ClanRow[] }) {
+function YourClanCard() {
   const { t, lang } = useI18n();
-  const { membership } = useAuth();
+  const { membership, ledClan } = useAuth();
+  const clan = ledClan?.status === "approved" ? ledClan : membership?.status === "active" && membership.clan?.status === "approved" ? membership.clan : null;
+  const standing = useClanStanding(clan?.id);
   const loc = lang === "ru" ? "ru-RU" : "ro-RO";
-  const clan = membership?.status === "active" && membership.clan?.status === "approved" ? membership.clan : null;
-  const idx = clan ? ranked.findIndex((c) => c.id === clan.id) : -1;
-  const leaderPts = ranked[0]?.points ?? null;
-  const myRow = idx >= 0 ? ranked[idx] : undefined;
-  const pct = myRow && leaderPts ? Math.round(((myRow.points ?? 0) / leaderPts) * 100) : null;
-
+  const result = standing.data;
   return (
-    <section className="glass-card border border-primary/40 shadow-glow">
-      <h2 className="px-4 pt-4 text-sm font-semibold uppercase tracking-widest text-primary">{t("yourClan")}</h2>
-      <div className="p-4 pt-2">
+    <aside aria-label={t("yourClan")} className="own-clan-dock fixed inset-x-0 z-40 mx-auto max-w-md px-3">
+      <div className="own-clan-bar rounded-lg px-3 py-3">
         {clan ? (
-          idx >= 0 ? (
-            <div className="flex items-center gap-3">
-              <StoredAvatar bucket="clan-logos" path={clan.logo_url} fallback={clan.name ?? "CL"} className="h-12 w-12" />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <p className="min-w-0 truncate font-display">{clan.name ?? t("unnamed")}</p>
-                  <span className="shrink-0 rounded-full bg-primary px-2.5 py-0.5 text-xs font-semibold text-primary-foreground">
-                    {t("place")} {idx + 1}
-                  </span>
-                </div>
-                <p className="mt-1 text-sm text-gold">
-                  {(myRow?.points ?? 0).toLocaleString(loc)} {t("points")}
-                </p>
-                {pct != null && (
-                  <div className="mt-2 flex items-center gap-2">
-                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
-                      <div className="h-full rounded-full bg-gradient-to-r from-primary to-secondary" style={{ width: `${pct}%` }} />
-                    </div>
-                    <span className="text-xs text-muted-foreground">{pct}%</span>
-                  </div>
-                )}
+          <div className="flex items-center gap-3">
+            <StoredAvatar bucket="clan-logos" path={clan.logo_url} fallback={clan.name ?? "CL"} className="h-11 w-11 shrink-0" />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2 text-[11px]">
+                <span className="font-semibold text-muted-foreground">{t("yourClan")}</span>
+                {result && <span className="text-primary">{t("place")} #{result.place}</span>}
+                <LockKeyhole className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden />
               </div>
+              <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                <p className="min-w-0 break-words text-sm font-semibold">{clan.name ?? t("unnamed")}</p>
+                {result && <p className="text-sm text-gold">{result.clan.points?.toLocaleString(loc)} {t("points")}</p>}
+              </div>
+              {result ? <>
+                <progress className="ranking-progress mt-2 block h-1.5 w-full" max={100} value={result.percent} aria-label={t("rankingGap")} />
+                <p className="mt-1 text-[10px] text-muted-foreground">{result.place === 1 ? t("rankingFirst") : result.gap === 0 ? t("rankingTie") : `${result.gap.toLocaleString(loc)} ${t("rankingGap")}`}</p>
+              </> : <p role="status" className="mt-1 text-xs text-muted-foreground">{standing.isPending ? t("loading") : standing.isError ? t("error") : t("pointsUnavailable")}</p>}
             </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">{t("pointsUnavailable")}</p>
-          )
-        ) : (
-          <p className="text-sm text-muted-foreground">{membership ? t("noClan") : t("guestHint")}</p>
-        )}
+          </div>
+        ) : <p className="text-center text-xs text-muted-foreground">{t("rankingJoin")}</p>}
       </div>
-    </section>
+    </aside>
   );
 }
