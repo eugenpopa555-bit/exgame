@@ -8,6 +8,13 @@
       "when": 1793703977621,
       "tag": "0000_exg_core",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1793705764281,
+      "tag": "0001_hero_image_and_realtime",
+      "breakpoints": true
     }
   ]
 }

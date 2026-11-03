@@ -398,6 +398,9 @@ export type Database = {
         Row: {
           announcement_ro: string
           announcement_ru: string
+          hero_height: number | null
+          hero_image_path: string | null
+          hero_width: number | null
           id: number
           rules_ro: string
           rules_ru: string
@@ -406,6 +409,9 @@ export type Database = {
         Insert: {
           announcement_ro?: string
           announcement_ru?: string
+          hero_height?: number | null
+          hero_image_path?: string | null
+          hero_width?: number | null
           id?: number
           rules_ro?: string
           rules_ru?: string
@@ -414,6 +420,9 @@ export type Database = {
         Update: {
           announcement_ro?: string
           announcement_ru?: string
+          hero_height?: number | null
+          hero_image_path?: string | null
+          hero_width?: number | null
           id?: number
           rules_ro?: string
           rules_ru?: string
