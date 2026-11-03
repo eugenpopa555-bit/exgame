@@ -187,8 +187,8 @@
 .podium-gold { padding-bottom: 1rem; }
 .ranking-table { background: var(--ranking-surface); }
 .ranking-gold, .ranking-silver, .ranking-bronze { background: linear-gradient(90deg, color-mix(in oklch, var(--podium-tone) 14%, transparent), transparent); }
-.own-clan-dock { bottom: calc(0.5rem + env(safe-area-inset-bottom)); }
-.own-clan-bar { border: 1px solid var(--primary); background: var(--ranking-surface); box-shadow: var(--ranking-shadow); }
+.own-clan-dock { bottom: calc(0.75rem + env(safe-area-inset-bottom)); }
+.own-clan-bar { border: 1px solid var(--primary); background: var(--ranking-surface); backdrop-filter: blur(18px) saturate(140%); box-shadow: var(--ranking-shadow); }
 .ranking-progress { appearance: none; border: 0; border-radius: 4px; overflow: hidden; background: var(--muted); }
 .ranking-progress::-webkit-progress-bar { background: var(--muted); }
 .ranking-progress::-webkit-progress-value { background: var(--ranking-dock); }
