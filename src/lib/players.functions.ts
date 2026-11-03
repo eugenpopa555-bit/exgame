@@ -1,0 +1,142 @@
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { lookupAccount } from "./ff.server";
+
+const clean = (s: unknown, max = 40) => String(s ?? "").trim().slice(0, max);
+const uuid = (s: unknown) => {
+  const v = clean(s, 36);
+  if (!/^[0-9a-f-]{36}$/i.test(v)) throw new Error("invalid");
+  return v;
+};
+
+async function admin() {
+  return (await import("@/integrations/supabase/client.server")).supabaseAdmin;
+}
+
+export type PublicPlayer = {
+  id: string | null;
+  uid: string | null;
+  nickname: string | null;
+  level: number | null;
+  region: string | null;
+  avatar: string | null;
+  clanId: string | null;
+  clanName: string | null;
+  registered: boolean;
+};
+
+/** Public-safe projection only: never returns banned flags, sign-in data or private fields. */
+async function publicRows(ids: string[]) {
+  const db = await admin();
+  if (!ids.length) return new Map<string, PublicPlayer>();
+  const [{ data: ps }, { data: ms }] = await Promise.all([
+    db.from("profiles").select("id, ff_uid, ff_nickname, ff_level, ff_region, avatar_url, banned").in("id", ids),
+    db.from("clan_members").select("user_id, clan_id, clans(name)").in("user_id", ids).eq("status", "active"),
+  ]);
+  const map = new Map<string, PublicPlayer>();
+  for (const p of ps ?? []) {
+    if (p.banned) continue;
+    const m = (ms ?? []).find((x) => x.user_id === p.id) as any;
+    map.set(p.id, {
+      id: p.id, uid: p.ff_uid, nickname: p.ff_nickname, level: p.ff_level, region: p.ff_region, avatar: p.avatar_url,
+      clanId: m?.clan_id ?? null, clanName: m?.clans?.name ?? null, registered: true,
+    });
+  }
+  return map;
+}
+
+export const searchPlayers = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { q: string }) => ({ q: clean(d.q, 30) }))
+  .handler(async ({ data, context }) => {
+    const db = await admin();
+    const q = data.q;
+    if (/^\d{5,15}$/.test(q)) {
+      const [{ data: p }, { data: me }] = await Promise.all([
+        db.from("profiles").select("id").eq("ff_uid", q).maybeSingle(),
+        db.from("profiles").select("ff_region").eq("id", context.userId).single(),
+      ]);
+      const ff = await lookupAccount(me?.ff_region ?? "EU", q);
+      const reg = p ? (await publicRows([p.id])).get(p.id) : undefined;
+      if (!ff.data && !reg) return { results: [] as PublicPlayer[], ffDown: ff.status === "unavailable" };
+      return {
+        ffDown: !ff.data,
+        results: [{
+          id: reg?.id ?? null,
+          uid: q,
+          nickname: ff.data?.nickname ?? reg?.nickname ?? null,
+          level: ff.data?.level ?? reg?.level ?? null,
+          region: ff.data?.serverRegion ?? reg?.region ?? null,
+          avatar: reg?.avatar ?? null,
+          clanId: reg?.clanId ?? null,
+          clanName: reg?.clanName ?? ff.data?.clan?.name ?? null,
+          registered: !!reg,
+        }],
+      };
+    }
+    if (q.length < 2) return { results: [] as PublicPlayer[], ffDown: false };
+    const safe = q.replace(/[%_\\,()]/g, "");
+    const { data: ps } = await db.from("profiles").select("id").ilike("ff_nickname", `%${safe}%`).limit(10);
+    const map = await publicRows((ps ?? []).map((p) => p.id));
+    return { results: [...map.values()], ffDown: false };
+  });
+
+export const getPlayer = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string }) => ({ id: uuid(d.id) }))
+  .handler(async ({ data, context }) => {
+    const db = await admin();
+    const player = (await publicRows([data.id])).get(data.id) ?? null;
+    const { data: f } = await db
+      .from("friendships")
+      .select("id, requester_id, status")
+      .or(`and(requester_id.eq.${context.userId},addressee_id.eq.${data.id}),and(requester_id.eq.${data.id},addressee_id.eq.${context.userId})`)
+      .maybeSingle();
+    return {
+      player,
+      self: data.id === context.userId,
+      friendship: f ? { id: f.id, status: f.status as "pending" | "accepted" | "rejected", incoming: f.requester_id !== context.userId } : null,
+    };
+  });
+
+export const sendFriendRequest = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string }) => ({ id: uuid(d.id) }))
+  .handler(async ({ data, context }) => {
+    if (data.id === context.userId) return { ok: false as const, error: "invalid" };
+    const db = await admin();
+    const { data: target } = await db.from("profiles").select("id, banned").eq("id", data.id).maybeSingle();
+    if (!target || target.banned) return { ok: false as const, error: "invalid" };
+    const { data: existing } = await db
+      .from("friendships")
+      .select("id, status, requester_id")
+      .or(`and(requester_id.eq.${context.userId},addressee_id.eq.${data.id}),and(requester_id.eq.${data.id},addressee_id.eq.${context.userId})`)
+      .maybeSingle();
+    let fid: string;
+    if (existing) {
+      if (existing.status !== "rejected") return { ok: false as const, error: existing.status === "accepted" ? "already_friends" : "already_sent" };
+      await db.from("friendships").update({ requester_id: context.userId, addressee_id: data.id, status: "pending", responded_at: null, created_at: new Date().toISOString() }).eq("id", existing.id);
+      fid = existing.id;
+    } else {
+      const { data: row, error } = await db.from("friendships").insert({ requester_id: context.userId, addressee_id: data.id }).select("id").single();
+      if (error || !row) return { ok: false as const, error: "failed" };
+      fid = row.id;
+    }
+    const { data: me } = await db.from("profiles").select("ff_nickname").eq("id", context.userId).single();
+    await db.from("notifications").insert({ user_id: data.id, type: "friend_request", friendship_id: fid, actor_name: me?.ff_nickname ?? null });
+    return { ok: true as const };
+  });
+
+export const respondFriendRequest = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { friendshipId: string; accept: boolean }) => ({ friendshipId: uuid(d.friendshipId), accept: !!d.accept }))
+  .handler(async ({ data, context }) => {
+    const db = await admin();
+    const { data: f } = await db.from("friendships").select("*").eq("id", data.friendshipId).eq("addressee_id", context.userId).maybeSingle();
+    if (!f || f.status !== "pending") return { ok: false as const, error: "invalid" };
+    await db.from("friendships").update({ status: data.accept ? "accepted" : "rejected", responded_at: new Date().toISOString() }).eq("id", f.id);
+    await db.from("notifications").update({ read: true }).eq("friendship_id", f.id).eq("user_id", context.userId);
+    const { data: me } = await db.from("profiles").select("ff_nickname").eq("id", context.userId).single();
+    await db.from("notifications").insert({ user_id: f.requester_id, type: data.accept ? "friend_accepted" : "friend_rejected", actor_name: me?.ff_nickname ?? null });
+    return { ok: true as const };
+  });
