@@ -8,3 +8,10 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+## Architecture rules
+- Privileged writes (clan approval, invites, rounds, winners, bans, Free Fire lookups) go through server functions in `src/lib/exg.functions.ts` that verify the caller; why: game data and admin decisions must not be forgeable from the browser.
+- Free Fire data comes only from the server adapter `src/lib/ff.server.ts` (secret `FF_API_BASE_URL`, optional `FF_API_KEY`) and returns "verified" or "unavailable"; why: never show invented nicknames, clans or points.
+- Users may only edit whitelisted columns (column-level grants + triggers); chat access is decided by `is_active_member` in the database; why: clan chats must stay isolated even via direct API calls.
+- Storage buckets are private; images are shown through signed URLs (`src/lib/storage.ts`); why: the workspace blocks public buckets.
+- Superadmin role is granted manually in the `user_roles` table, never by app code; why: no self-service path to admin.
