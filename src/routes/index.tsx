@@ -40,10 +40,17 @@ function Home() {
         {announcement && <p className="rounded-xl border border-primary/40 bg-primary/10 px-4 py-2 text-sm">📣 {announcement}</p>}
 
         <section className="relative overflow-hidden rounded-2xl border border-border bg-card">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(124,58,237,0.25),transparent_55%),radial-gradient(ellipse_at_bottom_right,rgba(59,130,246,0.18),transparent_55%)]" />
-          <div className="relative grid gap-5 p-5 md:grid-cols-[1.1fr_1fr] md:items-center md:gap-6 md:p-7">
-            {/* Text — first (left on desktop, top on mobile) */}
-            <div className="text-center md:text-left">
+          <img
+            src={heroSide}
+            alt=""
+            width={1152}
+            height={576}
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/80 to-background/40" />
+          <div className="relative p-5 md:p-7">
+            {/* Text over the image background */}
+            <div className="text-center md:max-w-[60%] md:text-left">
               <p className="text-xs uppercase tracking-widest text-secondary">{t("community")}</p>
               <h1 className="mt-1 text-2xl uppercase md:text-3xl">{activeRound ? (lang === "ru" ? activeRound.title_ru : activeRound.title_ro) : t("weeklyPrize")}</h1>
               {activeRound ? (
@@ -51,7 +58,7 @@ function Home() {
                   <p className="mt-2 font-display text-4xl text-gold md:text-5xl">
                     {activeRound.prize_diamonds.toLocaleString(lang === "ru" ? "ru-RU" : "ro-RO")} <span className="text-lg">{t("diamonds")}</span>
                   </p>
-                  <div className="mt-4 inline-block rounded-xl border border-border bg-background/60 px-4 py-3">
+                  <div className="mt-4 inline-block rounded-xl border border-border bg-background/70 px-4 py-3 backdrop-blur-sm">
                     <p className="mb-1 text-xs text-muted-foreground">{t("endsIn")}</p>
                     <Countdown endsAt={activeRound.ends_at} serverOffsetMs={offset} />
                   </div>
@@ -59,7 +66,7 @@ function Home() {
                     <Link to="/turneu" className="rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground shadow-glow transition-transform active:scale-95">
                       {t("fullRules")}
                     </Link>
-                    <Link to="/clanuri" className="rounded-full border border-border px-5 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/60">
+                    <Link to="/clanuri" className="rounded-full border border-border bg-background/50 px-5 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/60">
                       {t("clans")}
                     </Link>
                   </div>
@@ -67,17 +74,6 @@ function Home() {
               ) : (
                 <p className="mt-2 text-sm text-muted-foreground">{t("noRound")}</p>
               )}
-            </div>
-
-            {/* Image — second (right on desktop, below on mobile) */}
-            <div className="order-2 flex justify-center md:order-none md:justify-end">
-              <img
-                src={heroSide}
-                alt="EX GAMING"
-                width={1152}
-                height={576}
-                className="h-24 w-44 rounded-lg border border-border object-cover shadow-glow md:h-32 md:w-60"
-              />
             </div>
           </div>
         </section>
