@@ -743,6 +743,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_see_profile: {
+        Args: { _target: string; _viewer: string }
+        Returns: boolean
+      }
       clan_member_counts: {
         Args: never
         Returns: {

@@ -43,6 +43,13 @@
       "when": 1793721895409,
       "tag": "0005_password_reset_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1793736274269,
+      "tag": "0006_tighten_profiles_and_media",
+      "breakpoints": true
     }
   ]
 }
