@@ -201,27 +201,27 @@ function YourClanCard() {
   const result = standing.data;
   return (
     <aside aria-label={t("yourClan")} className="own-clan-dock fixed inset-x-0 z-40 mx-auto max-w-md px-2.5">
-      <div className="own-clan-bar rounded-2xl px-3 py-2.5">
+      <div className="own-clan-bar rounded-2xl px-2.5 py-1.5">
         {clan ? (
-          <div className="flex items-center gap-3">
-            <StoredAvatar bucket="clan-logos" path={clan.logo_url} fallback={clan.name ?? "CL"} className="h-11 w-11 shrink-0" />
+          <div className="flex items-center gap-2">
+            <StoredAvatar bucket="clan-logos" path={clan.logo_url} fallback={clan.name ?? "CL"} className="h-9 w-9 shrink-0" />
             <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-2 text-[11px]">
+              <div className="flex items-center justify-between gap-2 text-[10px]">
                 <span className="font-semibold text-muted-foreground">{t("yourClan")}</span>
                 {result && <span className="text-primary">{t("place")} #{result.place}</span>}
                 <LockKeyhole className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden />
               </div>
-              <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                <p className="min-w-0 break-words text-sm font-semibold">{clan.name ?? t("unnamed")}</p>
-                {result && <p className="text-sm text-gold">{result.clan.points?.toLocaleString(loc)} {t("points")}</p>}
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                <p className="min-w-0 truncate text-[13px] font-semibold">{clan.name ?? t("unnamed")}</p>
+                {result && <p className="text-[12px] text-gold">{result.clan.points?.toLocaleString(loc)} {t("points")}</p>}
               </div>
               {result ? <>
-                <progress className="ranking-progress mt-2 block h-1.5 w-full" max={100} value={result.percent} aria-label={t("rankingGap")} />
-                <p className="mt-1 text-[10px] text-muted-foreground">{result.place === 1 ? t("rankingFirst") : result.gap === 0 ? t("rankingTie") : `${result.gap.toLocaleString(loc)} ${t("rankingGap")}`}</p>
-              </> : <p role="status" className="mt-1 text-xs text-muted-foreground">{standing.isPending ? t("loading") : standing.isError ? t("error") : t("pointsUnavailable")}</p>}
+                <progress className="ranking-progress mt-1 block h-1 w-full" max={100} value={result.percent} aria-label={t("rankingGap")} />
+                <p className="mt-0.5 text-[9px] text-muted-foreground">{result.place === 1 ? t("rankingFirst") : result.gap === 0 ? t("rankingTie") : `${result.gap.toLocaleString(loc)} ${t("rankingGap")}`}</p>
+              </> : <p role="status" className="mt-0.5 truncate text-[10px] text-muted-foreground">{standing.isPending ? t("loading") : standing.isError ? t("error") : t("pointsUnavailable")}</p>}
             </div>
           </div>
-        ) : <p className="text-center text-xs text-muted-foreground">{t("rankingJoin")}</p>}
+        ) : <p className="truncate text-center text-[10px] text-muted-foreground">{t("rankingJoin")}</p>}
       </div>
     </aside>
   );
