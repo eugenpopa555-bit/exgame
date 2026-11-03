@@ -39,7 +39,7 @@ function Messages() {
     return (
       <>
         <PageHeader />
-        <main className="flex min-h-[60dvh] flex-col items-center justify-center gap-4 px-4">
+        <main className="flex h-[80dvh] flex-col items-center justify-center gap-4 px-4">
           <ChatPlaneIcon className="h-16 w-16 text-secondary" />
           <EmptyState title={membership?.status === "pending" ? t("pendingJoin") : t("chatLocked")} />
           {!userId ? (
@@ -221,8 +221,9 @@ function ChatRoom({ clanId }: { clanId: string }) {
   const day = (s: string) => new Date(s).toLocaleDateString(lang === "ru" ? "ru-RU" : "ro-RO", { day: "numeric", month: "long" });
 
   return (
-    <div className="flex h-[calc(100dvh-5.5rem-env(safe-area-inset-bottom))] flex-col">
-      <header className="flex items-center gap-3 border-b border-border bg-background/90 px-4 py-2.5 backdrop-blur">
+    <div className="flex h-full flex-col">
+      <header className="flex shrink-0 items-center gap-3 border-b border-border bg-background/90 px-3 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur">
+        <Link to="/" aria-label={t("back")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-border bg-card text-xl">‹</Link>
         <StoredAvatar bucket="clan-logos" path={clan.logo_url} fallback={clan.name ?? "CL"} />
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-base">{clan.name ?? t("clanChat")}</h1>
@@ -241,7 +242,7 @@ function ChatRoom({ clanId }: { clanId: string }) {
           const el = e.currentTarget;
           stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
         }}
-        className="flex-1 space-y-1.5 overflow-y-auto px-3 py-3"
+        className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain px-3 py-3"
         onClick={() => setMenu(null)}
       >
         {hasMore && (
@@ -343,7 +344,7 @@ function ChatRoom({ clanId }: { clanId: string }) {
         </div>
       )}
       <form
-        className="flex items-end gap-2 border-t border-border bg-background px-3 py-2"
+        className="flex shrink-0 items-end gap-2 border-t border-border bg-background px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2"
         onSubmit={(e) => {
           e.preventDefault();
           send();
@@ -365,7 +366,7 @@ function ChatRoom({ clanId }: { clanId: string }) {
             }
           }}
           placeholder={t("writeMessage")}
-          className="max-h-32 min-h-10 flex-1 resize-none rounded-2xl border border-border bg-card px-4 py-2.5 text-sm outline-none focus:border-primary"
+          className="max-h-32 min-h-10 flex-1 resize-none rounded-2xl border border-border bg-card px-4 py-2 text-base outline-none focus:border-primary"
         />
         <button type="button" onClick={() => setEmojiOpen((v) => !v)} className="grid h-10 w-10 place-items-center text-xl" aria-label="Emoji">
           😊
