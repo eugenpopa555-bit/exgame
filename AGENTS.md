@@ -16,7 +16,8 @@
 - Privileged writes (clan approval, invites, rounds, winners, bans, Free Fire lookups) go through server functions in `src/lib/exg.functions.ts` that verify the caller; why: game data and admin decisions must not be forgeable from the browser.
 - Free Fire data comes only from the server adapter `src/lib/ff.server.ts` (preferred secret `FF_COMMUNITY_API_KEY`; legacy `FF_API_BASE_URL`/`FF_API_KEY`), returns "verified" or "unavailable", falls back to the leader account for clan details when the clan endpoint is down, and updates points only from verified weeklyActivityPoints; why: never show invented nicknames, clans or points.
 - Users may only edit whitelisted columns (column-level grants + triggers); chat access is decided by `is_active_member` in the database; why: clan chats must stay isolated even via direct API calls.
-- Storage buckets are private; images are shown through signed URLs (`src/lib/storage.ts`); why: the workspace blocks public buckets.
+- Storage buckets are private; avatars and clan logos are signed server-side (`src/lib/media.functions.ts`) only for paths in use, other buckets via policy-checked signed URLs; why: storage stays closed to direct reads.
+- Profile rows are readable only via `can_see_profile` (self, clanmates/leader, superadmin); cross-clan lookups go through server functions; why: player data is not broadly exposed.
 - Superadmin role is granted manually in the `user_roles` table, never by app code; why: no self-service path to admin.
 - Players register and sign in with Free Fire ID + their own password (hidden synthetic email per ID; device remembers only the last ID, never the password); why: no email is collected, the ID must be unique, and accounts work on any phone.
 - Clan joining goes through leader invites by ID (`clan_join_requests`) answered from `/notificari`; why: members never self-join without the leader and get notified of each answer.

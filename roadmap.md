@@ -7,4 +7,5 @@
 - [x] Free Fire community key connected; UID check from Profile verified in the app (server RU found via SG, stored region kept); clan name/ID/level/leader/members synced via leader account.
 - [ ] Weekly clan points (weeklyActivityPoints / field 37): wired, blocked because the provider clan endpoint returns server errors.
 - [ ] Second real account test: blocked, only one account exists.
-- [ ] Populated own-clan end-to-end check: blocked by no requesting-user session and no live verified ranking returned by the app.
+- [ ] Populated own-clan end-to-end check: blocked by no requesting-user session and no live verified ranking returned by the app.- [x] Auto profile refresh on app entry (30-min cache), Free Fire player search with invite link, guild check on invite accept, chat removal after confirmed clan change.
+- [x] Critical security findings fixed (profiles visibility, photo/logo/site image access).
