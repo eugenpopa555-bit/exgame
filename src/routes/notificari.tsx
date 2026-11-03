@@ -34,7 +34,7 @@ function NotificationsPage() {
 
   useEffect(() => {
     if (!userId || !unread) return;
-    const ids = (data ?? []).filter((n) => !n.read && n.type !== "clan_invite").map((n) => n.id);
+    const ids = (data ?? []).filter((n) => !n.read && n.type !== "clan_invite" && n.type !== "kw_challenge").map((n) => n.id);
     if (ids.length) supabase.from("notifications").update({ read: true }).in("id", ids).then(() => refetch());
   }, [userId, unread, data, refetch]);
 
@@ -61,8 +61,9 @@ function NotificationsPage() {
         ) : (
           <ul className="space-y-2">
             {data.map((n) => {
-              const text =
-                n.type === "clan_invite" ? t("nInvite") : n.type === "invite_accepted" ? t("nAccepted") : t("nRejected");
+              const text = t(
+                ({ clan_invite: "nInvite", invite_accepted: "nAccepted", kw_challenge: "nKwChallenge", kw_accepted: "nKwAccepted", kw_rejected: "nKwRejected", kw_closed: "nKwClosed" } as const)[n.type as "clan_invite"] ?? "nRejected",
+              );
               const pendingInvite = n.type === "clan_invite" && !n.read && n.request_id;
               return (
                 <li key={n.id} className={`glass-card space-y-2 p-4 text-sm ${!n.read ? "border-primary/60" : ""}`}>
@@ -70,6 +71,11 @@ function NotificationsPage() {
                     <b>{n.actor_name ?? "—"}</b> {text} <b className="text-primary">{n.clan_name ?? "—"}</b>
                   </p>
                   <p className="text-xs text-muted-foreground">{fmtDate(n.created_at, lang)}</p>
+                  {n.war_id && (
+                    <Link to="/kw/$id" params={{ id: n.war_id }} className={btnSm + " inline-block"}>
+                      {t("kwOpenChat")} ›
+                    </Link>
+                  )}
                   {pendingInvite && (
                     <div className="flex gap-2">
                       {[true, false].map((accept) => (

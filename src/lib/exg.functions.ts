@@ -522,3 +522,119 @@ export const adminDeleteUser = createServerFn({ method: "POST" })
     await audit(context.userId, "user_delete", uid, null);
     return { ok: true as const };
   });
+
+// ---------- KW (clan wars) ----------
+async function myLedClan(userId: string) {
+  const db = await admin();
+  const { data } = await db.from("clans").select("id, name").eq("leader_id", userId).eq("status", "approved").maybeSingle();
+  return { db, clan: data };
+}
+async function clanBusy(db: any, clanId: string) {
+  const { data } = await db
+    .from("clan_wars")
+    .select("id")
+    .or(`and(from_clan_id.eq.${clanId},status.in.(open,pending,active)),and(to_clan_id.eq.${clanId},status.eq.active)`)
+    .limit(1);
+  return !!data?.length;
+}
+async function clanLeaderId(db: any, clanId: string | null) {
+  if (!clanId) return null;
+  const { data } = await db.from("clans").select("leader_id, name").eq("id", clanId).single();
+  return data as { leader_id: string; name: string | null } | null;
+}
+
+export const createWar = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { toClanId?: string | null; rules: string; format: string }) => ({
+    toClanId: d.toClanId ? clean(d.toClanId) : null,
+    rules: clean(d.rules, 1500),
+    format: ["1v1", "2v2", "4v4", "6v6"].includes(d.format) ? d.format : "4v4",
+  }))
+  .handler(async ({ data, context }) => {
+    const { db, clan } = await myLedClan(context.userId);
+    if (!clan) return { ok: false as const, error: "not_leader" };
+    if (data.rules.length < 3) return { ok: false as const, error: "rules" };
+    if (data.toClanId === clan.id) return { ok: false as const, error: "invalid" };
+    if (await clanBusy(db, clan.id)) return { ok: false as const, error: "busy" };
+    let target: Awaited<ReturnType<typeof clanLeaderId>> = null;
+    if (data.toClanId) {
+      target = await clanLeaderId(db, data.toClanId);
+      if (!target) return { ok: false as const, error: "invalid" };
+    }
+    const { data: w, error } = await db
+      .from("clan_wars")
+      .insert({ from_clan_id: clan.id, to_clan_id: data.toClanId, rules: data.rules, format: data.format, status: data.toClanId ? "pending" : "open" })
+      .select("id")
+      .single();
+    if (error || !w) return { ok: false as const, error: "failed" };
+    if (target) {
+      const { data: me } = await db.from("profiles").select("ff_nickname").eq("id", context.userId).single();
+      await db.from("notifications").insert({ user_id: target.leader_id, type: "kw_challenge", war_id: w.id, clan_id: clan.id, actor_name: me?.ff_nickname ?? null, clan_name: clan.name });
+    }
+    return { ok: true as const, id: w.id };
+  });
+
+export const respondWar = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { warId: string; accept: boolean }) => ({ warId: clean(d.warId), accept: !!d.accept }))
+  .handler(async ({ data, context }) => {
+    const { db, clan } = await myLedClan(context.userId);
+    if (!clan) return { ok: false as const, error: "not_leader" };
+    const { data: w } = await db.from("clan_wars").select("*").eq("id", data.warId).single();
+    if (!w || w.from_clan_id === clan.id) return { ok: false as const, error: "invalid" };
+    if (w.status === "pending" && w.to_clan_id !== clan.id) return { ok: false as const, error: "invalid" };
+    if (w.status !== "pending" && w.status !== "open") return { ok: false as const, error: "taken" };
+    if (data.accept && (await clanBusy(db, clan.id))) return { ok: false as const, error: "busy" };
+    const now = new Date().toISOString();
+    const upd = data.accept
+      ? { status: "active", to_clan_id: clan.id, accepted_at: now }
+      : { status: "rejected", closed_at: now };
+    const { data: done } = await db.from("clan_wars").update(upd).eq("id", w.id).eq("status", w.status).select("id");
+    if (!done?.length) return { ok: false as const, error: "taken" };
+    await db.from("notifications").update({ read: true }).eq("war_id", w.id).eq("user_id", context.userId);
+    const from = await clanLeaderId(db, w.from_clan_id);
+    const { data: me } = await db.from("profiles").select("ff_nickname").eq("id", context.userId).single();
+    if (from) await db.from("notifications").insert({ user_id: from.leader_id, type: data.accept ? "kw_accepted" : "kw_rejected", war_id: w.id, clan_id: clan.id, actor_name: me?.ff_nickname ?? null, clan_name: clan.name });
+    return { ok: true as const, id: w.id };
+  });
+
+export const closeWar = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { warId: string }) => ({ warId: clean(d.warId) }))
+  .handler(async ({ data, context }) => {
+    const { db, clan } = await myLedClan(context.userId);
+    if (!clan) return { ok: false as const, error: "not_leader" };
+    const { data: w } = await db.from("clan_wars").select("*").eq("id", data.warId).single();
+    if (!w) return { ok: false as const, error: "invalid" };
+    const now = new Date().toISOString();
+    const side = w.from_clan_id === clan.id ? "from" : w.to_clan_id === clan.id ? "to" : null;
+    if (!side) return { ok: false as const, error: "invalid" };
+    if (w.status === "open" || w.status === "pending") {
+      if (side !== "from") return { ok: false as const, error: "invalid" };
+      await db.from("clan_wars").update({ status: "cancelled", closed_at: now }).eq("id", w.id);
+      return { ok: true as const };
+    }
+    if (w.status !== "active") return { ok: false as const, error: "invalid" };
+    const fromClosed = side === "from" ? true : w.from_closed;
+    const toClosed = side === "to" ? true : w.to_closed;
+    const both = fromClosed && toClosed;
+    await db.from("clan_wars").update({ from_closed: fromClosed, to_closed: toClosed, ...(both ? { status: "closed", closed_at: now } : {}) }).eq("id", w.id);
+    const other = await clanLeaderId(db, side === "from" ? w.to_clan_id : w.from_clan_id);
+    const { data: me } = await db.from("profiles").select("ff_nickname").eq("id", context.userId).single();
+    if (other) await db.from("notifications").insert({ user_id: other.leader_id, type: "kw_closed", war_id: w.id, clan_id: clan.id, actor_name: me?.ff_nickname ?? null, clan_name: clan.name });
+    return { ok: true as const };
+  });
+
+export const sendKwMessage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { warId: string; body: string }) => ({ warId: clean(d.warId), body: clean(d.body, 1000) }))
+  .handler(async ({ data, context }) => {
+    if (!data.body) return { ok: false as const };
+    const { db, clan } = await myLedClan(context.userId);
+    if (!clan) return { ok: false as const };
+    const { data: w } = await db.from("clan_wars").select("from_clan_id, to_clan_id, status").eq("id", data.warId).single();
+    if (!w || w.status !== "active" || (w.from_clan_id !== clan.id && w.to_clan_id !== clan.id)) return { ok: false as const };
+    const { data: me } = await db.from("profiles").select("ff_nickname").eq("id", context.userId).single();
+    await db.from("kw_messages").insert({ war_id: data.warId, user_id: context.userId, author_name: me?.ff_nickname ?? null, clan_id: clan.id, body: data.body });
+    return { ok: true as const };
+  });

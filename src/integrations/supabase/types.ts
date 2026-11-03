@@ -183,6 +183,63 @@ export type Database = {
           },
         ]
       }
+      clan_wars: {
+        Row: {
+          accepted_at: string | null
+          closed_at: string | null
+          created_at: string
+          format: string
+          from_clan_id: string
+          from_closed: boolean
+          id: string
+          rules: string
+          status: string
+          to_clan_id: string | null
+          to_closed: boolean
+        }
+        Insert: {
+          accepted_at?: string | null
+          closed_at?: string | null
+          created_at?: string
+          format?: string
+          from_clan_id: string
+          from_closed?: boolean
+          id?: string
+          rules?: string
+          status?: string
+          to_clan_id?: string | null
+          to_closed?: boolean
+        }
+        Update: {
+          accepted_at?: string | null
+          closed_at?: string | null
+          created_at?: string
+          format?: string
+          from_clan_id?: string
+          from_closed?: boolean
+          id?: string
+          rules?: string
+          status?: string
+          to_clan_id?: string | null
+          to_closed?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clan_wars_from_clan_id_fkey"
+            columns: ["from_clan_id"]
+            isOneToOne: false
+            referencedRelation: "clans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clan_wars_to_clan_id_fkey"
+            columns: ["to_clan_id"]
+            isOneToOne: false
+            referencedRelation: "clans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       clans: {
         Row: {
           announcement: string | null
@@ -254,6 +311,44 @@ export type Database = {
           status?: Database["public"]["Enums"]["clan_status"]
         }
         Relationships: []
+      }
+      kw_messages: {
+        Row: {
+          author_name: string | null
+          body: string
+          clan_id: string | null
+          created_at: string
+          id: string
+          user_id: string
+          war_id: string
+        }
+        Insert: {
+          author_name?: string | null
+          body: string
+          clan_id?: string | null
+          created_at?: string
+          id?: string
+          user_id: string
+          war_id: string
+        }
+        Update: {
+          author_name?: string | null
+          body?: string
+          clan_id?: string | null
+          created_at?: string
+          id?: string
+          user_id?: string
+          war_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kw_messages_war_id_fkey"
+            columns: ["war_id"]
+            isOneToOne: false
+            referencedRelation: "clan_wars"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       message_reports: {
         Row: {
@@ -362,6 +457,7 @@ export type Database = {
           request_id: string | null
           type: string
           user_id: string
+          war_id: string | null
         }
         Insert: {
           actor_name?: string | null
@@ -373,6 +469,7 @@ export type Database = {
           request_id?: string | null
           type: string
           user_id: string
+          war_id?: string | null
         }
         Update: {
           actor_name?: string | null
@@ -384,6 +481,7 @@ export type Database = {
           request_id?: string | null
           type?: string
           user_id?: string
+          war_id?: string | null
         }
         Relationships: [
           {
@@ -398,6 +496,13 @@ export type Database = {
             columns: ["request_id"]
             isOneToOne: false
             referencedRelation: "clan_join_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_war_id_fkey"
+            columns: ["war_id"]
+            isOneToOne: false
+            referencedRelation: "clan_wars"
             referencedColumns: ["id"]
           },
         ]
