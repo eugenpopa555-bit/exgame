@@ -7,6 +7,7 @@ import { useAuth } from "@/lib/auth";
 import { registerPlayer } from "@/lib/exg.functions";
 import { forgetUid, getSavedUid, signInFromDevice, signInWithId } from "@/lib/device-account";
 import { PageHeader } from "@/components/exg/AppFrame";
+import { ForgotPassword } from "@/components/exg/ForgotPassword";
 import { btn, field } from "@/components/exg/ui";
 
 const REGIONS = ["EU", "IND", "BR", "SG", "RU", "ID", "TW", "US", "VN", "TH", "ME", "PK", "CIS", "BD", "NA", "SAC"];
@@ -27,12 +28,12 @@ export const Route = createFileRoute("/auth")({
 });
 
 function AuthPage() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { userId } = useAuth();
   const { next } = Route.useSearch();
   const navigate = useNavigate();
   const register = useServerFn(registerPlayer);
-  const [tab, setTab] = useState<"login" | "register">("register");
+  const [tab, setTab] = useState<"login" | "register" | "forgot">("register");
   const [savedUid, setSavedUid] = useState<string | null>(null);
   const [mode, setMode] = useState<"member" | "leader">("member");
   const [region, setRegion] = useState("EU");
@@ -98,7 +99,9 @@ function AuthPage() {
     <>
       <PageHeader />
       <main className="px-4">
-        {tab === "login" ? (
+        {tab === "forgot" ? (
+          <ForgotPassword initialUid={uid} onBack={() => setTab("login")} />
+        ) : tab === "login" ? (
           <form onSubmit={login} className="glass-card space-y-3 p-5">
             <h1 className="text-xl">{savedUid ? t("welcomeBack") : t("ffIdLogin")}</h1>
             {tabs}
@@ -114,6 +117,9 @@ function AuthPage() {
             )}
             <input className={field} type="password" autoComplete="current-password" required minLength={6} placeholder={t("passwordPh")} value={pw} onChange={(e) => setPw(e.target.value)} autoFocus={!!savedUid} />
             <button className={btn} disabled={busy}>{busy ? t("loading") : t("enter")}</button>
+            <button type="button" className="w-full text-center text-sm text-secondary" onClick={() => setTab("forgot")}>
+              {lang === "ru" ? "Забыли пароль?" : "Ai uitat parola?"}
+            </button>
           </form>
         ) : (
           <form onSubmit={submit} className="glass-card space-y-3 p-5">
