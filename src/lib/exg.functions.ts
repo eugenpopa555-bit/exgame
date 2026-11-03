@@ -235,6 +235,52 @@ export const adminSetClanStatus = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+async function syncClan(clanId: string) {
+  const db = await admin();
+  const { data: c } = await db.from("clans").select("id, region, guild_id, leader_id").eq("id", clanId).single();
+  if (!c) return { status: "unavailable" as const, guildApi: "offline" as const, points: null as number | null };
+  const { data: leader } = await db.from("profiles").select("ff_uid").eq("id", c.leader_id).single();
+  const g = await lookupGuild(c.region, c.guild_id, leader?.ff_uid);
+  const now = new Date().toISOString();
+  if (g.data) {
+    await db
+      .from("clans")
+      .update({
+        name: g.data.name,
+        level: g.data.level,
+        member_num: g.data.memberNum,
+        capacity: g.data.capacity,
+        captain_id: g.data.captainId,
+        captain_match: g.data.captainId ? g.data.captainId === leader?.ff_uid : null,
+        api_status: "verified",
+        api_checked_at: now,
+        ...(g.data.weeklyPoints != null ? { points: g.data.weeklyPoints, points_status: "verified", points_updated_at: now } : {}),
+      })
+      .eq("id", c.id);
+  } else {
+    await db.from("clans").update({ api_status: "unavailable", api_checked_at: now }).eq("id", c.id);
+  }
+  return { status: g.status, guildApi: g.guildApi, points: g.data?.weeklyPoints ?? null };
+}
+
+// Re-checks the signed-in player's Free Fire account and, if they lead a clan, that clan.
+export const refreshMyFf = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const db = await admin();
+    const { data: me } = await db.from("profiles").select("ff_uid, ff_region").eq("id", context.userId).single();
+    if (!me?.ff_uid) return { ok: false as const, error: "no_uid" };
+    const r = await lookupAccount(me.ff_region ?? "EU", me.ff_uid);
+    const now = new Date().toISOString();
+    await db
+      .from("profiles")
+      .update(r.data ? { ff_nickname: r.data.nickname, ff_level: r.data.level, ff_guild_id: r.data.guildId, ff_status: "verified", ff_checked_at: now } : { ff_status: "unavailable", ff_checked_at: now })
+      .eq("id", context.userId);
+    const { data: led } = await db.from("clans").select("id").eq("leader_id", context.userId).maybeSingle();
+    const clan = led ? await syncClan(led.id) : null;
+    return { ok: true as const, status: r.status, serverRegion: r.data?.serverRegion ?? null, clan };
+  });
+
 export const adminSyncClan = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { clanId: string }) => ({ clanId: clean(d.clanId) }))
@@ -243,26 +289,7 @@ export const adminSyncClan = createServerFn({ method: "POST" })
     const db = await admin();
     const { data: c } = await db.from("clans").select("id, region, guild_id, leader_id").eq("id", data.clanId).single();
     if (!c) throw new Error("not_found");
-    const g = await lookupGuild(c.region, c.guild_id);
-    const now = new Date().toISOString();
-    if (g.data) {
-      const { data: leader } = await db.from("profiles").select("ff_uid").eq("id", c.leader_id).single();
-      await db
-        .from("clans")
-        .update({
-          name: g.data.name,
-          level: g.data.level,
-          member_num: g.data.memberNum,
-          capacity: g.data.capacity,
-          captain_id: g.data.captainId,
-          captain_match: g.data.captainId ? g.data.captainId === leader?.ff_uid : null,
-          api_status: "verified",
-          api_checked_at: now,
-        })
-        .eq("id", c.id);
-    } else {
-      await db.from("clans").update({ api_status: "unavailable", api_checked_at: now }).eq("id", c.id);
-    }
+    const g = await syncClan(c.id);
     await audit(context.userId, "clan_sync", c.id, { status: g.status });
     return { status: g.status };
   });
