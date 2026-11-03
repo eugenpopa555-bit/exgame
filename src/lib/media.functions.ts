@@ -1,0 +1,27 @@
+import { createServerFn } from "@tanstack/react-start";
+
+// Signs display URLs for profile photos and clan logos. Storage itself is closed to direct reads;
+// only paths currently used by a profile or an approved clan can be signed.
+const PATH_RE = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(webp|gif|png|jpe?g)$/i;
+
+export const signMedia = createServerFn({ method: "POST" })
+  .inputValidator((d: { bucket: string; paths: string[] }) => {
+    const bucket = d.bucket === "avatars" || d.bucket === "clan-logos" ? d.bucket : null;
+    if (!bucket) throw new Error("invalid bucket");
+    const paths = Array.from(new Set((Array.isArray(d.paths) ? d.paths : []).filter((p) => typeof p === "string" && PATH_RE.test(p)))).slice(0, 50);
+    return { bucket, paths };
+  })
+  .handler(async ({ data }) => {
+    if (!data.paths.length) return {} as Record<string, string>;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const used =
+      data.bucket === "avatars"
+        ? (await supabaseAdmin.from("profiles").select("avatar_url").in("avatar_url", data.paths)).data?.map((r) => r.avatar_url)
+        : (await supabaseAdmin.from("clans").select("logo_url").eq("status", "approved").in("logo_url", data.paths)).data?.map((r) => r.logo_url);
+    const allowed = (used ?? []).filter((p): p is string => !!p);
+    if (!allowed.length) return {} as Record<string, string>;
+    const { data: signed } = await supabaseAdmin.storage.from(data.bucket).createSignedUrls(allowed, 3600);
+    const out: Record<string, string> = {};
+    for (const s of signed ?? []) if (s.path && s.signedUrl) out[s.path] = s.signedUrl;
+    return out;
+  });

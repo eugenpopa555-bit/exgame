@@ -8,10 +8,17 @@ export async function signedUrl(bucket: Bucket, path: string): Promise<string | 
   const k = bucket + "/" + path;
   const hit = cache.get(k);
   if (hit && hit.exp > Date.now()) return hit.url;
-  const { data } = await supabase.storage.from(bucket).createSignedUrl(path, 3600);
-  if (!data?.signedUrl) return null;
-  cache.set(k, { url: data.signedUrl, exp: Date.now() + 3300_000 });
-  return data.signedUrl;
+  let url: string | null = null;
+  if (bucket === "avatars" || bucket === "clan-logos") {
+    // Photos and logos are signed on the server; storage is closed to direct reads.
+    url = (await signMedia({ data: { bucket, paths: [path] } }).catch(() => ({}) as Record<string, string>))[path] ?? null;
+  } else {
+    const { data } = await supabase.storage.from(bucket).createSignedUrl(path, 3600);
+    url = data?.signedUrl ?? null;
+  }
+  if (!url) return null;
+  cache.set(k, { url, exp: Date.now() + 3300_000 });
+  return url;
 }
 
 export function useSignedUrl(bucket: Bucket, path: string | null | undefined) {
