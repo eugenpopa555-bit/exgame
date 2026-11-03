@@ -14,6 +14,8 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { I18nProvider } from "../lib/i18n";
 import { AppFrame } from "../components/exg/AppFrame";
+import { AuthProvider } from "../lib/auth";
+import { Toaster } from "../components/ui/sonner";
 
 function NotFoundComponent() {
   return (
@@ -79,7 +81,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cut, interactive-widget=resizes-content" },
       { name: "theme-color", content: "#080815" },
       { title: "EX GAMING" },
       { name: "description", content: "Comunitatea clanurilor Free Fire." },
@@ -124,9 +126,12 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <I18nProvider>
-        <AppFrame>
-          <Outlet />
-        </AppFrame>
+        <AuthProvider>
+          <AppFrame>
+            <Outlet />
+          </AppFrame>
+          <Toaster position="top-center" />
+        </AuthProvider>
       </I18nProvider>
     </QueryClientProvider>
   );

@@ -10,14 +10,29 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ClanuriRouteImport } from './routes/clanuri'
 import { Route as MesajeRouteImport } from './routes/mesaje'
 import { Route as ProfilRouteImport } from './routes/profil'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TurneuRouteImport } from './routes/turneu'
+import { Route as ClanIdRouteImport } from './routes/clan.$id'
+import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ClanuriRoute = ClanuriRouteImport.update({
@@ -35,48 +50,114 @@ const ProfilRoute = ProfilRouteImport.update({
   path: '/profil',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TurneuRoute = TurneuRouteImport.update({
   id: '/turneu',
   path: '/turneu',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ClanIdRoute = ClanIdRouteImport.update({
+  id: '/clan/$id',
+  path: '/clan/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InviteTokenRoute = InviteTokenRouteImport.update({
+  id: '/invite/$token',
+  path: '/invite/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
+  '/auth': typeof AuthRoute
   '/clanuri': typeof ClanuriRoute
   '/mesaje': typeof MesajeRoute
   '/profil': typeof ProfilRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/turneu': typeof TurneuRoute
+  '/clan/$id': typeof ClanIdRoute
+  '/invite/$token': typeof InviteTokenRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
+  '/auth': typeof AuthRoute
   '/clanuri': typeof ClanuriRoute
   '/mesaje': typeof MesajeRoute
   '/profil': typeof ProfilRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/turneu': typeof TurneuRoute
+  '/clan/$id': typeof ClanIdRoute
+  '/invite/$token': typeof InviteTokenRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
+  '/auth': typeof AuthRoute
   '/clanuri': typeof ClanuriRoute
   '/mesaje': typeof MesajeRoute
   '/profil': typeof ProfilRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/turneu': typeof TurneuRoute
+  '/clan/$id': typeof ClanIdRoute
+  '/invite/$token': typeof InviteTokenRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/clanuri' | '/mesaje' | '/profil' | '/turneu'
+  fullPaths:
+    | '/'
+    | '/admin'
+    | '/auth'
+    | '/clanuri'
+    | '/mesaje'
+    | '/profil'
+    | '/reset-password'
+    | '/turneu'
+    | '/clan/$id'
+    | '/invite/$token'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/clanuri' | '/mesaje' | '/profil' | '/turneu'
-  id: '__root__' | '/' | '/clanuri' | '/mesaje' | '/profil' | '/turneu'
+  to:
+    | '/'
+    | '/admin'
+    | '/auth'
+    | '/clanuri'
+    | '/mesaje'
+    | '/profil'
+    | '/reset-password'
+    | '/turneu'
+    | '/clan/$id'
+    | '/invite/$token'
+  id:
+    | '__root__'
+    | '/'
+    | '/admin'
+    | '/auth'
+    | '/clanuri'
+    | '/mesaje'
+    | '/profil'
+    | '/reset-password'
+    | '/turneu'
+    | '/clan/$id'
+    | '/invite/$token'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRoute
+  AuthRoute: typeof AuthRoute
   ClanuriRoute: typeof ClanuriRoute
   MesajeRoute: typeof MesajeRoute
   ProfilRoute: typeof ProfilRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   TurneuRoute: typeof TurneuRoute
+  ClanIdRoute: typeof ClanIdRoute
+  InviteTokenRoute: typeof InviteTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -86,6 +167,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/clanuri': {
@@ -109,6 +204,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfilRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/turneu': {
       id: '/turneu'
       path: '/turneu'
@@ -116,15 +218,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TurneuRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/clan/$id': {
+      id: '/clan/$id'
+      path: '/clan/$id'
+      fullPath: '/clan/$id'
+      preLoaderRoute: typeof ClanIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/invite/$token': {
+      id: '/invite/$token'
+      path: '/invite/$token'
+      fullPath: '/invite/$token'
+      preLoaderRoute: typeof InviteTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRoute,
+  AuthRoute: AuthRoute,
   ClanuriRoute: ClanuriRoute,
   MesajeRoute: MesajeRoute,
   ProfilRoute: ProfilRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   TurneuRoute: TurneuRoute,
+  ClanIdRoute: ClanIdRoute,
+  InviteTokenRoute: InviteTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

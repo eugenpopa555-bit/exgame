@@ -1,0 +1,107 @@
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import type { Session } from "@supabase/supabase-js";
+import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
+import { useI18n } from "./i18n";
+
+export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
+export type Clan = Database["public"]["Tables"]["clans"]["Row"];
+export type Membership = { clan_id: string; role: string; status: string; last_read_at: string; clan: Clan | null };
+
+type AuthState = {
+  ready: boolean;
+  session: Session | null;
+  userId: string | null;
+  profile: Profile | null;
+  membership: Membership | null;
+  ledClan: Clan | null;
+  isAdmin: boolean;
+  refresh: () => Promise<void>;
+  signOut: () => Promise<void>;
+};
+
+const Ctx = createContext<AuthState>({
+  ready: false,
+  session: null,
+  userId: null,
+  profile: null,
+  membership: null,
+  ledClan: null,
+  isAdmin: false,
+  refresh: async () => {},
+  signOut: async () => {},
+});
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const { lang, setLang } = useI18n();
+  const [ready, setReady] = useState(false);
+  const [session, setSession] = useState<Session | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [membership, setMembership] = useState<Membership | null>(null);
+  const [ledClan, setLedClan] = useState<Clan | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  const load = useCallback(async (uid: string | null) => {
+    if (!uid) {
+      setProfile(null);
+      setMembership(null);
+      setLedClan(null);
+      setIsAdmin(false);
+      return;
+    }
+    const [p, m, l, r] = await Promise.all([
+      supabase.from("profiles").select("*").eq("id", uid).maybeSingle(),
+      supabase.from("clan_members").select("clan_id, role, status, last_read_at").eq("user_id", uid).in("status", ["active", "pending"]).order("created_at", { ascending: false }),
+      supabase.from("clans").select("*").eq("leader_id", uid).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+      supabase.rpc("has_role", { _user_id: uid, _role: "superadmin" }),
+    ]);
+    setProfile(p.data ?? null);
+    if (p.data && (p.data.lang === "ro" || p.data.lang === "ru")) setLang(p.data.lang);
+    const mem = (m.data ?? []).find((x) => x.status === "active") ?? m.data?.[0] ?? null;
+    if (mem) {
+      const { data: clan } = await supabase.from("clans").select("*").eq("id", mem.clan_id).maybeSingle();
+      setMembership({ ...mem, clan: clan ?? null });
+    } else setMembership(null);
+    setLedClan(l.data ?? null);
+    setIsAdmin(!!r.data);
+  }, [setLang]);
+
+  useEffect(() => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      setSession(s);
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") {
+        setTimeout(() => load(s?.user.id ?? null), 0);
+      }
+    });
+    supabase.auth.getSession().then(async ({ data }) => {
+      setSession(data.session);
+      await load(data.session?.user.id ?? null);
+      setReady(true);
+    });
+    return () => sub.subscription.unsubscribe();
+  }, [load]);
+
+  // Persist language choice to the account.
+  useEffect(() => {
+    if (profile && profile.lang !== lang) {
+      supabase.from("profiles").update({ lang }).eq("id", profile.id).then(() => setProfile({ ...profile, lang }));
+    }
+  }, [lang, profile]);
+
+  const value: AuthState = {
+    ready,
+    session,
+    userId: session?.user.id ?? null,
+    profile,
+    membership,
+    ledClan,
+    isAdmin,
+    refresh: () => load(session?.user.id ?? null),
+    signOut: async () => {
+      await supabase.auth.signOut();
+    },
+  };
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export const useAuth = () => useContext(Ctx);

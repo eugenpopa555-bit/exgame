@@ -1,6 +1,9 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useI18n, type Key } from "@/lib/i18n";
+import { useAuth } from "@/lib/auth";
+import { useUnread } from "@/lib/unread";
+import { StoredAvatar } from "./Img";
 import { ChatPlaneIcon, CrownGroupIcon, HomeDragonIcon, TrophyGemIcon } from "./icons";
 
 const tabs: { to: "/" | "/turneu" | "/mesaje" | "/clanuri" | "/profil"; key: Key }[] = [
@@ -37,10 +40,13 @@ export function Brand() {
 }
 
 function ProfileAvatar() {
-  // Shows the clan logo or user's photo once accounts exist; neutral monogram for guests.
+  const { profile, membership } = useAuth();
+  const clan = membership?.status === "active" ? membership.clan : null;
+  if (clan?.logo_url) return <StoredAvatar bucket="clan-logos" path={clan.logo_url} fallback="EX" className="h-7 w-7 border-2 border-current" />;
+  if (profile?.avatar_url) return <StoredAvatar bucket="avatars" path={profile.avatar_url} fallback="EX" className="h-7 w-7 border-2 border-current" />;
   return (
     <span className="grid h-7 w-7 place-items-center rounded-full border-2 border-current font-display text-[10px]">
-      EX
+      {(profile?.ff_nickname ?? "EX").slice(0, 2).toUpperCase()}
     </span>
   );
 }
@@ -48,6 +54,8 @@ function ProfileAvatar() {
 export function AppFrame({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const unread = useUnread(path.startsWith("/mesaje"));
+  if (path.startsWith("/admin")) return <div className="mx-auto min-h-dvh max-w-5xl">{children}</div>;
   return (
     <div className="mx-auto min-h-dvh max-w-md pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
       {children}
@@ -64,6 +72,11 @@ export function AppFrame({ children }: { children: ReactNode }) {
                 >
                   <span className={`grid h-7 place-items-center ${key === "messages" ? "text-secondary" : ""} ${active ? "drop-shadow-[var(--glow)]" : ""}`}>
                     <Icon className="h-7 w-7" />
+                    {key === "messages" && unread > 0 && (
+                      <span className="absolute right-[calc(50%-1.4rem)] top-1 min-w-4 rounded-full bg-destructive px-1 text-[10px] leading-4 text-destructive-foreground">
+                        {unread > 99 ? "99+" : unread}
+                      </span>
+                    )}
                   </span>
                   {t(key)}
                   {active && <span className="absolute bottom-0 h-1 w-10 rounded-full bg-primary shadow-glow" />}
