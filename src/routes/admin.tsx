@@ -1,0 +1,404 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
+import { supabase } from "@/integrations/supabase/client";
+import { useI18n, type Key } from "@/lib/i18n";
+import { useAuth } from "@/lib/auth";
+import { fmtDate } from "@/lib/data";
+import {
+  adminBanUser,
+  adminConfirmWinner,
+  adminSaveRound,
+  adminSaveSettings,
+  adminSetClanStatus,
+  adminSetWinnerStatus,
+  adminSyncClan,
+} from "@/lib/exg.functions";
+import { Brand, LangSwitch } from "@/components/exg/AppFrame";
+import { btnGhost, btnSm, field } from "@/components/exg/ui";
+
+export const Route = createFileRoute("/admin")({
+  head: () => ({
+    meta: [
+      { title: "Panou administrator — EX GAMING" },
+      { name: "description", content: "Administrarea clanurilor, rundelor, premiilor și moderarea EX GAMING." },
+      { name: "robots", content: "noindex" },
+      { property: "og:title", content: "Panou administrator — EX GAMING" },
+      { property: "og:description", content: "Administrarea clanurilor, rundelor, premiilor și moderarea EX GAMING." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: Admin,
+});
+
+const TABS = ["admin_apps", "admin_round", "admin_winners", "admin_users", "admin_reports", "admin_rules", "admin_logs"] as const;
+
+function Admin() {
+  const { t } = useI18n();
+  const { ready, isAdmin } = useAuth();
+  const [tab, setTab] = useState<(typeof TABS)[number]>("admin_apps");
+  return (
+    <div className="px-4 pb-10">
+      <header className="flex items-center justify-between py-3">
+        <Link to="/">
+          <Brand />
+        </Link>
+        <LangSwitch />
+      </header>
+      {!ready ? null : !isAdmin ? (
+        <p className="glass-card p-6 text-center">{t("notAdmin")}</p>
+      ) : (
+        <>
+          <h1 className="mb-3 text-2xl">{t("adminPanel")}</h1>
+          <nav className="mb-4 flex gap-2 overflow-x-auto pb-1">
+            {TABS.map((k) => (
+              <button key={k} onClick={() => setTab(k)} className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${tab === k ? "bg-primary text-primary-foreground" : "border border-border"}`}>
+                {t(k)}
+              </button>
+            ))}
+          </nav>
+          {tab === "admin_apps" && <ClansTab />}
+          {tab === "admin_round" && <RoundTab />}
+          {tab === "admin_winners" && <WinnersTab />}
+          {tab === "admin_users" && <UsersTab />}
+          {tab === "admin_reports" && <ReportsTab />}
+          {tab === "admin_rules" && <RulesTab />}
+          {tab === "admin_logs" && <LogsTab />}
+        </>
+      )}
+    </div>
+  );
+}
+
+function ClansTab() {
+  const { t, lang } = useI18n();
+  const setStatus = useServerFn(adminSetClanStatus);
+  const sync = useServerFn(adminSyncClan);
+  const q = useQuery({ queryKey: ["admin-clans"], queryFn: async () => (await supabase.from("clans").select("*").order("created_at", { ascending: false })).data ?? [] });
+  const leaders = useQuery({
+    queryKey: ["admin-leaders", q.data?.length],
+    enabled: !!q.data,
+    queryFn: async () => {
+      const ids = (q.data ?? []).map((c) => c.leader_id);
+      return ids.length ? ((await supabase.from("profiles").select("id, ff_nickname, ff_uid, ff_region").in("id", ids)).data ?? []) : [];
+    },
+  });
+  const run = async (p: Promise<unknown>) => {
+    try {
+      await p;
+      toast.success(t("saved"));
+      q.refetch();
+    } catch {
+      toast.error(t("error"));
+    }
+  };
+  return (
+    <div className="space-y-3">
+      {(q.data ?? []).map((c) => {
+        const l = leaders.data?.find((x) => x.id === c.leader_id);
+        return (
+          <div key={c.id} className="glass-card space-y-2 p-4 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-semibold">
+                {c.name ?? t("unnamed")} <span className="text-muted-foreground">· {c.region} {c.guild_id}</span>
+              </p>
+              <span className="rounded-full border border-border px-2 py-0.5 text-xs">{t(`status_${c.status}` as Key)}</span>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {t("leader")}: {l?.ff_nickname ?? "—"} (UID {l?.ff_uid ?? "—"}) · captainId {c.captain_id ?? "—"} ·{" "}
+              {c.captain_match == null ? "?" : c.captain_match ? t("captainMatch") : t("captainNoMatch")}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {t("apiState")}: {c.api_status} · {fmtDate(c.api_checked_at, lang)} · {t("level")} {c.level ?? "—"} · {c.member_num ?? "—"}/{c.capacity ?? "—"}
+            </p>
+            {c.leader_note && <p className="text-xs italic">“{c.leader_note}”</p>}
+            <div className="flex flex-wrap gap-2">
+              {c.status !== "approved" && (
+                <button className={btnSm} onClick={() => run(setStatus({ data: { clanId: c.id, status: "approved" } }))}>
+                  {t("approve")}
+                </button>
+              )}
+              {c.status === "pending" && (
+                <button className={btnGhost} onClick={() => run(setStatus({ data: { clanId: c.id, status: "rejected" } }))}>
+                  {t("reject")}
+                </button>
+              )}
+              {c.status === "approved" && (
+                <button className={btnGhost} onClick={() => run(setStatus({ data: { clanId: c.id, status: "suspended" } }))}>
+                  {t("suspend")}
+                </button>
+              )}
+              <button className={btnGhost} onClick={() => run(sync({ data: { clanId: c.id } }))}>
+                {t("sync")}
+              </button>
+            </div>
+          </div>
+        );
+      })}
+      {q.data?.length === 0 && <p className="text-sm text-muted-foreground">{t("empty")}</p>}
+    </div>
+  );
+}
+
+const toLocalInput = (iso: string) => {
+  const d = new Date(iso);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+};
+
+function RoundTab() {
+  const { t, lang } = useI18n();
+  const save = useServerFn(adminSaveRound);
+  const q = useQuery({ queryKey: ["admin-rounds"], queryFn: async () => (await supabase.from("rounds").select("*").order("starts_at", { ascending: false }).limit(10)).data ?? [] });
+  const empty = { id: undefined as string | undefined, title_ro: "Premiul săptămânii", title_ru: "Приз недели", prize_diamonds: 1000, starts_at: "", ends_at: "", timezone: "Europe/Chisinau", status: "active" };
+  const [f, setF] = useState(empty);
+  const set = (k: keyof typeof f, v: string | number) => setF((x) => ({ ...x, [k]: v }));
+  return (
+    <div className="space-y-4">
+      <form
+        className="glass-card grid gap-2 p-4 sm:grid-cols-2"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const r = await save({ data: { ...f, starts_at: new Date(f.starts_at).toISOString(), ends_at: new Date(f.ends_at).toISOString() } }).catch(() => null);
+          if (!r?.ok) return toast.error(t("invalid"));
+          toast.success(t("saved"));
+          setF(empty);
+          q.refetch();
+        }}
+      >
+        <label className="text-xs">
+          {t("titleRo")}
+          <input className={field} value={f.title_ro} onChange={(e) => set("title_ro", e.target.value)} required />
+        </label>
+        <label className="text-xs">
+          {t("titleRu")}
+          <input className={field} value={f.title_ru} onChange={(e) => set("title_ru", e.target.value)} required />
+        </label>
+        <label className="text-xs">
+          {t("diamonds")}
+          <input className={field} type="number" min={1} value={f.prize_diamonds} onChange={(e) => set("prize_diamonds", Number(e.target.value))} required />
+        </label>
+        <label className="text-xs">
+          {t("timezone")}
+          <input className={field} value={f.timezone} onChange={(e) => set("timezone", e.target.value)} />
+        </label>
+        <label className="text-xs">
+          {t("start")}
+          <input className={field} type="datetime-local" value={f.starts_at} onChange={(e) => set("starts_at", e.target.value)} required />
+        </label>
+        <label className="text-xs">
+          {t("end")}
+          <input className={field} type="datetime-local" value={f.ends_at} onChange={(e) => set("ends_at", e.target.value)} required />
+        </label>
+        <label className="text-xs">
+          {t("status")}
+          <select className={field} value={f.status} onChange={(e) => set("status", e.target.value)}>
+            {["active", "stopped", "ended"].map((s) => (
+              <option key={s} value={s}>
+                {t(`round_${s}` as Key)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="flex items-end gap-2">
+          <button className={btnSm}>{f.id ? t("save") : t("newRound")}</button>
+          {f.id && (
+            <button type="button" className={btnGhost} onClick={() => setF(empty)}>
+              {t("cancel")}
+            </button>
+          )}
+        </div>
+        <p className="text-[11px] text-muted-foreground sm:col-span-2">Ora introdusă este ora dispozitivului tău; se salvează pe server în UTC.</p>
+      </form>
+      {(q.data ?? []).map((r) => (
+        <div key={r.id} className="glass-card flex items-center justify-between gap-2 p-3 text-sm">
+          <div>
+            <p className="font-semibold">
+              {lang === "ru" ? r.title_ru : r.title_ro} · {r.prize_diamonds} 💎
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {fmtDate(r.starts_at, lang)} → {fmtDate(r.ends_at, lang)} · {t(`round_${r.status}` as Key)}
+            </p>
+          </div>
+          <button className={btnGhost} onClick={() => setF({ ...r, starts_at: toLocalInput(r.starts_at), ends_at: toLocalInput(r.ends_at) })}>
+            {t("edit")}
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function WinnersTab() {
+  const { t, lang } = useI18n();
+  const confirm = useServerFn(adminConfirmWinner);
+  const setStatus = useServerFn(adminSetWinnerStatus);
+  const rounds = useQuery({ queryKey: ["admin-rounds"], queryFn: async () => (await supabase.from("rounds").select("*").order("starts_at", { ascending: false }).limit(10)).data ?? [] });
+  const clans = useQuery({ queryKey: ["admin-approved"], queryFn: async () => (await supabase.from("clans").select("id, name, points, points_status").eq("status", "approved").order("points", { ascending: false, nullsFirst: false })).data ?? [] });
+  const winners = useQuery({ queryKey: ["admin-winners"], queryFn: async () => (await supabase.from("winners").select("*, clan:clans(name)").order("created_at", { ascending: false })).data ?? [] });
+  const [roundId, setRoundId] = useState("");
+  const [clanId, setClanId] = useState("");
+  return (
+    <div className="space-y-4">
+      <div className="glass-card grid gap-2 p-4">
+        <select className={field} value={roundId} onChange={(e) => setRoundId(e.target.value)}>
+          <option value="">— {t("admin_round")} —</option>
+          {(rounds.data ?? []).map((r) => (
+            <option key={r.id} value={r.id}>
+              {(lang === "ru" ? r.title_ru : r.title_ro) + " · " + fmtDate(r.ends_at, lang)}
+            </option>
+          ))}
+        </select>
+        <select className={field} value={clanId} onChange={(e) => setClanId(e.target.value)}>
+          <option value="">— {t("clans")} —</option>
+          {(clans.data ?? []).map((c) => (
+            <option key={c.id} value={c.id}>
+              {(c.name ?? c.id) + " · " + (c.points_status === "verified" && c.points != null ? c.points : t("pointsUnavailable"))}
+            </option>
+          ))}
+        </select>
+        <button
+          className={btnSm}
+          disabled={!roundId || !clanId}
+          onClick={async () => {
+            const r = await confirm({ data: { roundId, clanId } }).catch(() => null);
+            if (!r?.ok) return toast.error(t("error"));
+            toast.success(t("saved"));
+            winners.refetch();
+          }}
+        >
+          {t("confirmWinner")}
+        </button>
+      </div>
+      {(winners.data ?? []).map((w) => (
+        <div key={w.id} className="glass-card flex items-center justify-between gap-2 p-3 text-sm">
+          <div>
+            <p className="font-semibold">{w.clan?.name ?? "—"}</p>
+            <p className="text-xs text-muted-foreground">
+              {w.prize_diamonds} 💎 · {w.points ?? "—"} · {t(`status_${w.status}` as Key)}
+            </p>
+          </div>
+          {w.status !== "delivered" && (
+            <button className={btnGhost} onClick={() => setStatus({ data: { id: w.id, status: "delivered" } }).then(() => winners.refetch())}>
+              {t("markDelivered")}
+            </button>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function UsersTab() {
+  const { t } = useI18n();
+  const ban = useServerFn(adminBanUser);
+  const q = useQuery({ queryKey: ["admin-users"], queryFn: async () => (await supabase.from("profiles").select("*").order("created_at", { ascending: false }).limit(200)).data ?? [] });
+  return (
+    <div className="glass-card divide-y divide-border">
+      {(q.data ?? []).map((p) => (
+        <div key={p.id} className="flex items-center justify-between gap-2 px-4 py-3 text-sm">
+          <div className="min-w-0">
+            <p className="truncate">{p.ff_nickname ?? "—"}</p>
+            <p className="text-xs text-muted-foreground">
+              UID {p.ff_uid ?? "—"} {p.ff_region} · {p.ff_status}
+            </p>
+          </div>
+          <button className={btnGhost} onClick={() => ban({ data: { userId: p.id, banned: !p.banned } }).then(() => q.refetch(), () => toast.error(t("error")))}>
+            {p.banned ? t("unban") : t("ban")}
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ReportsTab() {
+  const { t, lang } = useI18n();
+  const q = useQuery({
+    queryKey: ["admin-reports"],
+    queryFn: async () => (await supabase.from("message_reports").select("*, message:messages(id, body, deleted, clan_id, user_id)").eq("resolved", false).order("created_at", { ascending: false })).data ?? [],
+  });
+  return (
+    <div className="space-y-2">
+      {(q.data ?? []).map((r) => (
+        <div key={r.id} className="glass-card space-y-2 p-3 text-sm">
+          <p>{r.message?.deleted ? <i>{t("deletedMsg")}</i> : (r.message?.body ?? t("photo"))}</p>
+          <p className="text-xs text-muted-foreground">{fmtDate(r.created_at, lang)}</p>
+          <div className="flex gap-2">
+            {r.message && !r.message.deleted && (
+              <button className={btnSm} onClick={() => supabase.from("messages").update({ deleted: true }).eq("id", r.message!.id).then(() => q.refetch())}>
+                {t("delete")}
+              </button>
+            )}
+            <button className={btnGhost} onClick={() => supabase.from("message_reports").update({ resolved: true }).eq("id", r.id).then(() => q.refetch())}>
+              {t("resolve")}
+            </button>
+          </div>
+        </div>
+      ))}
+      {q.data?.length === 0 && <p className="text-sm text-muted-foreground">{t("empty")}</p>}
+    </div>
+  );
+}
+
+function RulesTab() {
+  const { t } = useI18n();
+  const save = useServerFn(adminSaveSettings);
+  const q = useQuery({ queryKey: ["settings"], queryFn: async () => (await supabase.from("site_settings").select("*").eq("id", 1).maybeSingle()).data });
+  const [f, setF] = useState<Record<string, string> | null>(null);
+  const v = f ?? { rules_ro: q.data?.rules_ro ?? "", rules_ru: q.data?.rules_ru ?? "", announcement_ro: q.data?.announcement_ro ?? "", announcement_ru: q.data?.announcement_ru ?? "" };
+  if (q.isLoading) return null;
+  const fields: [string, Key, number][] = [
+    ["rules_ro", "rulesRo", 8],
+    ["rules_ru", "rulesRu", 8],
+    ["announcement_ro", "annRo", 2],
+    ["announcement_ru", "annRu", 2],
+  ];
+  return (
+    <form
+      className="glass-card space-y-3 p-4"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        await save({ data: v as never });
+        toast.success(t("saved"));
+        q.refetch();
+      }}
+    >
+      {fields.map(([k, label, rows]) => (
+        <label key={k} className="block text-xs">
+          {t(label)}
+          <textarea className={field} rows={rows} value={v[k]} onChange={(e) => setF({ ...v, [k]: e.target.value })} />
+        </label>
+      ))}
+      <button className={btnSm}>{t("save")}</button>
+    </form>
+  );
+}
+
+function LogsTab() {
+  const { lang } = useI18n();
+  const api = useQuery({ queryKey: ["admin-api"], queryFn: async () => (await supabase.from("api_sync_logs").select("*").order("created_at", { ascending: false }).limit(50)).data ?? [] });
+  const audit = useQuery({ queryKey: ["admin-audit"], queryFn: async () => (await supabase.from("audit_logs").select("*").order("created_at", { ascending: false }).limit(50)).data ?? [] });
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <div className="glass-card divide-y divide-border text-xs">
+        <p className="px-3 py-2 font-semibold">API</p>
+        {(api.data ?? []).map((l) => (
+          <p key={l.id} className="px-3 py-2">
+            <span className={l.status === "ok" ? "text-secondary" : "text-destructive"}>{l.status}</span> {l.endpoint} — {l.message} · {fmtDate(l.created_at, lang)}
+          </p>
+        ))}
+      </div>
+      <div className="glass-card divide-y divide-border text-xs">
+        <p className="px-3 py-2 font-semibold">Audit</p>
+        {(audit.data ?? []).map((l) => (
+          <p key={l.id} className="px-3 py-2">
+            {l.action} {l.target ?? ""} · {fmtDate(l.created_at, lang)}
+          </p>
+        ))}
+      </div>
+    </div>
+  );
+}
