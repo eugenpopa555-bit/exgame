@@ -426,6 +426,10 @@ async function createClanFor(userId: string, name: string, region: string, guild
   if (error || !c) return { ok: false as const, error: error?.code === "23505" ? "clan_exists" : "failed" };
   await db.from("clan_members").update({ status: "removed" }).eq("user_id", userId).eq("status", "active");
   await db.from("clan_members").upsert({ clan_id: c.id, user_id: userId, role: "leader", status: "active" });
+  if (guildId) {
+    // Fill real name/level/members from Free Fire; a failed lookup keeps the typed name.
+    try { await syncClan(c.id); } catch { /* provider down */ }
+  }
   return { ok: true as const, clanId: c.id };
 }
 
