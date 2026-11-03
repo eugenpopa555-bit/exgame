@@ -9,6 +9,7 @@ import { useAuth } from "@/lib/auth";
 import { fmtDate } from "@/lib/data";
 import {
   adminBanUser,
+  adminDeleteUser,
   adminConfirmWinner,
   adminSaveRound,
   adminSaveSettings,
@@ -299,12 +300,13 @@ function WinnersTab() {
 function UsersTab() {
   const { t } = useI18n();
   const ban = useServerFn(adminBanUser);
+  const del = useServerFn(adminDeleteUser);
   const q = useQuery({ queryKey: ["admin-users"], queryFn: async () => (await supabase.from("profiles").select("*").order("created_at", { ascending: false }).limit(200)).data ?? [] });
   return (
     <div className="glass-card divide-y divide-border">
       {(q.data ?? []).map((p) => (
         <div key={p.id} className="flex items-center justify-between gap-2 px-4 py-3 text-sm">
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="truncate">{p.ff_nickname ?? "—"}</p>
             <p className="text-xs text-muted-foreground">
               UID {p.ff_uid ?? "—"} {p.ff_region} · {p.ff_status}
@@ -312,6 +314,15 @@ function UsersTab() {
           </div>
           <button className={btnGhost} onClick={() => ban({ data: { userId: p.id, banned: !p.banned } }).then(() => q.refetch(), () => toast.error(t("error")))}>
             {p.banned ? t("unban") : t("ban")}
+          </button>
+          <button
+            className={`${btnGhost} text-destructive`}
+            onClick={() => {
+              if (!confirm(t("confirmDelete"))) return;
+              del({ data: { userId: p.id } }).then((r) => (r.ok ? q.refetch() : toast.error(t("error"))), () => toast.error(t("error")));
+            }}
+          >
+            {t("deleteAccount")}
           </button>
         </div>
       ))}
