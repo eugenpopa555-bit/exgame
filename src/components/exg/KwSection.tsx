@@ -97,8 +97,8 @@ export function KwSection() {
 
   return (
     <section className="relative overflow-hidden rounded-2xl border border-border bg-card">
-      <img src={kwBg} alt="" loading="lazy" width={1152} height={640} className="absolute inset-0 h-full w-full object-cover" />
-      <div className="absolute inset-0 bg-gradient-to-b from-background/70 via-background/85 to-background/95" />
+      <img src={kwBg} alt="" loading="lazy" width={1280} height={720} className="absolute inset-0 h-full w-full object-cover" />
+      <div className="absolute inset-0 bg-gradient-to-b from-background/60 via-background/75 to-background/90" />
       <div className="relative space-y-4 p-5">
         <div className="text-center">
           <p className="font-display text-3xl italic tracking-wider text-glow">
