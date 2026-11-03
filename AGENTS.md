@@ -15,5 +15,5 @@
 - Users may only edit whitelisted columns (column-level grants + triggers); chat access is decided by `is_active_member` in the database; why: clan chats must stay isolated even via direct API calls.
 - Storage buckets are private; images are shown through signed URLs (`src/lib/storage.ts`); why: the workspace blocks public buckets.
 - Superadmin role is granted manually in the `user_roles` table, never by app code; why: no self-service path to admin.
-- Players sign in with Free Fire ID + in-game name only: `registerPlayer` creates a hidden auth user (synthetic email, random device-held secret in localStorage via `src/lib/device-account.ts`); why: no email is collected or shown, and the ID must be unique.
+- Players register and sign in with Free Fire ID + their own password (hidden synthetic email per ID; device remembers only the last ID, never the password); why: no email is collected, the ID must be unique, and accounts work on any phone.
 - Clan joining goes through leader invites by ID (`clan_join_requests`) answered from `/notificari`; why: members never self-join without the leader and get notified of each answer.
