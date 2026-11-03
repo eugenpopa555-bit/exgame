@@ -26,9 +26,9 @@ export function PlaneBadgeIcon({ className }: P) {
 export function TrophyGemIcon({ className }: P) {
   return (
     <svg viewBox="0 0 32 32" className={className} fill="none">
-      <path d="M16 3 26 7v8c0 6-4.5 10.5-10 13C10.5 25.5 6 21 6 15V7l10-4Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-      <path d="m11 13 2.5-3h5L21 13l-5 6-5-6Z" fill="currentColor" opacity=".85" />
-      <path d="M11 13h10" stroke="var(--background)" strokeWidth="1" />
+      <path d="M9 5h14v6a7 7 0 0 1-14 0V5Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+      <path d="M9 7H5.5v2.5A4.5 4.5 0 0 0 10 14M23 7h3.5v2.5A4.5 4.5 0 0 1 22 14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <path d="M16 18v4M11 27h10M12.5 27l1-5h5l1 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -59,6 +59,27 @@ export function GearIcon({ className }: P) {
     <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2">
       <circle cx="12" cy="12" r="3" />
       <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" />
+    </svg>
+  );
+}
+
+/** Podium trophy with "FF" engraved; color comes from `tone` (a CSS color var). */
+export function FfCup({ tone, className }: { tone: string; className?: string }) {
+  const id = "cup" + tone.replace(/[^a-z]/g, "");
+  return (
+    <svg viewBox="0 0 64 72" className={className} aria-hidden>
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor={`color-mix(in oklab, ${tone} 60%, white)`} />
+          <stop offset=".55" stopColor={tone} />
+          <stop offset="1" stopColor={`color-mix(in oklab, ${tone} 55%, black)`} />
+        </linearGradient>
+      </defs>
+      <path d="M16 12H8v6a10 10 0 0 0 11 10M48 12h8v6a10 10 0 0 1-11 10" fill="none" stroke={`url(#${id})`} strokeWidth="4" strokeLinecap="round" />
+      <path d="M15 6h34v16c0 10-7.6 18-17 18S15 32 15 22V6Z" fill={`url(#${id})`} />
+      <path d="M28 40h8v10h-8z" fill={`url(#${id})`} />
+      <path d="M20 54h24l3 10H17l3-10Z" fill={`url(#${id})`} />
+      <text x="32" y="28" textAnchor="middle" fontFamily="'Russo One', sans-serif" fontSize="15" fontStyle="italic" fill="var(--background)" opacity=".85">FF</text>
     </svg>
   );
 }
