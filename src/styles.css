@@ -97,6 +97,10 @@
   --tg-blue: oklch(0.66 0.15 237);
   --tg-blue-deep: oklch(0.56 0.16 245);
   --glow: 0 0 18px oklch(0.6 0.26 300 / 55%);
+  --ranking-surface: linear-gradient(180deg, oklch(0.19 0.035 260 / 96%), var(--background));
+  --ranking-shade: linear-gradient(180deg, var(--background) 0%, transparent 25%, oklch(0.14 0.03 285 / 35%) 65%, var(--background) 100%);
+  --ranking-dock: linear-gradient(120deg, var(--secondary), var(--primary));
+  --ranking-shadow: 0 0 15px oklch(0.65 0.2 285 / 30%);
   --chart-1: oklch(0.6 0.26 300);
   --chart-2: oklch(0.7 0.15 250);
   --chart-3: oklch(0.85 0.13 85);
@@ -169,3 +173,22 @@
   background: linear-gradient(160deg, var(--tg-blue), var(--tg-blue-deep));
   box-shadow: 0 4px 14px oklch(0.6 0.16 240 / 45%);
 }
+
+.tournament-heading { background: var(--ranking-surface); }
+.tournament-arena-shade { background: var(--ranking-shade); }
+.tournament-podium { min-height: 17rem; }
+.podium-gold, .ranking-gold { --podium-tone: var(--gold); color: var(--gold); }
+.podium-silver, .ranking-silver { --podium-tone: var(--silver); color: var(--silver); }
+.podium-bronze, .ranking-bronze { --podium-tone: var(--bronze); color: var(--bronze); }
+.podium-cup { max-width: 100%; filter: drop-shadow(0 0 10px color-mix(in oklch, var(--podium-tone, var(--gold)) 50%, transparent)); }
+.podium-entry { animation: podium-reveal 550ms ease-out both; }
+.podium-gold { padding-bottom: 1rem; }
+.ranking-table { background: var(--ranking-surface); }
+.ranking-gold, .ranking-silver, .ranking-bronze { background: linear-gradient(90deg, color-mix(in oklch, var(--podium-tone) 14%, transparent), transparent); }
+.own-clan-dock { bottom: calc(5.75rem + env(safe-area-inset-bottom)); }
+.own-clan-bar { border: 1px solid var(--primary); background: var(--ranking-surface); box-shadow: var(--ranking-shadow); }
+.ranking-progress { appearance: none; border: 0; border-radius: 4px; overflow: hidden; background: var(--muted); }
+.ranking-progress::-webkit-progress-bar { background: var(--muted); }
+.ranking-progress::-webkit-progress-value { background: var(--ranking-dock); }
+.ranking-progress::-moz-progress-bar { background: var(--ranking-dock); }
+@keyframes podium-reveal { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
