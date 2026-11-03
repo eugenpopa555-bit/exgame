@@ -206,4 +206,9 @@ export const extra = {
   nKwRejected: { ro: "a refuzat KW-ul · clanul", ru: "отклонил(а) KW · клан" },
   nKwClosed: { ro: "a închis KW-ul · clanul", ru: "закрыл(а) KW · клан" },
   send: { ro: "Trimite", ru: "Отправить" },
+  back: { ro: "Înapoi", ru: "Назад" },
+  yourClan: { ro: "Clanul tău", ru: "Ваш клан" },
+  place: { ro: "Locul", ru: "Место" },
+  tableClan: { ro: "Clan", ru: "Клан" },
+  tablePoints: { ro: "Puncte", ru: "Очки" },
 } as const;
