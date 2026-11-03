@@ -217,4 +217,6 @@ export const extra = {
   rankingGap: { ro: "puncte până la locul superior", ru: "очков до следующего места" },
   rankingFirst: { ro: "În fruntea clasamentului", ru: "Лидер рейтинга" },
   rankingTie: { ro: "La egalitate de puncte", ru: "Равное количество очков" },
+  notInFfClan: { ro: "Nu faci parte din acest clan în Free Fire.", ru: "Вы не состоите в этом клане в Free Fire." },
+  clanCheckDown: { ro: "Verificarea clanului este momentan indisponibilă.", ru: "Проверка клана сейчас недоступна." },
 } as const;
