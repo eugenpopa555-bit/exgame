@@ -9,6 +9,7 @@ import { prepareImage, uploadImage, useSignedUrl } from "@/lib/storage";
 import { EmptyState, PageHeader } from "@/components/exg/AppFrame";
 import { ChatPlaneIcon } from "@/components/exg/icons";
 import { StoredAvatar } from "@/components/exg/Img";
+import { RoleBadge, type ClanRank } from "@/components/exg/RoleBadge";
 
 type Msg = Database["public"]["Tables"]["messages"]["Row"];
 type Author = { id: string; ff_nickname: string | null; avatar_url: string | null };
@@ -95,6 +96,15 @@ function ChatRoom({ clanId }: { clanId: string }) {
     },
     [authors],
   );
+
+  const [roles, setRoles] = useState<Record<string, string>>({});
+  useEffect(() => {
+    supabase.from("clan_members").select("user_id, role").eq("clan_id", clanId).eq("status", "active").then(({ data }) => {
+      if (data) setRoles(Object.fromEntries(data.map((r) => [r.user_id, r.role])));
+    });
+  }, [clanId]);
+  const rankOf = (uid: string): ClanRank =>
+    uid === clan.leader_id ? "leader" : roles[uid] === "coleader" ? "coleader" : roles[uid] === "officer" ? "officer" : "member";
 
   const markRead = useCallback(() => {
     if (userId) supabase.from("clan_members").update({ last_read_at: new Date().toISOString() }).eq("clan_id", clanId).eq("user_id", userId).then(() => {});
