@@ -109,6 +109,12 @@
 }
 
 @layer base {
+  html {
+    /* Keep edge gestures within the app instead of chaining into its host. */
+    overscroll-behavior-y: contain;
+    scroll-behavior: auto;
+  }
+
   * {
     border-color: var(--color-border);
   }
@@ -116,6 +122,19 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+    overscroll-behavior-y: contain;
+  }
+
+  a, button, [role="button"] {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
 
