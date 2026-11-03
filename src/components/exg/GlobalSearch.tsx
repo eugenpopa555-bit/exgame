@@ -83,7 +83,7 @@ export function GlobalSearch() {
               <button aria-label="×" onClick={() => (sel ? setSel(null) : setOpen(false))} className="text-2xl leading-none text-muted-foreground">{sel ? "‹" : "×"}</button>
             </div>
             {!userId ? (
-              <Link to="/auth" className={`${btn} block text-center`} onClick={() => setOpen(false)}>{L("Intră în cont pentru a căuta", "Войдите, чтобы искать")}</Link>
+              <Link to="/auth" search={{ next: "/" }} className={`${btn} block text-center`} onClick={() => setOpen(false)}>{L("Intră în cont pentru a căuta", "Войдите, чтобы искать")}</Link>
             ) : !sel ? (
               <>
                 <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); run(); }}>
