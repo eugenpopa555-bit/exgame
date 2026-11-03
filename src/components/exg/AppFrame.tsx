@@ -73,7 +73,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
         <ul className="nav-bar mx-auto grid max-w-md grid-cols-5 rounded-3xl px-1 py-1.5">
           {tabs.map(({ to, key }) => {
             const active = to === "/" ? path === "/" : path.startsWith(to);
-            const Icon = { home: HomeDragonIcon, tournament: TrophyGemIcon, messages: PlaneBadgeIcon, clans: CrownGroupIcon, profile: ProfileAvatar }[key as "home"];
+            const Icon = { home: HomeExMark, tournament: TrophyGemIcon, messages: PlaneBadgeIcon, clans: CrownGroupIcon, profile: ProfileAvatar }[key as "home"];
             return (
               <li key={to}>
                 <Link
