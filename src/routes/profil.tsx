@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth";
 import { linkFfAccount, leaveClan } from "@/lib/exg.functions";
 import { prepareImage, uploadImage } from "@/lib/storage";
 import { useSettings } from "@/lib/data";
+import { useNotifications } from "@/lib/notifications";
 import { LangSwitch, PageHeader } from "@/components/exg/AppFrame";
 import { GearIcon } from "@/components/exg/icons";
 import { StoredAvatar } from "@/components/exg/Img";
@@ -76,8 +77,9 @@ function LinkUid() {
 
 function Profile() {
   const { t, lang } = useI18n();
-  const { ready, userId, profile, membership, ledClan, isAdmin, refresh, signOut, session } = useAuth();
+  const { ready, userId, profile, membership, ledClan, isAdmin, refresh, signOut } = useAuth();
   const { data: settings } = useSettings();
+  const { unread } = useNotifications();
   const navigate = useNavigate();
   const leave = useServerFn(leaveClan);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -120,9 +122,22 @@ function Profile() {
     <>
       <PageHeader
         right={
-          <button aria-label={t("settings")} onClick={() => setShowSettings((v) => !v)}>
-            <GearIcon className={`h-6 w-6 ${showSettings ? "text-primary" : "text-muted-foreground"}`} />
-          </button>
+          <div className="flex items-center gap-4">
+            <Link to="/notificari" aria-label={t("notificationsTitle")} className="relative text-muted-foreground">
+              <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+              </svg>
+              {unread > 0 && (
+                <span className="absolute -right-1.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">
+                  {unread}
+                </span>
+              )}
+            </Link>
+            <button aria-label={t("settings")} onClick={() => setShowSettings((v) => !v)}>
+              <GearIcon className={`h-6 w-6 ${showSettings ? "text-primary" : "text-muted-foreground"}`} />
+            </button>
+          </div>
         }
       />
       <main className="space-y-5 px-4">
@@ -132,7 +147,7 @@ function Profile() {
             <StoredAvatar bucket="avatars" path={profile?.avatar_url} fallback={profile?.ff_nickname ?? "EX"} className="h-24 w-24 border-2 border-primary text-2xl shadow-glow" />
           </button>
           <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => onPhoto(e.target.files?.[0])} />
-          <h1 className="mt-3 break-all text-xl">{profile?.ff_nickname ?? session?.user.email}</h1>
+          <h1 className="mt-3 break-all text-xl">{profile?.ff_nickname ?? "—"}</h1>
           {profile?.ff_uid && (
             <p className="mt-1 text-sm text-muted-foreground">
               UID {profile.ff_uid} · {profile.ff_region}
@@ -209,7 +224,6 @@ function Profile() {
             </div>
             <div className="px-5 py-3 text-sm">
               <p>{t("account")}</p>
-              <p className="text-xs text-muted-foreground">{session?.user.email}</p>
               {profile?.ff_uid && (
                 <button className="mt-2 text-xs text-secondary" onClick={() => refresh().then(() => toast.message(t("linkUidHint")))}>
                   UID: {profile.ff_uid}

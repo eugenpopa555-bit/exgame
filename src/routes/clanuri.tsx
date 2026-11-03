@@ -5,12 +5,13 @@ import { useServerFn } from "@tanstack/react-start";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { useRankedClans } from "@/lib/data";
-import { applyClan, previewGuild } from "@/lib/exg.functions";
+import { createOwnClan } from "@/lib/exg.functions";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { EmptyState, PageHeader } from "@/components/exg/AppFrame";
 import { StoredAvatar } from "@/components/exg/Img";
 import { btn, field } from "@/components/exg/ui";
 
-const REGIONS = ["EU", "IND", "BR", "SG", "RU", "ID", "TW", "US", "VN", "TH", "ME", "PK", "CIS", "BD", "NA", "SAC"];
 
 export const Route = createFileRoute("/clanuri")({
   head: () => ({
@@ -26,107 +27,60 @@ export const Route = createFileRoute("/clanuri")({
   component: Clans,
 });
 
-function Apply() {
+function CreateClan() {
   const { t } = useI18n();
-  const { userId, profile, ledClan, refresh } = useAuth();
-  const preview = useServerFn(previewGuild);
-  const apply = useServerFn(applyClan);
-  const [region, setRegion] = useState(profile?.ff_region ?? "EU");
+  const { userId, ledClan, membership, refresh } = useAuth();
+  const create = useServerFn(createOwnClan);
+  const [name, setName] = useState("");
   const [guildId, setGuildId] = useState("");
-  const [note, setNote] = useState("");
-  const [found, setFound] = useState<Awaited<ReturnType<typeof previewGuild>> | null>(null);
   const [busy, setBusy] = useState(false);
-
   if (!userId)
     return (
       <Link to="/auth" search={{ next: "/clanuri" }} className={`${btn} block text-center`}>
         {t("signInFirst")}
       </Link>
     );
-  if (!profile?.ff_uid)
-    return (
-      <Link to="/profil" className="block text-sm text-secondary">
-        {t("linkFirst")}
-      </Link>
-    );
   if (ledClan && ledClan.status !== "rejected")
     return (
-      <p className="text-sm">
-        {t("myApplication")}: <b>{ledClan.name ?? ledClan.guild_id}</b> — {t(`status_${ledClan.status}` as "status_pending")}
-      </p>
+      <Link to="/clan/$id" params={{ id: ledClan.id }} className="block text-sm text-secondary">
+        {ledClan.name ?? ledClan.guild_id} ›
+      </Link>
     );
-
+  if (membership?.status === "active") return <p className="text-sm text-muted-foreground">{t("alreadyInClan")}</p>;
   return (
-    <div className="space-y-3">
-      <div className="grid grid-cols-3 gap-2">
-        <select className={field} value={region} onChange={(e) => setRegion(e.target.value)} aria-label={t("region")}>
-          {REGIONS.map((r) => (
-            <option key={r}>{r}</option>
-          ))}
-        </select>
-        <input className={`${field} col-span-2`} inputMode="numeric" placeholder={t("guildId")} value={guildId} onChange={(e) => (setGuildId(e.target.value), setFound(null))} />
-      </div>
-      {!found ? (
-        <button
-          className={btn}
-          disabled={busy || guildId.length < 4}
-          onClick={async () => {
-            setBusy(true);
-            try {
-              setFound(await preview({ data: { region, guildId } }));
-            } catch {
-              toast.error(t("error"));
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          {busy ? t("loading") : t("check")}
-        </button>
-      ) : (
-        <>
-          {found.data ? (
-            <div className="rounded-xl border border-border p-3 text-sm">
-              <p className="font-semibold">{found.data.name}</p>
-              <p className="text-muted-foreground">
-                ID {guildId} · {t("level")} {found.data.level ?? "—"} · {t("members")} {found.data.memberNum ?? "—"}/{found.data.capacity ?? "—"}
-              </p>
-              {found.data.captainId && <p className="text-muted-foreground">{t("leader")} UID: {found.data.captainId}</p>}
-            </div>
-          ) : (
-            <p className="text-sm text-gold">{t("guildNotFound")}</p>
-          )}
-          <textarea className={field} rows={2} placeholder={t("note")} value={note} onChange={(e) => setNote(e.target.value)} />
-          <button
-            className={btn}
-            disabled={busy}
-            onClick={async () => {
-              setBusy(true);
-              try {
-                const r = await apply({ data: { region, guildId, note } });
-                if (!r.ok) toast.error(r.error === "clan_exists" ? t("clanExists") : r.error === "link_uid_first" ? t("linkFirst") : t("error"));
-                else {
-                  toast.success(t("applicationSent"));
-                  await refresh();
-                }
-              } catch {
-                toast.error(t("error"));
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            {t("sendApplication")}
-          </button>
-        </>
-      )}
-    </div>
+    <form
+      className="space-y-3"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        try {
+          const r = await create({ data: { name, guildId } });
+          if (!r.ok) toast.error(r.error === "clan_exists" ? t("clanExists") : t("error"));
+          else {
+            toast.success(t("saved"));
+            await refresh();
+          }
+        } catch {
+          toast.error(t("error"));
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <input className={field} required minLength={2} maxLength={40} placeholder={t("clanName")} value={name} onChange={(e) => setName(e.target.value)} />
+      <input className={field} inputMode="numeric" placeholder={t("gameClanId")} value={guildId} onChange={(e) => setGuildId(e.target.value.replace(/\D/g, ""))} />
+      <button className={btn} disabled={busy}>{busy ? t("loading") : t("createClan")}</button>
+    </form>
   );
 }
 
 function Clans() {
   const { t } = useI18n();
   const { data: clans, isLoading } = useRankedClans();
+  const counts = useQuery({
+    queryKey: ["clan-counts"],
+    queryFn: async () => new Map(((await supabase.rpc("clan_member_counts")).data ?? []).map((r) => [r.clan_id, Number(r.members)])),
+  });
   return (
     <>
       <PageHeader />
@@ -148,6 +102,11 @@ function Clans() {
                       ID {c.guild_id} · {c.region}
                     </p>
                   </div>
+                  <span className="rounded-full border border-primary/50 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
+                    👥 {counts.data?.get(c.id) ?? 0}
+                  </span>
+                  <div className="hidden">
+                  </div>
                   <span className="text-muted-foreground">›</span>
                 </Link>
               </li>
@@ -155,9 +114,8 @@ function Clans() {
           </ul>
         )}
         <section className="glass-card space-y-3 p-5">
-          <h2 className="text-lg">{t("applyLeader")}</h2>
-          <p className="text-sm text-muted-foreground">{t("applyHint")}</p>
-          <Apply />
+          <h2 className="text-lg">{t("createClan")}</h2>
+          <CreateClan />
         </section>
       </main>
     </>
