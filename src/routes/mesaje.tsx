@@ -248,11 +248,12 @@ function ChatRoom({ clanId }: { clanId: string }) {
           const newDay = !prev || new Date(prev.created_at).toDateString() !== new Date(m.created_at).toDateString();
           const grouped = !newDay && prev?.user_id === m.user_id;
           const quoted = m.reply_to ? msgs.find((x) => x.id === m.reply_to) : null;
+          const rank = rankOf(m.user_id);
           return (
             <div key={m.id}>
               {newDay && <p className="my-2 text-center text-[11px] text-muted-foreground">{day(m.created_at)}</p>}
               <div className={`flex items-end gap-2 ${mine ? "flex-row-reverse" : ""} ${grouped ? "" : "mt-2"}`}>
-                {!mine && (grouped ? <span className="w-8" /> : <StoredAvatar bucket="avatars" path={a?.avatar_url} fallback={a?.ff_nickname ?? "?"} className="h-8 w-8" />)}
+                {grouped ? <span className="w-8 shrink-0" /> : <StoredAvatar bucket="avatars" path={a?.avatar_url} fallback={a?.ff_nickname ?? "?"} className={`h-8 w-8 ${rank === "leader" ? "ring-2 ring-gold" : ""}`} />}
                 <div className="relative max-w-[78%]">
                   <button
                     type="button"
@@ -262,7 +263,12 @@ function ChatRoom({ clanId }: { clanId: string }) {
                     }}
                     className={`block w-full rounded-2xl px-3 py-2 text-left text-sm ${mine ? "rounded-br-md bg-primary text-primary-foreground" : "rounded-bl-md bg-card"} ${m.pinned ? "ring-1 ring-gold" : ""}`}
                   >
-                    {!mine && !grouped && <p className="mb-0.5 break-all text-xs font-semibold text-secondary">{a?.ff_nickname ?? "…"}</p>}
+                    {!grouped && (
+                      <div className={`mb-0.5 flex flex-col ${mine ? "items-end" : ""}`}>
+                        <p className={`break-all text-xs font-semibold ${mine ? "text-primary-foreground" : "text-secondary"}`}>{a?.ff_nickname ?? "…"}</p>
+                        <RoleBadge rank={rank} className={mine && rank !== "leader" ? "!text-primary-foreground/80" : ""} />
+                      </div>
+                    )}
                     {quoted && (
                       <p className={`mb-1 line-clamp-2 border-l-2 pl-2 text-xs opacity-80 ${mine ? "border-primary-foreground" : "border-primary"}`}>
                         {authors[quoted.user_id]?.ff_nickname}: {quoted.deleted ? t("deletedMsg") : (quoted.body ?? t("photo"))}
