@@ -44,7 +44,7 @@ function Tournament() {
               return (
                 <Link key={c.id} to="/clan/$id" params={{ id: c.id }} className="flex flex-col items-center text-center transition-transform active:scale-95">
                   <span className="font-display text-sm" style={{ color: tone }}>#{place}</span>
-                  <FfCup tone={tone} className={`drop-shadow-[0_0_14px_color-mix(in_oklab,currentColor_40%,transparent)] ${place === 1 ? "h-28 w-24" : "h-20 w-16"}`} />
+                  <FfCup tone={tone} className={`drop-shadow-lg ${place === 1 ? "h-28 w-24" : "h-20 w-16"}`} />
                   <p className="mt-2 w-full truncate text-sm font-semibold">{c.name ?? t("unnamed")}</p>
                   <p className="text-[11px] text-muted-foreground">ID {c.guild_id}</p>
                 </Link>
