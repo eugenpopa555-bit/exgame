@@ -319,7 +319,7 @@ function UsersTab() {
             className={`${btnGhost} text-destructive`}
             onClick={() => {
               if (!confirm(t("confirmDelete"))) return;
-              del({ data: { userId: p.id } }).then((r) => (r.ok ? q.refetch() : toast.error(t("error"))), () => toast.error(t("error")));
+              del({ data: { userId: p.id } }).then((r) => { if (r.ok) q.refetch(); else toast.error(t("error")); }, () => toast.error(t("error")));
             }}
           >
             {t("deleteAccount")}

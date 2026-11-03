@@ -373,7 +373,7 @@ async function notify(row: { user_id: string; type: string; clan_id?: string | n
 
 async function createClanFor(userId: string, name: string, region: string, guildId: string) {
   const db = await admin();
-  const gid = guildId || `EX${crypto.getRandomValues(new Uint32Array(1))[0].toString(36).toUpperCase()}`;
+  const gid = guildId || `EX${(crypto.getRandomValues(new Uint32Array(1))[0] ?? Date.now()).toString(36).toUpperCase()}`;
   const { data: c, error } = await db
     .from("clans")
     .insert({ name, region, guild_id: gid, leader_id: userId, status: "approved", api_status: "unavailable" })
