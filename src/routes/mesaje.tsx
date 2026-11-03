@@ -223,7 +223,7 @@ function ChatRoom({ clanId }: { clanId: string }) {
   return (
     <div className="flex h-full flex-col">
       <header className="flex shrink-0 items-center gap-3 border-b border-border bg-background/90 px-3 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur">
-        <Link to="/" aria-label={t("back")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-border bg-card text-xl">‹</Link>
+        <Link to="/" aria-label="Înapoi" className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-border bg-card text-xl">‹</Link>
         <StoredAvatar bucket="clan-logos" path={clan.logo_url} fallback={clan.name ?? "CL"} />
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-base">{clan.name ?? t("clanChat")}</h1>
