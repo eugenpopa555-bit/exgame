@@ -16,6 +16,7 @@ export const extra = {
   otherId: { ro: "Alt ID", ru: "Другой ID" },
   welcomeBack: { ro: "Bine ai revenit", ru: "С возвращением" },
   pwNote: { ro: "Păstrează parola: cu ID + parolă intri de pe orice telefon.", ru: "Сохраните пароль: по ID и паролю можно войти с любого телефона." },
+  weakPw: { ro: "Parola e prea simplă. Folosește litere, cifre și un simbol.", ru: "Пароль слишком простой. Используйте буквы, цифры и символ." },
   idUsed: { ro: "Acest ID este folosit deja.", ru: "Этот ID уже используется." },
   deviceNote: { ro: "Contul rămâne salvat pe acest telefon. Pe alt dispozitiv, administratorul îți poate reseta contul.", ru: "Аккаунт сохраняется на этом телефоне. Для другого устройства администратор может сбросить аккаунт." },
   notificationsTitle: { ro: "Notificări", ru: "Уведомления" },

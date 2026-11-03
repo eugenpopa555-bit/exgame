@@ -73,7 +73,7 @@ function AuthPage() {
     try {
       const r = await register({ data: { uid, nickname, region, secret: pw, clanName: mode === "leader" ? clanName : "", guildId: mode === "leader" ? guildId : "" } });
       if (!r.ok) {
-        toast.error(r.error === "uid_taken" ? t("idUsed") : r.error === "clan_exists" ? t("clanExists") : t("invalid"));
+        toast.error(r.error === "uid_taken" ? t("idUsed") : r.error === "clan_exists" ? t("clanExists") : r.error === "weak_password" ? t("weakPw") : t("invalid"));
         return;
       }
       if (!(await signInWithId(uid, pw))) toast.error(t("error"));
