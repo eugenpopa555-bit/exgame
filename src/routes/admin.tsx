@@ -9,6 +9,8 @@ import { useAuth } from "@/lib/auth";
 import { fmtDate } from "@/lib/data";
 import {
   adminBanUser,
+  adminDecideReset,
+  adminListResets,
   adminDeleteUser,
   adminConfirmWinner,
   adminSaveRound,
@@ -37,7 +39,7 @@ export const Route = createFileRoute("/admin")({
   component: Admin,
 });
 
-const TABS = ["admin_hero", "admin_apps", "admin_round", "admin_winners", "admin_users", "admin_reports", "admin_rules", "admin_logs"] as const;
+const TABS = ["admin_hero", "admin_apps", "admin_round", "admin_winners", "admin_users", "admin_resets", "admin_reports", "admin_rules", "admin_logs"] as const;
 
 function Admin() {
   const { t } = useI18n();
@@ -68,6 +70,7 @@ function Admin() {
           {tab === "admin_round" && <RoundTab />}
           {tab === "admin_winners" && <WinnersTab />}
           {tab === "admin_users" && <UsersTab />}
+          {tab === "admin_resets" && <ResetsTab />}
           {tab === "admin_reports" && <ReportsTab />}
           {tab === "admin_rules" && <RulesTab />}
           {tab === "admin_logs" && <LogsTab />}
@@ -467,5 +470,38 @@ function LogsTab() {
         ))}
       </div>
     </div>
+  );
+}
+
+function ResetsTab() {
+  const { lang } = useI18n();
+  const list = useServerFn(adminListResets);
+  const decide = useServerFn(adminDecideReset);
+  const q = useQuery({ queryKey: ["admin-resets"], queryFn: () => list(), refetchInterval: 5000 });
+  const ru = lang === "ru";
+  if (!q.data?.length) return <p className="glass-card p-6 text-center text-sm text-muted-foreground">{ru ? "Нет запросов на смену пароля." : "Nicio cerere de schimbare a parolei."}</p>;
+  return (
+    <ul className="glass-card divide-y divide-border">
+      {q.data.map((r) => (
+        <li key={r.id} className="flex items-center gap-3 px-4 py-3">
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-semibold">{r.nickname ?? "—"}</p>
+            <p className="text-xs text-muted-foreground">ID {r.ff_uid} · {fmtDate(r.created_at, lang)}</p>
+          </div>
+          {r.status === "approved" ? (
+            <span className="text-xs text-secondary">{ru ? "Код отправлен" : "Cod trimis"}</span>
+          ) : (
+            <div className="flex gap-2">
+              <button className={btnSm} onClick={async () => { await decide({ data: { id: r.id, approve: true } }); toast.success(ru ? "Код отправлен игроку" : "Codul a fost trimis jucătorului"); q.refetch(); }}>
+                {ru ? "Одобрить" : "Aprobă"}
+              </button>
+              <button className={btnGhost} onClick={async () => { await decide({ data: { id: r.id, approve: false } }); q.refetch(); }}>
+                {ru ? "Отклонить" : "Respinge"}
+              </button>
+            </div>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }
