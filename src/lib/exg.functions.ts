@@ -49,9 +49,11 @@ export const linkFfAccount = createServerFn({ method: "POST" })
 export const previewGuild = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { region: string; guildId: string }) => ({ region: region(d.region), guildId: digits(d.guildId) }))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     if (!data.region || data.guildId.length < 4) return { status: "unavailable" as const, data: null };
-    return lookupGuild(data.region, data.guildId);
+    const db = await admin();
+    const { data: me } = await db.from("profiles").select("ff_uid").eq("id", context.userId).single();
+    return lookupGuild(data.region, data.guildId, me?.ff_uid);
   });
 
 export const applyClan = createServerFn({ method: "POST" })
