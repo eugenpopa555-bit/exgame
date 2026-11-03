@@ -5,7 +5,7 @@ import { EmptyState, PageHeader } from "@/components/exg/AppFrame";
 import { Countdown } from "@/components/exg/Countdown";
 import { TrophyGemIcon } from "@/components/exg/icons";
 import { StoredAvatar } from "@/components/exg/Img";
-import { useSignedUrl } from "@/lib/storage";
+import heroSide from "@/assets/hero-side.jpg";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -31,7 +31,6 @@ function Home() {
   const top = (clans ?? []).filter((c) => c.points_status === "verified" && c.points != null).slice(0, 3);
   const last = winners?.[0];
   const activeRound = round && round.status === "active" ? round : null;
-  const heroUrl = useSignedUrl("site-media", settings?.hero_image_path);
   const announcement = lang === "ru" ? settings?.announcement_ru : settings?.announcement_ro;
 
   return (
@@ -71,21 +70,15 @@ function Home() {
             </div>
 
             {/* Image — second (right on desktop, below on mobile) */}
-            {settings?.hero_image_path && (
-              <div className="order-2 md:order-none">
-                {heroUrl ? (
-                  <img
-                    src={heroUrl}
-                    alt="EX GAMING"
-                    width={settings.hero_width ?? undefined}
-                    height={settings.hero_height ?? undefined}
-                    className="mx-auto block h-auto max-h-[46vh] w-auto max-w-full rounded-xl border border-border shadow-glow md:max-h-[340px]"
-                  />
-                ) : (
-                  <div style={{ aspectRatio: `${settings.hero_width ?? 16} / ${settings.hero_height ?? 9}` }} className="w-full animate-pulse rounded-xl bg-muted" />
-                )}
-              </div>
-            )}
+            <div className="order-2 flex justify-center md:order-none md:justify-end">
+              <img
+                src={heroSide}
+                alt="EX GAMING"
+                width={1024}
+                height={512}
+                className="h-24 w-44 rounded-lg border border-border object-cover shadow-glow md:h-32 md:w-60"
+              />
+            </div>
           </div>
         </section>
 
