@@ -178,6 +178,8 @@
 .tournament-arena-shade { background: var(--ranking-shade); }
 .tournament-podium { min-height: 17rem; }
 .podium-empty { background: var(--ranking-surface); }
+.tournament-podium:has(> .podium-empty) { min-height: 0; }
+
 
 .podium-gold, .ranking-gold { --podium-tone: var(--gold); color: var(--gold); }
 .podium-silver, .ranking-silver { --podium-tone: var(--silver); color: var(--silver); }
