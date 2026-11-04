@@ -148,15 +148,14 @@ export function SettingsMenu({ children }: { children?: ReactNode }) {
         <GearIcon className="h-5 w-5" />
       </button>
       {open && createPortal(
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-background/70 backdrop-blur-sm" onClick={() => setOpen(false)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/70 p-4 backdrop-blur-sm" onClick={() => setOpen(false)}>
           <div
             role="dialog"
             aria-label={t("settings")}
-            className="glass-card mb-[env(safe-area-inset-bottom)] max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-b-none pb-6"
+            className="glass-card max-h-[85dvh] w-full max-w-[320px] overflow-y-auto rounded-2xl pb-4 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-border" />
-            <div className="flex items-center justify-between px-5 pb-2 pt-3">
+            <div className="flex items-center justify-between px-5 pb-2 pt-4">
               <h2 className="text-lg">{t("settings")}</h2>
               <button aria-label="×" onClick={() => setOpen(false)} className="text-2xl leading-none text-muted-foreground">×</button>
             </div>
