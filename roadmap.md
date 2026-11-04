@@ -13,4 +13,6 @@
 - [x] Critical security findings fixed (profiles visibility, photo/logo/site image access).
 - [x] Global player search in the top bar (UID via Free Fire, nickname for registered players), player profile, friend requests (sent/accepted/rejected), invite link.
 - [ ] Friend request flow between two accounts: blocked, only one account exists. Direct messages between friends: not built (chat is clan-only).
+- [x] Full Free Fire player profile in a narrow centered window (`FfProfileDialog`): ranks BR/CS with points and season, Solo/Duo/Squad/TOTAL BR career stats, CS stats shown as unavailable (provider returns 403), copy UID, refresh, 30-min server cache; opens from search, clan members, clan chat, KW chat and friend notifications; verified live for uid 9322162937 (3437 BR pts, 6537 kills TOTAL) and from the clan page.
+- [ ] Rank names/emblems (Diamond, Heroic…): blocked, the provider gives only numeric codes with no confirmed mapping — points + code are shown until a mapping is confirmed.
 - [x] Android APK export (Capacitor wrapper loading https://exgame.app, signed release build, EX GAMING launcher icon + splash): saved as EX-GAMING-v1.0.0.apk.

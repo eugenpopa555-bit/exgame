@@ -208,12 +208,11 @@ export async function lookupProfile(region: string, uid: string): Promise<FfProf
   const fetchedAt = new Date().toISOString();
   const key = `profile:${region.toLowerCase()}:${uid}`;
   const fresh = await cached(key, async () => {
-    const [acc, stats] = await Promise.all([
-      lookupAccount(region, uid),
-      call("api/v1/stats", { region, uid }).catch(() => null),
-    ]);
+    const acc = await lookupAccount(region, uid);
     if (acc.status !== "verified" || !acc.data) return null;
-    const raw = (stats ?? null) as any;
+    // Stats must be queried with the region that actually found the account (the SG cluster
+    // serves CIS/RU/EU); the raw region would 404 for those players.
+    const raw = (await call("api/v1/stats", { region: acc.data.queriedRegion, uid }).catch(() => null)) as any;
     const b = (acc.data as any).rawBasic ?? null; // rank fields live on basicInfo
     const ranks: FfRanks = b
       ? {
