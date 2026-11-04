@@ -136,7 +136,7 @@ export function FfProfileDialog({ target, onClose }: { target: FfProfileTarget; 
           <div className="mt-3 flex items-stretch divide-x divide-border rounded-xl bg-background/50 py-1.5 text-center">
             <div className="flex-1"><div className="font-display text-base">{n(level)}</div><div className="text-[9px] text-muted-foreground">{L("Nivel", "Уровень")}</div></div>
             <div className="flex-1"><div className="font-display text-base">{region ?? "—"}</div><div className="text-[9px] text-muted-foreground">{L("Regiune", "Регион")}</div></div>
-            <div className="flex-1"><div className="font-display text-base text-[var(--gold)]">👍 {acc?.likes == null ? "—" : n(acc.likes)}</div><div className="text-[9px] text-muted-foreground">{L("Like-uri", "Лайки")}</div></div>
+            <div className="flex-1"><div className="font-display text-base">{acc?.likes == null ? "—" : acc.likes.toLocaleString(ru ? "ru-RU" : "ro-RO")}</div><div className="text-[9px] tracking-wide text-muted-foreground">LIKE</div></div>
           </div>
           <button
             className="mt-1.5 w-full rounded-lg px-2 py-1 text-center text-[11px] text-muted-foreground active:bg-accent"
