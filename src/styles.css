@@ -208,3 +208,11 @@
   0%, 100% { transform: scale(1); filter: drop-shadow(0 0 5px oklch(0.85 0.13 85 / 40%)); }
   50% { transform: scale(1.18); filter: drop-shadow(0 0 16px oklch(0.85 0.13 85 / 95%)); }
 }
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

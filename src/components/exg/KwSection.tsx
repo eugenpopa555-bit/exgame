@@ -130,7 +130,48 @@ export function KwSection() {
     </div>
   );
 
+  const item = (w: any, pre: string) => {
+    const c = clanById.get(w.from_clan_id);
+    const own = w.from_clan_id === memberClan?.id;
+    const key = `${pre}-${w.id}`;
+    return (
+      <div className="rounded-xl border border-border bg-card/80 p-3">
+        <div className="flex items-center gap-3">
+          <StoredAvatar bucket="clan-logos" path={c?.logo_url ?? null} fallback={c?.name ?? "CL"} className="h-10 w-10 shrink-0" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold">{c?.name ?? t("unnamed")}</p>
+            <p className="text-[11px] text-muted-foreground">{w.format}{c?.guild_id ? ` · ID ${c.guild_id}` : ""}</p>
+          </div>
+          {own ? (
+            <Link to="/kw/$id" params={{ id: w.id }} className="shrink-0 text-xs text-secondary">{t("kwOpenChat")} ›</Link>
+          ) : myClan ? (
+            <button aria-label={t("accept")} disabled={busy} onClick={() => { setPickFor(pickFor === key ? null : key); setAccPlayers([]); }} className={`grid h-10 w-10 shrink-0 place-items-center rounded-full text-2xl font-bold shadow-glow transition-transform active:scale-90 ${pickFor === key ? "bg-secondary text-secondary-foreground" : "bg-primary text-primary-foreground"}`}>{pickFor === key ? "×" : "+"}</button>
+          ) : null}
+        </div>
+        <details className="group mt-2">
+          <summary className="flex cursor-pointer list-none items-center justify-between rounded-lg bg-background/50 px-3 py-2 text-xs font-semibold [&::-webkit-details-marker]:hidden">
+            {own ? t("kwRoster") : t("kwTheirTeam")} <span className="text-primary transition-transform group-open:rotate-90">›</span>
+          </summary>
+          <div className="mt-2"><RosterView players={rosterOf(w.roster)} title=" " /></div>
+        </details>
+        <details className="group mt-1.5">
+          <summary className="flex cursor-pointer list-none items-center justify-between rounded-lg bg-background/50 px-3 py-2 text-xs font-semibold [&::-webkit-details-marker]:hidden">
+            {t("kwRulesLabel")} <span className="text-primary transition-transform group-open:rotate-90">›</span>
+          </summary>
+          <p className="mt-1 whitespace-pre-wrap px-1 text-sm">{w.rules}</p>
+        </details>
+        {pickFor === key && myClan && (
+          <div className="mt-2 space-y-2 rounded-xl border border-primary/50 bg-primary/10 p-2.5">
+            <RosterPicker size={Number(String(w.format).split("v")[0]) || 4} clanId={myClan.id} value={accPlayers} onChange={setAccPlayers} />
+            <button className={`${btnSm} w-full py-2.5`} disabled={busy} onClick={() => acceptOpen(w.id)}>{busy ? t("loading") : t("kwConfirmAccept")}</button>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
+    <>
     <section className="relative overflow-hidden rounded-2xl border border-border bg-card">
       <img src={kwBg} alt="" loading="lazy" width={1280} height={720} className="absolute inset-0 h-full w-full object-cover" />
       <div className="absolute inset-0 bg-gradient-to-b from-background/60 via-background/75 to-background/90" />
@@ -196,35 +237,8 @@ export function KwSection() {
                 <p className={`text-center text-sm font-semibold ${results.length ? "text-primary" : "text-muted-foreground"}`}>
                   {results.length ? `✅ ${t("kwFound")}` : t("kwNoneFound")}
                 </p>
-                <ul className="divide-y divide-border">
-                  {results.map((w) => {
-                    const c = clanById.get(w.from_clan_id);
-                    return (
-                      <li key={w.id} className="py-2">
-                        <div className="flex items-center gap-3">
-                          <StoredAvatar bucket="clan-logos" path={c?.logo_url ?? null} fallback={c?.name ?? "CL"} className="h-9 w-9" />
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-semibold">{c?.name ?? t("unnamed")}</p>
-                            <p className="text-[11px] text-muted-foreground">{w.format}{c?.guild_id ? ` · ID ${c.guild_id}` : ""}</p>
-                          </div>
-                          {myClan ? (
-                            <button aria-label={t("accept")} disabled={busy} onClick={() => { setPickFor(pickFor === w.id ? null : w.id); setAccPlayers([]); }} className="grid h-9 w-9 place-items-center rounded-full bg-primary text-xl font-bold text-primary-foreground shadow-glow active:scale-95">+</button>
-                          ) : null}
-                        </div>
-                        <div className="mt-2"><RosterView players={rosterOf((w as any).roster)} title={t("kwTheirTeam")} /></div>
-                        <details className="mt-1 text-sm">
-                          <summary className="cursor-pointer text-xs text-muted-foreground">{t("kwRulesLabel")}</summary>
-                          <p className="mt-1 whitespace-pre-wrap text-sm">{w.rules}</p>
-                        </details>
-                        {pickFor === w.id && myClan && (
-                          <div className="mt-2 space-y-2 rounded-xl border border-primary/50 bg-primary/10 p-2.5">
-                            <RosterPicker size={Number(String(w.format).split("v")[0]) || 4} clanId={myClan.id} value={accPlayers} onChange={setAccPlayers} />
-                            <button className={`${btnSm} w-full py-2.5`} disabled={busy} onClick={() => acceptOpen(w.id)}>{busy ? t("loading") : t("kwConfirmAccept")}</button>
-                          </div>
-                        )}
-                      </li>
-                    );
-                  })}
+                <ul className="no-scrollbar max-h-72 space-y-2 overflow-y-auto overscroll-contain">
+                  {results.map((w) => <li key={w.id}>{item(w, "s")}</li>)}
                 </ul>
                 {!!results.length && !myClan && <p className="text-center text-xs text-muted-foreground">{t("kwPlusLeader")}</p>}
               </>
@@ -232,50 +246,16 @@ export function KwSection() {
           </div>
         )}
 
-        <div>
-          <h3 className="mb-2 text-sm font-semibold uppercase tracking-wider text-secondary">{t("kwOpen")}</h3>
-          {open.length ? (
-            <ul className="space-y-2">
-              {open.map((w) => {
-                const c = clanById.get(w.from_clan_id);
-                const own = w.from_clan_id === myClan?.id;
-                return (
-                  <li key={w.id} className="rounded-xl border border-border bg-background/60 p-3 backdrop-blur-sm">
-                    <div className="flex items-center gap-3">
-                      <StoredAvatar bucket="clan-logos" path={c?.logo_url ?? null} fallback={c?.name ?? "CL"} className="h-9 w-9" />
-                      <p className="min-w-0 flex-1 truncate text-sm font-semibold">{c?.name ?? t("unnamed")}</p>
-                      <span className="rounded-full border border-primary/50 px-2 py-0.5 text-[11px] font-semibold text-primary">{w.format}</span>
-                    </div>
-                    <div className="mt-2"><RosterView players={rosterOf((w as any).roster)} title={own ? t("kwRoster") : t("kwTheirTeam")} /></div>
-                    <details className="mt-2 text-sm">
-                      <summary className="cursor-pointer text-xs text-muted-foreground">{t("kwRulesLabel")}</summary>
-                      <p className="mt-1 whitespace-pre-wrap text-sm">{w.rules}</p>
-                    </details>
-                    {own ? (
-                      <Link to="/kw/$id" params={{ id: w.id }} className="mt-2 inline-block text-xs text-secondary">{t("kwOpenChat")} ›</Link>
-                    ) : (
-                      myClan && (
-                        pickFor === `l-${w.id}` ? (
-                          <div className="mt-2 space-y-2 rounded-xl border border-primary/50 bg-primary/10 p-2.5">
-                            <RosterPicker size={Number(String(w.format).split("v")[0]) || 4} clanId={myClan.id} value={accPlayers} onChange={setAccPlayers} />
-                            <button className={`${btnSm} w-full py-2.5`} disabled={busy} onClick={() => acceptOpen(w.id)}>{busy ? t("loading") : t("kwConfirmAccept")}</button>
-                          </div>
-                        ) : (
-                          <button className={`${btnSm} mt-2`} disabled={busy} onClick={() => { setPickFor(`l-${w.id}`); setAccPlayers([]); }}>
-                            {t("accept")}
-                          </button>
-                        )
-                      )
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <p className="text-sm text-muted-foreground">{t("kwNoOpen")}</p>
-          )}
-        </div>
       </div>
     </section>
+    <section className="space-y-2">
+      <h3 className="px-1 text-sm font-semibold uppercase tracking-wider text-secondary">{t("kwOpen")}</h3>
+      {open.length ? (
+        <ul className="space-y-2">{open.map((w) => <li key={w.id}>{item(w, "l")}</li>)}</ul>
+      ) : (
+        <p className="px-1 text-sm text-muted-foreground">{t("kwNoOpen")}</p>
+      )}
+    </section>
+    </>
   );
 }
