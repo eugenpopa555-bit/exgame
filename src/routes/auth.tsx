@@ -168,6 +168,29 @@ function AuthPage() {
                 <p className="text-xs text-muted-foreground">
                   {found.level != null && `${t("level")} ${found.level}`}{found.serverRegion && ` · ${found.serverRegion}`}
                 </p>
+                {(() => {
+                  const f = (v: number | null | undefined) => (v == null ? "—" : v.toLocaleString("ro-RO"));
+                  const kd = found.kills != null && found.games && found.wins != null && found.games - found.wins > 0 ? (found.kills / (found.games - found.wins)).toFixed(2) : "—";
+                  const items: [string, string][] = [
+                    ["LIKE", f(found.likes)],
+                    [ru ? "Очки BR" : "Puncte BR", f(found.brPoints)],
+                    [ru ? "Убийства" : "Kill-uri", f(found.kills)],
+                    [ru ? "Матчи" : "Meciuri", f(found.games)],
+                    [ru ? "Победы" : "Victorii", f(found.wins)],
+                    ["K/D", kd],
+                  ];
+                  return (
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {items.map(([l, v]) => (
+                        <div key={l} className="rounded-lg border border-border bg-background/60 px-1 py-1.5">
+                          <div className="font-display text-sm leading-tight">{v}</div>
+                          <div className="text-[9px] uppercase tracking-wide text-muted-foreground">{l}</div>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
+                {found.seasonId != null && <p className="text-[10px] text-muted-foreground">{ru ? "Сезон" : "Sezon"} {found.seasonId}</p>}
                 {found.clan && <p className="text-sm">{ru ? "Клан" : "Clan"}: <b className="text-primary">{found.clan.name}</b> · ID {found.clan.guildId}</p>}
                 <div className="grid grid-cols-2 gap-2">
                   <button type="button" className={btn} onClick={() => setConfirmed(true)}>{ru ? "Да, это я" : "Da, sunt eu"}</button>

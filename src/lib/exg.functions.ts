@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { lookupAccount, lookupGuild } from "./ff.server";
+import { lookupAccount, lookupGuild, lookupProfile } from "./ff.server";
 
 const clean = (s: unknown, max = 40) => String(s ?? "").trim().slice(0, max);
 const region = (s: unknown) => clean(s, 6).toUpperCase().replace(/[^A-Z]/g, "");
@@ -460,8 +460,22 @@ export const lookupForSignup = createServerFn({ method: "POST" })
     if (taken) return { ok: false as const, error: "uid_taken" as const };
     if (!r.data) return { ok: false as const, error: (r.status === "unavailable" ? "unavailable" : "not_found") as "unavailable" | "not_found" };
     const gid = r.data.guildId;
-    const { data: appClan } = gid ? await db.from("clans").select("id, name").eq("guild_id", gid).eq("status", "approved").maybeSingle() : { data: null };
+    const [{ data: appClan }, prof] = await Promise.all([
+      gid ? db.from("clans").select("id, name").eq("guild_id", gid).eq("status", "approved").maybeSingle() : Promise.resolve({ data: null }),
+      lookupProfile(data.region, data.uid).catch(() => null),
+    ]);
+    const br = prof?.br;
+    const sum = (k: "kills" | "games" | "wins" | "headshots") =>
+      br ? [br.solo, br.duo, br.squad].reduce<number | null>((a, m) => { const v = (m as any)[k === "kills" ? "eliminations" : k] ?? (m as any)[k]; return typeof v === "number" ? (a ?? 0) + v : a; }, null) : null;
+    const extra = {
+      likes: prof?.account?.likes ?? null,
+      brPoints: prof?.account?.ranks.brPoints ?? null,
+      csPoints: prof?.account?.ranks.csPoints ?? null,
+      seasonId: prof?.account?.ranks.seasonId ?? null,
+      kills: sum("kills"), games: sum("games"), wins: sum("wins"), headshots: sum("headshots"),
+    };
     return {
+      ...extra,
       ok: true as const,
       nickname: r.data.nickname,
       level: r.data.level,

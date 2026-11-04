@@ -1,3 +1,4 @@
+import { useFfProfile } from "./FfProfile";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -13,36 +14,26 @@ export function rosterOf(v: unknown): KwPlayer[] {
 /** Read-only list of chosen KW players; tap a player for details. */
 export function RosterView({ players, title }: { players: KwPlayer[]; title?: string }) {
   const { t } = useI18n();
-  const [open, setOpen] = useState<string | null>(null);
+  const profile = useFfProfile();
   return (
     <div className="space-y-1.5">
       <p className="text-[11px] font-semibold uppercase tracking-wider text-secondary">{title ?? t("kwRoster")}</p>
       {players.length ? (
         <ul className="grid grid-cols-2 gap-1.5">
-          {players.map((p) => {
-            const on = open === p.uid;
-            return (
-              <li key={p.uid} className={on ? "col-span-2" : ""}>
-                <button type="button" onClick={() => setOpen(on ? null : p.uid)} className={`w-full rounded-lg border px-2.5 py-2 text-left transition-colors ${on ? "border-primary bg-primary/15" : "border-border bg-background/60"}`}>
-                  <p className="truncate text-sm font-semibold">{p.nickname}</p>
-                  <p className="text-[11px] text-muted-foreground">ID {p.uid}</p>
-                  <p className="text-[11px] font-semibold text-primary">{t("kwLevel")} {p.level ?? "—"}</p>
-                  {on && (
-                    <div className="mt-2 grid grid-cols-2 gap-1 border-t border-border pt-2 text-[11px]">
-                      <span className="text-muted-foreground">{t("kwLevel")}</span><span className="font-semibold">{p.level ?? "—"}</span>
-                      <span className="text-muted-foreground">{t("kwServer")}</span><span className="font-semibold">{p.region ?? "—"}</span>
-                      <span className="text-muted-foreground">Clan</span><span className="truncate font-semibold">{p.clanName ?? "—"}</span>
-                      <span className="text-muted-foreground">ID</span><span className="font-semibold">{p.uid}</span>
-                    </div>
-                  )}
-                </button>
-              </li>
-            );
-          })}
+          {players.map((p) => (
+            <li key={p.uid}>
+              <button type="button" onClick={() => profile.open({ uid: p.uid, region: p.region, nickname: p.nickname, level: p.level, clanName: p.clanName })} className="w-full rounded-lg border border-border bg-background/60 px-2.5 py-2 text-left transition-colors hover:border-primary">
+                <p className="truncate text-sm font-semibold">{p.nickname}</p>
+                <p className="text-[11px] text-muted-foreground">ID {p.uid}</p>
+                <p className="text-[11px] font-semibold text-primary">{t("kwLevel")} {p.level ?? "—"}</p>
+              </button>
+            </li>
+          ))}
         </ul>
       ) : (
         <p className="text-xs text-muted-foreground">{t("kwRosterNone")}</p>
       )}
+      {profile.node}
     </div>
   );
 }
