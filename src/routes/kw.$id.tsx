@@ -8,6 +8,7 @@ import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { fmtDate } from "@/lib/data";
 import { closeWar, respondWar } from "@/lib/exg.functions";
+import { RosterPicker, RosterView, rosterOf } from "@/components/exg/KwRoster";
 import { PageHeader } from "@/components/exg/AppFrame";
 import { StoredAvatar } from "@/components/exg/Img";
 import { errText } from "@/components/exg/KwSection";
@@ -36,6 +37,7 @@ function KwPage() {
   const close = useServerFn(closeWar);
   const respond = useServerFn(respondWar);
   const [busy, setBusy] = useState(false);
+  const [accPlayers, setAccPlayers] = useState<string[]>([]);
 
   const war = useQuery({
     queryKey: ["war", id],
@@ -120,6 +122,15 @@ function KwPage() {
           <p className="mt-1 whitespace-pre-wrap text-sm">{w.rules}</p>
         </section>
 
+        <section className="glass-card space-y-3 p-4">
+          <RosterView players={rosterOf((w as any).roster)} title={`${t("kwRoster")} · ${w.from?.name ?? ""}`} />
+          {w.to_clan_id && <RosterView players={rosterOf((w as any).to_roster)} title={`${t("kwRoster")} · ${w.to?.name ?? ""}`} />}
+        </section>
+
+        {isLeader && side === "to" && w.status === "pending" && (
+          <RosterPicker size={Number(String(w.format).split("v")[0]) || 4} clanId={myClanId} value={accPlayers} onChange={setAccPlayers} />
+        )}
+
         {isLeader && side === "to" && w.status === "pending" && (
           <div className="flex gap-2">
             {[true, false].map((accept) => (
@@ -130,7 +141,7 @@ function KwPage() {
                 onClick={async () => {
                   setBusy(true);
                   try {
-                    const r = await respond({ data: { warId: id, accept } });
+                    const r = await respond({ data: { warId: id, accept, players: accPlayers } });
                     if (!r.ok) toast.error(errText(t, r.error));
                     await war.refetch();
                   } finally {

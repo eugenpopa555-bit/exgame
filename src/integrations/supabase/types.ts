@@ -193,10 +193,12 @@ export type Database = {
           from_closed: boolean
           id: string
           requested_by: string | null
+          roster: Json
           rules: string
           status: string
           to_clan_id: string | null
           to_closed: boolean
+          to_roster: Json
         }
         Insert: {
           accepted_at?: string | null
@@ -207,10 +209,12 @@ export type Database = {
           from_closed?: boolean
           id?: string
           requested_by?: string | null
+          roster?: Json
           rules?: string
           status?: string
           to_clan_id?: string | null
           to_closed?: boolean
+          to_roster?: Json
         }
         Update: {
           accepted_at?: string | null
@@ -221,10 +225,12 @@ export type Database = {
           from_closed?: boolean
           id?: string
           requested_by?: string | null
+          roster?: Json
           rules?: string
           status?: string
           to_clan_id?: string | null
           to_closed?: boolean
+          to_roster?: Json
         }
         Relationships: [
           {

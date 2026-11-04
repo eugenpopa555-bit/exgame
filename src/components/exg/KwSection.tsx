@@ -9,6 +9,7 @@ import { useAuth } from "@/lib/auth";
 import { useRankedClans } from "@/lib/data";
 import { createWar, respondWar } from "@/lib/exg.functions";
 import { StoredAvatar } from "./Img";
+import { RosterPicker, RosterView, rosterOf } from "./KwRoster";
 import { btnGhost, btnSm, field } from "./ui";
 import kwBg from "@/assets/kw-bg.jpg";
 
@@ -40,7 +41,7 @@ export function useWars() {
 }
 
 export function errText(t: (k: any) => string, e: string) {
-  return e === "not_member" ? t("kwMemberOnly") : e === "busy" ? t("kwBusy") : e === "not_leader" ? t("kwLeaderOnly") : e === "taken" ? t("kwTaken") : t("error");
+  return e === "not_member" ? t("kwMemberOnly") : e === "busy" ? t("kwBusy") : e === "not_leader" ? t("kwLeaderOnly") : e === "taken" ? t("kwTaken") : e === "roster" ? t("kwRosterErr") : e === "roster_ff" ? t("kwRosterFfErr") : t("error");
 }
 
 export function KwSection() {
@@ -60,6 +61,9 @@ export function KwSection() {
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const [searched, setSearched] = useState(false);
+  const [players, setPlayers] = useState<string[]>([]);
+  const [pickFor, setPickFor] = useState<string | null>(null);
+  const [accPlayers, setAccPlayers] = useState<string[]>([]);
 
   const clanById = useMemo(() => new Map((clans ?? []).map((c) => [c.id, c])), [clans]);
   const mineClan = memberClan;
@@ -86,7 +90,7 @@ export function KwSection() {
   const acceptOpen = async (warId: string) => {
     setBusy(true);
     try {
-      const r = await respond({ data: { warId, accept: true } });
+      const r = await respond({ data: { warId, accept: true, players: accPlayers } });
       if (!r.ok) toast.error(errText(t, r.error));
       else nav({ to: "/mesaje", search: { kw: warId } });
     } finally {
@@ -97,12 +101,13 @@ export function KwSection() {
   const submit = async () => {
     setBusy(true);
     try {
-      const r = await create({ data: { toClanId: null, rules, format } });
+      const r = await create({ data: { toClanId: null, rules, format, players } });
       if (!r.ok) toast.error(r.error === "rules" ? t("kwRules") : errText(t, r.error));
       else {
         toast.success(r.awaiting ? t("kwMemberSent") : t("inviteSent"));
         setMode(null);
         setRules("");
+        setPlayers([]);
       }
     } catch {
       toast.error(t("error"));
@@ -120,6 +125,7 @@ export function KwSection() {
           </button>
         ))}
       </div>
+      <RosterPicker size={Number(format.split("v")[0])} clanId={memberClan?.id ?? null} value={players} onChange={setPlayers} />
       <textarea className={`${field} min-h-24 bg-background/70`} maxLength={1500} placeholder={t("kwRules")} value={rules} onChange={(e) => setRules(e.target.value)} />
     </div>
   );
@@ -202,13 +208,20 @@ export function KwSection() {
                             <p className="text-[11px] text-muted-foreground">{w.format}{c?.guild_id ? ` · ID ${c.guild_id}` : ""}</p>
                           </div>
                           {myClan ? (
-                            <button aria-label={t("accept")} disabled={busy} onClick={() => acceptOpen(w.id)} className="grid h-9 w-9 place-items-center rounded-full bg-primary text-xl font-bold text-primary-foreground shadow-glow active:scale-95">+</button>
+                            <button aria-label={t("accept")} disabled={busy} onClick={() => { setPickFor(pickFor === w.id ? null : w.id); setAccPlayers([]); }} className="grid h-9 w-9 place-items-center rounded-full bg-primary text-xl font-bold text-primary-foreground shadow-glow active:scale-95">+</button>
                           ) : null}
                         </div>
+                        <div className="mt-2"><RosterView players={rosterOf((w as any).roster)} title={t("kwTheirTeam")} /></div>
                         <details className="mt-1 text-sm">
                           <summary className="cursor-pointer text-xs text-muted-foreground">{t("kwRulesLabel")}</summary>
                           <p className="mt-1 whitespace-pre-wrap text-sm">{w.rules}</p>
                         </details>
+                        {pickFor === w.id && myClan && (
+                          <div className="mt-2 space-y-2 rounded-xl border border-primary/50 bg-primary/10 p-2.5">
+                            <RosterPicker size={Number(String(w.format).split("v")[0]) || 4} clanId={myClan.id} value={accPlayers} onChange={setAccPlayers} />
+                            <button className={`${btnSm} w-full py-2.5`} disabled={busy} onClick={() => acceptOpen(w.id)}>{busy ? t("loading") : t("kwConfirmAccept")}</button>
+                          </div>
+                        )}
                       </li>
                     );
                   })}
@@ -233,6 +246,7 @@ export function KwSection() {
                       <p className="min-w-0 flex-1 truncate text-sm font-semibold">{c?.name ?? t("unnamed")}</p>
                       <span className="rounded-full border border-primary/50 px-2 py-0.5 text-[11px] font-semibold text-primary">{w.format}</span>
                     </div>
+                    <div className="mt-2"><RosterView players={rosterOf((w as any).roster)} title={own ? t("kwRoster") : t("kwTheirTeam")} /></div>
                     <details className="mt-2 text-sm">
                       <summary className="cursor-pointer text-xs text-muted-foreground">{t("kwRulesLabel")}</summary>
                       <p className="mt-1 whitespace-pre-wrap text-sm">{w.rules}</p>
@@ -241,9 +255,16 @@ export function KwSection() {
                       <Link to="/kw/$id" params={{ id: w.id }} className="mt-2 inline-block text-xs text-secondary">{t("kwOpenChat")} ›</Link>
                     ) : (
                       myClan && (
-                        <button className={`${btnSm} mt-2`} disabled={busy} onClick={() => acceptOpen(w.id)}>
-                          {t("accept")}
-                        </button>
+                        pickFor === `l-${w.id}` ? (
+                          <div className="mt-2 space-y-2 rounded-xl border border-primary/50 bg-primary/10 p-2.5">
+                            <RosterPicker size={Number(String(w.format).split("v")[0]) || 4} clanId={myClan.id} value={accPlayers} onChange={setAccPlayers} />
+                            <button className={`${btnSm} w-full py-2.5`} disabled={busy} onClick={() => acceptOpen(w.id)}>{busy ? t("loading") : t("kwConfirmAccept")}</button>
+                          </div>
+                        ) : (
+                          <button className={`${btnSm} mt-2`} disabled={busy} onClick={() => { setPickFor(`l-${w.id}`); setAccPlayers([]); }}>
+                            {t("accept")}
+                          </button>
+                        )
                       )
                     )}
                   </li>

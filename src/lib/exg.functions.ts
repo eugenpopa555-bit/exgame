@@ -674,9 +674,23 @@ async function myKwClan(userId: string) {
   return { db, clan: c, leader: false };
 }
 
+
+export type KwPlayer = { uid: string; nickname: string; level: number | null; region: string | null; clanName: string | null };
+/** Resolves the chosen KW players from real Free Fire data; never stores typed names. */
+async function resolveRoster(db: any, userId: string, uids: string[], size: number) {
+  const list = [...new Set(uids.map((u) => String(u).replace(/\D/g, "")).filter((u) => /^\d{5,15}$/.test(u)))];
+  if (list.length !== size) return { ok: false as const, error: "roster" };
+  const { data: me } = await db.from("profiles").select("ff_region").eq("id", userId).single();
+  const res = await Promise.all(list.map((u) => lookupAccount(me?.ff_region ?? "EU", u)));
+  if (res.some((r) => r.status !== "verified" || !r.data)) return { ok: false as const, error: "roster_ff" };
+  const players: KwPlayer[] = res.map((r, i) => ({ uid: list[i]!, nickname: r.data!.nickname, level: r.data!.level, region: r.data!.serverRegion, clanName: r.data!.clan?.name ?? null }));
+  return { ok: true as const, players };
+}
+
 export const createWar = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { toClanId?: string | null; rules: string; format: string }) => ({
+  .inputValidator((d: { toClanId?: string | null; rules: string; format: string; players?: string[] }) => ({
+    players: Array.isArray(d.players) ? d.players.slice(0, 6).map(String) : [],
     toClanId: d.toClanId ? clean(d.toClanId) : null,
     rules: clean(d.rules, 1500),
     format: ["1v1", "2v2", "4v4", "6v6"].includes(d.format) ? d.format : "4v4",
@@ -692,10 +706,12 @@ export const createWar = createServerFn({ method: "POST" })
       target = await clanLeaderId(db, data.toClanId);
       if (!target) return { ok: false as const, error: "invalid" };
     }
+    const ro = await resolveRoster(db, context.userId, data.players, Number(data.format.split("v")[0]));
+    if (!ro.ok) return ro;
     const status = !leader ? "awaiting_leader" : data.toClanId ? "pending" : "open";
     const { data: w, error } = await db
       .from("clan_wars")
-      .insert({ from_clan_id: clan.id, to_clan_id: data.toClanId, rules: data.rules, format: data.format, status, requested_by: context.userId })
+      .insert({ from_clan_id: clan.id, to_clan_id: data.toClanId, rules: data.rules, format: data.format, status, requested_by: context.userId, roster: ro.players })
       .select("id")
       .single();
     if (error || !w) return { ok: false as const, error: "failed" };
@@ -733,7 +749,7 @@ export const approveWarRequest = createServerFn({ method: "POST" })
 
 export const respondWar = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { warId: string; accept: boolean }) => ({ warId: clean(d.warId), accept: !!d.accept }))
+  .inputValidator((d: { warId: string; accept: boolean; players?: string[] }) => ({ warId: clean(d.warId), accept: !!d.accept, players: Array.isArray(d.players) ? d.players.slice(0, 6).map(String) : [] }))
   .handler(async ({ data, context }) => {
     const { db, clan } = await myLedClan(context.userId);
     if (!clan) return { ok: false as const, error: "not_leader" };
@@ -742,9 +758,15 @@ export const respondWar = createServerFn({ method: "POST" })
     if (w.status === "pending" && w.to_clan_id !== clan.id) return { ok: false as const, error: "invalid" };
     if (w.status !== "pending" && w.status !== "open") return { ok: false as const, error: "taken" };
     if (data.accept && (await clanBusy(db, clan.id))) return { ok: false as const, error: "busy" };
+    let toRoster: KwPlayer[] = [];
+    if (data.accept) {
+      const ro = await resolveRoster(db, context.userId, data.players, Number(String(w.format).split("v")[0]) || 4);
+      if (!ro.ok) return ro;
+      toRoster = ro.players;
+    }
     const now = new Date().toISOString();
     const upd = data.accept
-      ? { status: "active", to_clan_id: clan.id, accepted_at: now }
+      ? { status: "active", to_clan_id: clan.id, accepted_at: now, to_roster: toRoster }
       : { status: "rejected", closed_at: now };
     const { data: done } = await db.from("clan_wars").update(upd).eq("id", w.id).eq("status", w.status).select("id");
     if (!done?.length) return { ok: false as const, error: "taken" };

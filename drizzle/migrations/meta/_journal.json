@@ -64,6 +64,13 @@
       "when": 1793795370412,
       "tag": "0008_kw_member_requests_and_chat",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1793798022765,
+      "tag": "0009_kw_roster",
+      "breakpoints": true
     }
   ]
 }
