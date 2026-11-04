@@ -14,6 +14,7 @@ import { BackButton } from "@/components/exg/BackButton";
 import { ChatPlaneIcon } from "@/components/exg/icons";
 import { StoredAvatar } from "@/components/exg/Img";
 import { RoleBadge, type ClanRank } from "@/components/exg/RoleBadge";
+import { useFfProfile } from "@/components/exg/FfProfile";
 import { Button } from "@/components/ui/button";
 import { Paperclip, Smile, Send } from "lucide-react";
 
@@ -117,6 +118,7 @@ function KwChat({ war, clanId }: { war: Database["public"]["Tables"]["clan_wars"
   const { t } = useI18n();
   const { userId, ledClan } = useAuth();
   const isLeader = ledClan?.id === clanId && ledClan.status === "approved";
+  const profile = useFfProfile();
   const send = useServerFn(sendKwMessage);
   const close = useServerFn(closeWar);
   const [msgs, setMsgs] = useState<KwMsg[]>([]);
@@ -165,7 +167,11 @@ function KwChat({ war, clanId }: { war: Database["public"]["Tables"]["clan_wars"
           return (
             <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
               <div className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm ${mine ? "bg-primary text-primary-foreground" : ours ? "bg-muted" : "border border-secondary/50 bg-secondary/15"}`}>
-                {!mine && <p className="text-[11px] font-semibold opacity-80">{m.author_name ?? "—"}{!ours && war.other?.name ? ` · ${war.other.name}` : ""}</p>}
+                {!mine && (
+                  <button type="button" className="block text-left" onClick={() => m.user_id && profile.open({ userId: m.user_id, nickname: m.author_name ?? null, clanName: war.other?.name ?? null })}>
+                    <p className="text-[11px] font-semibold opacity-80">{m.author_name ?? "—"}{!ours && war.other?.name ? ` · ${war.other.name}` : ""}</p>
+                  </button>
+                )}
                 <p className="whitespace-pre-wrap break-words">{m.body}</p>
               </div>
             </div>
@@ -212,6 +218,7 @@ function KwChat({ war, clanId }: { war: Database["public"]["Tables"]["clan_wars"
           <Button type="submit" size="icon" className="rounded-full" aria-label={t("send")}><Send className="h-4 w-4" /></Button>
         </form>
       </div>
+      {profile.node}
     </div>
   );
 }
@@ -255,6 +262,7 @@ function ChatRoom({ clanId }: { clanId: string }) {
   const scroller = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const stick = useRef(true);
+  const profile = useFfProfile();
 
   const loadAuthors = useCallback(
     async (ids: string[]) => {
@@ -433,7 +441,13 @@ function ChatRoom({ clanId }: { clanId: string }) {
             <div key={m.id}>
               {newDay && <p className="my-2 text-center text-[11px] text-muted-foreground">{day(m.created_at)}</p>}
               <div className={`flex items-end gap-2 ${mine ? "flex-row-reverse" : ""} ${grouped ? "" : "mt-2"}`}>
-                {grouped ? <span className="w-8 shrink-0" /> : <StoredAvatar bucket="avatars" path={a?.avatar_url} fallback={a?.ff_nickname ?? "?"} className={`h-8 w-8 ${rank === "leader" ? "ring-2 ring-gold" : ""}`} />}
+                {grouped ? (
+                  <span className="w-8 shrink-0" />
+                ) : (
+                  <button type="button" className="shrink-0" onClick={() => profile.open({ userId: m.user_id, nickname: a?.ff_nickname ?? null, avatar: a?.avatar_url ?? null, clanName: clan.name, registered: true })}>
+                    <StoredAvatar bucket="avatars" path={a?.avatar_url} fallback={a?.ff_nickname ?? "?"} className={`h-8 w-8 ${rank === "leader" ? "ring-2 ring-gold" : ""}`} />
+                  </button>
+                )}
                 <div className="relative max-w-[78%]">
                   <button
                     type="button"
@@ -544,6 +558,7 @@ function ChatRoom({ clanId }: { clanId: string }) {
           <Send />
         </Button>
       </form>
+      {profile.node}
     </div>
   );
 }

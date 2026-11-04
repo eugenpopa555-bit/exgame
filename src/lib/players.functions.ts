@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { lookupAccount } from "./ff.server";
+import { lookupAccount, lookupProfile } from "./ff.server";
 
 const clean = (s: unknown, max = 40) => String(s ?? "").trim().slice(0, max);
 const uuid = (s: unknown) => {
@@ -139,4 +139,39 @@ export const respondFriendRequest = createServerFn({ method: "POST" })
     const { data: me } = await db.from("profiles").select("ff_nickname").eq("id", context.userId).single();
     await db.from("notifications").insert({ user_id: f.requester_id, type: data.accept ? "friend_accepted" : "friend_rejected", actor_name: me?.ff_nickname ?? null });
     return { ok: true as const };
+  });
+
+// Full Free Fire profile (ranks + BR career stats) straight from the provider, 30-min cached server-side.
+// CS career stats are not offered by the provider (HTTP 403) — cs is always null, never faked.
+export const ffProfile = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { uid?: string | null; userId?: string | null; friendshipId?: string | null; region?: string | null }) => ({
+    uid: d.uid ? clean(d.uid, 15) : null,
+    userId: d.userId ? uuid(d.userId) : null,
+    friendshipId: d.friendshipId ? uuid(d.friendshipId) : null,
+    region: d.region ? clean(d.region, 4) : null,
+  }))
+  .handler(async ({ data, context }) => {
+    const db = await admin();
+    let uid = data.uid && /^\d{5,15}$/.test(data.uid) ? data.uid : null;
+    let region: string | null = data.region;
+    // Resolve the target identity: by app user, by friendship (the other participant), or raw FF UID.
+    let targetUserId = data.userId;
+    if (!targetUserId && data.friendshipId) {
+      const { data: f } = await db.from("friendships").select("requester_id, addressee_id").eq("id", data.friendshipId).maybeSingle();
+      if (f) targetUserId = f.requester_id === context.userId ? f.addressee_id : f.requester_id;
+    }
+    if (targetUserId) {
+      const { data: p } = await db.from("profiles").select("ff_uid, ff_region, banned").eq("id", targetUserId).maybeSingle();
+      if (!p || p.banned) return { status: "unavailable" as const, account: null, br: null, cs: null, fetchedAt: null };
+      uid = uid || p.ff_uid;
+      region = region || p.ff_region;
+    }
+    if (!uid) return { status: "unavailable" as const, account: null, br: null, cs: null, fetchedAt: null };
+    if (!region) {
+      const { data: me } = await db.from("profiles").select("ff_region").eq("id", context.userId).single();
+      region = me?.ff_region ?? "EU";
+    }
+    const res = await lookupProfile(region, uid);
+    return { ...res, uid };
   });

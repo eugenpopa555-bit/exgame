@@ -7,6 +7,7 @@ import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { getPlayer, searchPlayers, sendFriendRequest, respondFriendRequest, type PublicPlayer } from "@/lib/players.functions";
 import { StoredAvatar } from "./Img";
+import { FfProfileDialog } from "./FfProfile";
 import { btn, btnGhost, btnSm, field } from "./ui";
 
 type Detail = Awaited<ReturnType<typeof getPlayer>>;
@@ -26,6 +27,7 @@ export function GlobalSearch() {
   const [res, setRes] = useState<{ results: PublicPlayer[]; ffDown: boolean } | null>(null);
   const [sel, setSel] = useState<PublicPlayer | null>(null);
   const [detail, setDetail] = useState<Detail | null>(null);
+  const [showProfile, setShowProfile] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -52,6 +54,7 @@ export function GlobalSearch() {
   const openPlayer = async (p: PublicPlayer) => {
     setSel(p);
     setDetail(null);
+    setShowProfile(true);
     if (p.id) setDetail(await fetchPlayer({ data: { id: p.id } }));
   };
 
@@ -68,6 +71,12 @@ export function GlobalSearch() {
 
   return (
     <>
+      {sel && showProfile && (
+        <FfProfileDialog
+          target={{ uid: sel.uid, nickname: sel.nickname, level: sel.level, region: sel.region, avatar: sel.avatar, clanName: sel.clanName, registered: sel.registered }}
+          onClose={() => setShowProfile(false)}
+        />
+      )}
       <button
         onClick={() => setOpen(true)}
         className="mx-2 flex min-w-0 flex-1 items-center gap-1.5 rounded-full border border-border bg-card/70 px-3 py-2 text-xs text-muted-foreground transition-colors hover:text-primary"

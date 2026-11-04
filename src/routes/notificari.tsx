@@ -10,6 +10,7 @@ import { useNotifications } from "@/lib/notifications";
 import { approveWarRequest, respondInvite } from "@/lib/exg.functions";
 import { respondFriendRequest } from "@/lib/players.functions";
 import { EmptyState, PageHeader } from "@/components/exg/AppFrame";
+import { useFfProfile } from "@/components/exg/FfProfile";
 import { btnGhost, btnSm } from "@/components/exg/ui";
 
 export const Route = createFileRoute("/notificari")({
@@ -33,6 +34,7 @@ function NotificationsPage() {
   const respond = useServerFn(respondInvite);
   const respondFriend = useServerFn(respondFriendRequest);
   const approveKw = useServerFn(approveWarRequest);
+  const profile = useFfProfile();
   const [busy, setBusy] = useState<string | null>(null);
 
   useEffect(() => {
@@ -70,7 +72,16 @@ function NotificationsPage() {
                 const pending = n.type === "friend_request" && !n.read && n.friendship_id;
                 return (
                   <li key={n.id} className={`glass-card space-y-2 p-4 text-sm ${!n.read ? "border-primary/60" : ""}`}>
-                    <p><b>{n.actor_name ?? "—"}</b> {msg}</p>
+                    <p>
+                      {n.friendship_id ? (
+                        <button type="button" className="font-semibold text-secondary underline-offset-2 hover:underline" onClick={() => profile.open({ friendshipId: n.friendship_id, nickname: n.actor_name })}>
+                          {n.actor_name ?? "—"}
+                        </button>
+                      ) : (
+                        <b>{n.actor_name ?? "—"}</b>
+                      )}{" "}
+                      {msg}
+                    </p>
                     <p className="text-xs text-muted-foreground">{fmtDate(n.created_at, lang)}</p>
                     {pending && (
                       <div className="flex gap-2">
@@ -161,6 +172,7 @@ function NotificationsPage() {
           </ul>
         )}
       </main>
+      {profile.node}
     </>
   );
 }

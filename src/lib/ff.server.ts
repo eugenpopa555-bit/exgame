@@ -70,7 +70,8 @@ async function call(path: string, params: Record<string, string>): Promise<unkno
   return null;
 }
 
-export type FfAccountFull = FfAccount & { serverRegion: string | null; queriedRegion: string; clan: (FfGuild & { id: string }) | null };
+// rawBasic carries the untouched provider fields (ranks, season, region) for callers that need them.
+export type FfAccountFull = FfAccount & { serverRegion: string | null; queriedRegion: string; clan: (FfGuild & { id: string }) | null; rawBasic: any };
 
 function parseGuild(g: any): FfGuild | null {
   const name = str(g?.clanName ?? g?.GuildName);
@@ -108,6 +109,7 @@ export async function lookupAccount(region: string, uid: string): Promise<{ stat
       serverRegion: str(b?.region),
       queriedRegion,
       clan: cid && g ? { ...g, id: cid } : null,
+      rawBasic: b,
     },
   };
 }
@@ -133,3 +135,108 @@ export async function lookupGuild(region: string, guildId: string, captainUid?: 
   }
   return { status: "unavailable", data: null, source: null, guildApi: "offline" };
 }
+
+// ---- Player profile: ranks + BR career stats (all real, nothing invented) ----
+
+export type FfModeStats = {
+  eliminations: number | null;
+  games: number | null;
+  wins: number | null;
+  headshots: number | null;
+  knockdowns: number | null;
+  helpUps: number | null;
+  top3: number | null;
+  top5: number | null;
+  top10: number | null;
+  elimsByVehicle: number | null;
+  highestMatchElims: number | null;
+};
+
+export type FfRanks = {
+  brRank: number | null;
+  brPoints: number | null;
+  brMaxRank: number | null;
+  csRank: number | null;
+  csPoints: number | null;
+  csMaxRank: number | null;
+  seasonId: number | null;
+};
+
+const EMPTY: FfModeStats = {
+  eliminations: null, games: null, wins: null, headshots: null, knockdowns: null,
+  helpUps: null, top3: null, top5: null, top10: null, elimsByVehicle: null, highestMatchElims: null,
+};
+
+function parseMode(raw: any): FfModeStats {
+  if (!raw) return { ...EMPTY };
+  const s = raw.stats ?? {};
+  return {
+    eliminations: num(raw?.eliminations),
+    games: num(raw?.games),
+    wins: num(raw?.wins),
+    headshots: num(s?.headshots),
+    knockdowns: num(s?.knockdowns),
+    helpUps: num(s?.helpUps),
+    top3: num(s?.top3),
+    top5: num(s?.top5),
+    top10: num(s?.top10),
+    elimsByVehicle: num(s?.elimsByVehicle),
+    highestMatchElims: num(s?.highestMatchElims),
+  };
+}
+
+// Simple in-memory cache so repeated profile opens don't burn the provider quota.
+const CACHE_TTL_MS = 30 * 60 * 1000;
+const cache = new Map<string, { at: number; value: unknown }>();
+async function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.value as T;
+  const value = await load();
+  if (value !== null) cache.set(key, { at: Date.now(), value });
+  return value;
+}
+
+export type FfProfileResult = {
+  status: FfStatus;
+  account: (FfAccountFull & { ranks: FfRanks }) | null;
+  br: { solo: FfModeStats; duo: FfModeStats; squad: FfModeStats } | null;
+  cs: FfModeStats | null; // CS career stats are not offered by the provider (HTTP 403) — stays null, never faked
+  fetchedAt: string;
+};
+
+export async function lookupProfile(region: string, uid: string): Promise<FfProfileResult> {
+  const fetchedAt = new Date().toISOString();
+  const key = `profile:${region.toLowerCase()}:${uid}`;
+  const fresh = await cached(key, async () => {
+    const [acc, stats] = await Promise.all([
+      lookupAccount(region, uid),
+      call("api/v1/stats", { region, uid }).catch(() => null),
+    ]);
+    if (acc.status !== "verified" || !acc.data) return null;
+    const raw = (stats ?? null) as any;
+    const b = (acc.data as any).rawBasic ?? null; // rank fields live on basicInfo
+    const ranks: FfRanks = b
+      ? {
+          brRank: num(b?.rank),
+          brPoints: num(b?.rankingPoints),
+          brMaxRank: num(b?.maxRank),
+          csRank: num(b?.csRank),
+          csPoints: num(b?.csRankingPoints),
+          csMaxRank: num(b?.csMaxRank),
+          seasonId: num(b?.seasonId),
+        }
+      : { brRank: null, brPoints: null, brMaxRank: null, csRank: null, csPoints: null, csMaxRank: null, seasonId: null };
+    return {
+      account: { ...acc.data, ranks },
+      br: raw
+        ? { solo: parseMode(raw?.brCareer_solo), duo: parseMode(raw?.brCareer_duo), squad: parseMode(raw?.brCareer_squad) }
+        : null,
+      cs: null,
+    };
+  });
+  if (!fresh) return { status: "unavailable", account: null, br: null, cs: null, fetchedAt };
+  return { status: "verified", account: fresh.account, br: fresh.br, cs: null, fetchedAt };
+}
+
+// lookupAccount currently strips rank fields, so keep raw basicInfo available to lookupProfile.
+

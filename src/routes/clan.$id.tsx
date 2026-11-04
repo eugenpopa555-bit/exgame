@@ -12,6 +12,7 @@ import { prepareImage, uploadImage } from "@/lib/storage";
 import { EmptyState, PageHeader } from "@/components/exg/AppFrame";
 import { PencilBadge, StoredAvatar } from "@/components/exg/Img";
 import { RoleBadge, rankLabel, type ClanRank } from "@/components/exg/RoleBadge";
+import { useFfProfile } from "@/components/exg/FfProfile";
 import { btnGhost, btnSm, field } from "@/components/exg/ui";
 
 function AddMember({ clanId }: { clanId: string; onChange: () => void }) {
@@ -133,6 +134,7 @@ function ClanPage() {
   const rmInvite = useServerFn(revokeInvite);
   const setStatus = useServerFn(setMemberStatus);
   const setRole = useServerFn(setMemberRole);
+  const profile = useFfProfile();
 
   const clanQ = useQuery({
     queryKey: ["clan", id, userId],
@@ -314,11 +316,17 @@ function ClanPage() {
               const rank: ClanRank = m.user_id === clan.leader_id ? "leader" : m.role === "coleader" ? "coleader" : m.role === "officer" ? "officer" : "member";
               return (
                 <div key={m.user_id} className="flex items-center gap-2">
-                  <StoredAvatar bucket="avatars" path={m.p?.avatar_url} fallback={m.p?.ff_nickname ?? "?"} className="h-9 w-9" />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm">{m.p?.ff_nickname ?? "—"}</p>
-                    <RoleBadge rank={rank} />
-                  </div>
+                  <button
+                    type="button"
+                    className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                    onClick={() => profile.open({ userId: m.user_id, nickname: m.p?.ff_nickname ?? null, avatar: m.p?.avatar_url ?? null, clanName: clan?.name ?? null, registered: true })}
+                  >
+                    <StoredAvatar bucket="avatars" path={m.p?.avatar_url} fallback={m.p?.ff_nickname ?? "?"} className="h-9 w-9" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm">{m.p?.ff_nickname ?? "—"}</p>
+                      <RoleBadge rank={rank} />
+                    </div>
+                  </button>
                   {canManage && rank !== "leader" && (
                     <>
                       <select
@@ -349,6 +357,7 @@ function ClanPage() {
           </section>
         )}
       </main>
+      {profile.node}
     </>
   );
 }
