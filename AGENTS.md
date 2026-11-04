@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
+- App entry waits for restored auth state, sends signed-out home visitors to the existing /auth screen, and returns authenticated players home; why: sign-in appears first without flashing home or interrupting valid sessions and public invitation/recovery links.
 - Home prize promotion uses a separate display-only prize schedule; why: animation changes must not overwrite stored rounds or winner payouts.
 - Tournament and Messages share the BackButton control; why: their navigation-free screens need a consistent, always-visible return action.
 - Tournament uses bounded verified-score pages and an independent count/nearest-predecessor query for own-clan standing, ordered by points descending then ID ascending; why: ranks and progress stay correct beyond the loaded page and ties remain stable without editable scores.

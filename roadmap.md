@@ -1,4 +1,6 @@
 # Tournament redesign
+- [x] Show sign-in first for signed-out home visitors and return home after authentication; signed-out RO/RU browser checks and four routing/entry tests passed; saved-session entry and invitation/recovery routes preserved.
+- [ ] Verify successful login → home with a real account: blocked, no requesting-user session is available and automatic session minting cannot identify their Free Fire account.
 - [x] Podium and compact ranking connected to stored verified scores.
 - [x] Progressive paginated loading and independent own-clan position.
 - [x] Fixed clan bar, RO/RU and small-screen checks.

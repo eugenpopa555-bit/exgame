@@ -33,7 +33,7 @@ function AuthPage() {
   const { next } = Route.useSearch();
   const navigate = useNavigate();
   const register = useServerFn(registerPlayer);
-  const [tab, setTab] = useState<"login" | "register" | "forgot">("register");
+  const [tab, setTab] = useState<"login" | "register" | "forgot">("login");
   const [savedUid, setSavedUid] = useState<string | null>(null);
   const [mode, setMode] = useState<"member" | "leader">("member");
   const [region, setRegion] = useState("EU");
@@ -65,7 +65,7 @@ function AuthPage() {
   };
 
   useEffect(() => {
-    if (userId) navigate({ to: next ?? "/profil", replace: true });
+    if (userId) navigate({ to: next ?? "/", replace: true });
   }, [userId, next, navigate]);
 
   useEffect(() => {

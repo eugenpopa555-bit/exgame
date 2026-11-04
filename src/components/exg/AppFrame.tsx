@@ -65,9 +65,11 @@ function ProfileAvatar() {
 
 export function AppFrame({ children }: { children: ReactNode }) {
   const { t } = useI18n();
+  const { userId } = useAuth();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const unread = useUnread(path.startsWith("/mesaje"));
   useLiveSiteData();
+  if (path === "/auth" || (path === "/" && !userId)) return <div className="mx-auto min-h-dvh max-w-md pb-6">{children}</div>;
   if (path.startsWith("/admin")) return <div className="mx-auto min-h-dvh max-w-5xl">{children}</div>;
   if (path.startsWith("/mesaje")) return <div className="fixed inset-0 mx-auto max-w-md overflow-hidden">{children}</div>;
   if (path.startsWith("/turneu")) return <div className="mx-auto min-h-dvh max-w-md overflow-x-clip">{children}</div>;
@@ -107,10 +109,11 @@ export function AppFrame({ children }: { children: ReactNode }) {
 }
 
 export function PageHeader({ title, right }: { title?: string; right?: ReactNode }) {
+  const path = useRouterState({ select: (s) => s.location.pathname });
   return (
     <header className="sticky top-0 z-30 flex items-center justify-between bg-background/80 px-4 py-3 backdrop-blur">
       <span className="shrink-0"><Brand /></span>
-      <GlobalSearch />
+      {path !== "/auth" && <GlobalSearch />}
       {right ?? <SettingsMenu />}
       {title && <h1 className="sr-only">{title}</h1>}
     </header>

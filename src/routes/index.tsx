@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { useCurrentRound, useServerOffset, useSettings } from "@/lib/data";
@@ -6,6 +6,8 @@ import { PageHeader } from "@/components/exg/AppFrame";
 import { Countdown } from "@/components/exg/Countdown";
 import { KwSection } from "@/components/exg/KwSection";
 import { HOME_PRIZE_PLACES } from "@/lib/prize-display";
+import { useAuth } from "@/lib/auth";
+import { appEntryState } from "@/lib/app-entry";
 import heroSide from "@/assets/hero-side.jpg";
 
 export const Route = createFileRoute("/")({
@@ -19,8 +21,21 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: Home,
+  component: HomeEntry,
 });
+
+function HomeEntry() {
+  const { ready, userId } = useAuth();
+  const { t } = useI18n();
+  const state = appEntryState(ready, userId);
+  if (state === "loading") return (
+    <div role="status" aria-label={t("loading")} className="grid min-h-dvh place-items-center">
+      <span className="h-7 w-7 animate-spin rounded-full border-2 border-border border-t-primary motion-reduce:animate-none" />
+    </div>
+  );
+  if (state === "login") return <Navigate to="/auth" search={{ next: "/" }} replace />;
+  return <Home />;
+}
 
 function Home() {
   const { t, lang } = useI18n();
