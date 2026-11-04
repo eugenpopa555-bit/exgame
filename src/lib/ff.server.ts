@@ -198,7 +198,7 @@ async function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
 
 export type FfProfileResult = {
   status: FfStatus;
-  account: (FfAccountFull & { ranks: FfRanks }) | null;
+  account: (FfAccountFull & { ranks: FfRanks; likes: number | null }) | null;
   br: { solo: FfModeStats; duo: FfModeStats; squad: FfModeStats } | null;
   cs: FfModeStats | null; // CS career stats are not offered by the provider (HTTP 403) — stays null, never faked
   fetchedAt: string;
@@ -226,7 +226,7 @@ export async function lookupProfile(region: string, uid: string): Promise<FfProf
         }
       : { brRank: null, brPoints: null, brMaxRank: null, csRank: null, csPoints: null, csMaxRank: null, seasonId: null };
     return {
-      account: { ...acc.data, ranks },
+      account: { ...acc.data, ranks, likes: num(b?.liked) }, // basicInfo.liked = real profile likes
       br: raw
         ? { solo: parseMode(raw?.brCareer_solo), duo: parseMode(raw?.brCareer_duo), squad: parseMode(raw?.brCareer_squad) }
         : null,

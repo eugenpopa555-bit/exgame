@@ -219,3 +219,8 @@
 
 @keyframes kw-found-glow { 0%,100% { box-shadow: 0 0 10px var(--color-primary); } 50% { box-shadow: 0 0 24px var(--color-secondary); border-color: var(--color-secondary); } }
 .kw-found { animation: kw-found-glow 2.4s ease-in-out infinite; }
+.ff-hero { background: radial-gradient(120% 90% at 0% 0%, oklch(0.6 0.26 300 / 35%), transparent 60%), radial-gradient(90% 80% at 100% 0%, oklch(0.8 0.15 85 / 22%), transparent 60%); }
+.ff-avatar-ring { background: conic-gradient(var(--gold), var(--primary), var(--secondary), var(--gold)); animation: ff-spin-glow 3s ease-in-out infinite; }
+@keyframes ff-spin-glow { 0%,100% { box-shadow: 0 0 8px oklch(0.6 0.26 300 / 50%); } 50% { box-shadow: 0 0 16px oklch(0.8 0.15 85 / 55%); } }
+.ff-rank { background: linear-gradient(90deg, oklch(0.8 0.15 85 / 12%), oklch(0.6 0.26 300 / 12%)); }
+.ff-emblem { filter: drop-shadow(0 0 6px oklch(0.8 0.15 85 / 45%)); }

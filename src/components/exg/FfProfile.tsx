@@ -40,6 +40,17 @@ function Stat({ label, value, sub }: { label: string; value: string; sub?: strin
   );
 }
 
+/** Neutral emblem: no rank name/tier is implied because the provider gives only unmapped numeric codes. */
+function RankEmblem() {
+  return (
+    <svg viewBox="0 0 40 46" className="ff-emblem h-11 w-10 shrink-0" aria-hidden>
+      <defs><linearGradient id="ffEm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="var(--gold)" /><stop offset="1" stopColor="var(--primary)" /></linearGradient></defs>
+      <path d="M20 2 37 9v14c0 11-8 18-17 21C11 41 3 34 3 23V9z" fill="url(#ffEm)" opacity=".9" />
+      <path d="M20 10l3 7h7l-5.5 4.5 2 7.5L20 25l-6.5 4 2-7.5L10 17h7z" fill="var(--background)" opacity=".85" />
+    </svg>
+  );
+}
+
 export function FfProfileDialog({ target, onClose }: { target: FfProfileTarget; onClose: () => void }) {
   const { lang } = useI18n();
   const ru = lang === "ru";
@@ -91,7 +102,7 @@ export function FfProfileDialog({ target, onClose }: { target: FfProfileTarget; 
   const br = mode === "br" ? (squad === "total" ? (data?.br ? totals([data.br.solo, data.br.duo, data.br.squad]) : null) : data?.br?.[squad] ?? null) : null;
 
   const winRate = br ? pct(br.wins, br.games) : null;
-  const kd = br && br.games ? pct(br.eliminations, br.games) : null;
+  const kd = br && br.games && br.eliminations !== null ? Math.round((br.eliminations / br.games) * 100) / 100 : null;
   const hsRate = br && br.eliminations ? pct(br.headshots, br.eliminations) : null;
 
   const seg = (active: boolean) =>
@@ -107,43 +118,33 @@ export function FfProfileDialog({ target, onClose }: { target: FfProfileTarget; 
         className="glass-card no-scrollbar max-h-[88dvh] w-full max-w-[320px] overflow-y-auto rounded-2xl p-4 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* header */}
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <StoredAvatar bucket="avatars" path={target.avatar} fallback={(nickname ?? "EX").slice(0, 2).toUpperCase()} className="h-12 w-12" />
-            <div className="min-w-0">
-              <p className="truncate font-display text-base leading-tight">{nickname ?? "—"}</p>
+        {/* header — Free Fire style banner */}
+        <div className="ff-hero relative -mx-4 -mt-4 overflow-hidden rounded-t-2xl px-4 pb-3 pt-4">
+          <button aria-label="×" onClick={onClose} className="absolute right-3 top-2 text-xl leading-none text-muted-foreground">×</button>
+          <div className="flex items-center gap-3">
+            <div className="ff-avatar-ring rounded-full p-[2px]">
+              <StoredAvatar bucket="avatars" path={target.avatar} fallback={(nickname ?? "EX").slice(0, 2).toUpperCase()} className="h-14 w-14" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-display text-lg leading-tight text-glow">{nickname ?? "—"}</p>
+              <p className="truncate text-[11px] text-muted-foreground">🏆 {clanName ?? L("Fără clan", "Без клана")}</p>
               <p className="text-[10px] text-muted-foreground">
                 {target.registered ?? false ? `✅ EX GAMING` : `❌ ${L("neînregistrat", "не зарегистр.")}`}
               </p>
             </div>
           </div>
-          <button aria-label="×" onClick={onClose} className="text-xl leading-none text-muted-foreground">×</button>
+          <div className="mt-3 flex items-stretch divide-x divide-border rounded-xl bg-background/50 py-1.5 text-center">
+            <div className="flex-1"><div className="font-display text-base">{n(level)}</div><div className="text-[9px] text-muted-foreground">{L("Nivel", "Уровень")}</div></div>
+            <div className="flex-1"><div className="font-display text-base">{region ?? "—"}</div><div className="text-[9px] text-muted-foreground">{L("Regiune", "Регион")}</div></div>
+            <div className="flex-1"><div className="font-display text-base text-[var(--gold)]">👍 {acc?.likes == null ? "—" : n(acc.likes)}</div><div className="text-[9px] text-muted-foreground">{L("Like-uri", "Лайки")}</div></div>
+          </div>
+          <button
+            className="mt-1.5 w-full rounded-lg px-2 py-1 text-center text-[11px] text-muted-foreground active:bg-accent"
+            onClick={async () => { if (shownUid) await navigator.clipboard.writeText(shownUid).catch(() => {}); }}
+          >
+            UID {shownUid ?? "—"} <span aria-hidden>·</span> {L("copiază", "копировать")}
+          </button>
         </div>
-
-        <div className="mt-2 grid grid-cols-3 gap-1.5 text-center">
-          <div className="rounded-lg bg-card/60 px-1 py-1">
-            <div className="font-display text-sm">⭐ {n(level)}</div>
-            <div className="text-[9px] text-muted-foreground">{L("Nivel", "Уровень")}</div>
-          </div>
-          <div className="rounded-lg bg-card/60 px-1 py-1">
-            <div className="font-display text-sm">🌍 {region ?? "—"}</div>
-            <div className="text-[9px] text-muted-foreground">{L("Regiune", "Регион")}</div>
-          </div>
-          <div className="rounded-lg bg-card/60 px-1 py-1 truncate" title={clanName ?? ""}>
-            <div className="truncate font-display text-sm">🏆 {clanName ?? "—"}</div>
-            <div className="text-[9px] text-muted-foreground">{L("Clan", "Клан")}</div>
-          </div>
-        </div>
-
-        <button
-          className="mt-1.5 w-full rounded-lg bg-card/60 px-2 py-1 text-center text-[11px] text-muted-foreground active:bg-accent"
-          onClick={async () => {
-            if (shownUid) await navigator.clipboard.writeText(shownUid).catch(() => {});
-          }}
-        >
-          🆔 {shownUid ?? "—"} <span aria-hidden>·</span> {L("copiază", "копировать")}
-        </button>
 
         {/* mode selector */}
         <div className="mt-3 flex gap-1 rounded-xl bg-muted/60 p-1">
@@ -162,9 +163,10 @@ export function FfProfileDialog({ target, onClose }: { target: FfProfileTarget; 
             </div>
 
             {ranks && (ranks.brPoints !== null || ranks.brRank !== null) && (
-              <div className="mt-2 flex items-center justify-between rounded-xl border border-border bg-gradient-to-r from-[var(--secondary)]/10 to-[var(--primary)]/10 px-3 py-2">
-                <div>
-                  <div className="font-display text-xl leading-none">{n(ranks.brPoints)}</div>
+              <div className="ff-rank mt-2 flex items-center gap-3 rounded-xl border border-border px-3 py-2">
+                <RankEmblem />
+                <div className="flex-1">
+                  <div className="font-display text-2xl leading-none text-[var(--gold)]">{n(ranks.brPoints)}</div>
                   <div className="text-[9px] text-muted-foreground">{L("Puncte rang BR", "Очки ранга BR")}</div>
                 </div>
                 <div className="text-right">
@@ -213,9 +215,10 @@ export function FfProfileDialog({ target, onClose }: { target: FfProfileTarget; 
         {mode === "cs" && (
           <>
             {ranks && (ranks.csPoints !== null || ranks.csRank !== null) && (
-              <div className="mt-2 flex items-center justify-between rounded-xl border border-border bg-gradient-to-r from-[var(--secondary)]/10 to-[var(--primary)]/10 px-3 py-2">
-                <div>
-                  <div className="font-display text-xl leading-none">{n(ranks.csPoints)}</div>
+              <div className="ff-rank mt-2 flex items-center gap-3 rounded-xl border border-border px-3 py-2">
+                <RankEmblem />
+                <div className="flex-1">
+                  <div className="font-display text-2xl leading-none text-[var(--gold)]">{n(ranks.csPoints)}</div>
                   <div className="text-[9px] text-muted-foreground">{L("Puncte rang CS", "Очки ранга CS")}</div>
                 </div>
                 <div className="text-right">

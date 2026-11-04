@@ -16,3 +16,4 @@
 - [x] Full Free Fire player profile in a narrow centered window (`FfProfileDialog`): ranks BR/CS with points and season, Solo/Duo/Squad/TOTAL BR career stats, CS stats shown as unavailable (provider returns 403), copy UID, refresh, 30-min server cache; opens from search, clan members, clan chat, KW chat and friend notifications; verified live for uid 9322162937 (3437 BR pts, 6537 kills TOTAL) and from the clan page.
 - [ ] Rank names/emblems (Diamond, Heroic…): blocked, the provider gives only numeric codes with no confirmed mapping — points + code are shown until a mapping is confirmed.
 - [x] Android APK export (Capacitor wrapper loading https://exgame.app, signed release build, EX GAMING launcher icon + splash): saved as EX-GAMING-v1.0.0.apk.
+- [x] Real Free Fire likes (basicInfo.liked) shown in profile; Free Fire-style profile header with neutral rank emblem; K/D fix (was ×100). Verified live: 3405 likes, K/D 2.93.
