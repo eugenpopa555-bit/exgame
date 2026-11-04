@@ -146,7 +146,9 @@ export function KwSection() {
             <Link to="/kw/$id" params={{ id: w.id }} className="shrink-0 text-xs text-secondary">{t("kwOpenChat")} ›</Link>
           ) : myClan ? (
             <button aria-label={t("accept")} disabled={busy} onClick={() => { setPickFor(pickFor === key ? null : key); setAccPlayers([]); }} className={`grid h-10 w-10 shrink-0 place-items-center rounded-full text-2xl font-bold shadow-glow transition-transform active:scale-90 ${pickFor === key ? "bg-secondary text-secondary-foreground" : "bg-primary text-primary-foreground"}`}>{pickFor === key ? "×" : "+"}</button>
-          ) : null}
+          ) : (
+            <button aria-label="+" onClick={() => { toast.message(t("kwPlusLeader")); nav({ to: "/kw/$id", params: { id: w.id } }); }} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-primary/60 bg-primary/20 text-2xl font-bold text-primary transition-transform active:scale-90">+</button>
+          )}
         </div>
         <details className="group mt-2">
           <summary className="flex cursor-pointer list-none items-center justify-between rounded-lg bg-background/50 px-3 py-2 text-xs font-semibold [&::-webkit-details-marker]:hidden">
@@ -232,22 +234,22 @@ export function KwSection() {
                 <p className="text-center text-xs font-semibold text-primary">{t("kwSearching")} {progress}%</p>
               </div>
             )}
-            {searched && (
-              <>
-                <p className={`text-center text-sm font-semibold ${results.length ? "text-primary" : "text-muted-foreground"}`}>
-                  {results.length ? `✅ ${t("kwFound")}` : t("kwNoneFound")}
-                </p>
-                <ul className="no-scrollbar max-h-72 space-y-2 overflow-y-auto overscroll-contain">
-                  {results.map((w) => <li key={w.id}>{item(w, "s")}</li>)}
-                </ul>
-                {!!results.length && !myClan && <p className="text-center text-xs text-muted-foreground">{t("kwPlusLeader")}</p>}
-              </>
-            )}
           </div>
         )}
 
       </div>
     </section>
+    {mode === "search" && searched && (
+      <section className="kw-found rounded-2xl border-2 border-primary/70 bg-card/80 p-3 shadow-glow">
+        <p className={`mb-2 text-center text-sm font-semibold ${results.length ? "text-primary" : "text-muted-foreground"}`}>
+          {results.length ? `✅ ${t("kwFound")} (${results.length})` : t("kwNoneFound")}
+        </p>
+        <ul className="no-scrollbar max-h-72 space-y-2 overflow-y-auto overscroll-contain">
+          {results.map((w) => <li key={w.id}>{item(w, "s")}</li>)}
+        </ul>
+        {!!results.length && !myClan && <p className="mt-2 text-center text-xs text-muted-foreground">{t("kwPlusLeader")}</p>}
+      </section>
+    )}
     <section className="space-y-2">
       <h3 className="px-1 text-sm font-semibold uppercase tracking-wider text-secondary">{t("kwOpen")}</h3>
       {open.length ? (

@@ -216,3 +216,6 @@
     display: none;
   }
 }
+
+@keyframes kw-found-glow { 0%,100% { box-shadow: 0 0 10px var(--color-primary); } 50% { box-shadow: 0 0 24px var(--color-secondary); border-color: var(--color-secondary); } }
+.kw-found { animation: kw-found-glow 2.4s ease-in-out infinite; }

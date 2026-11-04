@@ -11,6 +11,7 @@ import { useNotifications } from "@/lib/notifications";
 import { PageHeader, SettingsMenu } from "@/components/exg/AppFrame";
 import { ChangePassword } from "@/components/exg/ForgotPassword";
 import { PencilBadge, StoredAvatar } from "@/components/exg/Img";
+import { KwHistory } from "@/components/exg/KwHistory";
 import { btn, btnGhost, field } from "@/components/exg/ui";
 
 const REGIONS = ["EU", "IND", "BR", "SG", "RU", "ID", "TW", "US", "VN", "TH", "ME", "PK", "CIS", "BD", "NA", "SAC"];
@@ -136,6 +137,7 @@ function Profile() {
   const accountRows = (
     <>
             <ChangePassword uid={profile?.ff_uid} />
+            <KwHistory />
             <Link to="/turneu" className="flex justify-between px-5 py-3.5 text-sm">
               {t("prizes")} / {t("winners")} <span className="text-muted-foreground">›</span>
             </Link>
