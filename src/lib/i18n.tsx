@@ -83,6 +83,12 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const s = localStorage.getItem("exg-lang");
     if (s === "ro" || s === "ru") setLangState(s);
+    else {
+      // First visit: follow the phone's language (Russian → RU, otherwise RO).
+      const langs = navigator.languages?.length ? navigator.languages : [navigator.language];
+      const ru = langs.find((l) => /^(ru|ro|mo)/i.test(l ?? ""));
+      if (ru && /^ru/i.test(ru)) setLangState("ru");
+    }
   }, []);
   useEffect(() => {
     document.documentElement.lang = lang;

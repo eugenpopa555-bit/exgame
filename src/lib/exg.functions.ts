@@ -654,7 +654,7 @@ async function clanBusy(db: any, clanId: string) {
   const { data } = await db
     .from("clan_wars")
     .select("id")
-    .or(`and(from_clan_id.eq.${clanId},status.in.(open,pending,active)),and(to_clan_id.eq.${clanId},status.eq.active)`)
+    .or(`and(from_clan_id.eq.${clanId},status.in.(awaiting_leader,open,pending,active)),and(to_clan_id.eq.${clanId},status.eq.active)`)
     .limit(1);
   return !!data?.length;
 }
@@ -662,6 +662,16 @@ async function clanLeaderId(db: any, clanId: string | null) {
   if (!clanId) return null;
   const { data } = await db.from("clans").select("leader_id, name").eq("id", clanId).single();
   return data as { leader_id: string; name: string | null } | null;
+}
+
+async function myKwClan(userId: string) {
+  const db = await admin();
+  const { data: led } = await db.from("clans").select("id, name, leader_id").eq("leader_id", userId).eq("status", "approved").maybeSingle();
+  if (led) return { db, clan: led, leader: true };
+  const { data: m } = await db.from("clan_members").select("clan_id").eq("user_id", userId).eq("status", "active").maybeSingle();
+  if (!m) return { db, clan: null, leader: false };
+  const { data: c } = await db.from("clans").select("id, name, leader_id").eq("id", m.clan_id).eq("status", "approved").maybeSingle();
+  return { db, clan: c, leader: false };
 }
 
 export const createWar = createServerFn({ method: "POST" })
@@ -672,8 +682,8 @@ export const createWar = createServerFn({ method: "POST" })
     format: ["1v1", "2v2", "4v4", "6v6"].includes(d.format) ? d.format : "4v4",
   }))
   .handler(async ({ data, context }) => {
-    const { db, clan } = await myLedClan(context.userId);
-    if (!clan) return { ok: false as const, error: "not_leader" };
+    const { db, clan, leader } = await myKwClan(context.userId);
+    if (!clan) return { ok: false as const, error: "not_member" };
     if (data.rules.length < 3) return { ok: false as const, error: "rules" };
     if (data.toClanId === clan.id) return { ok: false as const, error: "invalid" };
     if (await clanBusy(db, clan.id)) return { ok: false as const, error: "busy" };
@@ -682,17 +692,43 @@ export const createWar = createServerFn({ method: "POST" })
       target = await clanLeaderId(db, data.toClanId);
       if (!target) return { ok: false as const, error: "invalid" };
     }
+    const status = !leader ? "awaiting_leader" : data.toClanId ? "pending" : "open";
     const { data: w, error } = await db
       .from("clan_wars")
-      .insert({ from_clan_id: clan.id, to_clan_id: data.toClanId, rules: data.rules, format: data.format, status: data.toClanId ? "pending" : "open" })
+      .insert({ from_clan_id: clan.id, to_clan_id: data.toClanId, rules: data.rules, format: data.format, status, requested_by: context.userId })
       .select("id")
       .single();
     if (error || !w) return { ok: false as const, error: "failed" };
-    if (target) {
-      const { data: me } = await db.from("profiles").select("ff_nickname").eq("id", context.userId).single();
-      await db.from("notifications").insert({ user_id: target.leader_id, type: "kw_challenge", war_id: w.id, clan_id: clan.id, actor_name: me?.ff_nickname ?? null, clan_name: clan.name });
+    const { data: me } = await db.from("profiles").select("ff_nickname").eq("id", context.userId).single();
+    if (!leader) {
+      await db.from("notifications").insert({ user_id: clan.leader_id, type: "kw_member_request", war_id: w.id, clan_id: clan.id, actor_name: me?.ff_nickname ?? null, clan_name: clan.name });
+      return { ok: true as const, id: w.id, awaiting: true };
     }
-    return { ok: true as const, id: w.id };
+    if (target) await db.from("notifications").insert({ user_id: target.leader_id, type: "kw_challenge", war_id: w.id, clan_id: clan.id, actor_name: me?.ff_nickname ?? null, clan_name: clan.name });
+    return { ok: true as const, id: w.id, awaiting: false };
+  });
+
+/** Leader approves or rejects a KW request made by one of their members. */
+export const approveWarRequest = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { warId: string; accept: boolean }) => ({ warId: clean(d.warId), accept: !!d.accept }))
+  .handler(async ({ data, context }) => {
+    const { db, clan } = await myLedClan(context.userId);
+    if (!clan) return { ok: false as const, error: "not_leader" };
+    const { data: w } = await db.from("clan_wars").select("*").eq("id", data.warId).single();
+    if (!w || w.from_clan_id !== clan.id || w.status !== "awaiting_leader") return { ok: false as const, error: "taken" };
+    const now = new Date().toISOString();
+    const status = data.accept ? (w.to_clan_id ? "pending" : "open") : "rejected";
+    const { data: done } = await db.from("clan_wars").update({ status, ...(data.accept ? {} : { closed_at: now }) }).eq("id", w.id).eq("status", "awaiting_leader").select("id");
+    if (!done?.length) return { ok: false as const, error: "taken" };
+    await db.from("notifications").update({ read: true }).eq("war_id", w.id).eq("user_id", context.userId);
+    const { data: me } = await db.from("profiles").select("ff_nickname").eq("id", context.userId).single();
+    if (w.requested_by) await db.from("notifications").insert({ user_id: w.requested_by, type: data.accept ? "kw_req_approved" : "kw_req_denied", war_id: w.id, clan_id: clan.id, actor_name: me?.ff_nickname ?? null, clan_name: clan.name });
+    if (data.accept && w.to_clan_id) {
+      const target = await clanLeaderId(db, w.to_clan_id);
+      if (target) await db.from("notifications").insert({ user_id: target.leader_id, type: "kw_challenge", war_id: w.id, clan_id: clan.id, actor_name: me?.ff_nickname ?? null, clan_name: clan.name });
+    }
+    return { ok: true as const };
   });
 
 export const respondWar = createServerFn({ method: "POST" })
@@ -751,7 +787,7 @@ export const sendKwMessage = createServerFn({ method: "POST" })
   .inputValidator((d: { warId: string; body: string }) => ({ warId: clean(d.warId), body: clean(d.body, 1000) }))
   .handler(async ({ data, context }) => {
     if (!data.body) return { ok: false as const };
-    const { db, clan } = await myLedClan(context.userId);
+    const { db, clan } = await myKwClan(context.userId);
     if (!clan) return { ok: false as const };
     const { data: w } = await db.from("clan_wars").select("from_clan_id, to_clan_id, status").eq("id", data.warId).single();
     if (!w || w.status !== "active" || (w.from_clan_id !== clan.id && w.to_clan_id !== clan.id)) return { ok: false as const };

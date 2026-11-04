@@ -192,6 +192,7 @@ export type Database = {
           from_clan_id: string
           from_closed: boolean
           id: string
+          requested_by: string | null
           rules: string
           status: string
           to_clan_id: string | null
@@ -205,6 +206,7 @@ export type Database = {
           from_clan_id: string
           from_closed?: boolean
           id?: string
+          requested_by?: string | null
           rules?: string
           status?: string
           to_clan_id?: string | null
@@ -218,6 +220,7 @@ export type Database = {
           from_clan_id?: string
           from_closed?: boolean
           id?: string
+          requested_by?: string | null
           rules?: string
           status?: string
           to_clan_id?: string | null

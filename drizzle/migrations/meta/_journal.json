@@ -57,6 +57,13 @@
       "when": 1793736940337,
       "tag": "0007_friendships",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1793795370412,
+      "tag": "0008_kw_member_requests_and_chat",
+      "breakpoints": true
     }
   ]
 }

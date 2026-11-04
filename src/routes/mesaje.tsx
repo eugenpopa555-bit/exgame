@@ -1,4 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { closeWar, sendKwMessage } from "@/lib/exg.functions";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -28,6 +31,7 @@ export const Route = createFileRoute("/mesaje")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
+  validateSearch: (s: Record<string, unknown>): { kw?: string } => (typeof s["kw"] === "string" && s["kw"] ? { kw: s["kw"] } : {}),
   component: Messages,
 });
 
@@ -57,7 +61,159 @@ function Messages() {
         </main>
       </div>
     );
-  return <ChatRoom clanId={membership!.clan_id} />;
+  return <ClanMessages clanId={membership!.clan_id} />;
+}
+
+/** Clan chat plus, while a KW is active, the clan-vs-clan conversation as a second tab. */
+function ClanMessages({ clanId }: { clanId: string }) {
+  const { t } = useI18n();
+  const { kw } = Route.useSearch();
+  const nav = Route.useNavigate();
+  const qc = useQueryClient();
+  const war = useQuery({
+    queryKey: ["my-active-war", clanId],
+    queryFn: async () => {
+      const { data: w } = await supabase
+        .from("clan_wars")
+        .select("*")
+        .eq("status", "active")
+        .or(`from_clan_id.eq.${clanId},to_clan_id.eq.${clanId}`)
+        .order("accepted_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (!w) return null;
+      const otherId = w.from_clan_id === clanId ? w.to_clan_id : w.from_clan_id;
+      const { data: other } = otherId ? await supabase.from("clans").select("id, name, logo_url").eq("id", otherId).maybeSingle() : { data: null };
+      return { ...w, other };
+    },
+  });
+  useEffect(() => {
+    const ch = supabase
+      .channel(`mywar-${clanId}-${Math.random().toString(36).slice(2)}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "clan_wars" }, () => qc.invalidateQueries({ queryKey: ["my-active-war", clanId] }))
+      .subscribe();
+    return () => {
+      supabase.removeChannel(ch);
+    };
+  }, [clanId, qc]);
+  const w = war.data;
+  const showKw = !!w && kw === w.id;
+  return (
+    <div className="flex h-full flex-col">
+      {w && (
+        <div className="grid shrink-0 grid-cols-2 gap-1 border-b border-border bg-card/80 px-3 pb-1.5 pt-[calc(0.375rem+env(safe-area-inset-top))] text-xs font-semibold">
+          <button onClick={() => nav({ search: {} })} className={`rounded-full py-1.5 ${!showKw ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>{t("clanChat")}</button>
+          <button onClick={() => nav({ search: { kw: w.id } })} className={`truncate rounded-full px-2 py-1.5 ${showKw ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>⚔️ KW · {w.other?.name ?? "?"}</button>
+        </div>
+      )}
+      <div className="min-h-0 flex-1">{showKw ? <KwChat war={w!} clanId={clanId} /> : <ChatRoom clanId={clanId} />}</div>
+    </div>
+  );
+}
+
+type KwMsg = Database["public"]["Tables"]["kw_messages"]["Row"];
+
+function KwChat({ war, clanId }: { war: Database["public"]["Tables"]["clan_wars"]["Row"] & { other: { id: string; name: string | null; logo_url: string | null } | null }; clanId: string }) {
+  const { t } = useI18n();
+  const { userId, ledClan } = useAuth();
+  const isLeader = ledClan?.id === clanId && ledClan.status === "approved";
+  const send = useServerFn(sendKwMessage);
+  const close = useServerFn(closeWar);
+  const [msgs, setMsgs] = useState<KwMsg[]>([]);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    let live = true;
+    supabase.from("kw_messages").select("*").eq("war_id", war.id).order("created_at").limit(300).then(({ data }) => live && setMsgs(data ?? []));
+    const ch = supabase
+      .channel(`kwchat-${war.id}-${Math.random().toString(36).slice(2)}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "kw_messages", filter: `war_id=eq.${war.id}` }, (p) => {
+        const m = p.new as KwMsg;
+        setMsgs((cur) => (cur.some((x) => x.id === m.id) ? cur : [...cur, m]));
+      })
+      .subscribe();
+    return () => {
+      live = false;
+      supabase.removeChannel(ch);
+    };
+  }, [war.id]);
+  useLayoutEffect(() => {
+    if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
+  }, [msgs]);
+  const side = war.from_clan_id === clanId ? "from" : "to";
+  const iClosed = side === "from" ? war.from_closed : war.to_closed;
+  const otherClosed = side === "from" ? war.to_closed : war.from_closed;
+  return (
+    <div className="flex h-full flex-col">
+      <header className="flex shrink-0 items-center gap-3 border-b border-border bg-background/90 px-3 py-2.5 backdrop-blur">
+        <BackButton />
+        <StoredAvatar bucket="clan-logos" path={war.other?.logo_url ?? null} fallback={war.other?.name ?? "CL"} />
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-base">VS {war.other?.name ?? "?"}</h1>
+          <p className="text-xs text-muted-foreground">{t("kwClanChat")} · {war.format}</p>
+        </div>
+      </header>
+      <details className="shrink-0 border-b border-border bg-card/80 px-4 py-2 text-xs">
+        <summary className="cursor-pointer text-primary">📜 {t("kwRulesLabel")}</summary>
+        <p className="mt-1 whitespace-pre-wrap text-sm">{war.rules}</p>
+      </details>
+      <div ref={scroller} className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 py-3">
+        {msgs.map((m) => {
+          const mine = m.user_id === userId;
+          const ours = m.clan_id === clanId;
+          return (
+            <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+              <div className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm ${mine ? "bg-primary text-primary-foreground" : ours ? "bg-muted" : "border border-secondary/50 bg-secondary/15"}`}>
+                {!mine && <p className="text-[11px] font-semibold opacity-80">{m.author_name ?? "—"}{!ours && war.other?.name ? ` · ${war.other.name}` : ""}</p>}
+                <p className="whitespace-pre-wrap break-words">{m.body}</p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="shrink-0 space-y-2 border-t border-border bg-background/90 px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2">
+        {otherClosed && !iClosed && <p className="text-center text-xs text-gold">{t("kwOtherClosed")}</p>}
+        {isLeader ? (
+          iClosed ? (
+            <p className="text-center text-xs text-muted-foreground">{t("kwWaitOther")}</p>
+          ) : (
+            <button
+              disabled={busy}
+              className="w-full rounded-full border border-border py-1.5 text-xs font-semibold text-muted-foreground"
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  const r = await close({ data: { warId: war.id } });
+                  if (!r.ok) toast.error(t("error"));
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              🏁 {t("kwClose")}
+            </button>
+          )
+        ) : (
+          <p className="text-center text-[11px] text-muted-foreground">{t("kwLeaderClose")}</p>
+        )}
+        <form
+          className="flex gap-2"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const body = text.trim();
+            if (!body) return;
+            setText("");
+            const r = await send({ data: { warId: war.id, body } });
+            if (!r.ok) toast.error(t("error"));
+          }}
+        >
+          <input className="min-w-0 flex-1 rounded-full border border-border bg-card px-4 py-2 text-sm" value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} placeholder={t("writeMessage")} />
+          <Button type="submit" size="icon" className="rounded-full" aria-label={t("send")}><Send className="h-4 w-4" /></Button>
+        </form>
+      </div>
+    </div>
+  );
 }
 
 function MessagesHeader() {

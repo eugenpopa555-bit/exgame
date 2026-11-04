@@ -32,7 +32,7 @@ export function useWars() {
         await supabase
           .from("clan_wars")
           .select("*")
-          .in("status", ["open", "pending", "active"])
+          .in("status", ["awaiting_leader", "open", "pending", "active"])
           .order("created_at", { ascending: false })
           .limit(50)
       ).data ?? [],
@@ -40,39 +40,68 @@ export function useWars() {
 }
 
 export function errText(t: (k: any) => string, e: string) {
-  return e === "busy" ? t("kwBusy") : e === "not_leader" ? t("kwLeaderOnly") : e === "taken" ? t("kwTaken") : t("error");
+  return e === "not_member" ? t("kwMemberOnly") : e === "busy" ? t("kwBusy") : e === "not_leader" ? t("kwLeaderOnly") : e === "taken" ? t("kwTaken") : t("error");
 }
 
 export function KwSection() {
   const { t } = useI18n();
   const nav = useNavigate();
-  const { userId, ledClan } = useAuth();
+  const { userId, ledClan, membership } = useAuth();
   const myClan = ledClan?.status === "approved" ? ledClan : null;
+  const memberClan = myClan ?? (membership?.status === "active" && membership.clan?.status === "approved" ? membership.clan : null);
   const { data: clans } = useRankedClans();
   const { data: wars } = useWars();
   const create = useServerFn(createWar);
   const respond = useServerFn(respondWar);
   const [mode, setMode] = useState<null | "request" | "search">(null);
   const [q, setQ] = useState("");
-  const [target, setTarget] = useState<string | null>(null);
   const [rules, setRules] = useState("");
   const [format, setFormat] = useState<string>("4v4");
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<number | null>(null);
+  const [searched, setSearched] = useState(false);
 
   const clanById = useMemo(() => new Map((clans ?? []).map((c) => [c.id, c])), [clans]);
-  const mine = myClan ? wars?.find((w) => (w.from_clan_id === myClan.id && w.status !== "pending") || (w.status === "active" && w.to_clan_id === myClan.id) || (w.status === "pending" && w.from_clan_id === myClan.id)) : null;
+  const mineClan = memberClan;
+  const mine = mineClan ? wars?.find((w) => (w.from_clan_id === mineClan.id) || (w.status === "active" && w.to_clan_id === mineClan.id)) : null;
   const open = (wars ?? []).filter((w) => w.status === "open");
-  const results = (clans ?? []).filter((c) => c.id !== myClan?.id && (!q || (c.name ?? "").toLowerCase().includes(q.toLowerCase()) || c.guild_id.includes(q))).slice(0, 8);
+  // Search only among clans that posted an open KW request.
+  const results = open.filter((w) => {
+    if (w.from_clan_id === memberClan?.id) return false;
+    const c = clanById.get(w.from_clan_id);
+    return !q || (c?.name ?? "").toLowerCase().includes(q.toLowerCase()) || (c?.guild_id ?? "").includes(q);
+  });
+  const runSearch = () => {
+    setSearched(false);
+    setProgress(0);
+    const start = Date.now();
+    const tick = () => {
+      const p = Math.min(100, Math.round(((Date.now() - start) / 1800) * 100));
+      setProgress(p);
+      if (p < 100) requestAnimationFrame(tick);
+      else setTimeout(() => { setProgress(null); setSearched(true); }, 250);
+    };
+    requestAnimationFrame(tick);
+  };
+  const acceptOpen = async (warId: string) => {
+    setBusy(true);
+    try {
+      const r = await respond({ data: { warId, accept: true } });
+      if (!r.ok) toast.error(errText(t, r.error));
+      else nav({ to: "/mesaje", search: { kw: warId } });
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const submit = async () => {
     setBusy(true);
     try {
-      const r = await create({ data: { toClanId: mode === "search" ? target : null, rules, format } });
+      const r = await create({ data: { toClanId: null, rules, format } });
       if (!r.ok) toast.error(r.error === "rules" ? t("kwRules") : errText(t, r.error));
       else {
-        toast.success(t("inviteSent"));
+        toast.success(r.awaiting ? t("kwMemberSent") : t("inviteSent"));
         setMode(null);
-        setTarget(null);
         setRules("");
       }
     } catch {
@@ -109,9 +138,15 @@ export function KwSection() {
         </div>
 
         {mine && (
-          <Link to="/kw/$id" params={{ id: mine.id }} className="block rounded-xl border border-primary/60 bg-primary/15 px-4 py-3 text-sm backdrop-blur-sm">
-            <span className="font-semibold">{t("kwMine")}</span> · {mine.status === "active" ? clanById.get(mine.from_clan_id === myClan?.id ? mine.to_clan_id! : mine.from_clan_id)?.name : t("kwWaiting")} ›
+          mine.status === "active" ? (
+            <Link to="/mesaje" search={{ kw: mine.id }} className="block rounded-xl border border-primary/60 bg-primary/15 px-4 py-3 text-sm backdrop-blur-sm">
+            <span className="font-semibold">{t("kwMine")}</span> · {mine.status === "active" ? clanById.get(mine.from_clan_id === mineClan?.id ? mine.to_clan_id! : mine.from_clan_id)?.name : t("kwWaiting")} ›
           </Link>
+          ) : (
+            <Link to="/kw/$id" params={{ id: mine.id }} className="block rounded-xl border border-primary/60 bg-primary/15 px-4 py-3 text-sm backdrop-blur-sm">
+            <span className="font-semibold">{t("kwMine")}</span> · {mine.status === "active" ? clanById.get(mine.from_clan_id === mineClan?.id ? mine.to_clan_id! : mine.from_clan_id)?.name : t("kwWaiting")} ›
+          </Link>
+          )
         )}
 
         <div className="grid grid-cols-2 gap-3">
@@ -126,9 +161,9 @@ export function KwSection() {
         {mode && !userId && (
           <Link to="/auth" search={{ next: "/" }} className="block text-center text-sm text-primary">{t("signInFirst")}</Link>
         )}
-        {mode && userId && !myClan && <p className="text-center text-sm text-muted-foreground">{t("kwLeaderOnly")}</p>}
+        {mode && userId && !memberClan && <p className="text-center text-sm text-muted-foreground">{t("kwMemberOnly")}</p>}
 
-        {mode === "request" && myClan && (
+        {mode === "request" && memberClan && (
           <div className="space-y-2 rounded-xl border border-border bg-background/60 p-3 backdrop-blur-sm">
             {rulesForm}
             <button className={`${btnSm} w-full py-2.5`} disabled={busy} onClick={submit}>{busy ? t("loading") : t("kwSendGlobal")}</button>
@@ -136,35 +171,51 @@ export function KwSection() {
         )}
 
         {mode === "search" && (
-          <div className="space-y-2 rounded-xl border border-border bg-background/60 p-3 backdrop-blur-sm">
-            <input className={`${field} bg-background/70`} placeholder={t("kwSearchPh")} value={q} onChange={(e) => setQ(e.target.value)} />
-            <ul className="divide-y divide-border">
-              {results.map((c) => (
-                <li key={c.id} className="py-2">
-                  <div className="flex items-center gap-3">
-                    <StoredAvatar bucket="clan-logos" path={c.logo_url} fallback={c.name ?? "CL"} className="h-9 w-9" />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold">{c.name ?? t("unnamed")}</p>
-                      <p className="text-[11px] text-muted-foreground">ID {c.guild_id}</p>
-                    </div>
-                    {myClan && (
-                      <button className={target === c.id ? btnGhost : btnSm} onClick={() => setTarget(target === c.id ? null : c.id)}>
-                        {target === c.id ? "✕" : t("kwChallenge")}
-                      </button>
-                    )}
-                  </div>
-                  {target === c.id && myClan && (
-                    <div className="mt-2 space-y-2">
-                      {rulesForm}
-                      <button className={`${btnSm} w-full py-2.5`} disabled={busy} onClick={submit}>
-                        {busy ? t("loading") : `${t("kwSendTo")} ${c.name ?? ""}`}
-                      </button>
-                    </div>
-                  )}
-                </li>
-              ))}
-              {!results.length && <li className="py-2 text-sm text-muted-foreground">{t("noClans")}</li>}
-            </ul>
+          <div className="space-y-3 rounded-xl border border-border bg-background/60 p-3 backdrop-blur-sm">
+            <p className="text-[11px] text-muted-foreground">{t("kwSearchOnlyReq")}</p>
+            <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); runSearch(); }}>
+              <input className={`${field} bg-background/70`} placeholder={t("kwSearchPh")} value={q} onChange={(e) => { setQ(e.target.value); setSearched(false); }} />
+              <button className={btnSm} disabled={progress !== null}>🔍</button>
+            </form>
+            {progress !== null && (
+              <div className="space-y-1" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
+                <div className="h-2.5 overflow-hidden rounded-full bg-muted">
+                  <div className="h-full rounded-full bg-gradient-to-r from-primary to-secondary shadow-glow transition-[width] duration-100" style={{ width: `${progress}%` }} />
+                </div>
+                <p className="text-center text-xs font-semibold text-primary">{t("kwSearching")} {progress}%</p>
+              </div>
+            )}
+            {searched && (
+              <>
+                <p className={`text-center text-sm font-semibold ${results.length ? "text-primary" : "text-muted-foreground"}`}>
+                  {results.length ? `✅ ${t("kwFound")}` : t("kwNoneFound")}
+                </p>
+                <ul className="divide-y divide-border">
+                  {results.map((w) => {
+                    const c = clanById.get(w.from_clan_id);
+                    return (
+                      <li key={w.id} className="py-2">
+                        <div className="flex items-center gap-3">
+                          <StoredAvatar bucket="clan-logos" path={c?.logo_url ?? null} fallback={c?.name ?? "CL"} className="h-9 w-9" />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-semibold">{c?.name ?? t("unnamed")}</p>
+                            <p className="text-[11px] text-muted-foreground">{w.format}{c?.guild_id ? ` · ID ${c.guild_id}` : ""}</p>
+                          </div>
+                          {myClan ? (
+                            <button aria-label={t("accept")} disabled={busy} onClick={() => acceptOpen(w.id)} className="grid h-9 w-9 place-items-center rounded-full bg-primary text-xl font-bold text-primary-foreground shadow-glow active:scale-95">+</button>
+                          ) : null}
+                        </div>
+                        <details className="mt-1 text-sm">
+                          <summary className="cursor-pointer text-xs text-muted-foreground">{t("kwRulesLabel")}</summary>
+                          <p className="mt-1 whitespace-pre-wrap text-sm">{w.rules}</p>
+                        </details>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {!!results.length && !myClan && <p className="text-center text-xs text-muted-foreground">{t("kwPlusLeader")}</p>}
+              </>
+            )}
           </div>
         )}
 
@@ -190,20 +241,7 @@ export function KwSection() {
                       <Link to="/kw/$id" params={{ id: w.id }} className="mt-2 inline-block text-xs text-secondary">{t("kwOpenChat")} ›</Link>
                     ) : (
                       myClan && (
-                        <button
-                          className={`${btnSm} mt-2`}
-                          disabled={busy}
-                          onClick={async () => {
-                            setBusy(true);
-                            try {
-                              const r = await respond({ data: { warId: w.id, accept: true } });
-                              if (!r.ok) toast.error(errText(t, r.error));
-                              else nav({ to: "/kw/$id", params: { id: w.id } });
-                            } finally {
-                              setBusy(false);
-                            }
-                          }}
-                        >
+                        <button className={`${btnSm} mt-2`} disabled={busy} onClick={() => acceptOpen(w.id)}>
                           {t("accept")}
                         </button>
                       )

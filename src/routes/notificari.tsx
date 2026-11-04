@@ -7,7 +7,7 @@ import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { fmtDate } from "@/lib/data";
 import { useNotifications } from "@/lib/notifications";
-import { respondInvite } from "@/lib/exg.functions";
+import { approveWarRequest, respondInvite } from "@/lib/exg.functions";
 import { respondFriendRequest } from "@/lib/players.functions";
 import { EmptyState, PageHeader } from "@/components/exg/AppFrame";
 import { btnGhost, btnSm } from "@/components/exg/ui";
@@ -32,11 +32,12 @@ function NotificationsPage() {
   const { data, refetch, unread } = useNotifications();
   const respond = useServerFn(respondInvite);
   const respondFriend = useServerFn(respondFriendRequest);
+  const approveKw = useServerFn(approveWarRequest);
   const [busy, setBusy] = useState<string | null>(null);
 
   useEffect(() => {
     if (!userId || !unread) return;
-    const ids = (data ?? []).filter((n) => !n.read && n.type !== "clan_invite" && n.type !== "kw_challenge" && n.type !== "friend_request").map((n) => n.id);
+    const ids = (data ?? []).filter((n) => !n.read && n.type !== "clan_invite" && n.type !== "kw_challenge" && n.type !== "kw_member_request" && n.type !== "friend_request").map((n) => n.id);
     if (ids.length) supabase.from("notifications").update({ read: true }).in("id", ids).then(() => refetch());
   }, [userId, unread, data, refetch]);
 
@@ -91,9 +92,10 @@ function NotificationsPage() {
                 );
               }
               const text = t(
-                ({ join_request: "nJoinRequest", clan_invite: "nInvite", invite_accepted: "nAccepted", kw_challenge: "nKwChallenge", kw_accepted: "nKwAccepted", kw_rejected: "nKwRejected", kw_closed: "nKwClosed" } as const)[n.type as "clan_invite"] ?? "nRejected",
+                ({ join_request: "nJoinRequest", clan_invite: "nInvite", invite_accepted: "nAccepted", kw_challenge: "nKwChallenge", kw_accepted: "nKwAccepted", kw_rejected: "nKwRejected", kw_closed: "nKwClosed", kw_member_request: "nKwMemberRequest", kw_req_approved: "nKwReqApproved", kw_req_denied: "nKwReqDenied" } as const)[n.type as "clan_invite"] ?? "nRejected",
               );
               const pendingInvite = n.type === "clan_invite" && !n.read && n.request_id;
+              const pendingKw = n.type === "kw_member_request" && !n.read && n.war_id;
               return (
                 <li key={n.id} className={`glass-card space-y-2 p-4 text-sm ${!n.read ? "border-primary/60" : ""}`}>
                   <p>
@@ -109,6 +111,22 @@ function NotificationsPage() {
                     <Link to="/kw/$id" params={{ id: n.war_id }} className={btnSm + " inline-block"}>
                       {t("kwOpenChat")} ›
                     </Link>
+                  )}
+                  {pendingKw && (
+                    <div className="flex gap-2">
+                      {[true, false].map((accept) => (
+                        <button key={String(accept)} className={accept ? btnSm : btnGhost} disabled={busy === n.id} onClick={async () => {
+                          setBusy(n.id);
+                          try {
+                            const r = await approveKw({ data: { warId: n.war_id!, accept } });
+                            r.ok ? toast.success(t("saved")) : toast.error(r.error === "not_leader" ? t("kwLeaderOnly") : t("kwTaken"));
+                            await refetch();
+                          } finally {
+                            setBusy(null);
+                          }
+                        }}>{accept ? t("accept") : t("reject")}</button>
+                      ))}
+                    </div>
                   )}
                   {pendingInvite && (
                     <div className="flex gap-2">

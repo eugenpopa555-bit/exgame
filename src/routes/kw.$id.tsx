@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -7,11 +7,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { fmtDate } from "@/lib/data";
-import { closeWar, respondWar, sendKwMessage } from "@/lib/exg.functions";
+import { closeWar, respondWar } from "@/lib/exg.functions";
 import { PageHeader } from "@/components/exg/AppFrame";
 import { StoredAvatar } from "@/components/exg/Img";
 import { errText } from "@/components/exg/KwSection";
-import { btnGhost, btnSm, field } from "@/components/exg/ui";
+import { btnGhost, btnSm } from "@/components/exg/ui";
 import kwBg from "@/assets/kw-bg.jpg";
 
 export const Route = createFileRoute("/kw/$id")({
@@ -31,14 +31,11 @@ export const Route = createFileRoute("/kw/$id")({
 function KwPage() {
   const { id } = Route.useParams();
   const { t, lang } = useI18n();
-  const { ledClan, userId } = useAuth();
+  const { ledClan, membership } = useAuth();
   const qc = useQueryClient();
   const close = useServerFn(closeWar);
   const respond = useServerFn(respondWar);
-  const send = useServerFn(sendKwMessage);
-  const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
-  const endRef = useRef<HTMLDivElement>(null);
 
   const war = useQuery({
     queryKey: ["war", id],
@@ -52,26 +49,19 @@ function KwPage() {
     },
   });
   const w = war.data;
-  const myClanId = ledClan?.status === "approved" ? ledClan.id : null;
+  const isLeader = ledClan?.status === "approved";
+  const myClanId = isLeader ? ledClan!.id : membership?.status === "active" ? membership.clan_id : null;
   const side = w && myClanId ? (w.from_clan_id === myClanId ? "from" : w.to_clan_id === myClanId ? "to" : null) : null;
-
-  const msgs = useQuery({
-    queryKey: ["kw-msgs", id],
-    enabled: !!side,
-    queryFn: async () => (await supabase.from("kw_messages").select("*").eq("war_id", id).order("created_at").limit(300)).data ?? [],
-  });
 
   useEffect(() => {
     const ch = supabase
       .channel(`kw-${id}-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "clan_wars", filter: `id=eq.${id}` }, () => qc.invalidateQueries({ queryKey: ["war", id] }))
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "kw_messages", filter: `war_id=eq.${id}` }, () => qc.invalidateQueries({ queryKey: ["kw-msgs", id] }))
       .subscribe();
     return () => {
       supabase.removeChannel(ch);
     };
   }, [id, qc]);
-  useEffect(() => endRef.current?.scrollIntoView({ block: "end" }), [msgs.data?.length]);
 
   if (war.isLoading) return <PageHeader />;
   if (!w)
@@ -120,7 +110,7 @@ function KwPage() {
               <Side c={w.to} color="border-secondary" />
             </div>
             <p className="mt-3 text-center text-xs text-muted-foreground">
-              {w.status === "open" ? t("kwGlobal") : w.status === "pending" ? t("kwWaiting") : w.status === "active" ? `${t("round_active")} · ${fmtDate(w.accepted_at, lang)}` : t("kwClosed")}
+              {w.status === "awaiting_leader" ? t("kwWaiting") : w.status === "open" ? t("kwGlobal") : w.status === "pending" ? t("kwWaiting") : w.status === "active" ? `${t("round_active")} · ${fmtDate(w.accepted_at, lang)}` : t("kwClosed")}
             </p>
           </div>
         </section>
@@ -130,7 +120,7 @@ function KwPage() {
           <p className="mt-1 whitespace-pre-wrap text-sm">{w.rules}</p>
         </section>
 
-        {side === "to" && w.status === "pending" && (
+        {isLeader && side === "to" && w.status === "pending" && (
           <div className="flex gap-2">
             {[true, false].map((accept) => (
               <button
@@ -154,48 +144,17 @@ function KwPage() {
           </div>
         )}
 
-        {side === "from" && (w.status === "open" || w.status === "pending") && (
+        {isLeader && side === "from" && (w.status === "open" || w.status === "pending" || w.status === "awaiting_leader") && (
           <button className={btnGhost} disabled={busy} onClick={doClose}>{t("kwCancel")}</button>
         )}
 
         {w.status === "active" && side && (
-          <section className="glass-card flex flex-col p-3">
-            <h2 className="mb-2 text-sm font-semibold">{t("kwChat")}</h2>
-            <div className="max-h-[50dvh] min-h-40 space-y-2 overflow-y-auto">
-              {(msgs.data ?? []).map((m) => {
-                const mine = m.user_id === userId;
-                return (
-                  <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-                    <div className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm ${mine ? "bg-primary text-primary-foreground" : "bg-muted"}`}>
-                      {!mine && <p className="text-[11px] font-semibold opacity-80">{m.author_name}</p>}
-                      <p className="whitespace-pre-wrap break-words">{m.body}</p>
-                    </div>
-                  </div>
-                );
-              })}
-              <div ref={endRef} />
-            </div>
-            <form
-              className="mt-2 flex gap-2"
-              onSubmit={async (e) => {
-                e.preventDefault();
-                const body = text.trim();
-                if (!body) return;
-                setText("");
-                const r = await send({ data: { warId: id, body } });
-                if (!r.ok) toast.error(t("error"));
-                else qc.invalidateQueries({ queryKey: ["kw-msgs", id] });
-              }}
-            >
-              <input className={field} value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} placeholder="…" />
-              <button className={btnSm}>{t("send")}</button>
-            </form>
-          </section>
+          <Link to="/mesaje" search={{ kw: w.id }} className={`${btnSm} block w-full py-2.5 text-center`}>💬 {t("kwOpenInMessages")}</Link>
         )}
 
         {w.status === "active" && !side && <p className="text-sm text-muted-foreground">{t("kwNoAccess")}</p>}
 
-        {w.status === "active" && side && (
+        {w.status === "active" && side && isLeader && (
           <div className="space-y-2 text-center">
             {otherClosed && !iClosed && <p className="text-sm text-gold">{t("kwOtherClosed")}</p>}
             {iClosed ? (
