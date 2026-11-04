@@ -27,3 +27,4 @@
 - Global player search and friendships go through `src/lib/players.functions.ts`, returning only a public projection; friendship writes are server-only; why: no private profile data or forged requests.
 - KW (clan wars): any active member may create a request, but member requests start as `awaiting_leader` until their leader approves from Notifications; only leaders accept (+) or close; the active KW chat lives in Mesaje (`?kw=`) and is open to active members of both clans; why: leaders keep control while both clans can talk.
 - First-visit language follows the phone (`navigator.languages`: ru → RU, else RO) until the player picks one; why: no manual setup for Russian speakers.
+- KW rosters (chosen players) are resolved server-side from Free Fire IDs and stored on the war; why: opponents see real names/levels before accepting, never typed names.
