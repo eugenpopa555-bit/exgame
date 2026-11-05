@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { verifyAdminCode } from "@/lib/admin-code.functions";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
@@ -44,7 +45,9 @@ const TABS = ["admin_hero", "admin_apps", "admin_round", "admin_winners", "admin
 
 function Admin() {
   const { t, lang } = useI18n();
-  const { ready, isAdmin } = useAuth();
+  const { ready, isAdmin, userId } = useAuth();
+  const [unlocked, setUnlocked] = useState(false);
+  useEffect(() => setUnlocked(!!userId && sessionStorage.getItem("exg-admin-ok") === userId), [userId]);
   const [tab, setTab] = useState<(typeof TABS)[number]>("admin_hero");
   return (
     <div className="px-4 pb-10">
@@ -54,8 +57,12 @@ function Admin() {
         </Link>
         <LangSwitch />
       </header>
-      {!ready ? null : !isAdmin ? (
+      {!ready ? null : !userId ? (
+        <Link to="/auth" search={{ next: "/admin" }} className="glass-card block p-6 text-center text-primary">{t("signInFirst")}</Link>
+      ) : !isAdmin ? (
         <p className="glass-card p-6 text-center">{t("notAdmin")}</p>
+      ) : !unlocked ? (
+        <AdminCodeGate onOk={() => { sessionStorage.setItem("exg-admin-ok", userId); setUnlocked(true); }} />
       ) : (
         <>
           <h1 className="mb-3 text-2xl">{t("adminPanel")}</h1>
@@ -505,5 +512,27 @@ function ResetsTab() {
         </li>
       ))}
     </ul>
+  );
+}
+
+function AdminCodeGate({ onOk }: { onOk: () => void }) {
+  const { lang } = useI18n();
+  const ru = lang === "ru";
+  const verify = useServerFn(verifyAdminCode);
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  return (
+    <form className="glass-card mx-auto max-w-[320px] space-y-3 p-5 text-center" onSubmit={async (e) => {
+      e.preventDefault();
+      setBusy(true);
+      try {
+        const r = await verify({ data: { code } });
+        if (r.ok) onOk(); else toast.error(ru ? "Неверный код" : "Cod greșit");
+      } catch { toast.error(ru ? "Ошибка" : "Eroare"); } finally { setBusy(false); }
+    }}>
+      <h1 className="text-xl">{ru ? "Вход в админ" : "Intrare în admin"}</h1>
+      <input className={field + " text-center tracking-[0.4em]"} inputMode="numeric" autoFocus maxLength={12} placeholder="••••••" value={code} onChange={(e) => setCode(e.target.value)} />
+      <button className={btnSm + " w-full"} disabled={busy || !code}>{ru ? "Войти" : "Intră"}</button>
+    </form>
   );
 }
