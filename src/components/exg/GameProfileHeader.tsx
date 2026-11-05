@@ -21,7 +21,7 @@ type Props = {
   capacity?: number | null | undefined;
   onClose?: () => void;
   onPhoto?: () => void;
-  onView?: () => void;
+  onView?: (() => void) | undefined;
 };
 
 export function GameProfileHeader({ nickname, uid, clanName, region, level, likes, avatar, registered, clanId, guildId, memberCount, capacity, onClose, onPhoto, onView }: Props) {

@@ -37,4 +37,4 @@
 
 ## Own-profile statistics button
 - [x] Added compact gold View action below the level, opening the shared own-player BR/CS profile window; existing photos and other functions preserved.
-- [ ] Verify own-profile button with authenticated real player data.
+- [x] Verified own UID 2709490297 opens real BR stats (12275 kills, 3637 matches, 509 wins); CS unavailable state and close/reopen passed on desktop, 430px, 320px and short phone viewport; eight regression tests passed.
