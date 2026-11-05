@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useI18n } from "@/lib/i18n";
 import { field } from "./ui";
+import { Button } from "@/components/ui/button";
 
 export type KwPlayer = { uid: string; nickname: string; level: number | null; region: string | null; clanName: string | null };
 
@@ -19,14 +20,13 @@ export function RosterView({ players, title }: { players: KwPlayer[]; title?: st
     <div className="space-y-1.5">
       <p className="text-[11px] font-semibold uppercase tracking-wider text-secondary">{title ?? t("kwRoster")}</p>
       {players.length ? (
-        <ul className="grid grid-cols-2 gap-1.5">
-          {players.map((p) => (
+        <ul className="space-y-2">
+          {players.map((p, index) => (
             <li key={p.uid}>
-              <button type="button" onClick={() => profile.open({ uid: p.uid, region: p.region, nickname: p.nickname, level: p.level, clanName: p.clanName })} className="w-full rounded-lg border border-border bg-background/60 px-2.5 py-2 text-left transition-colors hover:border-primary">
-                <p className="truncate text-sm font-semibold">{p.nickname}</p>
-                <p className="text-[11px] text-muted-foreground">ID {p.uid}</p>
-                <p className="text-[11px] font-semibold text-primary">{t("kwLevel")} {p.level ?? "—"}</p>
-              </button>
+              <Button variant="ghost" onClick={() => profile.open({ uid: p.uid, region: p.region, nickname: p.nickname, level: p.level, clanName: p.clanName })} className="kw-player-row w-full rounded-none p-0" aria-label={p.nickname}>
+                <span className="kw-player-number" aria-hidden>{index + 1}</span>
+                <span className="kw-player-name">{p.nickname}</span>
+              </Button>
             </li>
           ))}
         </ul>

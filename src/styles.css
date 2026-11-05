@@ -103,6 +103,9 @@
   --ff-id-gold: oklch(0.88 0.17 94);
   --ff-id-gold-shade: oklch(0.71 0.15 80);
   --ff-id-gold-surface: linear-gradient(125deg, var(--ff-id-gold), var(--ff-id-gold-shade));
+  --kw-player-band: oklch(0.4 0.07 65);
+  --kw-player-edge: oklch(0.12 0.008 285);
+  --kw-player-text-shadow: 0 1px 2px var(--kw-player-edge);
   --ranking-surface: linear-gradient(180deg, oklch(0.19 0.035 260 / 96%), var(--background));
   --ranking-shade: linear-gradient(180deg, var(--background) 0%, transparent 25%, oklch(0.14 0.03 285 / 35%) 65%, var(--background) 100%);
   --ranking-dock: linear-gradient(120deg, var(--secondary), var(--primary));
@@ -257,3 +260,7 @@
 .ff-clan-logo { border-radius: 4px; }
 .ff-clan-leadership { background: var(--background); }
 .ff-clan-link { background: var(--muted); border-left: 3px solid var(--gold); }
+.kw-player-row { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 0; min-height: 42px; height: auto; border: 1px solid var(--kw-player-edge); background: var(--kw-player-band); }
+.kw-player-row:hover, .kw-player-row:focus-visible { background: var(--kw-player-band); filter: brightness(1.15); }
+.kw-player-number { display: grid; place-items: center; align-self: stretch; min-height: 42px; background: var(--ff-id-dark); color: var(--muted-foreground); border-right: 1px solid var(--kw-player-edge); font-family: var(--font-display); font-size: 22px; }
+.kw-player-name { min-width: 0; padding: 9px 12px; white-space: normal; overflow-wrap: anywhere; color: var(--gold); font-family: var(--font-sans); font-weight: 600; font-size: 15px; text-align: center; text-shadow: var(--kw-player-text-shadow); }
