@@ -1,4 +1,7 @@
 # Tournament redesign
+## Admin link and sponsor accounts
+- [x] Removed in-app admin entry and preserved /admin protection; shared platform-aware HTTPS normalization covers existing handles and new saves; six link tests passed, signed-out phone checks and build OK.
+- [ ] Authenticated sponsor save → profile → account tap: blocked because no requesting-user session is available; session minting cannot match the requesting user's account.
 ## Real Free Fire clan synchronization
 - [x] Matched chosen KW players to full-width numbered bronze/gold reference rows; real roster preserved, authenticated captain-profile tap verified at 430px and 320px, build OK, preview only.
 - [x] Added movable 320px clan identity dialog modeled on reference, actual clan logo/captain avatar, real level 2 and 10/55 members, stored slogan; authenticated drag and captain-profile opening passed, eight regression tests passed, build OK, preview only. Unavailable honors/tags not invented.

@@ -81,7 +81,7 @@ function LinkUid() {
 
 function Profile() {
   const { t } = useI18n();
-  const { ready, userId, profile, membership, ledClan, isAdmin, refresh, signOut } = useAuth();
+  const { ready, userId, profile, membership, ledClan, refresh, signOut } = useAuth();
   const navigate = useNavigate();
   const leave = useServerFn(leaveClan);
   const recheck = useServerFn(refreshMyFf);
@@ -232,12 +232,6 @@ function Profile() {
         </section>
 
         <SponsorsSection />
-
-        {isAdmin && (
-          <Link to="/admin" className="glass-card block p-4 text-center font-semibold text-primary">
-            {t("adminPanel")}
-          </Link>
-        )}
 
       </main>
     </>

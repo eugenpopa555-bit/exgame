@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useI18n } from "@/lib/i18n";
 import { btnGhost, btnSm, field } from "./ui";
 import { SOCIALS, SOCIAL_LABEL, SocialIcon, useSponsors, type Social } from "./Sponsors";
+import { SOCIAL_BASE, socialUrl } from "@/lib/sponsor-links";
 
 type Form = { id?: string; name: string; role: string; description: string } & Record<Social, string>;
 const empty: Form = { name: "", role: "", description: "", tiktok: "", instagram: "", facebook: "", telegram: "", vk: "" };
@@ -16,8 +17,10 @@ export function SponsorsAdmin() {
   const [busy, setBusy] = useState(false);
   const save = async () => {
     if (!f.name.trim()) { toast.error(ru ? "Введите имя" : "Scrie numele"); return; }
+    const invalid = SOCIALS.find((k) => f[k].trim() && !socialUrl(k, f[k]));
+    if (invalid) { toast.error(`${SOCIAL_LABEL[invalid]}: ${ru ? "неверное имя аккаунта или ссылка" : "nume de cont sau link invalid"}`); return; }
     setBusy(true);
-    const row = { name: f.name.trim(), role: f.role.trim() || null, description: f.description.trim() || null, ...Object.fromEntries(SOCIALS.map((k) => [k, f[k].trim() || null])) };
+    const row = { name: f.name.trim(), role: f.role.trim() || null, description: f.description.trim() || null, ...Object.fromEntries(SOCIALS.map((k) => [k, socialUrl(k, f[k])])) };
     const { error } = f.id ? await supabase.from("sponsors").update(row).eq("id", f.id) : await supabase.from("sponsors").insert(row);
     setBusy(false);
     if (error) { toast.error(error.message); return; }
@@ -33,9 +36,12 @@ export function SponsorsAdmin() {
         <input className={field} placeholder={ru ? "Чем занимается (напр. Призы турнира)" : "Ce funcție îndeplinește (ex. Premii turneu)"} value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })} />
         <textarea className={field} rows={3} placeholder={ru ? "Описание" : "Descriere"} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
         {SOCIALS.map((k) => (
-          <label key={k} className="flex items-center gap-2">
+          <label key={k} className="flex items-start gap-2">
             <SocialIcon kind={k} className="h-5 w-5 shrink-0 text-primary" />
-            <input className={field} placeholder={`${SOCIAL_LABEL[k]} link`} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
+            <span className="min-w-0 flex-1">
+              <span className="mb-1 block text-xs text-muted-foreground">{SOCIAL_BASE[k]}</span>
+              <input className={field} aria-label={SOCIAL_LABEL[k]} autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder={ru ? "@аккаунт или https://…" : "@cont sau https://…"} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
+            </span>
           </label>
         ))}
         <div className="flex gap-2">

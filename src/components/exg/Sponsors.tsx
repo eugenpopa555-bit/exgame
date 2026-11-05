@@ -3,23 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, Info } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useI18n } from "@/lib/i18n";
-
-export const SOCIALS = ["tiktok", "instagram", "facebook", "telegram", "vk"] as const;
-export type Social = (typeof SOCIALS)[number];
-export const SOCIAL_LABEL: Record<Social, string> = { tiktok: "TikTok", instagram: "Instagram", facebook: "Facebook", telegram: "Telegram", vk: "VK" };
-
-/** Only http(s) links are ever rendered as clickable. */
-export function safeUrl(v: string | null | undefined) {
-  if (!v) return null;
-  const s = v.trim();
-  const withProto = /^https?:\/\//i.test(s) ? s : `https://${s}`;
-  try {
-    const u = new URL(withProto);
-    return u.protocol === "https:" || u.protocol === "http:" ? u.href : null;
-  } catch {
-    return null;
-  }
-}
+import { SOCIALS, SOCIAL_LABEL, socialUrl, type Social } from "@/lib/sponsor-links";
+export { SOCIALS, SOCIAL_LABEL, type Social } from "@/lib/sponsor-links";
 
 export function SocialIcon({ kind, className = "h-5 w-5" }: { kind: Social; className?: string }) {
   const p = { className, viewBox: "0 0 24 24", "aria-hidden": true } as const;
@@ -64,7 +49,10 @@ export function SponsorsSection() {
           <p className="px-1 text-xs font-semibold uppercase tracking-widest text-gold">{ru ? "Спонсоры" : "Sponsori"}</p>
           {!data?.length && <p className="px-1 py-2 text-sm text-muted-foreground">{ru ? "Пока нет спонсоров." : "Încă nu sunt sponsori."}</p>}
           {data?.map((s) => {
-            const links = SOCIALS.map((k) => [k, safeUrl(s[k])] as const).filter(([, u]) => u);
+            const links = SOCIALS.flatMap((k) => {
+              const url = socialUrl(k, s[k]);
+              return url ? [[k, url] as const] : [];
+            });
             const isOpen = sel === s.id;
             return (
               <div key={s.id} className="rounded-xl border border-border bg-card/60">
@@ -82,7 +70,7 @@ export function SponsorsSection() {
                     {links.length > 0 && (
                       <div className="flex flex-wrap gap-2">
                         {links.map(([k, u]) => (
-                          <a key={k} href={u!} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 rounded-full border border-border bg-background/60 px-3 py-1.5 text-xs font-semibold transition-colors hover:border-primary hover:text-primary">
+                          <a key={k} href={u} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 rounded-full border border-border bg-background/60 px-3 py-1.5 text-xs font-semibold transition-colors hover:border-primary hover:text-primary">
                             <SocialIcon kind={k} className="h-4 w-4" /> {SOCIAL_LABEL[k]}
                           </a>
                         ))}
