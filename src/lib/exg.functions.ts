@@ -311,6 +311,14 @@ export const refreshMyFf = createServerFn({ method: "POST" })
       if (mem && gid && /^\d{4,}$/.test(gid) && r.data.guildId !== gid) {
         await db.from("clan_members").update({ status: "removed" }).eq("user_id", context.userId).eq("clan_id", mem.clan_id);
       }
+      // Founder moved to another Free Fire guild: hide the clan they registered (data kept), they stay a plain player.
+      const { data: led } = await db.from("clans").select("id, guild_id").eq("leader_id", context.userId).eq("status", "approved");
+      for (const c of led ?? []) {
+        if (c.guild_id && /^\d{4,}$/.test(c.guild_id) && r.data.guildId !== c.guild_id) {
+          await db.from("clans").update({ status: "inactive", leader_id: null, captain_match: false }).eq("id", c.id);
+          await db.from("clan_members").update({ status: "removed" }).eq("user_id", context.userId).eq("clan_id", c.id);
+        }
+      }
     }
     const { data: related } = await db.from("clans").select("id").or(`leader_id.eq.${context.userId}${r.data?.guildId ? `,guild_id.eq.${r.data.guildId}` : ""}`);
     let clan: Awaited<ReturnType<typeof syncClan>> | null = null;

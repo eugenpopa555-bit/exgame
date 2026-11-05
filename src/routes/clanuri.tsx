@@ -90,7 +90,7 @@ function Clans() {
     <>
       <PageHeader />
       <main className="space-y-6 px-4">
-        <div role="tablist" className="flex items-baseline justify-between gap-4">
+        <div role="tablist" className="flex items-baseline justify-center gap-8">
           {(["clans", "players"] as const).map((k) => (
             <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
               className={`font-display text-2xl transition-colors ${tab === k ? "text-foreground" : "text-muted-foreground/60"}`}>
