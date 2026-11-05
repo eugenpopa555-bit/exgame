@@ -90,16 +90,15 @@ function Clans() {
     <>
       <PageHeader />
       <main className="space-y-6 px-4">
-        <div role="tablist" className="grid grid-cols-2 gap-1 rounded-full border border-border bg-card p-1">
+        <div role="tablist" className="flex items-baseline justify-between gap-4">
           {(["clans", "players"] as const).map((k) => (
             <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-              className={`rounded-full py-2 text-sm font-semibold transition-colors ${tab === k ? "bg-primary text-primary-foreground shadow-glow" : "text-muted-foreground"}`}>
+              className={`font-display text-2xl transition-colors ${tab === k ? "text-foreground" : "text-muted-foreground/60"}`}>
               {k === "clans" ? (ru ? "Кланы" : "Clanuri") : (ru ? "Игроки" : "Jucători")}
             </button>
           ))}
         </div>
         {tab === "players" ? <ExPlayers /> : <>
-        <h1 className="text-2xl">{t("approvedClans")}</h1>
         {isLoading ? (
           <p className="text-sm text-muted-foreground">{t("loading")}</p>
         ) : !clans?.length ? (
@@ -151,7 +150,6 @@ function ExPlayers() {
   if (!players.length) return <EmptyState title={ru ? "Пока нет игроков" : "Încă nu sunt jucători"} />;
   return (
     <>
-      <h1 className="text-2xl">{ru ? "Игроки Free Fire в EX" : "Jucători Free Fire în EX"}</h1>
       <ul className="glass-card divide-y divide-border">
         {players.map((p) => (
           <li key={p.id}>
