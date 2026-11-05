@@ -1,6 +1,6 @@
 import { Check, ChevronDown, Copy, Shield, X } from "lucide-react";
 import { useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { ClanProfileDialog } from "./ClanProfileDialog";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { StoredAvatar } from "./Img";
@@ -56,12 +56,7 @@ export function GameProfileHeader({ nickname, uid, clanName, region, level, like
         <Button variant="ghost" className="ff-id-clan h-auto rounded-none p-0 text-left" disabled={!guildId && !clanId} aria-expanded={clanOpen} aria-label={ru ? "Посмотреть клан" : "Vezi clanul"} onClick={() => setClanOpen(!clanOpen)}><Shield className="h-4 w-4 shrink-0" aria-hidden /><span>{clanName ?? (ru ? "Без клана" : "Fără clan")}</span><ChevronDown className="h-3 w-3 shrink-0" /></Button>
         {onClose && <Button variant="ghost" size="icon" className="ff-id-close h-7 w-7 shrink-0" aria-label={ru ? "Закрыть" : "Închide"} onClick={onClose}><X className="h-4 w-4" /></Button>}
       </div>
-      {clanOpen && <div className="border-b border-gold px-3 py-2 text-xs">
-        <p className="break-words font-semibold">{clanName}</p>
-        <p>Guild ID: {guildId ?? "—"}</p>
-        <p>{ru ? "Игроки в Free Fire" : "Jucători în Free Fire"}: {memberCount ?? "—"}{capacity != null ? ` / ${capacity}` : ""}</p>
-        {clanId && <Link to="/clan/$id" params={{ id: clanId }} onClick={onClose} className="mt-1 inline-block text-gold underline">{ru ? "Открыть клан" : "Deschide clanul"}</Link>}
-      </div>}
+      {clanOpen && guildId && <ClanProfileDialog guildId={guildId} onClose={() => setClanOpen(false)} />}
       <div className="ff-id-body">
         <div className="ff-id-portrait">
           {onPhoto ? <Button variant="ghost" className="h-auto rounded-none p-0" aria-label={t("changePhoto")} onClick={onPhoto}>{photo}</Button> : photo}

@@ -250,3 +250,10 @@
 .ff-id-likes strong { font-size: 21px; line-height: 1; font-weight: 700; }
 .ff-id-bottom { display: flex; justify-content: flex-end; border-top: 2px solid var(--ff-id-gold); min-height: 32px; padding-right: 4px; }
 .ff-id-copy { color: var(--foreground); }
+.ff-clan-window { border: 1px solid var(--gold); background: var(--background); box-shadow: var(--glow); }
+.ff-clan-drag { cursor: grab; touch-action: none; background: var(--ff-id-dark); }
+.ff-clan-drag:active { cursor: grabbing; }
+.ff-clan-overview { background: var(--ff-id-dark); }
+.ff-clan-logo { border-radius: 4px; }
+.ff-clan-leadership { background: var(--background); }
+.ff-clan-link { background: var(--muted); border-left: 3px solid var(--gold); }

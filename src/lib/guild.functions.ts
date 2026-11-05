@@ -1,6 +1,18 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
+export const clanProfile = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { guildId: string }) => ({ guildId: String(d.guildId ?? "").replace(/\D/g, "").slice(0, 20) }))
+  .handler(async ({ data, context }) => {
+    const { data: clan, error } = await context.supabase.from("clans").select("id, guild_id, name, level, member_num, capacity, region, captain_id, logo_url, slogan, points, points_status").eq("guild_id", data.guildId).eq("status", "approved").maybeSingle();
+    if (error) throw error;
+    if (!clan) return null;
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const { data: captain } = clan.captain_id ? await db.from("profiles").select("ff_uid, ff_nickname, avatar_url, ff_region").eq("ff_uid", clan.captain_id).eq("banned", false).maybeSingle() : { data: null };
+    return { ...clan, captain };
+  });
+
 export const myGameClan = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {

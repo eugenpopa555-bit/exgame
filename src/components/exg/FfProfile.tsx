@@ -51,7 +51,7 @@ function RankEmblem() {
   );
 }
 
-export function FfProfileDialog({ target, onClose }: { target: FfProfileTarget; onClose: () => void }) {
+export function FfProfileDialog({ target, onClose, elevated = false }: { target: FfProfileTarget; onClose: () => void; elevated?: boolean }) {
   const { lang } = useI18n();
   const ru = lang === "ru";
   const L = (r: string, u: string) => (ru ? u : r);
@@ -111,7 +111,7 @@ export function FfProfileDialog({ target, onClose }: { target: FfProfileTarget; 
   const syncTime = data?.fetchedAt ? new Date(data.fetchedAt).toLocaleTimeString(ru ? "ru-RU" : "ro-RO", { hour: "2-digit", minute: "2-digit" }) : null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm" onClick={onClose}>
+    <div className={`ff-player-overlay fixed inset-0 ${elevated ? "z-[70]" : "z-[60]"} flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm`} onClick={onClose}>
       <div
         role="dialog"
         aria-label={L("Profil Free Fire", "Профиль Free Fire")}
