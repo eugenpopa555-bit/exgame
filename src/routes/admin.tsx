@@ -59,9 +59,7 @@ function Admin() {
       </header>
       {!ready ? null : !userId ? (
         <Link to="/auth" search={{ next: "/admin" }} className="glass-card block p-6 text-center text-primary">{t("signInFirst")}</Link>
-      ) : !isAdmin ? (
-        <p className="glass-card p-6 text-center">{t("notAdmin")}</p>
-      ) : !unlocked ? (
+      ) : !isAdmin || !unlocked ? (
         <AdminCodeGate onOk={() => { sessionStorage.setItem("exg-admin-ok", userId); setUnlocked(true); }} />
       ) : (
         <>
@@ -527,7 +525,9 @@ function AdminCodeGate({ onOk }: { onOk: () => void }) {
       setBusy(true);
       try {
         const r = await verify({ data: { code } });
-        if (r.ok) onOk(); else toast.error(ru ? "Неверный код" : "Cod greșit");
+        if (r.ok) onOk();
+        else if (r.error === "not_admin") toast.error(ru ? "Этот аккаунт не админ. Войдите с ID 2709490297." : "Contul acesta nu e admin. Intră cu ID 2709490297.", { duration: 8000 });
+        else toast.error(ru ? "Неверный код" : "Cod greșit");
       } catch { toast.error(ru ? "Ошибка" : "Eroare"); } finally { setBusy(false); }
     }}>
       <h1 className="text-xl">{ru ? "Вход в админ" : "Intrare în admin"}</h1>
