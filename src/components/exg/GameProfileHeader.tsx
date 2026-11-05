@@ -21,9 +21,10 @@ type Props = {
   capacity?: number | null | undefined;
   onClose?: () => void;
   onPhoto?: () => void;
+  onView?: () => void;
 };
 
-export function GameProfileHeader({ nickname, uid, clanName, region, level, likes, avatar, registered, clanId, guildId, memberCount, capacity, onClose, onPhoto }: Props) {
+export function GameProfileHeader({ nickname, uid, clanName, region, level, likes, avatar, registered, clanId, guildId, memberCount, capacity, onClose, onPhoto, onView }: Props) {
   const { lang, t } = useI18n();
   const ru = lang === "ru";
   const [clanOpen, setClanOpen] = useState(false);
@@ -61,6 +62,7 @@ export function GameProfileHeader({ nickname, uid, clanName, region, level, like
         <div className="ff-id-portrait">
           {onPhoto ? <Button variant="ghost" className="h-auto rounded-none p-0" aria-label={t("changePhoto")} onClick={onPhoto}>{photo}</Button> : photo}
           <span className="ff-id-level">{ru ? "Ур." : "Nv."}{level ?? "—"}</span>
+          {onView && <Button variant="ghost" className="ff-id-view" aria-label={ru ? "Просмотр статистики" : "Vezi statisticile"} aria-haspopup="dialog" onClick={onView}><span>{ru ? "ПРОСМОТР" : "VEZI"}</span><ChevronDown aria-hidden /></Button>}
         </div>
         <div className="ff-id-details">
           <h2 className="ff-id-name">{nickname ?? "—"}</h2>

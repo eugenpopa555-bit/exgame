@@ -34,3 +34,7 @@
 - [ ] Rank names/emblems (Diamond, Heroic…): blocked, the provider gives only numeric codes with no confirmed mapping — points + code are shown until a mapping is confirmed.
 - [x] Android APK export (Capacitor wrapper loading https://exgame.app, signed release build, EX GAMING launcher icon + splash): saved as EX-GAMING-v1.0.0.apk.
 - [x] Real Free Fire likes (basicInfo.liked) shown in profile; Free Fire-style profile header with neutral rank emblem; K/D fix (was ×100). Verified live: 3405 likes, K/D 2.93.
+
+## Own-profile statistics button
+- [x] Added compact gold View action below the level, opening the shared own-player BR/CS profile window; existing photos and other functions preserved.
+- [ ] Verify own-profile button with authenticated real player data.
