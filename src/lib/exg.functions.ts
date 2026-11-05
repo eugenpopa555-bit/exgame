@@ -315,7 +315,7 @@ export const refreshMyFf = createServerFn({ method: "POST" })
       const { data: led } = await db.from("clans").select("id, guild_id").eq("leader_id", context.userId).eq("status", "approved");
       for (const c of led ?? []) {
         if (c.guild_id && /^\d{4,}$/.test(c.guild_id) && r.data.guildId !== c.guild_id) {
-          await db.from("clans").update({ status: "inactive", leader_id: null, captain_match: false }).eq("id", c.id);
+          await db.from("clans").update({ status: "suspended", captain_match: false }).eq("id", c.id);
           await db.from("clan_members").update({ status: "removed" }).eq("user_id", context.userId).eq("clan_id", c.id);
         }
       }
