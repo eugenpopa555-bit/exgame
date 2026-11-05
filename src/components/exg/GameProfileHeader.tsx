@@ -1,4 +1,7 @@
-import { Copy, Shield, X } from "lucide-react";
+import { Check, ChevronDown, Copy, Shield, X } from "lucide-react";
+import { useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { StoredAvatar } from "./Img";
 import { useI18n } from "@/lib/i18n";
@@ -12,21 +15,53 @@ type Props = {
   likes: number | null;
   avatar: string | null | undefined;
   registered?: boolean | undefined;
+  clanId?: string | null | undefined;
+  guildId?: string | null | undefined;
+  memberCount?: number | null | undefined;
+  capacity?: number | null | undefined;
   onClose?: () => void;
   onPhoto?: () => void;
 };
 
-export function GameProfileHeader({ nickname, uid, clanName, region, level, likes, avatar, registered, onClose, onPhoto }: Props) {
+export function GameProfileHeader({ nickname, uid, clanName, region, level, likes, avatar, registered, clanId, guildId, memberCount, capacity, onClose, onPhoto }: Props) {
   const { lang, t } = useI18n();
   const ru = lang === "ru";
+  const [clanOpen, setClanOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const copyUid = async () => {
+    if (!uid) return;
+    try {
+      try { await navigator.clipboard.writeText(uid); }
+      catch {
+        const input = document.createElement("textarea");
+        input.value = uid;
+        input.setAttribute("readonly", "");
+        input.style.position = "fixed";
+        input.style.opacity = "0";
+        document.body.appendChild(input);
+        input.select();
+        const success = document.execCommand("copy");
+        input.remove();
+        if (!success) throw new Error("copy_failed");
+      }
+      setCopied(true);
+      toast.success(ru ? "UID скопирован" : "UID copiat");
+    } catch { toast.error(ru ? "Не удалось скопировать UID" : "Nu s-a putut copia UID-ul"); }
+  };
   const photo = <StoredAvatar bucket="avatars" path={avatar} fallback={nickname ?? "EX"} className="ff-id-photo h-[76px] w-[76px]" />;
   return (
     <section className="ff-id-header" aria-label={ru ? "Игровой профиль" : "Profil de joc"}>
       <div className="ff-id-top">
-        <span className="ff-id-brand">EX GAMING</span>
-        <span className="ff-id-clan"><Shield className="h-4 w-4 shrink-0" aria-hidden /><span>{clanName ?? (ru ? "Без клана" : "Fără clan")}</span></span>
+        <span className="ff-id-brand">FREE FIRE</span>
+        <Button variant="ghost" className="ff-id-clan h-auto rounded-none p-0 text-left" disabled={!guildId && !clanId} aria-expanded={clanOpen} aria-label={ru ? "Посмотреть клан" : "Vezi clanul"} onClick={() => setClanOpen(!clanOpen)}><Shield className="h-4 w-4 shrink-0" aria-hidden /><span>{clanName ?? (ru ? "Без клана" : "Fără clan")}</span><ChevronDown className="h-3 w-3 shrink-0" /></Button>
         {onClose && <Button variant="ghost" size="icon" className="ff-id-close h-7 w-7 shrink-0" aria-label={ru ? "Закрыть" : "Închide"} onClick={onClose}><X className="h-4 w-4" /></Button>}
       </div>
+      {clanOpen && <div className="border-b border-gold px-3 py-2 text-xs">
+        <p className="break-words font-semibold">{clanName}</p>
+        <p>Guild ID: {guildId ?? "—"}</p>
+        <p>{ru ? "Игроки в Free Fire" : "Jucători în Free Fire"}: {memberCount ?? "—"}{capacity != null ? ` / ${capacity}` : ""}</p>
+        {clanId && <Link to="/clan/$id" params={{ id: clanId }} onClick={onClose} className="mt-1 inline-block text-gold underline">{ru ? "Открыть клан" : "Deschide clanul"}</Link>}
+      </div>}
       <div className="ff-id-body">
         <div className="ff-id-portrait">
           {onPhoto ? <Button variant="ghost" className="h-auto rounded-none p-0" aria-label={t("changePhoto")} onClick={onPhoto}>{photo}</Button> : photo}
@@ -42,8 +77,8 @@ export function GameProfileHeader({ nickname, uid, clanName, region, level, like
         </div>
       </div>
       <div className="ff-id-bottom">
-        <Button variant="ghost" className="ff-id-copy h-8 min-w-0 rounded-none px-2 text-xs" disabled={!uid} aria-label={ru ? "Скопировать UID" : "Copiază UID"} onClick={async () => { if (uid) await navigator.clipboard.writeText(uid).catch(() => {}); }}>
-          <span className="truncate">UID: {uid ?? "—"}</span><Copy className="h-3.5 w-3.5 shrink-0" />
+        <Button variant="ghost" className="ff-id-copy h-8 min-w-0 rounded-none px-2 text-xs" disabled={!uid} aria-label={ru ? "Скопировать UID" : "Copiază UID"} onClick={copyUid}>
+          <span className="truncate">UID: {uid ?? "—"}</span>{copied ? <Check className="h-3.5 w-3.5 shrink-0" /> : <Copy className="h-3.5 w-3.5 shrink-0" />}
         </Button>
       </div>
     </section>

@@ -44,6 +44,10 @@ describe("registered captain opened by Free Fire UID", () => {
     mocks.maybeSingle.mockResolvedValue({ data: null, error: null });
     expect(await call(target)).toMatchObject({ registered: false });
   });
+  it("returns the player's app-uploaded photo when opened from a UID-only roster", async () => {
+    mocks.maybeSingle.mockResolvedValue({ data: { id: "captain-account", avatar_url: "captain-account/photo.webp" }, error: null });
+    expect(await call(target)).toMatchObject({ avatar: "captain-account/photo.webp" });
+  });
   it("keeps app registration when Free Fire is unavailable", async () => {
     mocks.maybeSingle.mockResolvedValue({ data: { id: "captain-account" }, error: null });
     mocks.lookupProfile.mockResolvedValue({ status: "unavailable", account: null, br: null, cs: null, fetchedAt: null });

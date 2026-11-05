@@ -119,13 +119,13 @@ export function FfProfileDialog({ target, onClose }: { target: FfProfileTarget; 
         onClick={(e) => e.stopPropagation()}
       >
         <div className="-mx-4 -mt-4 overflow-hidden rounded-t-2xl">
-          <GameProfileHeader nickname={nickname} uid={shownUid} clanName={clanName} region={region} level={level} likes={acc?.likes ?? null} avatar={target.avatar} registered={data?.registered} onClose={onClose} />
+          <GameProfileHeader nickname={nickname} uid={shownUid} clanName={clanName} region={region} level={level} likes={acc?.likes ?? null} avatar={data?.avatar ?? target.avatar} registered={data?.registered} clanId={data?.appClan?.id} guildId={acc?.clan?.id ?? data?.appClan?.guild_id} memberCount={acc?.clan?.memberNum ?? data?.appClan?.member_num} capacity={acc?.clan?.capacity ?? data?.appClan?.capacity} onClose={onClose} />
         </div>
 
         {/* mode selector */}
         <div className="mt-3 flex gap-1 rounded-xl bg-muted/60 p-1">
-          <button className={seg(mode === "br")} onClick={() => setMode("br")}>⚔️ {L("Battle Royale", "Королевская битва")}</button>
-          <button className={seg(mode === "cs")} onClick={() => setMode("cs")}>🔫 {L("Clash Squad", "Битва отрядов")}</button>
+          <button className={seg(mode === "br")} onClick={() => setMode("br")}>{L("Battle Royale", "Королевская битва")}</button>
+          <button className={seg(mode === "cs")} onClick={() => setMode("cs")}>{L("Clash Squad", "Битва отрядов")}</button>
         </div>
 
         {mode === "br" && (
