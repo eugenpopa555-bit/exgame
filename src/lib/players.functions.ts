@@ -181,3 +181,13 @@ export const ffProfile = createServerFn({ method: "POST" })
     const { data: appClan } = guildId ? await context.supabase.from("clans").select("id, guild_id, name, member_num, capacity").eq("guild_id", guildId).eq("status", "approved").maybeSingle() : { data: null };
     return { ...res, uid, registered: !!registeredPlayer, avatar: registeredPlayer?.avatar_url ?? null, appClan };
   });
+
+/** Registered EX GAMING players (public projection), newest first; used by the Clans → Players tab. */
+export const listExPlayers = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async () => {
+    const db = await admin();
+    const { data: ps } = await db.from("profiles").select("id").not("ff_uid", "is", null).eq("banned", false).order("created_at", { ascending: false }).limit(200);
+    const map = await publicRows((ps ?? []).map((p) => p.id));
+    return { players: [...map.values()] };
+  });

@@ -11,6 +11,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { EmptyState, PageHeader } from "@/components/exg/AppFrame";
 import { StoredAvatar } from "@/components/exg/Img";
 import { btn, field } from "@/components/exg/ui";
+import { listExPlayers } from "@/lib/players.functions";
+import { useFfProfile } from "@/components/exg/FfProfile";
 
 
 export const Route = createFileRoute("/clanuri")({
@@ -81,10 +83,22 @@ function Clans() {
     queryKey: ["clan-counts"],
     queryFn: async () => new Map(((await supabase.rpc("clan_member_counts")).data ?? []).map((r) => [r.clan_id, Number(r.members)])),
   });
+  const { lang } = useI18n();
+  const ru = lang === "ru";
+  const [tab, setTab] = useState<"clans" | "players">("clans");
   return (
     <>
       <PageHeader />
       <main className="space-y-6 px-4">
+        <div role="tablist" className="grid grid-cols-2 gap-1 rounded-full border border-border bg-card p-1">
+          {(["clans", "players"] as const).map((k) => (
+            <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+              className={`rounded-full py-2 text-sm font-semibold transition-colors ${tab === k ? "bg-primary text-primary-foreground shadow-glow" : "text-muted-foreground"}`}>
+              {k === "clans" ? (ru ? "Кланы" : "Clanuri") : (ru ? "Игроки" : "Jucători")}
+            </button>
+          ))}
+        </div>
+        {tab === "players" ? <ExPlayers /> : <>
         <h1 className="text-2xl">{t("approvedClans")}</h1>
         {isLoading ? (
           <p className="text-sm text-muted-foreground">{t("loading")}</p>
@@ -118,7 +132,44 @@ function Clans() {
           <h2 className="text-lg">{t("createClan")}</h2>
           <CreateClan />
         </section>
+        </>}
       </main>
+    </>
+  );
+}
+
+function ExPlayers() {
+  const { t, lang } = useI18n();
+  const ru = lang === "ru";
+  const { userId } = useAuth();
+  const load = useServerFn(listExPlayers);
+  const profile = useFfProfile();
+  const q = useQuery({ queryKey: ["ex-players"], enabled: !!userId, queryFn: () => load(), staleTime: 60_000 });
+  if (!userId) return <Link to="/auth" search={{ next: "/clanuri" }} className={`${btn} block text-center`}>{t("signInFirst")}</Link>;
+  if (q.isLoading) return <p className="text-sm text-muted-foreground">{t("loading")}</p>;
+  const players = q.data?.players ?? [];
+  if (!players.length) return <EmptyState title={ru ? "Пока нет игроков" : "Încă nu sunt jucători"} />;
+  return (
+    <>
+      <h1 className="text-2xl">{ru ? "Игроки Free Fire в EX" : "Jucători Free Fire în EX"}</h1>
+      <ul className="glass-card divide-y divide-border">
+        {players.map((p) => (
+          <li key={p.id}>
+            <button className="flex w-full items-center gap-3 px-4 py-3 text-left"
+              onClick={() => profile.open({ uid: p.uid, userId: p.id, region: p.region, nickname: p.nickname, level: p.level, avatar: p.avatar, clanName: p.clanName, registered: true })}>
+              <StoredAvatar bucket="avatars" path={p.avatar} fallback={p.nickname ?? "EX"} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-semibold">{p.nickname ?? "—"}</p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {ru ? "Ур." : "Nv."} {p.level ?? "—"} · {p.clanName ?? (ru ? "Без клана" : "Fără clan")}
+                </p>
+              </div>
+              <span className="text-muted-foreground">›</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {profile.node}
     </>
   );
 }
