@@ -775,6 +775,48 @@ export type Database = {
         }
         Relationships: []
       }
+      sponsors: {
+        Row: {
+          created_at: string
+          description: string | null
+          facebook: string | null
+          id: string
+          instagram: string | null
+          name: string
+          role: string | null
+          sort: number
+          telegram: string | null
+          tiktok: string | null
+          vk: string | null
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          facebook?: string | null
+          id?: string
+          instagram?: string | null
+          name: string
+          role?: string | null
+          sort?: number
+          telegram?: string | null
+          tiktok?: string | null
+          vk?: string | null
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          facebook?: string | null
+          id?: string
+          instagram?: string | null
+          name?: string
+          role?: string | null
+          sort?: number
+          telegram?: string | null
+          tiktok?: string | null
+          vk?: string | null
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string

@@ -9,6 +9,7 @@ import { StoredAvatar } from "./Img";
 import { useLiveSiteData } from "@/lib/live";
 import { CrownGroupIcon, GearIcon, PlaneBadgeIcon, TrophyGemIcon } from "./icons";
 import { GlobalSearch } from "./GlobalSearch";
+import { useNotifications } from "@/lib/notifications";
 
 const tabs: { to: "/" | "/turneu" | "/mesaje" | "/clanuri" | "/profil"; key: Key }[] = [
   { to: "/", key: "home" },
@@ -114,9 +115,32 @@ export function PageHeader({ title, right }: { title?: string; right?: ReactNode
     <header className="sticky top-0 z-30 flex items-center justify-between bg-background/80 px-4 py-3 backdrop-blur">
       <span className="shrink-0"><Brand /></span>
       {path !== "/auth" && <GlobalSearch />}
-      {right ?? <SettingsMenu />}
+      <div className="flex shrink-0 items-center gap-3">
+        {path !== "/auth" && <NotificationBell />}
+        {right ?? <SettingsMenu />}
+      </div>
       {title && <h1 className="sr-only">{title}</h1>}
     </header>
+  );
+}
+
+function NotificationBell() {
+  const { t } = useI18n();
+  const { userId } = useAuth();
+  const { unread } = useNotifications();
+  if (!userId) return null;
+  return (
+    <Link to="/notificari" aria-label={t("notificationsTitle")} className="relative text-muted-foreground transition-colors hover:text-primary">
+      <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+        <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+      </svg>
+      {unread > 0 && (
+        <span className="absolute -right-1.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">
+          {unread}
+        </span>
+      )}
+    </Link>
   );
 }
 

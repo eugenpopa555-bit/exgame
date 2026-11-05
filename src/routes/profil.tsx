@@ -8,7 +8,6 @@ import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { linkFfAccount, leaveClan, refreshMyFf } from "@/lib/exg.functions";
 import { prepareImage, uploadImage } from "@/lib/storage";
-import { useNotifications } from "@/lib/notifications";
 import { PageHeader, SettingsMenu } from "@/components/exg/AppFrame";
 import { ChangePassword } from "@/components/exg/ForgotPassword";
 import { StoredAvatar } from "@/components/exg/Img";
@@ -16,6 +15,7 @@ import { rankLabel, type ClanRank } from "@/components/exg/RoleBadge";
 import { KwHistory } from "@/components/exg/KwHistory";
 import { GameProfileHeader } from "@/components/exg/GameProfileHeader";
 import { ffProfile } from "@/lib/players.functions";
+import { SponsorsSection } from "@/components/exg/Sponsors";
 import { btn, btnGhost, field } from "@/components/exg/ui";
 
 const REGIONS = ["EU", "IND", "BR", "SG", "RU", "ID", "TW", "US", "VN", "TH", "ME", "PK", "CIS", "BD", "NA", "SAC"];
@@ -82,7 +82,6 @@ function LinkUid() {
 function Profile() {
   const { t } = useI18n();
   const { ready, userId, profile, membership, ledClan, isAdmin, refresh, signOut } = useAuth();
-  const { unread } = useNotifications();
   const navigate = useNavigate();
   const leave = useServerFn(leaveClan);
   const recheck = useServerFn(refreshMyFf);
@@ -198,24 +197,7 @@ function Profile() {
 
   return (
     <>
-      <PageHeader
-        right={
-          <div className="flex items-center gap-4">
-            <Link to="/notificari" aria-label={t("notificationsTitle")} className="relative text-muted-foreground">
-              <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
-                <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-              </svg>
-              {unread > 0 && (
-                <span className="absolute -right-1.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">
-                  {unread}
-                </span>
-              )}
-            </Link>
-            <SettingsMenu>{accountRows}</SettingsMenu>
-          </div>
-        }
-      />
+      <PageHeader right={<SettingsMenu>{accountRows}</SettingsMenu>} />
       <main className="space-y-5 px-4">
         {profile?.banned && <p className="glass-card p-4 text-sm text-destructive">{t("banned")}</p>}
         <GameProfileHeader nickname={gameProfile.data?.account?.nickname ?? profile?.ff_nickname ?? null} uid={profile?.ff_uid ?? null} clanName={gameProfile.data?.account?.clan?.name ?? clan?.name ?? null} region={gameProfile.data?.account?.serverRegion ?? profile?.ff_region ?? null} level={gameProfile.data?.account?.level ?? profile?.ff_level ?? null} likes={gameProfile.data?.account?.likes ?? null} avatar={profile?.avatar_url} registered={true} clanId={gameProfile.data?.appClan?.id ?? clan?.id} guildId={gameProfile.data?.account?.clan?.id ?? clan?.guild_id} memberCount={gameProfile.data?.account?.clan?.memberNum ?? clan?.member_num} capacity={gameProfile.data?.account?.clan?.capacity ?? clan?.capacity} onPhoto={() => fileRef.current?.click()} />
@@ -248,6 +230,8 @@ function Profile() {
             </p>
           )}
         </section>
+
+        <SponsorsSection />
 
         {isAdmin && (
           <Link to="/admin" className="glass-card block p-4 text-center font-semibold text-primary">

@@ -22,6 +22,7 @@ import {
 } from "@/lib/exg.functions";
 import { Brand, LangSwitch } from "@/components/exg/AppFrame";
 import { btnGhost, btnSm, field } from "@/components/exg/ui";
+import { SponsorsAdmin } from "@/components/exg/SponsorsAdmin";
 import { prepareImage, uploadImage, useSignedUrl } from "@/lib/storage";
 
 export const Route = createFileRoute("/admin")({
@@ -39,10 +40,10 @@ export const Route = createFileRoute("/admin")({
   component: Admin,
 });
 
-const TABS = ["admin_hero", "admin_apps", "admin_round", "admin_winners", "admin_users", "admin_resets", "admin_reports", "admin_rules", "admin_logs"] as const;
+const TABS = ["admin_hero", "admin_apps", "admin_round", "admin_winners", "admin_users", "admin_resets", "admin_reports", "admin_rules", "admin_logs", "admin_sponsors"] as const;
 
 function Admin() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { ready, isAdmin } = useAuth();
   const [tab, setTab] = useState<(typeof TABS)[number]>("admin_hero");
   return (
@@ -61,7 +62,7 @@ function Admin() {
           <nav className="mb-4 flex gap-2 overflow-x-auto pb-1">
             {TABS.map((k) => (
               <button key={k} onClick={() => setTab(k)} className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${tab === k ? "bg-primary text-primary-foreground" : "border border-border"}`}>
-                {t(k)}
+                {k === "admin_sponsors" ? (lang === "ru" ? "Спонсоры" : "Sponsori") : t(k as Key)}
               </button>
             ))}
           </nav>
@@ -74,6 +75,7 @@ function Admin() {
           {tab === "admin_reports" && <ReportsTab />}
           {tab === "admin_rules" && <RulesTab />}
           {tab === "admin_logs" && <LogsTab />}
+          {tab === "admin_sponsors" && <SponsorsAdmin />}
         </>
       )}
     </div>

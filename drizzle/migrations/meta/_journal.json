@@ -78,6 +78,13 @@
       "when": 1793864961975,
       "tag": "0010_verified_clan_leadership_and_deferred_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1793875847720,
+      "tag": "0011_create_sponsors",
+      "breakpoints": true
     }
   ]
 }
