@@ -4,6 +4,8 @@ import { ChevronDown, ChevronRight, Info } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useI18n } from "@/lib/i18n";
 import { SOCIALS, SOCIAL_LABEL, socialUrl, type Social } from "@/lib/sponsor-links";
+import { entriesInCategory } from "@/lib/information-categories";
+import { Button } from "@/components/ui/button";
 export { SOCIALS, SOCIAL_LABEL, type Social } from "@/lib/sponsor-links";
 
 export function SocialIcon({ kind, className = "h-5 w-5" }: { kind: Social; className?: string }) {
@@ -25,48 +27,77 @@ export function SocialIcon({ kind, className = "h-5 w-5" }: { kind: Social; clas
 export function useSponsors() {
   return useQuery({
     queryKey: ["sponsors"],
-    queryFn: async () => (await supabase.from("sponsors").select("*").order("sort").order("created_at")).data ?? [],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("sponsors").select("*").order("sort").order("created_at");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
+export function useInformationCategories() {
+  return useQuery({
+    queryKey: ["information-categories"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("information_categories").select("*").order("sort").order("created_at");
+      if (error) throw error;
+      return data ?? [];
+    },
   });
 }
 
 export function SponsorsSection() {
   const { lang } = useI18n();
   const ru = lang === "ru";
-  const { data } = useSponsors();
+  const items = useSponsors();
+  const categories = useInformationCategories();
   const [open, setOpen] = useState(false);
+  const [category, setCategory] = useState<string | null>(null);
   const [sel, setSel] = useState<string | null>(null);
+  const groups = (categories.data ?? []).map((c) => ({ ...c, entries: entriesInCategory(items.data ?? [], c.id) }));
+  const unassigned = entriesInCategory(items.data ?? [], null);
+  if (unassigned.length) groups.push({ id: "unassigned", name: ru ? "Другое" : "Altele", sort: 0, created_at: "", entries: unassigned });
   return (
     <section className="glass-card overflow-hidden">
-      <button className="flex w-full items-center gap-3 px-5 py-4 text-left" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+      <Button variant="ghost" className="h-auto w-full justify-start gap-3 whitespace-normal px-5 py-4 text-left" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
         <Info className="h-5 w-5 shrink-0 text-primary" />
         <span className="flex-1 font-semibold">{ru ? "Информация" : "Informații"}</span>
         <span className="grid h-8 w-8 place-items-center rounded-full border border-primary/50 bg-primary/15 text-primary">
           <ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} />
         </span>
-      </button>
+      </Button>
       {open && (
         <div className="space-y-2 border-t border-border px-4 py-3">
-          <p className="px-1 text-xs font-semibold uppercase tracking-widest text-gold">{ru ? "Спонсоры" : "Sponsori"}</p>
-          {!data?.length && <p className="px-1 py-2 text-sm text-muted-foreground">{ru ? "Пока нет спонсоров." : "Încă nu sunt sponsori."}</p>}
-          {data?.map((s) => {
+          {(items.isPending || categories.isPending) && <p className="py-2 text-sm text-muted-foreground">{ru ? "Загрузка…" : "Se încarcă…"}</p>}
+          {(items.isError || categories.isError) && <p className="py-2 text-sm text-destructive">{ru ? "Информация недоступна." : "Informațiile nu sunt disponibile."}</p>}
+          {!items.isPending && !categories.isPending && !groups.length && <p className="py-2 text-sm text-muted-foreground">{ru ? "Пока нет информации." : "Încă nu sunt informații."}</p>}
+          {groups.map((group) => (
+            <div key={group.id} className="border-b border-border last:border-0">
+              <Button variant="ghost" aria-expanded={category === group.id} onClick={() => setCategory(category === group.id ? null : group.id)} className="h-auto w-full justify-between whitespace-normal py-3 text-left">
+                <span className="min-w-0 break-words font-semibold text-gold">{group.name}</span>
+                <ChevronDown className={`shrink-0 transition-transform ${category === group.id ? "rotate-180" : ""}`} />
+              </Button>
+              {category === group.id && <div className="space-y-1 pb-3">
+                {!group.entries.length && <p className="px-3 py-2 text-sm text-muted-foreground">{ru ? "Пока нет записей." : "Încă nu sunt persoane."}</p>}
+          {group.entries.map((s) => {
             const links = SOCIALS.flatMap((k) => {
               const url = socialUrl(k, s[k]);
               return url ? [[k, url] as const] : [];
             });
             const isOpen = sel === s.id;
             return (
-              <div key={s.id} className="rounded-xl border border-border bg-card/60">
-                <button className="flex w-full items-center gap-3 px-3 py-3 text-left" onClick={() => setSel(isOpen ? null : s.id)}>
+              <div key={s.id} className="border-t border-border">
+                <Button variant="ghost" aria-expanded={isOpen} className="h-auto w-full justify-start gap-3 whitespace-normal px-3 py-3 text-left" onClick={() => setSel(isOpen ? null : s.id)}>
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gold/20 font-display text-sm text-gold">{s.name.slice(0, 2).toUpperCase()}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold">{s.name}</span>
-                    {s.role && <span className="block truncate text-xs text-muted-foreground">{s.role}</span>}
+                    <span className="block break-words font-semibold">{s.name}</span>
+                    {s.role && <span className="block break-words text-xs text-muted-foreground">{s.role}</span>}
                   </span>
                   <ChevronRight className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${isOpen ? "rotate-90" : ""}`} />
-                </button>
+                </Button>
                 {isOpen && (
                   <div className="space-y-3 px-3 pb-3">
-                    {s.description && <p className="whitespace-pre-wrap text-sm text-muted-foreground">{s.description}</p>}
+                    {s.description && <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">{s.description}</p>}
                     {links.length > 0 && (
                       <div className="flex flex-wrap gap-2">
                         {links.map(([k, u]) => (
@@ -81,6 +112,9 @@ export function SponsorsSection() {
               </div>
             );
           })}
+              </div>}
+            </div>
+          ))}
         </div>
       )}
     </section>

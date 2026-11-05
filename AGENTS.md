@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
+- Information entries use category FK (restrict delete); shared HTTPS links handle names/URLs safely.
 - Clan registration and leadership use verified Free Fire captain UID and guild identity; captain transfers run atomically through a service-only database function, and deferred member requests are delivered by a clan trigger; why: old leaders must lose control and absent leaders must not lose applications.
 - In-game officer/co-leader roles require documented provider fields; manual role assignment is not presented as a Free Fire role; why: the current provider exposes captain identity but no verified member ranks.
 - App entry waits for restored auth state, sends signed-out home visitors to the existing /auth screen, and returns authenticated players home; why: sign-in appears first without flashing home or interrupting valid sessions and public invitation/recovery links.

@@ -414,6 +414,27 @@ export type Database = {
           },
         ]
       }
+      information_categories: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          sort: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          sort?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          sort?: number
+        }
+        Relationships: []
+      }
       kw_messages: {
         Row: {
           author_name: string | null
@@ -777,6 +798,7 @@ export type Database = {
       }
       sponsors: {
         Row: {
+          category_id: string | null
           created_at: string
           description: string | null
           facebook: string | null
@@ -790,6 +812,7 @@ export type Database = {
           vk: string | null
         }
         Insert: {
+          category_id?: string | null
           created_at?: string
           description?: string | null
           facebook?: string | null
@@ -803,6 +826,7 @@ export type Database = {
           vk?: string | null
         }
         Update: {
+          category_id?: string | null
           created_at?: string
           description?: string | null
           facebook?: string | null
@@ -815,7 +839,15 @@ export type Database = {
           tiktok?: string | null
           vk?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "sponsors_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "information_categories"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {

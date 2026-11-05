@@ -1,5 +1,7 @@
 # Tournament redesign
 ## Admin link and sponsor accounts
+- [x] Added administrator-named Information categories, rename/delete-empty controls and category assignment/reassignment; existing sponsor preserved by backfill, eight category/link tests passed and build OK.
+- [ ] Authenticated category creation → entry save → profile display: blocked because no requesting-user session is available; automatic session minting cannot identify the account.
 - [x] Removed in-app admin entry and preserved /admin protection; shared platform-aware HTTPS normalization covers existing handles and new saves; six link tests passed, signed-out phone checks and build OK.
 - [ ] Authenticated sponsor save → profile → account tap: blocked because no requesting-user session is available; session minting cannot match the requesting user's account.
 ## Real Free Fire clan synchronization
