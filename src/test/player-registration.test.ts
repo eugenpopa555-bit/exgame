@@ -1,0 +1,52 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({ lookupProfile: vi.fn(), maybeSingle: vi.fn(), eq: vi.fn() }));
+vi.mock("@tanstack/react-start", () => ({
+  createServerFn: () => {
+    const builder = {
+      middleware: () => builder,
+      inputValidator: () => builder,
+      handler: (handler: unknown) => handler,
+    };
+    return builder;
+  },
+}));
+vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: {} }));
+vi.mock("@/lib/ff.server", () => ({ lookupProfile: mocks.lookupProfile, lookupAccount: vi.fn() }));
+vi.mock("@/integrations/supabase/client.server", () => ({
+  supabaseAdmin: {
+    from: () => ({ select: () => {
+      const query = { eq: mocks.eq, maybeSingle: mocks.maybeSingle };
+      mocks.eq.mockReturnValue(query);
+      return query;
+    } }),
+  },
+}));
+
+import { ffProfile } from "../lib/players.functions";
+
+// The mocked builder exposes the handler so this exercises the actual server logic.
+const call = ffProfile as unknown as (args: { data: { uid: string; region: string }; context: { userId: string } }) => Promise<{ uid: string; registered: boolean; status: string }>;
+const target = { data: { uid: "2709490297", region: "CIS" }, context: { userId: "viewer" } };
+
+describe("registered captain opened by Free Fire UID", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.lookupProfile.mockResolvedValue({ status: "verified", account: { nickname: "Captain" }, br: null, cs: null, fetchedAt: "2026-11-05" });
+  });
+  it("recognizes an existing captain account without a registration hint from KW", async () => {
+    mocks.maybeSingle.mockResolvedValue({ data: { id: "captain-account" }, error: null });
+    expect(await call(target)).toMatchObject({ uid: "2709490297", registered: true });
+    expect(mocks.eq).toHaveBeenCalledWith("ff_uid", "2709490297");
+    expect(mocks.eq).toHaveBeenCalledWith("banned", false);
+  });
+  it("does not claim an account exists for an unregistered player", async () => {
+    mocks.maybeSingle.mockResolvedValue({ data: null, error: null });
+    expect(await call(target)).toMatchObject({ registered: false });
+  });
+  it("keeps app registration when Free Fire is unavailable", async () => {
+    mocks.maybeSingle.mockResolvedValue({ data: { id: "captain-account" }, error: null });
+    mocks.lookupProfile.mockResolvedValue({ status: "unavailable", account: null, br: null, cs: null, fetchedAt: null });
+    expect(await call(target)).toMatchObject({ registered: true, status: "unavailable" });
+  });
+});

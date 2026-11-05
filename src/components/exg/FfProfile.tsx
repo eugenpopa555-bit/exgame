@@ -129,7 +129,7 @@ export function FfProfileDialog({ target, onClose }: { target: FfProfileTarget; 
               <p className="truncate font-display text-lg leading-tight text-glow">{nickname ?? "—"}</p>
               <p className="truncate text-[11px] text-muted-foreground">🏆 {clanName ?? L("Fără clan", "Без клана")}</p>
               <p className="text-[10px] text-muted-foreground">
-                {target.registered ?? false ? `✅ EX GAMING` : `❌ ${L("neînregistrat", "не зарегистр.")}`}
+                {data?.registered === true ? "✅ EX GAMING" : data?.registered === false ? `❌ ${L("neînregistrat", "не зарегистр.")}` : L("Se verifică…", "Проверка…")}
               </p>
             </div>
           </div>

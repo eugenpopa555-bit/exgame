@@ -163,15 +163,19 @@ export const ffProfile = createServerFn({ method: "POST" })
     }
     if (targetUserId) {
       const { data: p } = await db.from("profiles").select("ff_uid, ff_region, banned").eq("id", targetUserId).maybeSingle();
-      if (!p || p.banned) return { status: "unavailable" as const, account: null, br: null, cs: null, fetchedAt: null };
+      if (!p || p.banned) return { status: "unavailable" as const, account: null, br: null, cs: null, fetchedAt: null, registered: false };
       uid = uid || p.ff_uid;
       region = region || p.ff_region;
     }
-    if (!uid) return { status: "unavailable" as const, account: null, br: null, cs: null, fetchedAt: null };
+    if (!uid) return { status: "unavailable" as const, account: null, br: null, cs: null, fetchedAt: null, registered: false };
+    // Registration is app identity, not provider data or a roster snapshot.
+    // Resolve it on every open, even when the Free Fire profile is cached/unavailable.
+    const { data: registeredPlayer, error } = await db.from("profiles").select("id").eq("ff_uid", uid).eq("banned", false).maybeSingle();
+    if (error) throw error;
     if (!region) {
       const { data: me } = await db.from("profiles").select("ff_region").eq("id", context.userId).single();
       region = me?.ff_region ?? "EU";
     }
     const res = await lookupProfile(region, uid);
-    return { ...res, uid };
+    return { ...res, uid, registered: !!registeredPlayer };
   });
