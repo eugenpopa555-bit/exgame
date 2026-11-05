@@ -188,7 +188,7 @@ export function KwSection() {
 
         {mine && (
           mine.status === "active" ? (
-            <Link to="/mesaje" search={{ kw: mine.id }} className="block rounded-xl border border-primary/60 bg-primary/15 px-4 py-3 text-sm backdrop-blur-sm">
+            <Link to="/kwroom/$id" params={{ id: mine.id }} className="block rounded-xl border border-primary/60 bg-primary/15 px-4 py-3 text-sm backdrop-blur-sm">
             <span className="font-semibold">{t("kwMine")}</span> · {mine.status === "active" ? clanById.get(mine.from_clan_id === mineClan?.id ? mine.to_clan_id! : mine.from_clan_id)?.name : t("kwWaiting")} ›
           </Link>
           ) : (

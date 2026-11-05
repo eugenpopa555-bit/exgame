@@ -846,6 +846,36 @@ export const closeWar = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
+/** KW room: a leader confirms their team entered the game and is ready. */
+export const setKwReady = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { warId: string }) => ({ warId: clean(d.warId) }))
+  .handler(async ({ data, context }) => {
+    const { db, clan } = await myLedClan(context.userId);
+    if (!clan) return { ok: false as const, error: "not_leader" };
+    const { data: w } = await db.from("clan_wars").select("*").eq("id", data.warId).single();
+    if (!w || w.status !== "active") return { ok: false as const, error: "invalid" };
+    const side = w.from_clan_id === clan.id ? "from" : w.to_clan_id === clan.id ? "to" : null;
+    if (!side) return { ok: false as const, error: "invalid" };
+    await db.from("clan_wars").update(side === "from" ? { from_ready: true } : { to_ready: true }).eq("id", w.id);
+    return { ok: true as const };
+  });
+
+/** KW room: after both sides were ready, each leader reports win or loss. */
+export const reportKwResult = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { warId: string; result: string }) => ({ warId: clean(d.warId), result: d.result === "win" ? "win" : "loss" }))
+  .handler(async ({ data, context }) => {
+    const { db, clan } = await myLedClan(context.userId);
+    if (!clan) return { ok: false as const, error: "not_leader" };
+    const { data: w } = await db.from("clan_wars").select("*").eq("id", data.warId).single();
+    if (!w || w.status !== "active" || !w.from_ready || !w.to_ready) return { ok: false as const, error: "invalid" };
+    const side = w.from_clan_id === clan.id ? "from" : w.to_clan_id === clan.id ? "to" : null;
+    if (!side) return { ok: false as const, error: "invalid" };
+    await db.from("clan_wars").update(side === "from" ? { from_result: data.result } : { to_result: data.result }).eq("id", w.id);
+    return { ok: true as const };
+  });
+
 export const sendKwMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { warId: string; body: string }) => ({ warId: clean(d.warId), body: clean(d.body, 1000) }))

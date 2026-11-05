@@ -191,6 +191,8 @@ export type Database = {
           format: string
           from_clan_id: string
           from_closed: boolean
+          from_ready: boolean
+          from_result: string | null
           id: string
           requested_by: string | null
           roster: Json
@@ -198,6 +200,8 @@ export type Database = {
           status: string
           to_clan_id: string | null
           to_closed: boolean
+          to_ready: boolean
+          to_result: string | null
           to_roster: Json
         }
         Insert: {
@@ -207,6 +211,8 @@ export type Database = {
           format?: string
           from_clan_id: string
           from_closed?: boolean
+          from_ready?: boolean
+          from_result?: string | null
           id?: string
           requested_by?: string | null
           roster?: Json
@@ -214,6 +220,8 @@ export type Database = {
           status?: string
           to_clan_id?: string | null
           to_closed?: boolean
+          to_ready?: boolean
+          to_result?: string | null
           to_roster?: Json
         }
         Update: {
@@ -223,6 +231,8 @@ export type Database = {
           format?: string
           from_clan_id?: string
           from_closed?: boolean
+          from_ready?: boolean
+          from_result?: string | null
           id?: string
           requested_by?: string | null
           roster?: Json
@@ -230,6 +240,8 @@ export type Database = {
           status?: string
           to_clan_id?: string | null
           to_closed?: boolean
+          to_ready?: boolean
+          to_result?: string | null
           to_roster?: Json
         }
         Relationships: [

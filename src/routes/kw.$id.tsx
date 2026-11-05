@@ -160,7 +160,10 @@ function KwPage() {
         )}
 
         {w.status === "active" && side && (
-          <Link to="/mesaje" search={{ kw: w.id }} className={`${btnSm} block w-full py-2.5 text-center`}>💬 {t("kwOpenInMessages")}</Link>
+          <>
+            <Link to="/kwroom/$id" params={{ id: w.id }} className={`${btnSm} block w-full py-3 text-center text-base`}>⚔️ {t("kwOpenRoom")}</Link>
+            <Link to="/mesaje" search={{ kw: w.id }} className={`${btnGhost} block w-full py-2.5 text-center`}>💬 {t("kwOpenInMessages")}</Link>
+          </>
         )}
 
         {w.status === "active" && !side && <p className="text-sm text-muted-foreground">{t("kwNoAccess")}</p>}
