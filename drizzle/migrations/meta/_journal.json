@@ -71,6 +71,13 @@
       "when": 1793798022765,
       "tag": "0009_kw_roster",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1793864961975,
+      "tag": "0010_verified_clan_leadership_and_deferred_requests",
+      "breakpoints": true
     }
   ]
 }

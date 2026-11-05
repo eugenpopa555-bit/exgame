@@ -1,4 +1,11 @@
 # Tournament redesign
+## Real Free Fire clan synchronization
+- [x] Verified live Free Fire captain UID 2709490297 and distinct guild ID 3077209834; preserved existing accounts and clan data.
+- [x] Enforced actual captain at all clan registration paths; atomic captain transfer, old-leader permission revocation, 30-minute automatic checks and rechecks before leader commands.
+- [x] Added narrow post-registration clan confirmation and durable deferred requests delivered when the real captain registers the clan.
+- [x] Eight tests passed; authenticated phone check showed real clan/captain and verified declining does not join; build OK; not published.
+- [ ] Officer/co-leader game-role synchronization: blocked because provider info/docs expose no verified per-member role field.
+- [ ] Live captain transfer and absent-leader registration/request delivery: implemented but not exercised with real ownership changes or new player accounts; cannot safely alter real game leadership or create another person's account.
 - [x] Show sign-in first for signed-out home visitors and return home after authentication; signed-out RO/RU browser checks and four routing/entry tests passed; saved-session entry and invitation/recovery routes preserved.
 - [ ] Verify successful login → home with a real account: blocked, no requesting-user session is available and automatic session minting cannot identify their Free Fire account.
 - [x] Podium and compact ranking connected to stored verified scores.

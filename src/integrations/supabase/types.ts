@@ -366,6 +366,54 @@ export type Database = {
           },
         ]
       }
+      guild_join_intents: {
+        Row: {
+          clan_id: string | null
+          clan_name: string
+          created_at: string
+          guild_id: string
+          id: string
+          region: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          clan_id?: string | null
+          clan_name: string
+          created_at?: string
+          guild_id: string
+          id?: string
+          region: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          clan_id?: string | null
+          clan_name?: string
+          created_at?: string
+          guild_id?: string
+          id?: string
+          region?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guild_join_intents_clan_id_fkey"
+            columns: ["clan_id"]
+            isOneToOne: false
+            referencedRelation: "clans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "guild_join_intents_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       kw_messages: {
         Row: {
           author_name: string | null
@@ -828,6 +876,10 @@ export type Database = {
       }
       is_clan_leader: {
         Args: { _clan: string; _user: string }
+        Returns: boolean
+      }
+      sync_verified_captain: {
+        Args: { _captain: string; _clan: string }
         Returns: boolean
       }
     }

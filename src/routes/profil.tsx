@@ -11,6 +11,7 @@ import { useNotifications } from "@/lib/notifications";
 import { PageHeader, SettingsMenu } from "@/components/exg/AppFrame";
 import { ChangePassword } from "@/components/exg/ForgotPassword";
 import { PencilBadge, StoredAvatar } from "@/components/exg/Img";
+import { rankLabel, type ClanRank } from "@/components/exg/RoleBadge";
 import { KwHistory } from "@/components/exg/KwHistory";
 import { btn, btnGhost, field } from "@/components/exg/ui";
 
@@ -235,7 +236,7 @@ function Profile() {
                   {clan.name ?? t("unnamed")}
                 </Link>
                 <p className="text-xs text-muted-foreground">
-                  {membership.status === "pending" ? t("pendingJoin") : membership.role === "leader" ? t("leader") : t("member")} · ID {clan.guild_id}
+                  {membership.status === "pending" ? t("pendingJoin") : rankLabel((membership.role === "leader" && clan.captain_match === false ? "member" : membership.role) as ClanRank, lang)} · ID {clan.guild_id}
                 </p>
                 {clan.captain_id && <p className="text-xs text-muted-foreground">{t("leader")} UID: {clan.captain_id}</p>}
               </div>

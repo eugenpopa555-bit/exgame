@@ -63,7 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { data: clan } = await supabase.from("clans").select("*").eq("id", mem.clan_id).maybeSingle();
       setMembership({ ...mem, clan: clan ?? null });
     } else setMembership(null);
-    setLedClan(l.data ?? null);
+    setLedClan(l.data?.captain_match === false ? null : l.data ?? null);
     setIsAdmin(!!r.data);
   }, [setLang]);
 
@@ -88,9 +88,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const uid = session?.user.id;
     if (!uid || !profile?.ff_uid || syncedFor.current === uid) return;
     syncedFor.current = uid;
-    refreshMyFf({ data: {} })
+    const sync = () => refreshMyFf({ data: {} })
       .then((r) => { if (r.ok && !r.cached) void load(uid); })
       .catch(() => {});
+    void sync();
+    const timer = setInterval(sync, 30 * 60 * 1000);
+    return () => { clearInterval(timer); syncedFor.current = null; };
   }, [session?.user.id, profile?.ff_uid, load]);
 
   // Persist language choice to the account.

@@ -15,6 +15,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { I18nProvider } from "../lib/i18n";
 import { AppFrame } from "../components/exg/AppFrame";
 import { AuthProvider } from "../lib/auth";
+import { ClanConfirmation } from "../components/exg/ClanConfirmation";
 import { Toaster } from "../components/ui/sonner";
 
 function NotFoundComponent() {
@@ -134,6 +135,7 @@ function RootComponent() {
           <AppFrame>
             <Outlet />
           </AppFrame>
+          <ClanConfirmation />
           <Toaster position="top-center" />
         </AuthProvider>
       </I18nProvider>
