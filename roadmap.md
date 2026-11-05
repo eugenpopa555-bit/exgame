@@ -38,3 +38,7 @@
 ## Own-profile statistics button
 - [x] Added compact gold View action below the level, opening the shared own-player BR/CS profile window; existing photos and other functions preserved.
 - [x] Verified own UID 2709490297 opens real BR stats (12275 kills, 3637 matches, 509 wins); CS unavailable state and close/reopen passed on desktop, 430px, 320px and short phone viewport; eight regression tests passed.
+
+## Clan list identity window
+- [x] Clan list taps open the existing movable clan identity window with real captain, level, members and slogan; full clan page remains accessible inside the window.
+- [x] Authenticated list → identity (real level 2, 10/55 members) → captain UID 2709490297 passed at desktop, 430px and 320px; full clan page link and close/reopen verified; build OK.

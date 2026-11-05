@@ -13,6 +13,8 @@ import { StoredAvatar } from "@/components/exg/Img";
 import { btn, field } from "@/components/exg/ui";
 import { listExPlayers } from "@/lib/players.functions";
 import { useFfProfile } from "@/components/exg/FfProfile";
+import { ClanProfileDialog } from "@/components/exg/ClanProfileDialog";
+import { Button } from "@/components/ui/button";
 
 
 export const Route = createFileRoute("/clanuri")({
@@ -86,6 +88,7 @@ function Clans() {
   const { lang } = useI18n();
   const ru = lang === "ru";
   const [tab, setTab] = useState<"clans" | "players">("clans");
+  const [selectedGuild, setSelectedGuild] = useState<string | null>(null);
   return (
     <>
       <PageHeader />
@@ -107,7 +110,7 @@ function Clans() {
           <ul className="glass-card divide-y divide-border">
             {clans.map((c) => (
               <li key={c.id}>
-                <Link to="/clan/$id" params={{ id: c.id }} className="flex items-center gap-3 px-4 py-3">
+                <Button variant="ghost" aria-haspopup="dialog" className="flex h-auto w-full justify-start gap-3 whitespace-normal rounded-none px-4 py-3 text-left" onClick={() => setSelectedGuild(c.guild_id)}>
                   <StoredAvatar bucket="clan-logos" path={c.logo_url} fallback={c.name ?? "CL"} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{c.name ?? t("unnamed")}</p>
@@ -122,7 +125,7 @@ function Clans() {
                   <div className="hidden">
                   </div>
                   <span className="text-muted-foreground">›</span>
-                </Link>
+                </Button>
               </li>
             ))}
           </ul>
@@ -133,6 +136,7 @@ function Clans() {
         </section>
         </>}
       </main>
+      {selectedGuild && <ClanProfileDialog key={selectedGuild} guildId={selectedGuild} onClose={() => setSelectedGuild(null)} />}
     </>
   );
 }
