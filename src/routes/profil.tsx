@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
@@ -10,9 +11,11 @@ import { prepareImage, uploadImage } from "@/lib/storage";
 import { useNotifications } from "@/lib/notifications";
 import { PageHeader, SettingsMenu } from "@/components/exg/AppFrame";
 import { ChangePassword } from "@/components/exg/ForgotPassword";
-import { PencilBadge, StoredAvatar } from "@/components/exg/Img";
+import { StoredAvatar } from "@/components/exg/Img";
 import { rankLabel, type ClanRank } from "@/components/exg/RoleBadge";
 import { KwHistory } from "@/components/exg/KwHistory";
+import { GameProfileHeader } from "@/components/exg/GameProfileHeader";
+import { ffProfile } from "@/lib/players.functions";
 import { btn, btnGhost, field } from "@/components/exg/ui";
 
 const REGIONS = ["EU", "IND", "BR", "SG", "RU", "ID", "TW", "US", "VN", "TH", "ME", "PK", "CIS", "BD", "NA", "SAC"];
@@ -83,6 +86,13 @@ function Profile() {
   const navigate = useNavigate();
   const leave = useServerFn(leaveClan);
   const recheck = useServerFn(refreshMyFf);
+  const loadGameProfile = useServerFn(ffProfile);
+  const gameProfile = useQuery({
+    queryKey: ["own-ff-profile", userId, profile?.ff_uid],
+    enabled: ready && !!userId && !!profile?.ff_uid,
+    queryFn: () => loadGameProfile({ data: { userId } }),
+    staleTime: 30 * 60 * 1000,
+  });
   const { lang } = useI18n();
   const [checking, setChecking] = useState(false);
   const runCheck = async () => {
@@ -208,21 +218,9 @@ function Profile() {
       />
       <main className="space-y-5 px-4">
         {profile?.banned && <p className="glass-card p-4 text-sm text-destructive">{t("banned")}</p>}
-        <section className="glass-card flex flex-col items-center p-6 text-center">
-          <button className="group relative" onClick={() => fileRef.current?.click()} aria-label={t("changePhoto")}>
-            <StoredAvatar bucket="avatars" path={profile?.avatar_url} fallback={profile?.ff_nickname ?? "EX"} className="h-24 w-24 border-2 border-primary text-2xl shadow-glow" />
-            <PencilBadge />
-          </button>
-          <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => onPhoto(e.target.files?.[0])} />
-          <h1 className="mt-3 break-all text-xl">{profile?.ff_nickname ?? "—"}</h1>
-          {profile?.ff_uid && (
-            <p className="mt-1 text-sm text-muted-foreground">
-              UID {profile.ff_uid} · {profile.ff_region}
-              {profile.ff_level != null && ` · ${t("level")} ${profile.ff_level}`}
-            </p>
-          )}
-          {profile?.ff_uid && profile.ff_status !== "verified" && <p className="mt-2 text-xs text-gold">{t("ffUnavailable")}</p>}
-        </section>
+        <GameProfileHeader nickname={gameProfile.data?.account?.nickname ?? profile?.ff_nickname ?? null} uid={profile?.ff_uid ?? null} clanName={gameProfile.data?.account?.clan?.name ?? clan?.name ?? null} region={gameProfile.data?.account?.serverRegion ?? profile?.ff_region ?? null} level={gameProfile.data?.account?.level ?? profile?.ff_level ?? null} likes={gameProfile.data?.account?.likes ?? null} avatar={profile?.avatar_url} registered={true} onPhoto={() => fileRef.current?.click()} />
+        <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => onPhoto(e.target.files?.[0])} />
+        {profile?.ff_uid && profile.ff_status !== "verified" && <p className="text-xs text-gold">{t("ffUnavailable")}</p>}
 
         {!profile?.ff_uid && <LinkUid />}
 

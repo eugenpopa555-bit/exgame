@@ -6,7 +6,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useI18n } from "@/lib/i18n";
 import { ffProfile } from "@/lib/players.functions";
 import { ffNum as n, pct, totals, type ModeStats } from "@/lib/ff-profile-stats";
-import { StoredAvatar } from "./Img";
+import { GameProfileHeader } from "./GameProfileHeader";
 import { btnGhost } from "./ui";
 
 type Profile = Awaited<ReturnType<typeof ffProfile>> & { uid?: string | null };
@@ -118,32 +118,8 @@ export function FfProfileDialog({ target, onClose }: { target: FfProfileTarget; 
         className="glass-card no-scrollbar max-h-[88dvh] w-full max-w-[320px] overflow-y-auto rounded-2xl p-4 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* header — Free Fire style banner */}
-        <div className="ff-hero relative -mx-4 -mt-4 overflow-hidden rounded-t-2xl px-4 pb-3 pt-4">
-          <button aria-label="×" onClick={onClose} className="absolute right-3 top-2 text-xl leading-none text-muted-foreground">×</button>
-          <div className="flex items-center gap-3">
-            <div className="ff-avatar-ring rounded-full p-[2px]">
-              <StoredAvatar bucket="avatars" path={target.avatar} fallback={(nickname ?? "EX").slice(0, 2).toUpperCase()} className="h-14 w-14" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-display text-lg leading-tight text-glow">{nickname ?? "—"}</p>
-              <p className="truncate text-[11px] text-muted-foreground">🏆 {clanName ?? L("Fără clan", "Без клана")}</p>
-              <p className="text-[10px] text-muted-foreground">
-                {data?.registered === true ? "✅ EX GAMING" : data?.registered === false ? `❌ ${L("neînregistrat", "не зарегистр.")}` : L("Se verifică…", "Проверка…")}
-              </p>
-            </div>
-          </div>
-          <div className="mt-3 flex items-stretch divide-x divide-border rounded-xl bg-background/50 py-1.5 text-center">
-            <div className="flex-1"><div className="font-display text-base">{n(level)}</div><div className="text-[9px] text-muted-foreground">{L("Nivel", "Уровень")}</div></div>
-            <div className="flex-1"><div className="font-display text-base">{region ?? "—"}</div><div className="text-[9px] text-muted-foreground">{L("Regiune", "Регион")}</div></div>
-            <div className="flex-1"><div className="font-display text-base">{acc?.likes == null ? "—" : acc.likes.toLocaleString(ru ? "ru-RU" : "ro-RO")}</div><div className="text-[9px] tracking-wide text-muted-foreground">LIKE</div></div>
-          </div>
-          <button
-            className="mt-1.5 w-full rounded-lg px-2 py-1 text-center text-[11px] text-muted-foreground active:bg-accent"
-            onClick={async () => { if (shownUid) await navigator.clipboard.writeText(shownUid).catch(() => {}); }}
-          >
-            UID {shownUid ?? "—"} <span aria-hidden>·</span> {L("copiază", "копировать")}
-          </button>
+        <div className="-mx-4 -mt-4 overflow-hidden rounded-t-2xl">
+          <GameProfileHeader nickname={nickname} uid={shownUid} clanName={clanName} region={region} level={level} likes={acc?.likes ?? null} avatar={target.avatar} registered={data?.registered} onClose={onClose} />
         </div>
 
         {/* mode selector */}

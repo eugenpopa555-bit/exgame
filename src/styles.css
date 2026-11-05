@@ -97,6 +97,12 @@
   --tg-blue: oklch(0.66 0.15 237);
   --tg-blue-deep: oklch(0.56 0.16 245);
   --glow: 0 0 18px oklch(0.6 0.26 300 / 55%);
+  --ff-id-paper: oklch(0.95 0.006 90);
+  --ff-id-ink: oklch(0.25 0.01 285);
+  --ff-id-dark: oklch(0.22 0.016 285);
+  --ff-id-gold: oklch(0.88 0.17 94);
+  --ff-id-gold-shade: oklch(0.71 0.15 80);
+  --ff-id-gold-surface: linear-gradient(125deg, var(--ff-id-gold), var(--ff-id-gold-shade));
   --ranking-surface: linear-gradient(180deg, oklch(0.19 0.035 260 / 96%), var(--background));
   --ranking-shade: linear-gradient(180deg, var(--background) 0%, transparent 25%, oklch(0.14 0.03 285 / 35%) 65%, var(--background) 100%);
   --ranking-dock: linear-gradient(120deg, var(--secondary), var(--primary));
@@ -224,3 +230,23 @@
 @keyframes ff-spin-glow { 0%,100% { box-shadow: 0 0 8px oklch(0.6 0.26 300 / 50%); } 50% { box-shadow: 0 0 16px oklch(0.8 0.15 85 / 55%); } }
 .ff-rank { background: linear-gradient(90deg, oklch(0.8 0.15 85 / 12%), oklch(0.6 0.26 300 / 12%)); }
 .ff-emblem { filter: drop-shadow(0 0 6px oklch(0.8 0.15 85 / 45%)); }
+.ff-id-header { border: 2px solid var(--ff-id-gold); background: var(--ff-id-dark); color: var(--foreground); letter-spacing: 0; }
+.ff-id-top { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 4px 7px; border-bottom: 3px solid var(--ff-id-gold); }
+.ff-id-brand { font-family: var(--font-display); font-size: 12px; font-style: italic; white-space: nowrap; }
+.ff-id-clan { display: flex; align-items: center; gap: 5px; min-width: 0; flex: 1; font-size: 11px; }
+.ff-id-clan > span { overflow-wrap: anywhere; line-height: 1.2; }
+.ff-id-close { color: var(--foreground); }
+.ff-id-body { display: grid; grid-template-columns: 90px minmax(0, 1fr); min-height: 124px; background: var(--ff-id-gold-surface); }
+.ff-id-portrait { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 9px 4px 5px; }
+.ff-id-photo { border-radius: 0; border: 3px solid var(--ff-id-paper); outline: 2px solid var(--ff-id-ink); }
+.ff-id-level { font-family: var(--font-display); color: var(--ff-id-ink); font-size: 16px; }
+.ff-id-details { display: flex; flex-direction: column; justify-content: center; min-width: 0; background: var(--ff-id-paper); color: var(--ff-id-ink); padding: 10px 10px 8px 12px; clip-path: polygon(0 0, 100% 0, 100% 100%, 12px 100%, 0 calc(100% - 12px)); }
+.ff-id-name { font-family: var(--font-sans); font-weight: 700; font-size: 17px; line-height: 1.2; letter-spacing: 0; overflow-wrap: anywhere; }
+.ff-id-region { font-size: 12px; font-weight: 600; margin-top: 5px; }
+.ff-id-meta { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 3px 8px; margin-top: 10px; }
+.ff-id-registered { font-size: 9px; }
+.ff-id-likes { display: flex; align-items: baseline; gap: 4px; white-space: nowrap; }
+.ff-id-likes small { font-size: 9px; font-weight: 600; }
+.ff-id-likes strong { font-size: 21px; line-height: 1; font-weight: 700; }
+.ff-id-bottom { display: flex; justify-content: flex-end; border-top: 2px solid var(--ff-id-gold); min-height: 32px; padding-right: 4px; }
+.ff-id-copy { color: var(--foreground); }

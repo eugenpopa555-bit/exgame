@@ -1,5 +1,6 @@
 # Tournament redesign
 ## Real Free Fire clan synchronization
+- [x] Matched own and shared profile identity headers to reference: gold frame, light identity panel, square app avatar, clan, UID and real text-only LIKE; preserved lower stats and narrow dialog. Authenticated own-profile and KW-profile checks passed at 430px and 320px; no game avatar URL available, app photos used instead; preview only.
 - [x] Corrected false unregistered status for captain/player opened by Free Fire UID: registration resolved server-side independently of KW hints; seven tests passed and authenticated KW profile showed EX GAMING + real likes; build OK, preview only, accounts and leadership unchanged.
 - [x] Verified live Free Fire captain UID 2709490297 and distinct guild ID 3077209834; preserved existing accounts and clan data.
 - [x] Enforced actual captain at all clan registration paths; atomic captain transfer, old-leader permission revocation, 30-minute automatic checks and rechecks before leader commands.
