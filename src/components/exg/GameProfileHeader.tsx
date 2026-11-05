@@ -22,9 +22,10 @@ type Props = {
   onClose?: () => void;
   onPhoto?: () => void;
   onView?: (() => void) | undefined;
+  statisticsOpen?: boolean;
 };
 
-export function GameProfileHeader({ nickname, uid, clanName, region, level, likes, avatar, registered, clanId, guildId, memberCount, capacity, onClose, onPhoto, onView }: Props) {
+export function GameProfileHeader({ nickname, uid, clanName, region, level, likes, avatar, registered, clanId, guildId, memberCount, capacity, onClose, onPhoto, onView, statisticsOpen }: Props) {
   const { lang, t } = useI18n();
   const ru = lang === "ru";
   const [clanOpen, setClanOpen] = useState(false);
@@ -62,7 +63,7 @@ export function GameProfileHeader({ nickname, uid, clanName, region, level, like
         <div className="ff-id-portrait">
           {onPhoto ? <Button variant="ghost" className="h-auto rounded-none p-0" aria-label={t("changePhoto")} onClick={onPhoto}>{photo}</Button> : photo}
           <span className="ff-id-level">{ru ? "Ур." : "Nv."}{level ?? "—"}</span>
-          {onView && <Button variant="ghost" className="ff-id-view" aria-label={ru ? "Просмотр статистики" : "Vezi statisticile"} aria-haspopup="dialog" onClick={onView}><span>{ru ? "ПРОСМОТР" : "VEZI"}</span><ChevronDown aria-hidden /></Button>}
+          {onView && <Button variant="ghost" className="ff-id-view" aria-label={ru ? "Просмотр статистики" : "Vezi statisticile"} aria-haspopup={statisticsOpen === undefined ? "dialog" : undefined} aria-expanded={statisticsOpen} aria-controls={statisticsOpen === undefined ? undefined : "own-ff-statistics"} onClick={onView}><span>{ru ? "ПРОСМОТР" : "VEZI"}</span><ChevronDown className={statisticsOpen ? "rotate-180" : undefined} aria-hidden /></Button>}
         </div>
         <div className="ff-id-details">
           <h2 className="ff-id-name">{nickname ?? "—"}</h2>

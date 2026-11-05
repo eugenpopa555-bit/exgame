@@ -2,6 +2,8 @@
 // Narrow centered modal (per design preference) — no invented data: only what the API returns.
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { X } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useServerFn } from "@tanstack/react-start";
 import { useI18n } from "@/lib/i18n";
 import { ffProfile } from "@/lib/players.functions";
@@ -51,7 +53,7 @@ function RankEmblem() {
   );
 }
 
-export function FfProfileDialog({ target, onClose, elevated = false }: { target: FfProfileTarget; onClose: () => void; elevated?: boolean }) {
+export function FfProfileDialog({ target, onClose, elevated = false, inline = false }: { target: FfProfileTarget; onClose: () => void; elevated?: boolean; inline?: boolean }) {
   const { lang } = useI18n();
   const ru = lang === "ru";
   const L = (r: string, u: string) => (ru ? u : r);
@@ -110,17 +112,18 @@ export function FfProfileDialog({ target, onClose, elevated = false }: { target:
 
   const syncTime = data?.fetchedAt ? new Date(data.fetchedAt).toLocaleTimeString(ru ? "ru-RU" : "ro-RO", { hour: "2-digit", minute: "2-digit" }) : null;
 
-  return createPortal(
-    <div className={`ff-player-overlay fixed inset-0 ${elevated ? "z-[70]" : "z-[60]"} flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm`} onClick={onClose}>
+  const content = (
+    <div className={inline ? "w-full" : `ff-player-overlay fixed inset-0 ${elevated ? "z-[70]" : "z-[60]"} flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm`} onClick={inline ? undefined : onClose}>
       <div
-        role="dialog"
+        role={inline ? "region" : "dialog"}
+        id={inline ? "own-ff-statistics" : undefined}
         aria-label={L("Profil Free Fire", "Профиль Free Fire")}
-        className="glass-card no-scrollbar max-h-[88dvh] w-full max-w-[320px] overflow-y-auto rounded-2xl p-4 shadow-xl"
+        className={inline ? "w-full pb-4" : "glass-card no-scrollbar max-h-[88dvh] w-full max-w-[320px] overflow-y-auto rounded-2xl p-4 shadow-xl"}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="-mx-4 -mt-4 overflow-hidden rounded-t-2xl">
+        {inline ? <div className="flex items-center justify-between border-b border-border pb-2"><h2 className="text-sm">{L("Statistici Free Fire", "Статистика Free Fire")}</h2><Button variant="ghost" size="icon" aria-label={L("Închide statisticile", "Закрыть статистику")} onClick={onClose}><X className="h-4 w-4" /></Button></div> : <div className="-mx-4 -mt-4 overflow-hidden rounded-t-2xl">
           <GameProfileHeader nickname={nickname} uid={shownUid} clanName={clanName} region={region} level={level} likes={acc?.likes ?? null} avatar={data?.avatar ?? target.avatar} registered={data?.registered} clanId={data?.appClan?.id} guildId={acc?.clan?.id ?? data?.appClan?.guild_id} memberCount={acc?.clan?.memberNum ?? data?.appClan?.member_num} capacity={acc?.clan?.capacity ?? data?.appClan?.capacity} onClose={onClose} />
-        </div>
+        </div>}
 
         {/* mode selector */}
         <div className="mt-3 flex gap-1 rounded-xl bg-muted/60 p-1">
@@ -216,7 +219,7 @@ export function FfProfileDialog({ target, onClose, elevated = false }: { target:
           <button className={btnGhost} disabled={loading} onClick={load}>🔄 {L("Actualizează", "Обновить")}</button>
         </div>
       </div>
-    </div>,
-    document.body,
+    </div>
   );
+  return inline ? content : createPortal(content, document.body);
 }

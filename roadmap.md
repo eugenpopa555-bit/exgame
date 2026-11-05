@@ -36,6 +36,7 @@
 - [x] Real Free Fire likes (basicInfo.liked) shown in profile; Free Fire-style profile header with neutral rank emblem; K/D fix (was ×100). Verified live: 3405 likes, K/D 2.93.
 
 ## Own-profile statistics button
+- [x] Shared statistics now display below own profile without a popup; clan/information restore on close. Authenticated UID 2709490297 BR/CS toggle and close/reopen passed on desktop, 430px, 320px and short phone; four stats tests passed, build OK.
 - [x] Added compact gold View action below the level, opening the shared own-player BR/CS profile window; existing photos and other functions preserved.
 - [x] Verified own UID 2709490297 opens real BR stats (12275 kills, 3637 matches, 509 wins); CS unavailable state and close/reopen passed on desktop, 430px, 320px and short phone viewport; eight regression tests passed.
 
