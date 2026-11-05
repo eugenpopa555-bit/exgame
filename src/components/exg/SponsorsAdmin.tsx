@@ -15,12 +15,12 @@ export function SponsorsAdmin() {
   const [f, setF] = useState<Form>(empty);
   const [busy, setBusy] = useState(false);
   const save = async () => {
-    if (!f.name.trim()) return toast.error(ru ? "Введите имя" : "Scrie numele");
+    if (!f.name.trim()) { toast.error(ru ? "Введите имя" : "Scrie numele"); return; }
     setBusy(true);
     const row = { name: f.name.trim(), role: f.role.trim() || null, description: f.description.trim() || null, ...Object.fromEntries(SOCIALS.map((k) => [k, f[k].trim() || null])) };
     const { error } = f.id ? await supabase.from("sponsors").update(row).eq("id", f.id) : await supabase.from("sponsors").insert(row);
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     toast.success(ru ? "Сохранено" : "Salvat");
     setF(empty);
     q.refetch();
