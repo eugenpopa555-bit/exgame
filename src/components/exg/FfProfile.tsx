@@ -28,7 +28,7 @@ export type FfProfileTarget = {
 /** Shared opener for every player touchpoint: chat, clan member list, search, notifications. */
 export function useFfProfile(opts: { landscape?: boolean } = {}) {
   const [target, setTarget] = useState<FfProfileTarget | null>(null);
-  const node = target ? <FfProfileDialog target={target} landscape={opts.landscape} onClose={() => setTarget(null)} /> : null;
+  const node = target ? <FfProfileDialog target={target} landscape={!!opts.landscape} onClose={() => setTarget(null)} /> : null;
   return { open: setTarget, node };
 }
 
