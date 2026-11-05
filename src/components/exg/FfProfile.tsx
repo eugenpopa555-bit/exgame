@@ -26,9 +26,9 @@ export type FfProfileTarget = {
 };
 
 /** Shared opener for every player touchpoint: chat, clan member list, search, notifications. */
-export function useFfProfile() {
+export function useFfProfile(opts: { landscape?: boolean } = {}) {
   const [target, setTarget] = useState<FfProfileTarget | null>(null);
-  const node = target ? <FfProfileDialog target={target} onClose={() => setTarget(null)} /> : null;
+  const node = target ? <FfProfileDialog target={target} landscape={opts.landscape} onClose={() => setTarget(null)} /> : null;
   return { open: setTarget, node };
 }
 
@@ -53,7 +53,7 @@ function RankEmblem() {
   );
 }
 
-export function FfProfileDialog({ target, onClose, elevated = false, inline = false }: { target: FfProfileTarget; onClose: () => void; elevated?: boolean; inline?: boolean }) {
+export function FfProfileDialog({ target, onClose, elevated = false, inline = false, landscape = false }: { target: FfProfileTarget; onClose: () => void; elevated?: boolean; inline?: boolean; landscape?: boolean }) {
   const { lang } = useI18n();
   const ru = lang === "ru";
   const L = (r: string, u: string) => (ru ? u : r);
@@ -118,15 +118,16 @@ export function FfProfileDialog({ target, onClose, elevated = false, inline = fa
         role={inline ? "region" : "dialog"}
         id={inline ? "own-ff-statistics" : undefined}
         aria-label={L("Profil Free Fire", "Профиль Free Fire")}
-        className={inline ? "w-full pb-4" : "glass-card no-scrollbar max-h-[88dvh] w-full max-w-[320px] overflow-y-auto rounded-2xl p-4 shadow-xl"}
+        className={inline ? "w-full pb-4" : landscape ? "glass-card no-scrollbar flex max-h-[94dvh] w-full max-w-[720px] flex-row-reverse gap-3 overflow-hidden rounded-2xl p-3 shadow-xl" : "glass-card no-scrollbar max-h-[88dvh] w-full max-w-[320px] overflow-y-auto rounded-2xl p-4 shadow-xl"}
         onClick={(e) => e.stopPropagation()}
       >
-        {inline ? <div className="flex items-center justify-between border-b border-border pb-2"><h2 className="text-sm">{L("Statistici Free Fire", "Статистика Free Fire")}</h2><Button variant="ghost" size="icon" aria-label={L("Închide statisticile", "Закрыть статистику")} onClick={onClose}><X className="h-4 w-4" /></Button></div> : <div className="-mx-4 -mt-4 overflow-hidden rounded-t-2xl">
+        {inline ? <div className="flex items-center justify-between border-b border-border pb-2"><h2 className="text-sm">{L("Statistici Free Fire", "Статистика Free Fire")}</h2><Button variant="ghost" size="icon" aria-label={L("Închide statisticile", "Закрыть статистику")} onClick={onClose}><X className="h-4 w-4" /></Button></div> : <div className={landscape ? "w-[46%] shrink-0 self-start overflow-hidden rounded-xl" : "-mx-4 -mt-4 overflow-hidden rounded-t-2xl"}>
           <GameProfileHeader nickname={nickname} uid={shownUid} clanName={clanName} region={region} level={level} likes={acc?.likes ?? null} avatar={data?.avatar ?? target.avatar} registered={data?.registered} clanId={data?.appClan?.id} guildId={acc?.clan?.id ?? data?.appClan?.guild_id} memberCount={acc?.clan?.memberNum ?? data?.appClan?.member_num} capacity={acc?.clan?.capacity ?? data?.appClan?.capacity} onClose={onClose} />
         </div>}
 
+        <div className={landscape ? "no-scrollbar min-w-0 flex-1 overflow-y-auto" : undefined}>
         {/* mode selector */}
-        <div className="mt-3 flex gap-1 rounded-xl bg-muted/60 p-1">
+        <div className={landscape ? "flex gap-1 rounded-xl bg-muted/60 p-1" : "mt-3 flex gap-1 rounded-xl bg-muted/60 p-1"}>
           <button className={seg(mode === "br")} onClick={() => setMode("br")}>{L("Battle Royale", "Королевская битва")}</button>
           <button className={seg(mode === "cs")} onClick={() => setMode("cs")}>{L("Clash Squad", "Битва отрядов")}</button>
         </div>
@@ -217,6 +218,7 @@ export function FfProfileDialog({ target, onClose, elevated = false, inline = fa
             {syncTime ? `${L("Actualizat", "Обновлено")} ${syncTime}` : ""}
           </span>
           <button className={btnGhost} disabled={loading} onClick={load}>🔄 {L("Actualizează", "Обновить")}</button>
+        </div>
         </div>
       </div>
     </div>
