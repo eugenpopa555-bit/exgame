@@ -267,6 +267,8 @@ export const extra = {
   kwWaitingTeams: { ro: "Așteptăm ca ambele echipe să fie gata", ru: "Ждём готовности обеих команд" },
   kwLeaderStart: { ro: "Doar liderii pot porni KW și trimite rezultatul.", ru: "Только лидеры запускают KW и отправляют результат." },
   kwChatEmpty: { ro: "Scrieți aici cum jucați.", ru: "Договоритесь здесь, как играть." },
+  kwWaitOpponent: { ro: "Așteptăm adversarul", ru: "Ждём соперника" },
+  kwChatAfterAccept: { ro: "Chatul se deschide când un clan acceptă KW-ul.", ru: "Чат откроется, когда клан примет KW." },
   kwTypeMsg: { ro: "Scrie un mesaj", ru: "Введите сообщение" },
   nKwReqDenied: { ro: "a respins cererea ta de KW · clanul", ru: "отклонил(а) твой запрос KW · клан" },
 } as const;

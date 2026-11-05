@@ -143,7 +143,7 @@ export function KwSection() {
             <p className="text-[11px] text-muted-foreground">{w.format}{c?.guild_id ? ` · ID ${c.guild_id}` : ""}</p>
           </div>
           {own ? (
-            <Link to="/kw/$id" params={{ id: w.id }} className="shrink-0 text-xs text-secondary">{t("kwOpenChat")} ›</Link>
+            <Link to="/kwroom/$id" params={{ id: w.id }} className="shrink-0 text-xs text-secondary">{t("kwOpenChat")} ›</Link>
           ) : myClan ? (
             <button aria-label={t("accept")} disabled={busy} onClick={() => { setPickFor(pickFor === key ? null : key); setAccPlayers([]); }} className={`grid h-10 w-10 shrink-0 place-items-center rounded-full text-2xl font-bold shadow-glow transition-transform active:scale-90 ${pickFor === key ? "bg-secondary text-secondary-foreground" : "bg-primary text-primary-foreground"}`}>{pickFor === key ? "×" : "+"}</button>
           ) : (
@@ -192,7 +192,7 @@ export function KwSection() {
             <span className="font-semibold">{t("kwMine")}</span> · {mine.status === "active" ? clanById.get(mine.from_clan_id === mineClan?.id ? mine.to_clan_id! : mine.from_clan_id)?.name : t("kwWaiting")} ›
           </Link>
           ) : (
-            <Link to="/kw/$id" params={{ id: mine.id }} className="block rounded-xl border border-primary/60 bg-primary/15 px-4 py-3 text-sm backdrop-blur-sm">
+            <Link to="/kwroom/$id" params={{ id: mine.id }} className="block rounded-xl border border-primary/60 bg-primary/15 px-4 py-3 text-sm backdrop-blur-sm">
             <span className="font-semibold">{t("kwMine")}</span> · {mine.status === "active" ? clanById.get(mine.from_clan_id === mineClan?.id ? mine.to_clan_id! : mine.from_clan_id)?.name : t("kwWaiting")} ›
           </Link>
           )

@@ -112,7 +112,7 @@ function Room({ id, t }: { id: string; t: (k: any) => string }) {
   const side = w && myClanId ? (w.from_clan_id === myClanId ? "from" : w.to_clan_id === myClanId ? "to" : null) : null;
 
   if (war.isLoading) return <div className="fixed inset-0 z-[60] bg-background" />;
-  if (!w || !side || w.status !== "active")
+  if (!w || !side || !["active", "open", "pending", "awaiting_leader"].includes(w.status))
     return (
       <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-3 bg-background text-sm text-muted-foreground">
         <p>{w && !side ? t("kwNoAccess") : t("kwClosed")}</p>
@@ -123,7 +123,8 @@ function Room({ id, t }: { id: string; t: (k: any) => string }) {
   const mine = side === "from" ? { clan: w.from, players: rosterOf(w.roster), ready: w.from_ready, result: w.from_result } : { clan: w.to, players: rosterOf(w.to_roster), ready: w.to_ready, result: w.to_result };
   const them = side === "from" ? { clan: w.to, players: rosterOf(w.to_roster), ready: w.to_ready, result: w.to_result } : { clan: w.from, players: rosterOf(w.roster), ready: w.from_ready, result: w.from_result };
   const size = Number(String(w.format).split("v")[0]) || 4;
-  const bothReady = mine.ready && them.ready;
+  const live = w.status === "active";
+  const bothReady = live && mine.ready && them.ready;
   const total = mine.players.length + them.players.length;
 
   const run = async (fn: () => Promise<{ ok: boolean }>) => {
@@ -140,8 +141,8 @@ function Room({ id, t }: { id: string; t: (k: any) => string }) {
     }
   };
 
-  const startLabel = !bothReady ? (mine.ready ? t("kwWaitReady") : t("kwStart")) : mine.result ? t("kwResultSent") : t("kwFinished");
-  const startDisabled = !isLeader || busy || (mine.ready && !bothReady) || !!mine.result;
+  const startLabel = !live ? t("kwWaitOpponent") : !bothReady ? (mine.ready ? t("kwWaitReady") : t("kwStart")) : mine.result ? t("kwResultSent") : t("kwFinished");
+  const startDisabled = !live || !isLeader || busy || (mine.ready && !bothReady) || !!mine.result;
   const onStart = () => setAsk(bothReady ? "result" : "ready");
 
   const Team = ({ n, team, accent }: { n: number; team: typeof mine; accent: string }) => (
@@ -213,7 +214,9 @@ function Room({ id, t }: { id: string; t: (k: any) => string }) {
                   ? mine.result !== them.result
                     ? `${t("kwFinal")}: ${mine.result === "win" ? t("kwWon") : t("kwLost")}`
                     : t("kwDisputed")
-                  : bothReady
+                  : !live
+                    ? t("kwWaitOpponent")
+                    : bothReady
                     ? t("kwInGame")
                     : t("kwWaitingTeams")}
               </span>
@@ -232,7 +235,7 @@ function Room({ id, t }: { id: string; t: (k: any) => string }) {
         </section>
       </div>
 
-      {chat && <ChatDrawer warId={id} myClanId={myClanId!} otherName={them.clan?.name ?? null} onClose={() => setChat(false)} userId={userId} t={t} />}
+      {chat && <ChatDrawer live={live} warId={id} myClanId={myClanId!} otherName={them.clan?.name ?? null} onClose={() => setChat(false)} userId={userId} t={t} />}
 
       {ask && (
         <div className="absolute inset-0 z-10 grid place-items-center bg-background/70 p-4 backdrop-blur-sm" onClick={() => !busy && setAsk(null)}>
@@ -264,14 +267,14 @@ function Room({ id, t }: { id: string; t: (k: any) => string }) {
   );
 }
 
-function ChatDrawer({ warId, myClanId, otherName, onClose, userId, t }: { warId: string; myClanId: string; otherName: string | null; onClose: () => void; userId: string | null; t: (k: any) => string }) {
+function ChatDrawer({ live, warId, myClanId, otherName, onClose, userId, t }: { live: boolean; warId: string; myClanId: string; otherName: string | null; onClose: () => void; userId: string | null; t: (k: any) => string }) {
   const send = useServerFn(sendKwMessage);
   const [msgs, setMsgs] = useState<KwMsg[]>([]);
   const [text, setText] = useState("");
   const scroller = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    let live = true;
-    supabase.from("kw_messages").select("*").eq("war_id", warId).order("created_at").limit(300).then(({ data }) => live && setMsgs(data ?? []));
+    let alive = true;
+    supabase.from("kw_messages").select("*").eq("war_id", warId).order("created_at").limit(300).then(({ data }) => alive && setMsgs(data ?? []));
     const ch = supabase
       .channel(`kwroomchat-${warId}-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "kw_messages", filter: `war_id=eq.${warId}` }, (p) => {
@@ -280,7 +283,7 @@ function ChatDrawer({ warId, myClanId, otherName, onClose, userId, t }: { warId:
       })
       .subscribe();
     return () => {
-      live = false;
+      alive = false;
       supabase.removeChannel(ch);
     };
   }, [warId]);
@@ -297,7 +300,7 @@ function ChatDrawer({ warId, myClanId, otherName, onClose, userId, t }: { warId:
           <button onClick={onClose} aria-label={t("close")} className="ml-auto text-gold">‹</button>
         </div>
         <div ref={scroller} className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 py-2">
-          {msgs.length === 0 && <p className="pt-4 text-center text-xs text-muted-foreground">{t("kwChatEmpty")}</p>}
+          {msgs.length === 0 && <p className="pt-4 text-center text-xs text-muted-foreground">{live ? t("kwChatEmpty") : t("kwChatAfterAccept")}</p>}
           {msgs.map((m) => {
             const me = m.user_id === userId;
             const ours = m.clan_id === myClanId;
@@ -320,7 +323,7 @@ function ChatDrawer({ warId, myClanId, otherName, onClose, userId, t }: { warId:
             if (!r.ok) toast.error(t("error"));
           }}
         >
-          <input value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} placeholder={t("kwTypeMsg")} className="min-w-0 flex-1 rounded-sm border border-border bg-card px-2.5 py-1.5 text-xs outline-none focus:border-gold" />
+          <input disabled={!live} value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} placeholder={t("kwTypeMsg")} className="min-w-0 flex-1 rounded-sm border border-border bg-card px-2.5 py-1.5 text-xs outline-none focus:border-gold" />
           <button className="kw-room-send">{t("send")}</button>
         </form>
       </div>
