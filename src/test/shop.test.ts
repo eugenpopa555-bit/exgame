@@ -16,4 +16,11 @@ describe("shop", () => {
   it("profit = price − converted cost − fee", () => {
     expect(estimateProfit(2, 0.84, 0.9, 2.9, 0.25)).toEqual({ gross: 1.24, net: 0.94 });
   });
+  it.each([
+    ["cis-110", "1.29"], ["cis-341", "2.99"], ["cis-572", "4.79"],
+    ["cis-1166", "9.49"], ["cis-2398", "18.99"], ["cis-6160", "46.99"],
+  ])("applies a modest retail markup for %s", (sku, amount) => {
+    const sql = readFileSync("src/lib/shop-retail-prices.sql", "utf8");
+    expect(sql).toContain(`WHEN '${sku}' THEN ${amount}`);
+  });
 });

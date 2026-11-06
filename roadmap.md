@@ -56,7 +56,7 @@
 - [x] Shop page, 6 CIS packages, for-me/for-friend recipient check with the shared profile, admin prices/profit/images.
 - [x] Built-in Stripe test integration connected; live onboarding remains user-driven.
 - [x] Apply owner-confirmed USD cent prices from photograph: 0.84 / 2.51 / 4.20 / 8.40 / 16.79 / 41.97; additive price_usd column preserves older deployments.
-- [ ] Replace at-cost prices with profitable retail prices: owner now requests a margin; confirm proposed USD amounts before registering the payment catalog. Net profit depends on actual provider fees, tax treatment and delivery charges.
+- [x] Applied modest retail markup requested by owner: USD 1.29 / 2.99 / 4.79 / 9.49 / 18.99 / 46.99; 14 tests passed, all six prices read back from database and visibly verified in mobile shop. Net profit depends on actual fees, taxes and supplier charges.
 - [ ] Register diamond products with Stripe: tax classification and resale/compliance eligibility being checked.
 - [ ] Checkout, orders and verified payment processing: waiting for revised retail prices and verified supplier fulfillment; business country confirmed as Netherlands. Subscription behavior remains unspecified.
 - [ ] Authorized supplier delivery: waiting for supplier name, documented integration and credentials requested securely when needed.
