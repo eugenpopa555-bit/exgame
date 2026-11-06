@@ -12,6 +12,7 @@ import { respondFriendRequest } from "@/lib/players.functions";
 import { EmptyState, PageHeader } from "@/components/exg/AppFrame";
 import { useFfProfile } from "@/components/exg/FfProfile";
 import { btnGhost, btnSm } from "@/components/exg/ui";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/notificari")({
   head: () => ({
@@ -66,6 +67,12 @@ function NotificationsPage() {
         ) : (
           <ul className="space-y-2">
             {data.map((n) => {
+              if (n.type === "player_followed") return (
+                <li key={n.id} className={`glass-card space-y-2 p-4 text-sm ${!n.read ? "border-primary/60" : ""}`}>
+                  <p><Button variant="link" className="h-auto p-0 font-semibold text-secondary" disabled={!n.actor_id} onClick={() => profile.open({ userId: n.actor_id, nickname: n.actor_name })}>{n.actor_name ?? "—"}</Button>{" "}{lang === "ru" ? "подписался(-ась) на тебя" : "a început să te urmărească"}</p>
+                  <p className="text-xs text-muted-foreground">{fmtDate(n.created_at, lang)}</p>
+                </li>
+              );
               if (n.type.startsWith("friend_")) {
                 const ru = lang === "ru";
                 const msg = { friend_request: ru ? "хочет добавить тебя в друзья" : "vrea să fie prietenul tău", friend_accepted: ru ? "принял(а) твою заявку в друзья" : "a acceptat cererea de prietenie", friend_rejected: ru ? "отклонил(а) твою заявку в друзья" : "a respins cererea de prietenie" }[n.type] ?? "";

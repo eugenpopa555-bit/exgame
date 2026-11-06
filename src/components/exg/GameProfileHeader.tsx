@@ -5,10 +5,12 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { StoredAvatar } from "./Img";
 import { useI18n } from "@/lib/i18n";
+import { PlayerFollowing } from "./PlayerFollowing";
 
 type Props = {
   nickname: string | null;
   uid: string | null;
+  userId?: string | null | undefined;
   clanName: string | null;
   region: string | null;
   level: number | null;
@@ -25,7 +27,7 @@ type Props = {
   statisticsOpen?: boolean;
 };
 
-export function GameProfileHeader({ nickname, uid, clanName, region, level, likes, avatar, registered, clanId, guildId, memberCount, capacity, onClose, onPhoto, onView, statisticsOpen }: Props) {
+export function GameProfileHeader({ nickname, uid, userId, clanName, region, level, likes, avatar, registered, clanId, guildId, memberCount, capacity, onClose, onPhoto, onView, statisticsOpen }: Props) {
   const { lang, t } = useI18n();
   const ru = lang === "ru";
   const [clanOpen, setClanOpen] = useState(false);
@@ -70,7 +72,7 @@ export function GameProfileHeader({ nickname, uid, clanName, region, level, like
           <p className="ff-id-region">{region ?? "—"}</p>
           <div className="ff-id-meta">
             <span className="ff-id-registered">{registered === true ? "EX GAMING" : registered === false ? (ru ? "Не зарегистр." : "Neînregistrat") : "…"}</span>
-            <span className="ff-id-likes"><small>LIKE</small><strong>{likes == null ? "—" : likes.toLocaleString(ru ? "ru-RU" : "ro-RO")}</strong></span>
+            <div className="ff-id-social"><PlayerFollowing uid={uid} userId={userId} /><span className="ff-id-likes"><small>LIKE</small><strong>{likes == null ? "—" : likes.toLocaleString(ru ? "ru-RU" : "ro-RO")}</strong></span></div>
           </div>
         </div>
       </div>

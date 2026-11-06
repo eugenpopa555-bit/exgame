@@ -1,4 +1,7 @@
 # Tournament redesign
+## Player following
+- [x] Added real app follower counts above LIKE, shared follow/unfollow controls across player profiles, and atomic new-follower notifications; six following tests and ten profile/avatar regressions passed, build OK.
+- [ ] Verify follow → count → notification → unfollow with authenticated players: blocked because requesting-user session minting failed (no matching account); multiple accounts exist, so no other account was selected without permission.
 ## Admin link and sponsor accounts
 - [x] Added administrator-named Information categories, rename/delete-empty controls and category assignment/reassignment; existing sponsor preserved by backfill, eight category/link tests passed and build OK.
 - [ ] Authenticated category creation → entry save → profile display: blocked because no requesting-user session is available; automatic session minting cannot identify the account.

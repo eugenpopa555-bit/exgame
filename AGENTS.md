@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
+- Player following uses caller-scoped server functions and RLS; a unique directed pair creates its notification atomically via a trigger, and an authenticated aggregate exposes counts without follower identities; why: no forged ownership, duplicate follows or partial notifications.
 - Signup and the profile avatar catalog store allowlisted portrait tokens in the existing avatar field; the shared photo resolver maps only known tokens to app-owned CDN portraits and continues signing personal uploads; why: selected avatars work everywhere without publicizing private storage or changing existing photos.
 - Information entries use category FK (restrict delete); shared HTTPS links handle names/URLs safely.
 - Clan registration and leadership use verified Free Fire captain UID and guild identity; captain transfers run atomically through a service-only database function, and deferred member requests are delivered by a clan trigger; why: old leaders must lose control and absent leaders must not lose applications.

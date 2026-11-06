@@ -120,6 +120,13 @@
       "when": 1793940872501,
       "tag": "0016_shop_images_read",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1793946602632,
+      "tag": "0017_player_following",
+      "breakpoints": true
     }
   ]
 }

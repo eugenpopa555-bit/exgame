@@ -583,6 +583,7 @@ export type Database = {
       }
       notifications: {
         Row: {
+          actor_id: string | null
           actor_name: string | null
           clan_id: string | null
           clan_name: string | null
@@ -596,6 +597,7 @@ export type Database = {
           war_id: string | null
         }
         Insert: {
+          actor_id?: string | null
           actor_name?: string | null
           clan_id?: string | null
           clan_name?: string | null
@@ -609,6 +611,7 @@ export type Database = {
           war_id?: string | null
         }
         Update: {
+          actor_id?: string | null
           actor_name?: string | null
           clan_id?: string | null
           clan_name?: string | null
@@ -622,6 +625,13 @@ export type Database = {
           war_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "notifications_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "notifications_clan_id_fkey"
             columns: ["clan_id"]
@@ -690,6 +700,39 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      player_follows: {
+        Row: {
+          created_at: string
+          followed_id: string
+          follower_id: string
+        }
+        Insert: {
+          created_at?: string
+          followed_id: string
+          follower_id: string
+        }
+        Update: {
+          created_at?: string
+          followed_id?: string
+          follower_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_follows_followed_id_fkey"
+            columns: ["followed_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_follows_follower_id_fkey"
+            columns: ["follower_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -1008,6 +1051,15 @@ export type Database = {
       is_clan_leader: {
         Args: { _clan: string; _user: string }
         Returns: boolean
+      }
+      player_follow_state: {
+        Args: { _uid?: string; _user?: string }
+        Returns: {
+          followers: number
+          following: boolean
+          player_id: string
+          self: boolean
+        }[]
       }
       sync_verified_captain: {
         Args: { _captain: string; _clan: string }
