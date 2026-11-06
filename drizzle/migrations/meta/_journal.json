@@ -148,6 +148,13 @@
       "when": 1793960650262,
       "tag": "0020_public_shared_player_profile",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1793963486138,
+      "tag": "0021_kw_room_participants",
+      "breakpoints": true
     }
   ]
 }

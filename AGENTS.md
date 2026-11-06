@@ -36,3 +36,4 @@
 - KW rosters (chosen players) are resolved server-side from Free Fire IDs and stored on the war; why: opponents see real names/levels before accepting, never typed names.
 - Own statistics use inline FfProfileDialog, replacing clan/info until closed; other players retain dialogs; why: verified stats and photos stay shared.
 - Each player has at most one public social account (`player_socials`, primary key per user), read through the authenticated `player_social_link` function and written only by the owner via server fns; why: one platform per player without exposing private profile rows.
+- KW room entry is decided by the `can_enter_kw` database function (leaders, requester, roster players, accepted invitees); invites, spectator list (max 30) and seat moves go through leader/caller-verified server fns over `kw_participants`; why: clanmates join only when the leader calls them.

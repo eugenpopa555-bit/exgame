@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
-import { reportKwResult, sendKwMessage, setKwReady } from "@/lib/exg.functions";
+import { inviteToKwRoom, kwRoomCandidates, moveKwSeat, reportKwResult, sendKwMessage, setKwReady, KW_MAX_SPECTATORS } from "@/lib/exg.functions";
 import { rosterOf, type KwPlayer } from "@/components/exg/KwRoster";
 import { useFfProfile } from "@/components/exg/FfProfile";
 import { StoredAvatar } from "@/components/exg/Img";
@@ -84,6 +84,9 @@ function Room({ id, t }: { id: string; t: (k: any) => string }) {
   const [chat, setChat] = useState(false);
   const [ask, setAsk] = useState<null | "ready" | "result">(null);
   const [busy, setBusy] = useState(false);
+  const [specOpen, setSpecOpen] = useState(false);
+  const [invite, setInvite] = useState(false);
+  const move = useServerFn(moveKwSeat);
 
   const war = useQuery({
     queryKey: ["kwroom", id],
@@ -100,22 +103,33 @@ function Room({ id, t }: { id: string; t: (k: any) => string }) {
     const ch = supabase
       .channel(`kwroom-${id}-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "clan_wars", filter: `id=eq.${id}` }, () => qc.invalidateQueries({ queryKey: ["kwroom", id] }))
+      .on("postgres_changes", { event: "*", schema: "public", table: "kw_participants", filter: `war_id=eq.${id}` }, () => qc.invalidateQueries({ queryKey: ["kwparts", id] }))
       .subscribe();
     return () => {
       supabase.removeChannel(ch);
     };
   }, [id, qc]);
 
+  const access = useQuery({
+    queryKey: ["kwaccess", id, userId],
+    enabled: !!userId,
+    queryFn: async () => (await supabase.rpc("can_enter_kw", { _war: id, _user: userId! })).data === true,
+  });
+  const parts = useQuery({
+    queryKey: ["kwparts", id],
+    enabled: access.data === true,
+    queryFn: async () => (await supabase.from("kw_participants").select("user_id, clan_id, role, status, nickname").eq("war_id", id).eq("status", "accepted").eq("role", "spectator")).data ?? [],
+  });
   const w = war.data;
   const isLeader = ledClan?.status === "approved";
   const myClanId = isLeader ? ledClan!.id : membership?.status === "active" ? membership.clan_id : null;
   const side = w && myClanId ? (w.from_clan_id === myClanId ? "from" : w.to_clan_id === myClanId ? "to" : null) : null;
 
-  if (war.isLoading) return <div className="fixed inset-0 z-[60] bg-background" />;
-  if (!w || !side || !["active", "open", "pending", "awaiting_leader"].includes(w.status))
+  if (war.isLoading || access.isLoading) return <div className="fixed inset-0 z-[60] bg-background" />;
+  if (!w || !side || !access.data || !["active", "open", "pending", "awaiting_leader"].includes(w.status))
     return (
       <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-3 bg-background text-sm text-muted-foreground">
-        <p>{w && !side ? t("kwNoAccess") : t("kwClosed")}</p>
+        <p>{w && (!side || !access.data) ? t("kwNoAccess") : t("kwClosed")}</p>
         <Link to="/" className="text-secondary">‹ {t("home")}</Link>
       </div>
     );
@@ -145,22 +159,42 @@ function Room({ id, t }: { id: string; t: (k: any) => string }) {
   const startDisabled = !live || !isLeader || busy || (mine.ready && !bothReady) || !!mine.result;
   const onStart = () => setAsk(bothReady ? "result" : "ready");
 
-  const Team = ({ n, team, accent }: { n: number; team: typeof mine; accent: string }) => (
+  const myUid = profile?.ff_uid ?? null;
+  const spectators = parts.data ?? [];
+  const amSpectator = spectators.some((p) => p.user_id === userId);
+  const canMove = !bothReady;
+  const moveTo = async (to: "player" | "spectator") => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const r = await move({ data: { warId: id, to } });
+      if (!r.ok) toast.error(r.error === "full" ? t("kwSeatFull") : t("error"));
+      await Promise.all([war.refetch(), parts.refetch()]);
+    } catch {
+      toast.error(t("error"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const Team = ({ n, team, accent, own }: { n: number; team: typeof mine; accent: string; own: boolean }) => (
     <div className="flex min-w-0 flex-1 flex-col">
       <div className="mb-1 flex items-center gap-1.5 px-1 text-[11px]">
         <span className={`truncate font-semibold ${accent}`}>{team.clan?.name ?? "?"}</span>
         <span className={`ml-auto shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold ${team.ready ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{team.ready ? `✓ ${t("kwReady")}` : t("kwNotReady")}</span>
       </div>
-      <div className="flex min-h-0 flex-1">
+      <div className="flex">
         <div className="kw-room-num">{n}</div>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           {Array.from({ length: size }).map((_, i) => {
             const p: KwPlayer | undefined = team.players[i];
             return p ? (
-              <button key={i} onClick={() => ffp.open({ uid: p.uid, region: p.region, nickname: p.nickname, level: p.level, clanName: p.clanName })} className={`kw-room-slot kw-room-slot-filled ${n === 2 ? "kw-room-slot-mine" : ""}`}>
+              <button key={i} onClick={() => ffp.open({ uid: p.uid, region: p.region, nickname: p.nickname, level: p.level, clanName: p.clanName })} className={`kw-room-slot kw-room-slot-filled ${own ? "kw-room-slot-mine" : ""}`}>
                 <span className="truncate">{p.nickname}</span>
-                {p.level ? <span className="ml-auto shrink-0 text-[10px] opacity-80">Lv.{p.level}</span> : null}
+                {p.uid === myUid && canMove ? <span role="button" aria-label={t("kwToSpectators")} onClick={(e) => { e.stopPropagation(); void moveTo("spectator"); }} className="ml-auto shrink-0 rounded-sm bg-background/40 px-1 text-[10px]">👁</span> : p.level ? <span className="ml-auto shrink-0 text-[10px] opacity-80">Lv.{p.level}</span> : null}
               </button>
+            ) : own && canMove && !team.players.some((x) => x.uid === myUid) && (side === "from" || live) ? (
+              <button key={i} disabled={busy} onClick={() => moveTo("player")} className="kw-room-slot kw-room-slot-free">+ {t("kwTakeSeat")}</button>
             ) : (
               <div key={i} className="kw-room-slot" />
             );
@@ -221,13 +255,33 @@ function Room({ id, t }: { id: string; t: (k: any) => string }) {
                     : t("kwWaitingTeams")}
               </span>
             </div>
-            <div className="flex min-h-0 flex-1 gap-3">
-              <Team n={1} team={them} accent="text-secondary" />
-              <Team n={2} team={mine} accent="text-primary" />
+            <div className="flex shrink-0 gap-3">
+              <Team n={1} team={them} accent="text-secondary" own={false} />
+              <Team n={2} team={mine} accent="text-primary" own />
+            </div>
+            <div className="relative mt-2 min-h-0 flex-1">
+              <button onClick={() => setSpecOpen((v) => !v)} className="kw-room-spec-tab">
+                {t("kwSpectators")} <span className="ml-2">({spectators.length}/{KW_MAX_SPECTATORS})</span> <span className="ml-1">{specOpen ? "▼" : "▲"}</span>
+              </button>
+              {specOpen && (
+                <div className="no-scrollbar mt-1 grid max-h-full grid-cols-3 gap-1 overflow-y-auto">
+                  {spectators.map((s) => (
+                    <div key={s.user_id} className={`kw-room-slot kw-room-slot-filled ${s.clan_id === myClanId ? "kw-room-slot-mine" : ""}`}><span className="truncate">{s.nickname ?? "—"}</span></div>
+                  ))}
+                  {!amSpectator && canMove && (
+                    <button disabled={busy} onClick={() => moveTo("spectator")} className="kw-room-slot kw-room-slot-free">👁 {t("kwToSpectators")}</button>
+                  )}
+                  {Array.from({ length: Math.max(0, 9 - spectators.length - 1) }).map((_, i) => <div key={`e${i}`} className="kw-room-slot" />)}
+                </div>
+              )}
             </div>
           </div>
           <div className="flex shrink-0 items-end gap-2">
-            {!isLeader && <p className="flex-1 text-[11px] text-muted-foreground">{t("kwLeaderStart")}</p>}
+            {isLeader ? (
+              <button onClick={() => setInvite(true)} className="kw-room-invite">👥＋ {t("kwInviteFriends")}</button>
+            ) : (
+              <p className="flex-1 text-[11px] text-muted-foreground">{t("kwLeaderStart")}</p>
+            )}
             <button disabled={startDisabled} onClick={onStart} className="kw-room-start ml-auto">
               {startLabel}
             </button>
@@ -262,8 +316,61 @@ function Room({ id, t }: { id: string; t: (k: any) => string }) {
           </div>
         </div>
       )}
+      {invite && <InvitePanel warId={id} onClose={() => setInvite(false)} t={t} />}
       {ffp.node}
     </div>
+  );
+}
+
+function InvitePanel({ warId, onClose, t }: { warId: string; onClose: () => void; t: (k: any) => string }) {
+  const list = useServerFn(kwRoomCandidates);
+  const inv = useServerFn(inviteToKwRoom);
+  const [busy, setBusy] = useState<string | null>(null);
+  const q = useQuery({ queryKey: ["kwcand", warId], queryFn: () => list({ data: { warId } }) });
+  const players = q.data?.players ?? [];
+  const send = async (userId: string, role: "player" | "spectator") => {
+    setBusy(userId);
+    try {
+      const r = await inv({ data: { warId, userId, role } });
+      r.ok ? toast.success(t("kwInviteSent")) : toast.error(r.error === "full" ? t("kwSeatFull") : t("error"));
+      await q.refetch();
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <>
+      <div className="absolute inset-0 z-10 bg-background/40" onClick={onClose} />
+      <div className="kw-room-invite-panel absolute inset-y-0 right-0 z-20 flex w-[min(44%,380px)] flex-col pr-[env(safe-area-inset-right)]">
+        <div className="flex shrink-0 items-center gap-2 border-b border-gold/40 px-3 py-2">
+          <span className="rounded-sm bg-foreground px-3 py-1 font-display text-sm text-background">👤 {t("kwClanFriends")}</span>
+          <button onClick={() => q.refetch()} aria-label="refresh" className="kw-room-iconbtn !h-7 !w-7 !text-sm">⟳</button>
+          <button onClick={onClose} aria-label={t("close")} className="ml-auto text-gold">›</button>
+        </div>
+        <div className="min-h-0 flex-1 space-y-1 overflow-y-auto p-2">
+          {q.isLoading && <p className="pt-4 text-center text-xs text-muted-foreground">…</p>}
+          {!q.isLoading && players.length === 0 && <p className="pt-4 text-center text-xs text-muted-foreground">{t("kwNoClanmates")}</p>}
+          {players.map((p) => {
+            const state = p.inRoster ? t("kwInTeam") : p.status === "accepted" ? (p.role === "player" ? t("kwInTeam") : t("kwSpectating")) : p.status === "invited" ? t("kwInvited") : t("kwInClan");
+            const locked = p.inRoster || p.status === "accepted" || busy === p.userId;
+            return (
+              <div key={p.userId} className="flex items-center gap-2">
+                <div className="kw-room-friend flex min-w-0 flex-1 items-center gap-2">
+                  <StoredAvatar bucket="avatars" path={p.avatar} fallback={p.nickname ?? "EX"} className="h-10 w-10 shrink-0 rounded-sm" />
+                  <div className="min-w-0 leading-tight">
+                    <p className="truncate text-sm font-semibold">{p.nickname ?? p.uid}</p>
+                    <p className={`truncate text-[11px] ${p.status === "invited" ? "text-gold" : "text-secondary"}`}>{state}{p.level ? ` · Lv.${p.level}` : ""}</p>
+                  </div>
+                </div>
+                <button disabled={locked} onClick={() => send(p.userId, "player")} aria-label={t("kwInviteAsPlayer")} title={t("kwInviteAsPlayer")} className="kw-room-iconbtn disabled:opacity-40">＋</button>
+                <button disabled={locked} onClick={() => send(p.userId, "spectator")} aria-label={t("kwInviteAsSpectator")} title={t("kwInviteAsSpectator")} className="kw-room-iconbtn disabled:opacity-40">👁</button>
+              </div>
+            );
+          })}
+        </div>
+        <p className="shrink-0 border-t border-border px-3 py-1.5 text-[10px] text-muted-foreground">＋ {t("kwInviteAsPlayer")} · 👁 {t("kwInviteAsSpectator")}</p>
+      </div>
+    </>
   );
 }
 

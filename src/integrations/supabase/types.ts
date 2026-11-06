@@ -485,6 +485,61 @@ export type Database = {
           },
         ]
       }
+      kw_participants: {
+        Row: {
+          clan_id: string
+          created_at: string
+          invited_by: string
+          nickname: string | null
+          role: string
+          status: string
+          user_id: string
+          war_id: string
+        }
+        Insert: {
+          clan_id: string
+          created_at?: string
+          invited_by: string
+          nickname?: string | null
+          role?: string
+          status?: string
+          user_id: string
+          war_id: string
+        }
+        Update: {
+          clan_id?: string
+          created_at?: string
+          invited_by?: string
+          nickname?: string | null
+          role?: string
+          status?: string
+          user_id?: string
+          war_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kw_participants_clan_id_fkey"
+            columns: ["clan_id"]
+            isOneToOne: false
+            referencedRelation: "clans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kw_participants_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kw_participants_war_id_fkey"
+            columns: ["war_id"]
+            isOneToOne: false
+            referencedRelation: "clan_wars"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       message_reports: {
         Row: {
           created_at: string
@@ -1058,6 +1113,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_enter_kw: { Args: { _user: string; _war: string }; Returns: boolean }
       can_see_profile: {
         Args: { _target: string; _viewer: string }
         Returns: boolean

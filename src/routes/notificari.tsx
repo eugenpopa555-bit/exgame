@@ -110,7 +110,7 @@ function NotificationsPage() {
                 );
               }
               const text = t(
-                ({ join_request: "nJoinRequest", clan_invite: "nInvite", invite_accepted: "nAccepted", kw_challenge: "nKwChallenge", kw_accepted: "nKwAccepted", kw_rejected: "nKwRejected", kw_closed: "nKwClosed", kw_member_request: "nKwMemberRequest", kw_req_approved: "nKwReqApproved", kw_req_denied: "nKwReqDenied" } as const)[n.type as "clan_invite"] ?? "nRejected",
+                ({ join_request: "nJoinRequest", clan_invite: "nInvite", invite_accepted: "nAccepted", kw_challenge: "nKwChallenge", kw_accepted: "nKwAccepted", kw_rejected: "nKwRejected", kw_closed: "nKwClosed", kw_member_request: "nKwMemberRequest", kw_req_approved: "nKwReqApproved", kw_req_denied: "nKwReqDenied", kw_room_invite: "nKwChallenge" } as const)[n.type as "clan_invite"] ?? "nRejected",
               );
               const pendingInvite = n.type === "clan_invite" && !n.read && n.request_id;
               const pendingKw = n.type === "kw_member_request" && !n.read && n.war_id;

@@ -721,6 +721,7 @@ async function myKwClan(userId: string) {
 
 
 export type KwPlayer = { uid: string; nickname: string; level: number | null; region: string | null; clanName: string | null };
+export const KW_MAX_SPECTATORS = 30;
 /** Resolves the chosen KW players from real Free Fire data; never stores typed names. */
 async function resolveRoster(db: any, userId: string, uids: string[], size: number) {
   const list = [...new Set(uids.map((u) => String(u).replace(/\D/g, "")).filter((u) => /^\d{5,15}$/.test(u)))];
@@ -888,9 +889,125 @@ export const sendKwMessage = createServerFn({ method: "POST" })
     if (!clan) return { ok: false as const };
     const { data: w } = await db.from("clan_wars").select("from_clan_id, to_clan_id, status").eq("id", data.warId).single();
     if (!w || w.status !== "active" || (w.from_clan_id !== clan.id && w.to_clan_id !== clan.id)) return { ok: false as const };
+    const { data: allowed } = await context.supabase.rpc("can_enter_kw", { _war: data.warId, _user: context.userId });
+    if (!allowed) return { ok: false as const };
     const { data: me } = await db.from("profiles").select("ff_nickname").eq("id", context.userId).single();
     await db.from("kw_messages").insert({ war_id: data.warId, user_id: context.userId, author_name: me?.ff_nickname ?? null, clan_id: clan.id, body: data.body });
     return { ok: true as const };
+  });
+
+// ---------- KW room: invitations, spectators and seats ----------
+async function kwSide(db: any, warId: string, clanId: string) {
+  const { data: w } = await db.from("clan_wars").select("*").eq("id", warId).single();
+  if (!w || !["active", "open", "pending", "awaiting_leader"].includes(w.status)) return null;
+  const side = w.from_clan_id === clanId ? "from" : w.to_clan_id === clanId ? "to" : null;
+  return side ? { w, side: side as "from" | "to" } : null;
+}
+
+/** Leader: clanmates that can be invited into the KW room, with their invitation state. */
+export const kwRoomCandidates = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { warId: string }) => ({ warId: clean(d.warId) }))
+  .handler(async ({ data, context }) => {
+    const { db, clan } = await myLedClan(context.userId);
+    if (!clan) return { ok: false as const, error: "not_leader", players: [] };
+    const ws = await kwSide(db, data.warId, clan.id);
+    if (!ws) return { ok: false as const, error: "invalid", players: [] };
+    const roster: KwPlayer[] = (ws.side === "from" ? ws.w.roster : ws.w.to_roster) ?? [];
+    const { data: ms } = await db.from("clan_members").select("user_id").eq("clan_id", clan.id).eq("status", "active");
+    const ids = (ms ?? []).map((m: any) => m.user_id).filter((u: string) => u !== context.userId);
+    if (!ids.length) return { ok: true as const, players: [] };
+    const [{ data: ps }, { data: parts }] = await Promise.all([
+      db.from("profiles").select("id, ff_uid, ff_nickname, ff_level, avatar_url").in("id", ids).eq("banned", false),
+      db.from("kw_participants").select("user_id, role, status").eq("war_id", data.warId).in("user_id", ids),
+    ]);
+    const pm = new Map((parts ?? []).map((p: any) => [p.user_id, p]));
+    const players = (ps ?? [])
+      .filter((p: any) => p.ff_uid)
+      .map((p: any) => ({
+        userId: p.id as string, uid: p.ff_uid as string, nickname: p.ff_nickname as string | null, level: p.ff_level as number | null, avatar: p.avatar_url as string | null,
+        inRoster: roster.some((r) => r?.uid === p.ff_uid),
+        status: (pm.get(p.id)?.status ?? null) as string | null, role: (pm.get(p.id)?.role ?? null) as string | null,
+      }));
+    return { ok: true as const, players };
+  });
+
+/** Leader invites an active clanmate into the room as player or spectator. */
+export const inviteToKwRoom = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { warId: string; userId: string; role: string }) => ({ warId: clean(d.warId), userId: clean(d.userId), role: d.role === "player" ? "player" : "spectator" }))
+  .handler(async ({ data, context }) => {
+    const { db, clan } = await myLedClan(context.userId);
+    if (!clan) return { ok: false as const, error: "not_leader" };
+    const ws = await kwSide(db, data.warId, clan.id);
+    if (!ws) return { ok: false as const, error: "invalid" };
+    const { data: m } = await db.from("clan_members").select("user_id").eq("clan_id", clan.id).eq("user_id", data.userId).eq("status", "active").maybeSingle();
+    if (!m || data.userId === context.userId) return { ok: false as const, error: "invalid" };
+    const { count } = await db.from("kw_participants").select("user_id", { count: "exact", head: true }).eq("war_id", data.warId).eq("role", "spectator").eq("status", "accepted");
+    if (data.role === "spectator" && (count ?? 0) >= KW_MAX_SPECTATORS) return { ok: false as const, error: "full" };
+    const { data: me } = await db.from("profiles").select("ff_nickname").eq("id", context.userId).single();
+    const { error } = await db.from("kw_participants").upsert({ war_id: data.warId, user_id: data.userId, clan_id: clan.id, role: data.role, status: "invited", invited_by: context.userId, nickname: me?.ff_nickname ?? null, created_at: new Date().toISOString() });
+    if (error) return { ok: false as const, error: "failed" };
+    return { ok: true as const };
+  });
+
+/** Invited player accepts or declines entering the KW room. */
+export const respondKwRoomInvite = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { warId: string; accept: boolean }) => ({ warId: clean(d.warId), accept: !!d.accept }))
+  .handler(async ({ data, context }) => {
+    const db = await admin();
+    const { data: p } = await db.from("kw_participants").select("*").eq("war_id", data.warId).eq("user_id", context.userId).eq("status", "invited").maybeSingle();
+    if (!p) return { ok: false as const, error: "invalid" };
+    if (!data.accept) {
+      await db.from("kw_participants").update({ status: "declined" }).eq("war_id", data.warId).eq("user_id", context.userId);
+      return { ok: true as const };
+    }
+    const ws = await kwSide(db, data.warId, p.clan_id);
+    if (!ws) return { ok: false as const, error: "invalid" };
+    await db.from("kw_participants").update({ status: "accepted", role: "spectator" }).eq("war_id", data.warId).eq("user_id", context.userId);
+    if (p.role === "player") await seat(db, ws, context.userId, p.clan_id, "player");
+    return { ok: true as const };
+  });
+
+async function seat(db: any, ws: { w: any; side: "from" | "to" }, userId: string, clanId: string, to: "player" | "spectator") {
+  const key = ws.side === "from" ? "roster" : "to_roster";
+  if (ws.side === "to" && ws.w.status !== "active") return { ok: false as const, error: "invalid" };
+  const { data: prof } = await db.from("profiles").select("ff_uid, ff_nickname, ff_level, ff_region").eq("id", userId).single();
+  if (!prof?.ff_uid) return { ok: false as const, error: "invalid" };
+  const roster: KwPlayer[] = (ws.w[key] ?? []).filter((r: any) => r && typeof r.uid === "string");
+  const size = Number(String(ws.w.format).split("v")[0]) || 4;
+  const without = roster.filter((r) => r.uid !== prof.ff_uid);
+  if (to === "player") {
+    if (without.length !== roster.length) return { ok: true as const };
+    if (roster.length >= size) return { ok: false as const, error: "full" };
+    const { data: c } = await db.from("clans").select("name").eq("id", clanId).single();
+    const next = [...roster, { uid: prof.ff_uid, nickname: prof.ff_nickname ?? prof.ff_uid, level: prof.ff_level, region: prof.ff_region, clanName: c?.name ?? null }];
+    const { data: done } = await db.from("clan_wars").update({ [key]: next }).eq("id", ws.w.id).eq(key, JSON.stringify(roster)).select("id");
+    if (!done?.length) return { ok: false as const, error: "taken" };
+    await db.from("kw_participants").update({ role: "player" }).eq("war_id", ws.w.id).eq("user_id", userId);
+    return { ok: true as const };
+  }
+  const { count } = await db.from("kw_participants").select("user_id", { count: "exact", head: true }).eq("war_id", ws.w.id).eq("role", "spectator").eq("status", "accepted").neq("user_id", userId);
+  if ((count ?? 0) >= KW_MAX_SPECTATORS) return { ok: false as const, error: "full" };
+  if (without.length !== roster.length) await db.from("clan_wars").update({ [key]: without }).eq("id", ws.w.id);
+  const { data: me } = await db.from("profiles").select("ff_nickname").eq("id", userId).single();
+  await db.from("kw_participants").upsert({ war_id: ws.w.id, user_id: userId, clan_id: clanId, role: "spectator", status: "accepted", invited_by: userId, nickname: me?.ff_nickname ?? null });
+  return { ok: true as const };
+}
+
+/** Room member taps a free team slot or the spectator list to move there. */
+export const moveKwSeat = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { warId: string; to: string }) => ({ warId: clean(d.warId), to: d.to === "player" ? ("player" as const) : ("spectator" as const) }))
+  .handler(async ({ data, context }) => {
+    const { data: allowed } = await context.supabase.rpc("can_enter_kw", { _war: data.warId, _user: context.userId });
+    if (!allowed) return { ok: false as const, error: "forbidden" };
+    const { db, clan } = await myKwClan(context.userId);
+    if (!clan) return { ok: false as const, error: "invalid" };
+    const ws = await kwSide(db, data.warId, clan.id);
+    if (!ws || (ws.w.from_ready && ws.w.to_ready)) return { ok: false as const, error: "invalid" };
+    return seat(db, ws, context.userId, clan.id, data.to);
   });
 
 // ---------- Password reset (admin-approved) ----------
