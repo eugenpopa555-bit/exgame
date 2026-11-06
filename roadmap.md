@@ -54,7 +54,9 @@
 
 ## Diamond shop
 - [x] Shop page, 6 CIS packages, for-me/for-friend recipient check with the shared profile, admin prices/profit/images.
-- [ ] Stripe payments, cart, orders and webhook: waiting for the owner's Stripe keys.
+- [x] Built-in Stripe test integration connected; live onboarding remains user-driven.
+- [ ] Apply supplied photograph prices and register products with Stripe: photo lists wholesale USD amounts with four decimal places; awaiting confirmation of retail currency and cent rounding before changing EUR shop prices.
+- [ ] Checkout, orders and verified payment processing: waiting for confirmed product prices, fulfillment rules and business country; subscription behavior needed only if subscriptions are requested.
 - [ ] Delivery (manual or Nexus API): waiting for a real delivery method / Nexus Shop ID and token.
 
 ## Initial signup avatars
