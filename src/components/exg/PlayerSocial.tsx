@@ -9,7 +9,18 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { SOCIALS, SOCIAL_LABEL, socialUrl, type Social } from "@/lib/sponsor-links";
+import { siFacebook, siInstagram, siTelegram, siTiktok, siVk } from "simple-icons";
 import { getPlayerSocial, setMySocial } from "@/lib/player-social.functions";
+
+const LOGOS: Record<Social, { path: string; hex: string }> = { tiktok: siTiktok, instagram: siInstagram, facebook: siFacebook, telegram: siTelegram, vk: siVk };
+
+/** Official brand mark, drawn in the brand's own color on a white disc. */
+export function SocialLogo({ kind, size = 22 }: { kind: Social; size?: number }) {
+  const logo = LOGOS[kind];
+  return <span className="ff-social-logo" style={{ width: size, height: size }} aria-hidden>
+    <svg viewBox="0 0 24 24" width={size * 0.62} height={size * 0.62} fill={`#${logo.hex}`}><path d={logo.path} /></svg>
+  </span>;
+}
 
 export function PlayerSocial({ uid, userId }: { uid: string | null; userId?: string | null | undefined }) {
   const { userId: viewer } = useAuth();
@@ -41,7 +52,7 @@ export function PlayerSocial({ uid, userId }: { uid: string | null; userId?: str
   const valid = !handle.trim() || !!socialUrl(platform, handle);
   return <div className="ff-id-sociallink">
     {url && kind && <a href={url} target="_blank" rel="noopener noreferrer" className={`ff-social-chip ff-social-${kind}`} aria-label={`${SOCIAL_LABEL[kind]} ${name}`}>
-      <span className="ff-social-badge">{SOCIAL_LABEL[kind]}</span><span className="ff-social-name">{name}</span>
+      <SocialLogo kind={kind} size={28} /><span className="ff-social-name">{name}</span>
     </a>}
     {p.self && <Button variant="ghost" className="ff-id-follow" onClick={edit} aria-label={ru ? "Соцсеть" : "Rețea socială"}>
       {url ? <Pencil aria-hidden /> : <><Plus aria-hidden />{ru ? "Соцсеть" : "Rețea socială"}</>}
@@ -51,7 +62,7 @@ export function PlayerSocial({ uid, userId }: { uid: string | null; userId?: str
         <DialogHeader><DialogTitle>{ru ? "Твоя соцсеть" : "Rețeaua ta socială"}</DialogTitle></DialogHeader>
         <p className="text-xs text-muted-foreground">{ru ? "Можно выбрать только одну." : "Poți alege doar una."}</p>
         <div className="grid grid-cols-3 gap-2" role="radiogroup">
-          {SOCIALS.map((s) => <Button key={s} type="button" role="radio" aria-checked={platform === s} variant={platform === s ? "default" : "outline"} size="sm" onClick={() => setPlatform(s)}>{SOCIAL_LABEL[s]}</Button>)}
+          {SOCIALS.map((s) => <Button key={s} type="button" role="radio" aria-checked={platform === s} variant={platform === s ? "default" : "outline"} size="sm" onClick={() => setPlatform(s)} className="gap-1 px-1"><SocialLogo kind={s} size={18} />{SOCIAL_LABEL[s]}</Button>)}
         </div>
         <Input value={handle} onChange={(e) => setHandle(e.target.value)} placeholder={ru ? "@имя_аккаунта" : "@nume_cont"} aria-invalid={!valid} />
         {!valid && <p className="text-xs text-destructive">{ru ? "Неверное имя или ссылка." : "Nume sau link invalid."}</p>}
