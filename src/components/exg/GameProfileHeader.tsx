@@ -9,6 +9,7 @@ import { useI18n } from "@/lib/i18n";
 import { PlayerFollowing } from "./PlayerFollowing";
 import { PlayerSocial } from "./PlayerSocial";
 import { ProfileShare } from "./ProfileShare";
+import { RankBadge } from "./RankBadge";
 
 type Props = {
   nickname: string | null;
@@ -30,9 +31,10 @@ type Props = {
   statisticsOpen?: boolean;
   banner?: string | null | undefined;
   onBanner?: () => void;
+  rank?: number | null | undefined;
 };
 
-export function GameProfileHeader({ nickname, uid, userId, clanName, region, level, likes, avatar, registered, clanId, guildId, memberCount, capacity, onClose, onPhoto, onView, statisticsOpen, banner, onBanner }: Props) {
+export function GameProfileHeader({ nickname, uid, userId, clanName, region, level, likes, avatar, registered, clanId, guildId, memberCount, capacity, onClose, onPhoto, onView, statisticsOpen, banner, onBanner, rank }: Props) {
   const bannerUrl = catalogBannerUrl(banner);
   const { lang, t } = useI18n();
   const ru = lang === "ru";
@@ -75,7 +77,7 @@ export function GameProfileHeader({ nickname, uid, userId, clanName, region, lev
         </div>
         <div className={`ff-id-details${bannerUrl ? " has-banner" : ""}`} style={bannerUrl ? { backgroundImage: `linear-gradient(90deg, rgb(0 0 0 / .55), rgb(0 0 0 / .25)), url("${bannerUrl}")` } : undefined}>
           {onBanner && <Button variant="ghost" size="icon" className="ff-id-banner-edit" aria-label={ru ? "Сменить фон" : "Schimbă fundalul"} onClick={onBanner}><ImageIcon className="h-3.5 w-3.5" /></Button>}
-          <h2 className="ff-id-name">{nickname ?? "—"}</h2>
+          <div className="flex items-center gap-1.5 min-w-0"><h2 className="ff-id-name min-w-0">{nickname ?? "—"}</h2><RankBadge code={rank} size={26} /></div>
           <p className="ff-id-region">{region ?? "—"}</p>
           <div className="ff-id-social-center"><PlayerSocial uid={uid} userId={userId} /><ProfileShare uid={uid} nickname={nickname} /></div>
           <div className="ff-id-meta">
