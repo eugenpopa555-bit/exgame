@@ -9,6 +9,8 @@ import { forgetUid, getSavedUid, signInFromDevice, signInWithId } from "@/lib/de
 import { PageHeader } from "@/components/exg/AppFrame";
 import { ForgotPassword } from "@/components/exg/ForgotPassword";
 import { btn, field } from "@/components/exg/ui";
+import { Button } from "@/components/ui/button";
+import { defaultAvatarUrl, type AvatarChoice } from "@/lib/default-avatars";
 
 const REGIONS = ["EU", "IND", "BR", "SG", "RU", "ID", "TW", "US", "VN", "TH", "ME", "PK", "CIS", "BD", "NA", "SAC"];
 
@@ -41,6 +43,7 @@ function AuthPage() {
   const [nickname, setNickname] = useState("");
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
+  const [avatarChoice, setAvatarChoice] = useState<AvatarChoice | null>(null);
   const [clanName, setClanName] = useState("");
   const [guildId, setGuildId] = useState("");
   const [busy, setBusy] = useState(false);
@@ -94,9 +97,10 @@ function AuthPage() {
     e.preventDefault();
     if (!confirmed) { if (!found) void find(); return; }
     if (pw !== pw2) { toast.error(t("pwMismatch")); return; }
+    if (!avatarChoice) { toast.error(ru ? "Выбери: девушка или парень." : "Alege: fată sau băiat."); return; }
     setBusy(true);
     try {
-      const r = await register({ data: { uid, nickname, region, secret: pw, clanName: mode === "leader" ? clanName : "", guildId: mode === "leader" ? guildId : "", leader: mode === "leader", requestJoin: false } });
+      const r = await register({ data: { uid, nickname, region, secret: pw, avatarChoice, clanName: mode === "leader" ? clanName : "", guildId: mode === "leader" ? guildId : "", leader: mode === "leader", requestJoin: false } });
       if (!r.ok) {
         toast.error(r.error === "not_captain" ? (ru ? "Только настоящий лидер может зарегистрировать клан. Выбери участника." : "Doar liderul real poate înregistra clanul. Alege membru.") : r.error === "unavailable" ? t("ffUnavailable") : r.error === "uid_taken" ? t("idUsed") : r.error === "clan_exists" ? t("clanExists") : r.error === "weak_password" ? t("weakPw") : t("invalid"));
         return;
@@ -157,6 +161,17 @@ function AuthPage() {
                 </button>
               ))}
             </div>
+            <fieldset disabled={busy} className="space-y-2">
+              <legend className="mb-2 text-sm font-semibold">{ru ? "Девушка или парень?" : "Fată sau băiat?"}</legend>
+              <div className="grid grid-cols-2 gap-3">
+                {(["female", "male"] as const).map((choice) => (
+                  <Button key={choice} type="button" variant="outline" aria-pressed={avatarChoice === choice} onClick={() => setAvatarChoice(choice)} className={`h-auto min-w-0 flex-col gap-2 p-2 ${avatarChoice === choice ? "border-primary bg-primary/10 ring-1 ring-primary" : "border-border"}`}>
+                    <img src={defaultAvatarUrl(`default-avatar:${choice}`) ?? undefined} alt="" className="aspect-square w-full max-w-24 rounded-md object-cover" />
+                    <span>{choice === "female" ? (ru ? "Девушка" : "Fată") : (ru ? "Парень" : "Băiat")}</span>
+                  </Button>
+                ))}
+              </div>
+            </fieldset>
             <div className="grid grid-cols-3 gap-2">
               <select className={field} value={region} disabled={confirmed || busy} onChange={(e) => { setRegion(e.target.value); resetFound(); }} aria-label={t("region")}>
                 {REGIONS.map((r) => <option key={r}>{r}</option>)}
@@ -228,7 +243,7 @@ function AuthPage() {
                 )}
                 <input className={field} type="password" autoComplete="new-password" required minLength={6} maxLength={72} placeholder={t("passwordPh")} value={pw} onChange={(e) => setPw(e.target.value)} />
                 <input className={field} type="password" autoComplete="new-password" required minLength={6} maxLength={72} placeholder={t("password2Ph")} value={pw2} onChange={(e) => setPw2(e.target.value)} />
-                <button className={btn} disabled={busy || (mode === "leader" && !found?.clan?.isCaptain)}>{busy ? t("loading") : t("enter")}</button>
+                <button className={btn} disabled={busy || !avatarChoice || (mode === "leader" && !found?.clan?.isCaptain)}>{busy ? t("loading") : t("enter")}</button>
                 <button type="button" className="w-full text-center text-xs text-secondary" onClick={resetFound}>{ru ? "Изменить ID" : "Schimbă ID-ul"}</button>
               </>
             )}

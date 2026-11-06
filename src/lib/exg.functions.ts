@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { lookupAccount, lookupGuild, lookupProfile } from "./ff.server";
 import { canRegisterGameClan, verifiedClanRank } from "./clan-rules";
+import { defaultAvatarPath, type AvatarChoice } from "./default-avatars";
 
 const clean = (s: unknown, max = 40) => String(s ?? "").trim().slice(0, max);
 const region = (s: unknown) => clean(s, 6).toUpperCase().replace(/[^A-Z]/g, "");
@@ -521,7 +522,8 @@ export const lookupForSignup = createServerFn({ method: "POST" })
   });
 
 export const registerPlayer = createServerFn({ method: "POST" })
-  .inputValidator((d: { uid: string; nickname: string; region: string; secret: string; clanName?: string; guildId?: string; leader?: boolean; requestJoin?: boolean }) => ({
+  .inputValidator((d: { uid: string; nickname: string; region: string; secret: string; avatarChoice: AvatarChoice; clanName?: string; guildId?: string; leader?: boolean; requestJoin?: boolean }) => ({
+    avatarPath: defaultAvatarPath(d.avatarChoice),
     leader: !!d.leader,
     requestJoin: !!d.requestJoin,
     uid: digits(d.uid),
@@ -532,7 +534,7 @@ export const registerPlayer = createServerFn({ method: "POST" })
     guildId: digits(d.guildId),
   }))
   .handler(async ({ data }) => {
-    if (data.uid.length < 5 || data.secret.length < 6) return { ok: false as const, error: "invalid" };
+    if (data.uid.length < 5 || data.secret.length < 6 || !data.avatarPath) return { ok: false as const, error: "invalid" };
     const db = await admin();
     const { data: taken } = await db.from("profiles").select("id").eq("ff_uid", data.uid).maybeSingle();
     if (taken) return { ok: false as const, error: "uid_taken" };
@@ -546,6 +548,7 @@ export const registerPlayer = createServerFn({ method: "POST" })
       .from("profiles")
       .update({
         ff_uid: data.uid,
+        avatar_url: data.avatarPath,
         ff_region: data.region,
         ff_nickname: r.data?.nickname ?? (data.nickname || `Player ${data.uid}`),
         ff_level: r.data?.level ?? null,

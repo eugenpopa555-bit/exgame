@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { signMedia } from "@/lib/media.functions";
+import { defaultAvatarUrl } from "@/lib/default-avatars";
 
 type Bucket = "avatars" | "clan-logos" | "chat-images" | "site-media";
 const cache = new Map<string, { url: string; exp: number }>();
 
 export async function signedUrl(bucket: Bucket, path: string): Promise<string | null> {
+  const defaultUrl = bucket === "avatars" ? defaultAvatarUrl(path) : null;
+  if (defaultUrl) return defaultUrl;
   const k = bucket + "/" + path;
   const hit = cache.get(k);
   if (hit && hit.exp > Date.now()) return hit.url;
@@ -32,7 +35,7 @@ export function useSignedUrl(bucket: Bucket, path: string | null | undefined) {
       live = false;
     };
   }, [bucket, path]);
-  return url;
+  return bucket === "avatars" ? defaultAvatarUrl(path) ?? url : url;
 }
 
 const OK_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];

@@ -48,3 +48,7 @@
 - [x] Shop page, 6 CIS packages, for-me/for-friend recipient check with the shared profile, admin prices/profit/images.
 - [ ] Stripe payments, cart, orders and webhook: waiting for the owner's Stripe keys.
 - [ ] Delivery (manual or Nexus API): waiting for a real delivery method / Nexus Shop ID and token.
+
+## Initial signup avatars
+- [x] Added required girl/boy choice and original uploaded portraits; registration saves an allowlisted avatar token, shared photo resolver supports defaults while preserving personal photos. Eleven tests passed; desktop/320px selection and both images verified; build OK.
+- [ ] Live new-account registration → saved profile avatar: not exercised because this needs a new verified Free Fire identity; existing players and their photos were not changed.
