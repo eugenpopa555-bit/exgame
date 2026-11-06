@@ -301,7 +301,7 @@
 .ff-id-social-row:empty { display: none; }
 .ff-social-logo { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 999px; background: hsl(0 0% 100%); }
 .ff-id-details { position: relative; }
-.ff-id-social-center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 1; }
+.ff-id-social-center { display: flex; justify-content: center; margin-top: 7px; }
 .ff-id-social-center:empty { display: none; }
 .ff-id-social-center .ff-social-chip { background: hsl(0 0% 0% / 0.85); color: hsl(0 0% 100%); }
 .ff-id-social-center .ff-id-follow { color: hsl(0 0% 10%); }
