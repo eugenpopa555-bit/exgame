@@ -7,7 +7,7 @@ import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { fmtDate } from "@/lib/data";
 import { useNotifications } from "@/lib/notifications";
-import { approveWarRequest, respondInvite } from "@/lib/exg.functions";
+import { approveWarRequest, respondInvite, respondKwRoomInvite } from "@/lib/exg.functions";
 import { respondFriendRequest } from "@/lib/players.functions";
 import { EmptyState, PageHeader } from "@/components/exg/AppFrame";
 import { useFfProfile } from "@/components/exg/FfProfile";
@@ -35,12 +35,13 @@ function NotificationsPage() {
   const respond = useServerFn(respondInvite);
   const respondFriend = useServerFn(respondFriendRequest);
   const approveKw = useServerFn(approveWarRequest);
+  const respondRoom = useServerFn(respondKwRoomInvite);
   const profile = useFfProfile();
   const [busy, setBusy] = useState<string | null>(null);
 
   useEffect(() => {
     if (!userId || !unread) return;
-    const ids = (data ?? []).filter((n) => !n.read && n.type !== "clan_invite" && n.type !== "kw_challenge" && n.type !== "kw_member_request" && n.type !== "friend_request").map((n) => n.id);
+    const ids = (data ?? []).filter((n) => !n.read && n.type !== "kw_room_invite" && n.type !== "clan_invite" && n.type !== "kw_challenge" && n.type !== "kw_member_request" && n.type !== "friend_request").map((n) => n.id);
     if (ids.length) supabase.from("notifications").update({ read: true }).in("id", ids).then(() => refetch());
   }, [userId, unread, data, refetch]);
 
@@ -67,6 +68,22 @@ function NotificationsPage() {
         ) : (
           <ul className="space-y-2">
             {data.map((n) => {
+              if (n.type === 'kw_room_invite' && n.war_id) {
+                const warId = n.war_id;
+                return <li key={n.id} className="glass-card space-y-2 p-4 text-sm">
+                  <p>{n.actor_name ?? 'EX GAMING'} · {lang === 'ru' ? 'Приглашение в комнату KW' : 'Invitație în camera KW'}</p>
+                  {!n.read && <div className="flex gap-2">{[true, false].map(accept => <Button key={String(accept)} variant={accept ? 'default' : 'outline'} disabled={busy === n.id} onClick={async () => {
+                    setBusy(n.id);
+                    try {
+                      const result = await respondRoom({ data: { warId, accept } });
+                      if (!result.ok) { toast.error(t('error')); return; }
+                      await supabase.from('notifications').update({ read: true }).eq('id', n.id);
+                      await refetch();
+                    } finally { setBusy(null); }
+                  }}>{accept ? t('accept') : t('reject')}</Button>)}</div>}
+                  <Link to="/kwroom/$id" params={{ id: warId }} className="text-primary">{t('kwOpenChat')} ›</Link>
+                </li>;
+              }
               if (n.type === "player_followed") return (
                 <li key={n.id} className={`glass-card space-y-2 p-4 text-sm ${!n.read ? "border-primary/60" : ""}`}>
                   <p><Button variant="link" className="h-auto p-0 font-semibold text-secondary" disabled={!n.actor_id} onClick={() => profile.open({ userId: n.actor_id, nickname: n.actor_name })}>{n.actor_name ?? "—"}</Button>{" "}{lang === "ru" ? "подписался(-ась) на тебя" : "a început să te urmărească"}</p>

@@ -24,6 +24,7 @@ import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as KwIdRouteImport } from './routes/kw.$id'
 import { Route as KwroomIdRouteImport } from './routes/kwroom.$id'
 import { Route as PlayerUidRouteImport } from './routes/player.$uid'
+import { Route as ApiPublicJobsPhonePushRouteImport } from './routes/api/public/jobs/phone-push'
 import { Route as ApiPublicProfileImageUidRouteImport } from './routes/api/public/profile-image.$uid'
 
 const IndexRoute = IndexRouteImport.update({
@@ -101,6 +102,11 @@ const PlayerUidRoute = PlayerUidRouteImport.update({
   path: '/player/$uid',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicJobsPhonePushRoute = ApiPublicJobsPhonePushRouteImport.update({
+  id: '/api/public/jobs/phone-push',
+  path: '/api/public/jobs/phone-push',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicProfileImageUidRoute =
   ApiPublicProfileImageUidRouteImport.update({
     id: '/api/public/profile-image/$uid',
@@ -124,6 +130,7 @@ export interface FileRoutesByFullPath {
   '/kw/$id': typeof KwIdRoute
   '/kwroom/$id': typeof KwroomIdRoute
   '/player/$uid': typeof PlayerUidRoute
+  '/api/public/jobs/phone-push': typeof ApiPublicJobsPhonePushRoute
   '/api/public/profile-image/$uid': typeof ApiPublicProfileImageUidRoute
 }
 export interface FileRoutesByTo {
@@ -142,6 +149,7 @@ export interface FileRoutesByTo {
   '/kw/$id': typeof KwIdRoute
   '/kwroom/$id': typeof KwroomIdRoute
   '/player/$uid': typeof PlayerUidRoute
+  '/api/public/jobs/phone-push': typeof ApiPublicJobsPhonePushRoute
   '/api/public/profile-image/$uid': typeof ApiPublicProfileImageUidRoute
 }
 export interface FileRoutesById {
@@ -161,6 +169,7 @@ export interface FileRoutesById {
   '/kw/$id': typeof KwIdRoute
   '/kwroom/$id': typeof KwroomIdRoute
   '/player/$uid': typeof PlayerUidRoute
+  '/api/public/jobs/phone-push': typeof ApiPublicJobsPhonePushRoute
   '/api/public/profile-image/$uid': typeof ApiPublicProfileImageUidRoute
 }
 export interface FileRouteTypes {
@@ -181,6 +190,7 @@ export interface FileRouteTypes {
     | '/kw/$id'
     | '/kwroom/$id'
     | '/player/$uid'
+    | '/api/public/jobs/phone-push'
     | '/api/public/profile-image/$uid'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -199,6 +209,7 @@ export interface FileRouteTypes {
     | '/kw/$id'
     | '/kwroom/$id'
     | '/player/$uid'
+    | '/api/public/jobs/phone-push'
     | '/api/public/profile-image/$uid'
   id:
     | '__root__'
@@ -217,6 +228,7 @@ export interface FileRouteTypes {
     | '/kw/$id'
     | '/kwroom/$id'
     | '/player/$uid'
+    | '/api/public/jobs/phone-push'
     | '/api/public/profile-image/$uid'
   fileRoutesById: FileRoutesById
 }
@@ -236,6 +248,7 @@ export interface RootRouteChildren {
   KwIdRoute: typeof KwIdRoute
   KwroomIdRoute: typeof KwroomIdRoute
   PlayerUidRoute: typeof PlayerUidRoute
+  ApiPublicJobsPhonePushRoute: typeof ApiPublicJobsPhonePushRoute
   ApiPublicProfileImageUidRoute: typeof ApiPublicProfileImageUidRoute
 }
 
@@ -346,6 +359,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlayerUidRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/phone-push': {
+      id: '/api/public/jobs/phone-push'
+      path: '/api/public/jobs/phone-push'
+      fullPath: '/api/public/jobs/phone-push'
+      preLoaderRoute: typeof ApiPublicJobsPhonePushRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/profile-image/$uid': {
       id: '/api/public/profile-image/$uid'
       path: '/api/public/profile-image/$uid'
@@ -372,6 +392,7 @@ const rootRouteChildren: RootRouteChildren = {
   KwIdRoute: KwIdRoute,
   KwroomIdRoute: KwroomIdRoute,
   PlayerUidRoute: PlayerUidRoute,
+  ApiPublicJobsPhonePushRoute: ApiPublicJobsPhonePushRoute,
   ApiPublicProfileImageUidRoute: ApiPublicProfileImageUidRoute,
 }
 export const routeTree = rootRouteImport

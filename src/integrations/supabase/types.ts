@@ -866,6 +866,101 @@ export type Database = {
         }
         Relationships: []
       }
+      push_deliveries: {
+        Row: {
+          attempts: number
+          available_at: string
+          body_ro: string | null
+          body_ru: string | null
+          clan_id: string | null
+          created_at: string
+          event_key: string
+          id: string
+          kind: string
+          lease_id: string | null
+          message_id: string | null
+          status: string
+          token: string
+          user_id: string
+          war_id: string | null
+        }
+        Insert: {
+          attempts?: number
+          available_at?: string
+          body_ro?: string | null
+          body_ru?: string | null
+          clan_id?: string | null
+          created_at?: string
+          event_key: string
+          id?: string
+          kind: string
+          lease_id?: string | null
+          message_id?: string | null
+          status?: string
+          token: string
+          user_id: string
+          war_id?: string | null
+        }
+        Update: {
+          attempts?: number
+          available_at?: string
+          body_ro?: string | null
+          body_ru?: string | null
+          clan_id?: string | null
+          created_at?: string
+          event_key?: string
+          id?: string
+          kind?: string
+          lease_id?: string | null
+          message_id?: string | null
+          status?: string
+          token?: string
+          user_id?: string
+          war_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_deliveries_token_fkey"
+            columns: ["token"]
+            isOneToOne: false
+            referencedRelation: "push_devices"
+            referencedColumns: ["token"]
+          },
+          {
+            foreignKeyName: "push_deliveries_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      push_devices: {
+        Row: {
+          token: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          token: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          token?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_devices_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rounds: {
         Row: {
           created_at: string
@@ -1121,6 +1216,20 @@ export type Database = {
         Args: { _target: string; _viewer: string }
         Returns: boolean
       }
+      claim_phone_push: {
+        Args: { _limit: number }
+        Returns: {
+          attempts: number
+          body_ro: string
+          body_ru: string
+          id: string
+          kind: string
+          lang: string
+          lease_id: string
+          token: string
+          war_id: string
+        }[]
+      }
       clan_member_counts: {
         Args: never
         Returns: {
@@ -1161,6 +1270,11 @@ export type Database = {
           self: boolean
         }[]
       }
+      queue_global_phone_push: {
+        Args: { _event: string; _ro: string; _ru: string }
+        Returns: number
+      }
+      register_push_device: { Args: { _token: string }; Returns: undefined }
       shared_player_profile: {
         Args: { _uid: string }
         Returns: {
@@ -1177,6 +1291,7 @@ export type Database = {
         Args: { _captain: string; _clan: string }
         Returns: boolean
       }
+      unregister_push_device: { Args: { _token: string }; Returns: undefined }
     }
     Enums: {
       app_role: "superadmin"

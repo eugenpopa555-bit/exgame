@@ -18,6 +18,7 @@ import { AuthProvider } from "../lib/auth";
 import { ClanConfirmation } from "../components/exg/ClanConfirmation";
 import { Toaster } from "../components/ui/sonner";
 import { KwInvitePopup } from "../components/exg/KwInvitePopup";
+import { PhonePush } from "../components/exg/PhonePush";
 
 function NotFoundComponent() {
   return (
@@ -138,6 +139,7 @@ function RootComponent() {
           </AppFrame>
           <ClanConfirmation />
           <KwInvitePopup />
+          <PhonePush />
           <Toaster position="top-center" />
         </AuthProvider>
       </I18nProvider>

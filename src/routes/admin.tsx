@@ -26,6 +26,8 @@ import { btnGhost, btnSm, field } from "@/components/exg/ui";
 import { SponsorsAdmin } from "@/components/exg/SponsorsAdmin";
 import { ShopAdmin } from "@/components/exg/ShopAdmin";
 import { prepareImage, uploadImage, useSignedUrl } from "@/lib/storage";
+import { sendGlobalPhoneNotification } from "@/lib/push.functions";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -423,7 +425,9 @@ function HeroTab() {
 }
 
 function RulesTab() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const sendPhone = useServerFn(sendGlobalPhoneNotification);
+  const [sendingPhone, setSendingPhone] = useState(false);
   const save = useServerFn(adminSaveSettings);
   const q = useQuery({ queryKey: ["settings"], queryFn: async () => (await supabase.from("site_settings").select("*").eq("id", 1).maybeSingle()).data });
   const [f, setF] = useState<Record<string, string> | null>(null);
@@ -452,6 +456,14 @@ function RulesTab() {
         </label>
       ))}
       <button className={btnSm}>{t("save")}</button>
+      <Button type="button" disabled={sendingPhone || !(v['announcement_ro']?.trim() || v['announcement_ru']?.trim())} onClick={async () => {
+        setSendingPhone(true);
+        try {
+          const result = await sendPhone({ data: { ro: v['announcement_ro'] ?? '', ru: v['announcement_ru'] ?? '' } });
+          toast.success(lang === 'ru' ? `В очереди: ${result.queued} устройств` : `Trimise în așteptare: ${result.queued} telefoane`);
+        } catch { toast.error(t('error')); }
+        finally { setSendingPhone(false); }
+      }}>{lang === 'ru' ? 'Отправить уведомление всем' : 'Trimite notificare tuturor'}</Button>
     </form>
   );
 }

@@ -4,6 +4,7 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { useI18n } from "./i18n";
+import { disconnectPhone } from "./native-push";
 
 export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 export type Clan = Database["public"]["Tables"]["clans"]["Row"];
@@ -113,6 +114,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isAdmin,
     refresh: () => load(session?.user.id ?? null),
     signOut: async () => {
+      await disconnectPhone();
       await supabase.auth.signOut();
     },
   };

@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
+- Android phone pushes use caller-bound private device registration and transactional per-device delivery queues; managed cron rechecks recipient authorization and sends through the Firebase connector, while global sends require the existing superadmin role; why: chat content and device tokens must not become public or client-forgeable.
 - Android source exports wrap the published HTTPS app with Capacitor rather than bundling TanStack server functions into an APK; keep private server credentials and signing keys out of archives, and distinguish native plugin preparation from verified background push delivery.
 - Diamond shop retail pricing uses the additive price_usd column; retain deprecated price_eur for old deployments and keep checkout disabled until verified fulfillment exists; why: avoid currency mislabeling and taking payment for undeliverable orders.
 - Public player links use a narrowly projected, read-only database function, while photos remain signed and real likes come from the server-side game adapter; previews render JPEGs using pure JavaScript font/image processing without native binaries or runtime WASM compilation, and profile links preserve their destination through sign-in.

@@ -10,6 +10,7 @@ import { useLiveSiteData } from "@/lib/live";
 import { CrownGroupIcon, GearIcon, PlaneBadgeIcon, TrophyGemIcon } from "./icons";
 import { GlobalSearch } from "./GlobalSearch";
 import { useNotifications } from "@/lib/notifications";
+import { PhonePushControl } from "./PhonePush";
 
 const tabs: { to: "/" | "/turneu" | "/mesaje" | "/clanuri" | "/profil"; key: Key }[] = [
   { to: "/", key: "home" },
@@ -197,6 +198,7 @@ export function SettingsMenu({ children }: { children?: ReactNode }) {
                 </div>
               )}
               {children}
+              <PhonePushControl />
             </div>
           </div>
         </div>,
