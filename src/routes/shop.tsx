@@ -5,7 +5,7 @@ import { useAuth } from "@/lib/auth";
 import { useSignedUrl } from "@/lib/storage";
 import { eur, SHOP_PAYMENTS_ENABLED, useShopProducts, type ShopProduct } from "@/lib/shop";
 import { BackButton } from "@/components/exg/BackButton";
-import { FfProfileDialog } from "@/components/exg/FfProfile";
+import { RecipientCard } from "@/components/exg/RecipientCard";
 import { btn, btnGhost, field } from "@/components/exg/ui";
 import diamonds from "@/assets/shop-diamonds.jpg";
 
@@ -73,8 +73,9 @@ function Checkout({ product, onBack }: { product: ShopProduct; onBack: () => voi
   const [uidInput, setUidInput] = useState("");
   const [friendUid, setFriendUid] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
+  const [verified, setVerified] = useState(false);
 
-  const reset = (m: "me" | "friend" | null) => { setMode(m); setFriendUid(null); setUidInput(""); setConfirmed(false); };
+  const reset = (m: "me" | "friend" | null) => { setMode(m); setFriendUid(null); setUidInput(""); setConfirmed(false); setVerified(false); };
 
   return (
     <section className="space-y-3">
@@ -93,7 +94,7 @@ function Checkout({ product, onBack }: { product: ShopProduct; onBack: () => voi
       ) : !profile?.ff_uid ? (
         <p className="glass-card p-4 text-sm">{L("Leagă mai întâi ID-ul Free Fire în Profil.", "Сначала привяжите Free Fire ID в профиле.")}</p>
       ) : (
-        <FfProfileDialog inline target={{ userId, uid: profile.ff_uid, region: profile.ff_region, nickname: profile.ff_nickname, level: profile.ff_level, avatar: profile.avatar_url, registered: true }} onClose={() => reset(null)} />
+        <RecipientCard uid={profile.ff_uid} userId={userId} onVerified={setVerified} fallback={{ nickname: profile.ff_nickname, level: profile.ff_level, region: profile.ff_region, avatar: profile.avatar_url }} />
       ))}
 
       {mode === "friend" && !friendUid && (
@@ -105,14 +106,14 @@ function Checkout({ product, onBack }: { product: ShopProduct; onBack: () => voi
         </form>
       )}
       {mode === "friend" && friendUid && (
-        <FfProfileDialog key={friendUid} inline target={{ uid: friendUid }} onClose={() => reset("friend")} />
+        <RecipientCard key={friendUid} uid={friendUid} onVerified={setVerified} />
       )}
 
       {(mode === "me" ? !!profile?.ff_uid : !!friendUid) && (
         <div className="space-y-2">
           {!confirmed ? (
             <div className="grid grid-cols-2 gap-2">
-              <button className={btn} onClick={() => setConfirmed(true)}>{mode === "me" ? L("Da, e contul meu", "Да, это мой аккаунт") : L("Da, e prietenul meu", "Да, это мой друг")}</button>
+              <button className={btn} disabled={!verified} onClick={() => setConfirmed(true)}>{mode === "me" ? L("Da, e contul meu", "Да, это мой аккаунт") : L("Da, e prietenul meu", "Да, это мой друг")}</button>
               {mode === "friend" ? <button className={btnGhost} onClick={() => reset("friend")}>{L("Schimbă ID", "Изменить ID")}</button> : <span />}
             </div>
           ) : (

@@ -53,6 +53,7 @@ async function call(path: string, params: Record<string, string>): Promise<unkno
     try {
       const res = await fetch(url, { headers, signal: AbortSignal.timeout(8000) });
       if (res.status === 429 || res.status >= 500) {
+        if (attempt === 1) { await log(path, "error", `HTTP ${res.status} (provider down)`); return null; }
         await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
         continue;
       }
