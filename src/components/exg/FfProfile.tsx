@@ -115,15 +115,15 @@ export function FfProfileDialog({ target, onClose, elevated = false, inline = fa
   const syncTime = data?.fetchedAt ? new Date(data.fetchedAt).toLocaleTimeString(ru ? "ru-RU" : "ro-RO", { hour: "2-digit", minute: "2-digit" }) : null;
 
   const content = (
-    <div className={inline ? "w-full" : `ff-player-overlay fixed inset-0 ${elevated ? "z-[70]" : "z-[60]"} flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm`} onClick={inline ? undefined : onClose}>
+    <div className={inline ? "w-full" : `ff-player-overlay fixed inset-0 ${elevated ? "z-[70]" : "z-[60]"} flex items-center justify-center bg-background/80 ${landscape ? "p-4" : "p-0"} backdrop-blur-sm`} onClick={inline ? undefined : onClose}>
       <div
         role={inline ? "region" : "dialog"}
         id={inline ? "own-ff-statistics" : undefined}
         aria-label={L("Profil Free Fire", "Профиль Free Fire")}
-        className={inline ? "w-full pb-4" : landscape ? "glass-card no-scrollbar flex max-h-[94dvh] w-full max-w-[720px] flex-row-reverse gap-3 overflow-hidden rounded-2xl p-3 shadow-xl" : "glass-card no-scrollbar max-h-[88dvh] w-full max-w-[320px] overflow-y-auto rounded-2xl p-4 shadow-xl"}
+        className={inline ? "w-full pb-4" : landscape ? "glass-card no-scrollbar flex max-h-[94dvh] w-full max-w-[720px] flex-row-reverse gap-3 overflow-hidden rounded-2xl p-3 shadow-xl" : "no-scrollbar h-[100dvh] w-full max-w-[480px] overflow-y-auto bg-background p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]"}
         onClick={(e) => e.stopPropagation()}
       >
-        {inline ? <div className="flex items-center justify-between border-b border-border pb-2"><h2 className="text-sm">{L("Statistici Free Fire", "Статистика Free Fire")}</h2><Button variant="ghost" size="icon" aria-label={L("Închide statisticile", "Закрыть статистику")} onClick={onClose}><X className="h-4 w-4" /></Button></div> : <div className={landscape ? "w-[46%] shrink-0 self-start overflow-hidden rounded-xl" : "-mx-4 -mt-4 overflow-hidden rounded-t-2xl"}>
+        {inline ? <div className="flex items-center justify-between border-b border-border pb-2"><h2 className="text-sm">{L("Statistici Free Fire", "Статистика Free Fire")}</h2><Button variant="ghost" size="icon" aria-label={L("Închide statisticile", "Закрыть статистику")} onClick={onClose}><X className="h-4 w-4" /></Button></div> : <div className={landscape ? "w-[46%] shrink-0 self-start overflow-hidden rounded-xl" : "-mx-4 -mt-4 overflow-hidden"}>
           <GameProfileHeader userId={target.userId} nickname={nickname} uid={shownUid} clanName={clanName} region={region} level={level} likes={acc?.likes ?? null} avatar={data?.avatar ?? target.avatar} banner={data?.banner} rank={acc?.ranks?.brRank} registered={data?.registered} clanId={data?.appClan?.id} guildId={acc?.clan?.id ?? data?.appClan?.guild_id} memberCount={acc?.clan?.memberNum ?? data?.appClan?.member_num} capacity={acc?.clan?.capacity ?? data?.appClan?.capacity} onClose={onClose} {...(landscape ? {} : { onView: () => setStatsOpen((o) => !o), statisticsOpen: statsOpen })} />
         </div>}
 
