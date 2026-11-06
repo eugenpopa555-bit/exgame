@@ -59,7 +59,7 @@
 - [x] Applied modest retail markup requested by owner: USD 1.29 / 2.99 / 4.79 / 9.49 / 18.99 / 46.99; 14 tests passed, all six prices read back from database and visibly verified in mobile shop. Net profit depends on actual fees, taxes and supplier charges.
 - [x] Registered six diamond products and stable USD one-time prices in Stripe test: 1.29 / 2.99 / 4.79 / 9.49 / 18.99 / 46.99. Product resale eligibility and precise tax classification still require supplier documentation before checkout activation.
 - [ ] Checkout, orders and verified payment processing: prices ready; blocked by verified automatic supplier fulfillment. Only one-time shop purchases requested. Seller country previously recorded as Netherlands; latest Moldova/Russia answer describes customer/game coverage, not seller registration.
-- [ ] Authorized supplier delivery: waiting for supplier name, documented integration and credentials requested securely when needed.
+- [ ] Authorized supplier delivery: owner named “Nexus sendbox”; exact service URL, documented integration, production delivery support and credentials remain unverified. Keep checkout disabled until verified fulfillment exists.
 - [x] Subscription scope resolved: owner now requests only one-time shop purchases; no subscription plans or bot checkout will be added.
 
 ## Initial signup avatars
