@@ -52,7 +52,7 @@ export function PlayerSocial({ uid, userId }: { uid: string | null; userId?: str
   const valid = !handle.trim() || !!socialUrl(platform, handle);
   return <div className="ff-id-sociallink">
     {url && kind && <a href={url} target="_blank" rel="noopener noreferrer" className={`ff-social-chip ff-social-${kind}`} aria-label={`${SOCIAL_LABEL[kind]} ${name}`}>
-      <SocialLogo kind={kind} size={28} /><span className="ff-social-name">{name}</span>
+      <SocialLogo kind={kind} size={26} /><span className="ff-social-name">{SOCIAL_LABEL[kind].toUpperCase()}</span>
     </a>}
     {p.self && <Button variant="ghost" className="ff-id-follow" onClick={edit} aria-label={ru ? "Соцсеть" : "Rețea socială"}>
       {url ? <Pencil aria-hidden /> : <><Plus aria-hidden />{ru ? "Соцсеть" : "Rețea socială"}</>}

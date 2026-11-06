@@ -71,13 +71,13 @@ export function GameProfileHeader({ nickname, uid, userId, clanName, region, lev
         <div className="ff-id-details">
           <h2 className="ff-id-name">{nickname ?? "—"}</h2>
           <p className="ff-id-region">{region ?? "—"}</p>
+          <div className="ff-id-social-center"><PlayerSocial uid={uid} userId={userId} /></div>
           <div className="ff-id-meta">
             <span className="ff-id-registered">{registered === true ? "EX GAMING" : registered === false ? (ru ? "Не зарегистр." : "Neînregistrat") : "…"}</span>
             <div className="ff-id-social"><PlayerFollowing uid={uid} userId={userId} /><span className="ff-id-likes"><small>LIKE</small><strong>{likes == null ? "—" : likes.toLocaleString(ru ? "ru-RU" : "ro-RO")}</strong></span></div>
           </div>
         </div>
       </div>
-      <div className="ff-id-social-row"><PlayerSocial uid={uid} userId={userId} /></div>
       <div className="ff-id-bottom">
         <Button variant="ghost" className="ff-id-copy h-8 min-w-0 rounded-none px-2 text-xs" disabled={!uid} aria-label={ru ? "Скопировать UID" : "Copiază UID"} onClick={copyUid}>
           <span className="truncate">UID: {uid ?? "—"}</span>{copied ? <Check className="h-3.5 w-3.5 shrink-0" /> : <Copy className="h-3.5 w-3.5 shrink-0" />}
