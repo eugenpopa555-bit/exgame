@@ -1,0 +1,10 @@
+// Keep this guard in settings.gradle, not generated capacitor.settings.gradle.
+def requiredCapacitorModules = [
+    '../node_modules/@capacitor/android/capacitor/build.gradle',
+    '../node_modules/@capacitor/push-notifications/android/build.gradle'
+]
+requiredCapacitorModules.each { modulePath ->
+    if (!new File(settingsDir, modulePath).isFile()) {
+        throw new GradleException('Modulele Android lipsesc. Inchide Android Studio, ruleaza PREGATESTE-ANDROID.cmd din android-app, apoi redeschide folderul android. Node.js 22 LTS este necesar. Pe macOS/Linux ruleaza sh PREGATESTE-ANDROID.sh.')
+    }
+}
