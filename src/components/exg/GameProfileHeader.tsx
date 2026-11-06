@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { StoredAvatar } from "./Img";
 import { useI18n } from "@/lib/i18n";
 import { PlayerFollowing } from "./PlayerFollowing";
+import { PlayerSocial } from "./PlayerSocial";
 
 type Props = {
   nickname: string | null;
@@ -72,7 +73,7 @@ export function GameProfileHeader({ nickname, uid, userId, clanName, region, lev
           <p className="ff-id-region">{region ?? "—"}</p>
           <div className="ff-id-meta">
             <span className="ff-id-registered">{registered === true ? "EX GAMING" : registered === false ? (ru ? "Не зарегистр." : "Neînregistrat") : "…"}</span>
-            <div className="ff-id-social"><PlayerFollowing uid={uid} userId={userId} /><span className="ff-id-likes"><small>LIKE</small><strong>{likes == null ? "—" : likes.toLocaleString(ru ? "ru-RU" : "ro-RO")}</strong></span></div>
+            <div className="ff-id-social"><PlayerFollowing uid={uid} userId={userId} /><PlayerSocial uid={uid} userId={userId} /><span className="ff-id-likes"><small>LIKE</small><strong>{likes == null ? "—" : likes.toLocaleString(ru ? "ru-RU" : "ro-RO")}</strong></span></div>
           </div>
         </div>
       </div>

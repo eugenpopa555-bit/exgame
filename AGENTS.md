@@ -33,3 +33,4 @@
 - First-visit language follows the phone (`navigator.languages`: ru → RU, else RO) until the player picks one; why: no manual setup for Russian speakers.
 - KW rosters (chosen players) are resolved server-side from Free Fire IDs and stored on the war; why: opponents see real names/levels before accepting, never typed names.
 - Own statistics use inline FfProfileDialog, replacing clan/info until closed; other players retain dialogs; why: verified stats and photos stay shared.
+- Each player has at most one public social account (`player_socials`, primary key per user), read through the authenticated `player_social_link` function and written only by the owner via server fns; why: one platform per player without exposing private profile rows.

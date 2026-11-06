@@ -734,6 +734,35 @@ export type Database = {
           },
         ]
       }
+      player_socials: {
+        Row: {
+          handle: string
+          platform: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          handle: string
+          platform: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          handle?: string
+          platform?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_socials_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -1057,6 +1086,15 @@ export type Database = {
         Returns: {
           followers: number
           following: boolean
+          player_id: string
+          self: boolean
+        }[]
+      }
+      player_social_link: {
+        Args: { _uid?: string; _user?: string }
+        Returns: {
+          handle: string
+          platform: string
           player_id: string
           self: boolean
         }[]
