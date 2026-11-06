@@ -276,13 +276,16 @@ function Room({ id, t }: { id: string; t: (k: any) => string }) {
               )}
             </div>
           </div>
-          <div className="flex shrink-0 items-end gap-2">
+          <div className="flex shrink-0 flex-col items-end gap-1.5">
             {isLeader ? (
-              <button onClick={() => setInvite(true)} className="kw-room-invite">👥＋ {t("kwInviteFriends")}</button>
+              <button onClick={() => setInvite(true)} className="kw-room-invite">
+                <svg viewBox="0 0 24 24" aria-hidden className="h-5 w-5 shrink-0"><path d="M5 2v20" stroke="currentColor" strokeWidth="2.2" /><path d="M6 3c4-2 7 2 13 0l-3 5 4 5c-6 2-9-2-14 0z" fill="currentColor" /><path d="M2 18h6M5 15v6" stroke="currentColor" strokeWidth="2.4" /></svg>
+                {t("kwInviteFriends")}
+              </button>
             ) : (
-              <p className="flex-1 text-[11px] text-muted-foreground">{t("kwLeaderStart")}</p>
+              <p className="text-[11px] text-muted-foreground">{t("kwLeaderStart")}</p>
             )}
-            <button disabled={startDisabled} onClick={onStart} className="kw-room-start ml-auto">
+            <button disabled={startDisabled} onClick={onStart} className="kw-room-start">
               {startLabel}
             </button>
           </div>
