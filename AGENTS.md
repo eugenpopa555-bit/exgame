@@ -10,7 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
-- Signup stores an allowlisted default-avatar token in the existing avatar field; the shared photo resolver maps only those tokens to app-owned CDN portraits and continues signing personal uploads; why: defaults work everywhere without publicizing private storage or changing existing photos.
+- Signup and the profile avatar catalog store allowlisted portrait tokens in the existing avatar field; the shared photo resolver maps only known tokens to app-owned CDN portraits and continues signing personal uploads; why: selected avatars work everywhere without publicizing private storage or changing existing photos.
 - Information entries use category FK (restrict delete); shared HTTPS links handle names/URLs safely.
 - Clan registration and leadership use verified Free Fire captain UID and guild identity; captain transfers run atomically through a service-only database function, and deferred member requests are delivered by a clan trigger; why: old leaders must lose control and absent leaders must not lose applications.
 - In-game officer/co-leader roles require documented provider fields; manual role assignment is not presented as a Free Fire role; why: the current provider exposes captain identity but no verified member ranks.

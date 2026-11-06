@@ -50,5 +50,7 @@
 - [ ] Delivery (manual or Nexus API): waiting for a real delivery method / Nexus Shop ID and token.
 
 ## Initial signup avatars
+- [x] Extracted 163 supplied catalog tiles (overlap duplicates omitted) and added the two signup portraits; own-photo tap opens a compact scrollable picker, one tap saves and reads back the selected avatar, phone uploads retained. Automated selection and save-error checks passed.
+- [ ] Authenticated browser profile → catalog → saved avatar reload: blocked because no requesting-user account session can be minted; existing photos were not changed for testing.
 - [x] Added required girl/boy choice and original uploaded portraits; registration saves an allowlisted avatar token, shared photo resolver supports defaults while preserving personal photos. Eleven tests passed; desktop/320px selection and both images verified; build OK.
 - [ ] Live new-account registration → saved profile avatar: not exercised because this needs a new verified Free Fire identity; existing players and their photos were not changed.
