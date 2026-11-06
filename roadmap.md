@@ -1,4 +1,7 @@
 # Tournament redesign
+## Global in-app announcements
+- [x] Added dedicated admin Notifications form and atomic delivery to every non-banned player's inbox/bell plus existing phone queue; localized fallback and sender authorization covered by 12 passing tests, schema/grants read back, build OK and signed-out access checks passed.
+- [ ] Verify admin send → another player's inbox and bell with real accounts: blocked because requesting-user session minting cannot match an account; no global test announcement was sent to real players.
 ## Android Studio source export
 - [x] Repaired Android export preparation for missing Capacitor module variants: added locked Windows/macOS/Linux setup, persistent Gradle missing-module diagnostics and Romanian instructions; clean npm ci and cap sync verified both native modules, source-only revised ZIP integrity checked. Full APK compilation remains blocked by absent Android SDK/JDK; Windows script execution requires the user's PC.
 - [x] Implemented Android phone permission/registration, private device storage, transactional KW/clan-chat/KW-chat delivery queue and explicit superadmin global send; managed minute-by-minute delivery rechecks authorization, retries temporary failures and removes stale devices. Sixteen tests passed, anonymous global sending denied, job rejects unauthenticated calls (401) and authenticated empty queue returns 200; browser has no native runtime errors.

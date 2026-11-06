@@ -640,6 +640,8 @@ export type Database = {
         Row: {
           actor_id: string | null
           actor_name: string | null
+          body_ro: string | null
+          body_ru: string | null
           clan_id: string | null
           clan_name: string | null
           created_at: string
@@ -654,6 +656,8 @@ export type Database = {
         Insert: {
           actor_id?: string | null
           actor_name?: string | null
+          body_ro?: string | null
+          body_ru?: string | null
           clan_id?: string | null
           clan_name?: string | null
           created_at?: string
@@ -668,6 +672,8 @@ export type Database = {
         Update: {
           actor_id?: string | null
           actor_name?: string | null
+          body_ro?: string | null
+          body_ru?: string | null
           clan_id?: string | null
           clan_name?: string | null
           created_at?: string
@@ -1275,6 +1281,13 @@ export type Database = {
         Returns: number
       }
       register_push_device: { Args: { _token: string }; Returns: undefined }
+      send_global_announcement: {
+        Args: { _admin: string; _event: string; _ro: string; _ru: string }
+        Returns: {
+          queued: number
+          recipients: number
+        }[]
+      }
       shared_player_profile: {
         Args: { _uid: string }
         Returns: {

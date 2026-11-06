@@ -13,6 +13,7 @@ import { EmptyState, PageHeader } from "@/components/exg/AppFrame";
 import { useFfProfile } from "@/components/exg/FfProfile";
 import { btnGhost, btnSm } from "@/components/exg/ui";
 import { Button } from "@/components/ui/button";
+import { announcementBody } from "@/lib/announcements";
 
 export const Route = createFileRoute("/notificari")({
   head: () => ({
@@ -68,6 +69,13 @@ function NotificationsPage() {
         ) : (
           <ul className="space-y-2">
             {data.map((n) => {
+              if (n.type === 'global_announcement') return (
+                <li key={n.id} className="glass-card space-y-2 p-4 text-sm">
+                  <p className="font-semibold text-primary">EX GAMING · {lang === 'ru' ? 'Объявление' : 'Anunț'}</p>
+                  <p className="whitespace-pre-wrap break-words">{announcementBody(n, lang)}</p>
+                  <p className="text-xs text-muted-foreground">{fmtDate(n.created_at, lang)}</p>
+                </li>
+              );
               if (n.type === 'kw_room_invite' && n.war_id) {
                 const warId = n.war_id;
                 return <li key={n.id} className="glass-card space-y-2 p-4 text-sm">

@@ -176,6 +176,13 @@
       "when": 1793986121976,
       "tag": "0024_kw_room_invite_phone_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1793990744706,
+      "tag": "0025_global_in_app_announcements",
+      "breakpoints": true
     }
   ]
 }

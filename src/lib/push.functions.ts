@@ -1,6 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
+import { announcementInput } from './announcements';
 
 const tokenInput = z.object({ token: z.string().min(20).max(4096) });
 export const registerPhone = createServerFn({ method: 'POST' })
@@ -19,12 +20,12 @@ export const unregisterPhone = createServerFn({ method: 'POST' })
   });
 export const sendGlobalPhoneNotification = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ ro: z.string().trim().max(500), ru: z.string().trim().max(500) }).refine(v => Boolean(v.ro || v.ru)).parse(d))
+  .inputValidator((d: unknown) => announcementInput.parse(d))
   .handler(async ({ data, context }) => {
     const { data: allowed } = await context.supabase.rpc('has_role', { _user_id: context.userId, _role: 'superadmin' });
     if (!allowed) throw new Error('Forbidden');
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-    const { data: count, error } = await supabaseAdmin.rpc('queue_global_phone_push', { _ro: data.ro, _ru: data.ru, _event: crypto.randomUUID() });
+    const { data: counts, error } = await supabaseAdmin.rpc('send_global_announcement', { _ro: data.ro, _ru: data.ru, _event: crypto.randomUUID(), _admin: context.userId });
     if (error) throw new Error('Notification could not be queued');
-    return { queued: count ?? 0 };
+    return { recipients: counts?.[0]?.recipients ?? 0, queued: counts?.[0]?.queued ?? 0 };
   });
