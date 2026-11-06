@@ -1,7 +1,8 @@
 # Tournament redesign
 ## Android Studio source export
 - [x] Prepared a clean ZIP with the full web source and a Capacitor 7 Android Studio project loading https://exgame.app, existing launcher artwork, HTTPS-only configuration and Romanian APK instructions. Dependencies, build output, repository metadata, private environment files and signing keys are excluded.
-- [ ] Background Android push: blocked by missing Firebase Android configuration and linked FCM credentials; native plugin is included only as preparation. Device registration, authenticated token storage and server delivery are not implemented or verified.
+- [x] Firebase Android client configuration received and package ID matched to app.exgame.android; revised Android source ZIP includes google-services.json, Google Services 4.5.0 and Firebase BoM 35.1.0 / Messaging in existing Groovy Gradle files. Provider artifacts and archive configuration checked; no APK compilation or push delivery claimed.
+- [ ] Background Android push: blocked by missing linked FCM sending credentials; native plugin and Firebase client configuration are preparation only. Device registration, authenticated token storage and server delivery are not implemented or verified.
 - [ ] Compile and test the exported APK on a real Android device: blocked because this sandbox has no Android SDK/JDK or connected phone; Capacitor project generation and synchronization are verified, not APK execution.
 ## Public profile sharing
 - [x] Added native sharing beside the social account with exgame.app/player/UID links, RO/RU invitation text, clipboard fallback, public direct profiles and personal JPEG previews with avatar, banner, level, UID and verified game likes. Public projection excludes private profile fields and banned players.
