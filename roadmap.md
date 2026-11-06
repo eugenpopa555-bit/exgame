@@ -56,8 +56,9 @@
 - [x] Shop page, 6 CIS packages, for-me/for-friend recipient check with the shared profile, admin prices/profit/images.
 - [x] Built-in Stripe test integration connected; live onboarding remains user-driven.
 - [x] Apply owner-confirmed USD cent prices from photograph: 0.84 / 2.51 / 4.20 / 8.40 / 16.79 / 41.97; additive price_usd column preserves older deployments.
+- [ ] Replace at-cost prices with profitable retail prices: owner now requests a margin; confirm proposed USD amounts before registering the payment catalog. Net profit depends on actual provider fees, tax treatment and delivery charges.
 - [ ] Register diamond products with Stripe: tax classification and resale/compliance eligibility being checked.
-- [ ] Checkout, orders and verified payment processing: waiting for confirmed product prices, fulfillment rules and business country; subscription behavior needed only if subscriptions are requested.
+- [ ] Checkout, orders and verified payment processing: waiting for revised retail prices and verified supplier fulfillment; business country confirmed as Netherlands. Subscription behavior remains unspecified.
 - [ ] Authorized supplier delivery: waiting for supplier name, documented integration and credentials requested securely when needed.
 - [ ] Bot subscriptions including likes: waiting for documented authorized bot capabilities, price, interval, benefits and cancellation/upgrade/downgrade rules; configured Free Fire APIs previously exposed no documented like-sending endpoint.
 
