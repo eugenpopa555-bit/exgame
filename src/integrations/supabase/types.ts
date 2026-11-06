@@ -772,6 +772,51 @@ export type Database = {
         }
         Relationships: []
       }
+      shop_products: {
+        Row: {
+          active: boolean
+          available: boolean
+          created_at: string
+          diamonds: number
+          id: string
+          image_path: string | null
+          name: string
+          price_eur: number | null
+          region: string
+          sku: string
+          sort: number
+          supplier_cost_usd: number
+        }
+        Insert: {
+          active?: boolean
+          available?: boolean
+          created_at?: string
+          diamonds: number
+          id?: string
+          image_path?: string | null
+          name: string
+          price_eur?: number | null
+          region?: string
+          sku: string
+          sort?: number
+          supplier_cost_usd: number
+        }
+        Update: {
+          active?: boolean
+          available?: boolean
+          created_at?: string
+          diamonds?: number
+          id?: string
+          image_path?: string | null
+          name?: string
+          price_eur?: number | null
+          region?: string
+          sku?: string
+          sort?: number
+          supplier_cost_usd?: number
+        }
+        Relationships: []
+      }
       site_settings: {
         Row: {
           announcement_ro: string

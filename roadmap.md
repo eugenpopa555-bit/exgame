@@ -43,3 +43,8 @@
 ## Clan list identity window
 - [x] Clan list taps open the existing movable clan identity window with real captain, level, members and slogan; full clan page remains accessible inside the window.
 - [x] Authenticated list → identity (real level 2, 10/55 members) → captain UID 2709490297 passed at desktop, 430px and 320px; full clan page link and close/reopen verified; build OK.
+
+## Diamond shop
+- [x] Shop page, 6 CIS packages, for-me/for-friend recipient check with the shared profile, admin prices/profit/images.
+- [ ] Stripe payments, cart, orders and webhook: waiting for the owner's Stripe keys.
+- [ ] Delivery (manual or Nexus API): waiting for a real delivery method / Nexus Shop ID and token.

@@ -1,0 +1,1 @@
+CREATE POLICY "shop images signed-in read" ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'site-media' AND (storage.foldername(name))[1] = 'shop');

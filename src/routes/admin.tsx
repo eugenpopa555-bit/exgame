@@ -24,6 +24,7 @@ import {
 import { Brand, LangSwitch } from "@/components/exg/AppFrame";
 import { btnGhost, btnSm, field } from "@/components/exg/ui";
 import { SponsorsAdmin } from "@/components/exg/SponsorsAdmin";
+import { ShopAdmin } from "@/components/exg/ShopAdmin";
 import { prepareImage, uploadImage, useSignedUrl } from "@/lib/storage";
 
 export const Route = createFileRoute("/admin")({
@@ -41,7 +42,7 @@ export const Route = createFileRoute("/admin")({
   component: Admin,
 });
 
-const TABS = ["admin_hero", "admin_apps", "admin_round", "admin_winners", "admin_users", "admin_resets", "admin_reports", "admin_rules", "admin_logs", "admin_sponsors"] as const;
+const TABS = ["admin_hero", "admin_apps", "admin_round", "admin_winners", "admin_users", "admin_resets", "admin_reports", "admin_rules", "admin_logs", "admin_sponsors", "admin_shop"] as const;
 
 function Admin() {
   const { t, lang } = useI18n();
@@ -81,6 +82,7 @@ function Admin() {
           {tab === "admin_rules" && <RulesTab />}
           {tab === "admin_logs" && <LogsTab />}
           {tab === "admin_sponsors" && <SponsorsAdmin />}
+          {tab === "admin_shop" && <ShopAdmin />}
         </>
       )}
     </div>

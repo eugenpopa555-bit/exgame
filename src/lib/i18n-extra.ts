@@ -149,6 +149,8 @@ export const extra = {
   roundEnded: { ro: "Turneu încheiat", ru: "Турнир завершён" },
   admin_rules: { ro: "Reguli și anunțuri", ru: "Правила и объявления" },
   admin_logs: { ro: "API și jurnal", ru: "API и журнал" },
+  admin_shop: { ro: "Magazin", ru: "Магазин" },
+  shopButton: { ro: "Magazin diamante", ru: "Магазин алмазов" },
   notAdmin: { ro: "Acces doar pentru administrator.", ru: "Доступ только для администратора." },
   sync: { ro: "Sincronizează", ru: "Синхронизировать" },
   captainMatch: { ro: "UID lider = captainId", ru: "UID лидера = captainId" },

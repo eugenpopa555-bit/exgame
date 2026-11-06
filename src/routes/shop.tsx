@@ -1,0 +1,129 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { useI18n } from "@/lib/i18n";
+import { useAuth } from "@/lib/auth";
+import { useSignedUrl } from "@/lib/storage";
+import { eur, SHOP_PAYMENTS_ENABLED, useShopProducts, type ShopProduct } from "@/lib/shop";
+import { BackButton } from "@/components/exg/BackButton";
+import { FfProfileDialog } from "@/components/exg/FfProfile";
+import { btn, btnGhost, field } from "@/components/exg/ui";
+import diamonds from "@/assets/shop-diamonds.jpg";
+
+export const Route = createFileRoute("/shop")({
+  head: () => ({
+    meta: [
+      { title: "Magazin diamante Free Fire — EX GAMING" },
+      { name: "description", content: "Pachete de diamante Free Fire CIS cu verificarea contului destinatar, în EX GAMING." },
+      { property: "og:title", content: "Magazin diamante Free Fire — EX GAMING" },
+      { property: "og:description", content: "Pachete de diamante Free Fire CIS cu verificarea contului destinatar." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: Shop,
+});
+
+function ProductImg({ path }: { path: string | null }) {
+  const url = useSignedUrl("site-media", path);
+  return <img src={url ?? diamonds} alt="" width={64} height={64} loading="lazy" className="h-14 w-14 shrink-0 rounded-xl border border-border object-cover" />;
+}
+
+function Shop() {
+  const { lang } = useI18n();
+  const L = (ro: string, ru: string) => (lang === "ru" ? ru : ro);
+  const { data, isLoading } = useShopProducts();
+  const [pick, setPick] = useState<ShopProduct | null>(null);
+  return (
+    <main className="space-y-4 px-4 pb-28 pt-3">
+      <div className="flex items-center gap-3">
+        <BackButton />
+        <h1 className="text-lg">{L("Diamante Free Fire", "Алмазы Free Fire")}</h1>
+      </div>
+      <p className="text-xs uppercase tracking-widest text-secondary">{L("Diamante Free Fire CIS", "Алмазы Free Fire CIS")} · {data?.length ?? 0}</p>
+      {!SHOP_PAYMENTS_ENABLED && (
+        <p className="rounded-xl border border-gold/40 bg-gold/10 px-3 py-2 text-xs">{L("Plata și livrarea nu sunt încă active. Poți verifica pachetele și contul destinatar.", "Оплата и доставка пока не активны. Можно посмотреть пакеты и проверить аккаунт получателя.")}</p>
+      )}
+      {isLoading ? <p className="text-sm text-muted-foreground">…</p> : pick ? (
+        <Checkout product={pick} onBack={() => setPick(null)} />
+      ) : (
+        <ul className="space-y-3">
+          {data?.map((p) => (
+            <li key={p.id}>
+              <button disabled={!p.available} onClick={() => setPick(p)} className="glass-card flex w-full items-center gap-3 p-3 text-left transition-transform active:scale-[.98] disabled:opacity-50">
+                <ProductImg path={p.image_path} />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-display text-base">{p.diamonds} 💎</span>
+                  <span className="text-[11px] text-muted-foreground">Top-up · {p.region}</span>
+                </span>
+                <span className="font-display text-gold">{p.available ? eur(p.price_eur) : L("Indisponibil", "Нет в наличии")}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </main>
+  );
+}
+
+function Checkout({ product, onBack }: { product: ShopProduct; onBack: () => void }) {
+  const { lang } = useI18n();
+  const L = (ro: string, ru: string) => (lang === "ru" ? ru : ro);
+  const { userId, profile } = useAuth();
+  const [mode, setMode] = useState<"me" | "friend" | null>(null);
+  const [uidInput, setUidInput] = useState("");
+  const [friendUid, setFriendUid] = useState<string | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
+
+  const reset = (m: "me" | "friend" | null) => { setMode(m); setFriendUid(null); setUidInput(""); setConfirmed(false); };
+
+  return (
+    <section className="space-y-3">
+      <div className="glass-card flex items-center gap-3 p-3">
+        <ProductImg path={product.image_path} />
+        <div className="flex-1"><p className="font-display">{product.diamonds} 💎</p><p className="text-xs text-muted-foreground">{product.region}</p></div>
+        <p className="font-display text-gold">{eur(product.price_eur)}</p>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <button onClick={() => reset("me")} className={`rounded-xl border py-3 font-display text-sm ${mode === "me" ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{L("PENTRU MINE", "ДЛЯ СЕБЯ")}</button>
+        <button onClick={() => reset("friend")} className={`rounded-xl border py-3 font-display text-sm ${mode === "friend" ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{L("PENTRU PRIETEN", "ДЛЯ ДРУГА")}</button>
+      </div>
+
+      {mode === "me" && (!userId ? (
+        <Link to="/auth" search={{ next: "/shop" }} className="glass-card block p-4 text-center text-primary">{L("Autentifică-te", "Войти")}</Link>
+      ) : !profile?.ff_uid ? (
+        <p className="glass-card p-4 text-sm">{L("Leagă mai întâi ID-ul Free Fire în Profil.", "Сначала привяжите Free Fire ID в профиле.")}</p>
+      ) : (
+        <FfProfileDialog inline target={{ userId, uid: profile.ff_uid, region: profile.ff_region, nickname: profile.ff_nickname, level: profile.ff_level, avatar: profile.avatar_url, registered: true }} onClose={() => reset(null)} />
+      ))}
+
+      {mode === "friend" && !friendUid && (
+        <form className="glass-card space-y-2 p-4" onSubmit={(e) => { e.preventDefault(); if (/^\d{5,15}$/.test(uidInput)) setFriendUid(uidInput); }}>
+          <p className="text-xs font-semibold uppercase tracking-wider text-secondary">{L("Introdu ID-ul prietenului", "Введите ID друга")}</p>
+          <input className={field} inputMode="numeric" placeholder="ID Free Fire" value={uidInput} onChange={(e) => setUidInput(e.target.value.replace(/\D/g, "").slice(0, 15))} />
+          <button className={btn} disabled={!/^\d{5,15}$/.test(uidInput) || !userId}>{L("Verifică jucătorul", "Проверить игрока")}</button>
+          {!userId && <p className="text-xs text-muted-foreground">{L("Autentifică-te pentru verificare.", "Войдите для проверки.")}</p>}
+        </form>
+      )}
+      {mode === "friend" && friendUid && (
+        <FfProfileDialog key={friendUid} inline target={{ uid: friendUid }} onClose={() => reset("friend")} />
+      )}
+
+      {(mode === "me" ? !!profile?.ff_uid : !!friendUid) && (
+        <div className="space-y-2">
+          {!confirmed ? (
+            <div className="grid grid-cols-2 gap-2">
+              <button className={btn} onClick={() => setConfirmed(true)}>{mode === "me" ? L("Da, e contul meu", "Да, это мой аккаунт") : L("Da, e prietenul meu", "Да, это мой друг")}</button>
+              {mode === "friend" ? <button className={btnGhost} onClick={() => reset("friend")}>{L("Schimbă ID", "Изменить ID")}</button> : <span />}
+            </div>
+          ) : (
+            <p className="text-center text-xs text-secondary">✓ {L("Destinatar confirmat", "Получатель подтверждён")}</p>
+          )}
+          <button className={btn} disabled={!confirmed || !SHOP_PAYMENTS_ENABLED || product.price_eur == null}>
+            {SHOP_PAYMENTS_ENABLED ? L("Continuă la plată", "Перейти к оплате") : L("Plata va fi activată curând", "Оплата скоро будет доступна")}
+          </button>
+        </div>
+      )}
+      <button className={`${btnGhost} w-full`} onClick={onBack}>{L("Înapoi la pachete", "Назад к пакетам")}</button>
+    </section>
+  );
+}
