@@ -8,6 +8,7 @@ import { StoredAvatar } from "./Img";
 import { useI18n } from "@/lib/i18n";
 import { PlayerFollowing } from "./PlayerFollowing";
 import { PlayerSocial } from "./PlayerSocial";
+import { ProfileShare } from "./ProfileShare";
 
 type Props = {
   nickname: string | null;
@@ -76,7 +77,7 @@ export function GameProfileHeader({ nickname, uid, userId, clanName, region, lev
           {onBanner && <Button variant="ghost" size="icon" className="ff-id-banner-edit" aria-label={ru ? "Сменить фон" : "Schimbă fundalul"} onClick={onBanner}><ImageIcon className="h-3.5 w-3.5" /></Button>}
           <h2 className="ff-id-name">{nickname ?? "—"}</h2>
           <p className="ff-id-region">{region ?? "—"}</p>
-          <div className="ff-id-social-center"><PlayerSocial uid={uid} userId={userId} /></div>
+          <div className="ff-id-social-center"><PlayerSocial uid={uid} userId={userId} /><ProfileShare uid={uid} nickname={nickname} /></div>
           <div className="ff-id-meta">
             <span className="ff-id-registered">{registered === true ? "EX GAMING" : registered === false ? (ru ? "Не зарегистр." : "Neînregistrat") : "…"}</span>
             <div className="ff-id-social"><PlayerFollowing uid={uid} userId={userId} /><span className="ff-id-likes"><small>LIKE</small><strong>{likes == null ? "—" : likes.toLocaleString(ru ? "ru-RU" : "ro-RO")}</strong></span></div>

@@ -1,4 +1,7 @@
 # Tournament redesign
+## Public profile sharing
+- [x] Added native sharing beside the social account with exgame.app/player/UID links, RO/RU invitation text, clipboard fallback, public direct profiles and personal JPEG previews with avatar, banner, level, UID and verified game likes. Public projection excludes private profile fields and banned players.
+- [x] Sixteen tests passed; signed-out direct profile and canonical/OG image checked, signup destination preserved, native-share payload verified with an authenticated player, preview images rendered at 1200×630 (~111 KB), mobile layout checked at 430px and 320px. Real external messenger preview delivery and production Worker rendering await publication.
 ## Shared profile backgrounds
 - [x] Return the current equipped background in the authenticated shared player profile and display it in regular/KW profile dialogs and shop recipients; 16 regression tests passed. Authenticated own profile → search → shared profile showed the same saved background at 1280px, 430px and 320px; a separate second-player session was not exercised.
 ## Player following

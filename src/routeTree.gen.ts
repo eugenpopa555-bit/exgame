@@ -23,6 +23,8 @@ import { Route as ClanIdRouteImport } from './routes/clan.$id'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as KwIdRouteImport } from './routes/kw.$id'
 import { Route as KwroomIdRouteImport } from './routes/kwroom.$id'
+import { Route as PlayerUidRouteImport } from './routes/player.$uid'
+import { Route as ApiPublicProfileImageUidRouteImport } from './routes/api/public/profile-image.$uid'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -94,6 +96,17 @@ const KwroomIdRoute = KwroomIdRouteImport.update({
   path: '/kwroom/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PlayerUidRoute = PlayerUidRouteImport.update({
+  id: '/player/$uid',
+  path: '/player/$uid',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicProfileImageUidRoute =
+  ApiPublicProfileImageUidRouteImport.update({
+    id: '/api/public/profile-image/$uid',
+    path: '/api/public/profile-image/$uid',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -110,6 +123,8 @@ export interface FileRoutesByFullPath {
   '/invite/$token': typeof InviteTokenRoute
   '/kw/$id': typeof KwIdRoute
   '/kwroom/$id': typeof KwroomIdRoute
+  '/player/$uid': typeof PlayerUidRoute
+  '/api/public/profile-image/$uid': typeof ApiPublicProfileImageUidRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -126,6 +141,8 @@ export interface FileRoutesByTo {
   '/invite/$token': typeof InviteTokenRoute
   '/kw/$id': typeof KwIdRoute
   '/kwroom/$id': typeof KwroomIdRoute
+  '/player/$uid': typeof PlayerUidRoute
+  '/api/public/profile-image/$uid': typeof ApiPublicProfileImageUidRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -143,6 +160,8 @@ export interface FileRoutesById {
   '/invite/$token': typeof InviteTokenRoute
   '/kw/$id': typeof KwIdRoute
   '/kwroom/$id': typeof KwroomIdRoute
+  '/player/$uid': typeof PlayerUidRoute
+  '/api/public/profile-image/$uid': typeof ApiPublicProfileImageUidRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -161,6 +180,8 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/kw/$id'
     | '/kwroom/$id'
+    | '/player/$uid'
+    | '/api/public/profile-image/$uid'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -177,6 +198,8 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/kw/$id'
     | '/kwroom/$id'
+    | '/player/$uid'
+    | '/api/public/profile-image/$uid'
   id:
     | '__root__'
     | '/'
@@ -193,6 +216,8 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/kw/$id'
     | '/kwroom/$id'
+    | '/player/$uid'
+    | '/api/public/profile-image/$uid'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -210,6 +235,8 @@ export interface RootRouteChildren {
   InviteTokenRoute: typeof InviteTokenRoute
   KwIdRoute: typeof KwIdRoute
   KwroomIdRoute: typeof KwroomIdRoute
+  PlayerUidRoute: typeof PlayerUidRoute
+  ApiPublicProfileImageUidRoute: typeof ApiPublicProfileImageUidRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -312,6 +339,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof KwroomIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/player/$uid': {
+      id: '/player/$uid'
+      path: '/player/$uid'
+      fullPath: '/player/$uid'
+      preLoaderRoute: typeof PlayerUidRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/profile-image/$uid': {
+      id: '/api/public/profile-image/$uid'
+      path: '/api/public/profile-image/$uid'
+      fullPath: '/api/public/profile-image/$uid'
+      preLoaderRoute: typeof ApiPublicProfileImageUidRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -330,6 +371,8 @@ const rootRouteChildren: RootRouteChildren = {
   InviteTokenRoute: InviteTokenRoute,
   KwIdRoute: KwIdRoute,
   KwroomIdRoute: KwroomIdRoute,
+  PlayerUidRoute: PlayerUidRoute,
+  ApiPublicProfileImageUidRoute: ApiPublicProfileImageUidRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

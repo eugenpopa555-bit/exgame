@@ -1102,6 +1102,18 @@ export type Database = {
           self: boolean
         }[]
       }
+      shared_player_profile: {
+        Args: { _uid: string }
+        Returns: {
+          avatar: string
+          banner: string
+          clan_name: string
+          level: number
+          nickname: string
+          region: string
+          uid: string
+        }[]
+      }
       sync_verified_captain: {
         Args: { _captain: string; _clan: string }
         Returns: boolean
