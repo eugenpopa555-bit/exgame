@@ -19,7 +19,8 @@ import { ffProfile } from "@/lib/players.functions";
 import { SponsorsSection } from "@/components/exg/Sponsors";
 import { btn, btnGhost, field } from "@/components/exg/ui";
 import { AvatarCatalog } from "@/components/exg/AvatarCatalog";
-import { equipAvatar } from "@/lib/avatar-selection";
+import { BannerCatalog } from "@/components/exg/BannerCatalog";
+import { equipAvatar, equipBanner } from "@/lib/avatar-selection";
 
 const REGIONS = ["EU", "IND", "BR", "SG", "RU", "ID", "TW", "US", "VN", "TH", "ME", "PK", "CIS", "BD", "NA", "SAC"];
 
@@ -91,6 +92,7 @@ function Profile() {
   const loadGameProfile = useServerFn(ffProfile);
   const [statisticsOpen, setStatisticsOpen] = useState(false);
   const [avatarsOpen, setAvatarsOpen] = useState(false);
+  const [bannersOpen, setBannersOpen] = useState(false);
   const gameProfile = useQuery({
     queryKey: ["own-ff-profile", userId, profile?.ff_uid],
     enabled: ready && !!userId && !!profile?.ff_uid,
@@ -205,7 +207,8 @@ function Profile() {
       <PageHeader right={<SettingsMenu>{accountRows}</SettingsMenu>} />
       <main className="space-y-5 px-4">
         {profile?.banned && <p className="glass-card p-4 text-sm text-destructive">{t("banned")}</p>}
-        <GameProfileHeader userId={userId} nickname={gameProfile.data?.account?.nickname ?? profile?.ff_nickname ?? null} uid={profile?.ff_uid ?? null} clanName={gameProfile.data?.account?.clan?.name ?? clan?.name ?? null} region={gameProfile.data?.account?.serverRegion ?? profile?.ff_region ?? null} level={gameProfile.data?.account?.level ?? profile?.ff_level ?? null} likes={gameProfile.data?.account?.likes ?? null} avatar={profile?.avatar_url} registered={true} clanId={gameProfile.data?.appClan?.id ?? clan?.id} guildId={gameProfile.data?.account?.clan?.id ?? clan?.guild_id} memberCount={gameProfile.data?.account?.clan?.memberNum ?? clan?.member_num} capacity={gameProfile.data?.account?.clan?.capacity ?? clan?.capacity} onPhoto={() => setAvatarsOpen(true)} statisticsOpen={statisticsOpen} onView={profile?.ff_uid ? () => setStatisticsOpen((open) => !open) : undefined} />
+        <GameProfileHeader userId={userId} nickname={gameProfile.data?.account?.nickname ?? profile?.ff_nickname ?? null} uid={profile?.ff_uid ?? null} clanName={gameProfile.data?.account?.clan?.name ?? clan?.name ?? null} region={gameProfile.data?.account?.serverRegion ?? profile?.ff_region ?? null} level={gameProfile.data?.account?.level ?? profile?.ff_level ?? null} likes={gameProfile.data?.account?.likes ?? null} avatar={profile?.avatar_url} registered={true} clanId={gameProfile.data?.appClan?.id ?? clan?.id} guildId={gameProfile.data?.account?.clan?.id ?? clan?.guild_id} memberCount={gameProfile.data?.account?.clan?.memberNum ?? clan?.member_num} capacity={gameProfile.data?.account?.clan?.capacity ?? clan?.capacity} onPhoto={() => setAvatarsOpen(true)} statisticsOpen={statisticsOpen} onView={profile?.ff_uid ? () => setStatisticsOpen((open) => !open) : undefined} banner={profile?.banner_path} onBanner={() => setBannersOpen(true)} />
+        <BannerCatalog open={bannersOpen} onOpenChange={setBannersOpen} current={profile?.banner_path} onEquip={async (path) => { await equipBanner(userId, path); await refresh(); }} />
         <AvatarCatalog open={avatarsOpen} onOpenChange={setAvatarsOpen} current={profile?.avatar_url} onUpload={() => fileRef.current?.click()} onEquip={async (path) => { await equipAvatar(userId, path); await refresh(); }} />
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => onPhoto(e.target.files?.[0])} />
         {profile?.ff_uid && profile.ff_status !== "verified" && <p className="text-xs text-gold">{t("ffUnavailable")}</p>}

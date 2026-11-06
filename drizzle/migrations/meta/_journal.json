@@ -134,6 +134,13 @@
       "when": 1793952296203,
       "tag": "0018_player_social_link",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1793956486057,
+      "tag": "0019_profile_banner",
+      "breakpoints": true
     }
   ]
 }

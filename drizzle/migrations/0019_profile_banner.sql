@@ -1,0 +1,2 @@
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS banner_path text CHECK (banner_path IS NULL OR banner_path ~ '^catalog-banner:banner-[0-9]{1,3}$');
+GRANT SELECT, UPDATE (banner_path) ON public.profiles TO authenticated;

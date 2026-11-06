@@ -1,4 +1,5 @@
-import { Check, ChevronDown, Copy, Shield, X } from "lucide-react";
+import { Check, ChevronDown, Copy, Image as ImageIcon, Shield, X } from "lucide-react";
+import { catalogBannerUrl } from "@/lib/banner-catalog";
 import { useState } from "react";
 import { ClanProfileDialog } from "./ClanProfileDialog";
 import { toast } from "sonner";
@@ -26,9 +27,12 @@ type Props = {
   onPhoto?: () => void;
   onView?: (() => void) | undefined;
   statisticsOpen?: boolean;
+  banner?: string | null | undefined;
+  onBanner?: () => void;
 };
 
-export function GameProfileHeader({ nickname, uid, userId, clanName, region, level, likes, avatar, registered, clanId, guildId, memberCount, capacity, onClose, onPhoto, onView, statisticsOpen }: Props) {
+export function GameProfileHeader({ nickname, uid, userId, clanName, region, level, likes, avatar, registered, clanId, guildId, memberCount, capacity, onClose, onPhoto, onView, statisticsOpen, banner, onBanner }: Props) {
+  const bannerUrl = catalogBannerUrl(banner);
   const { lang, t } = useI18n();
   const ru = lang === "ru";
   const [clanOpen, setClanOpen] = useState(false);
@@ -68,7 +72,8 @@ export function GameProfileHeader({ nickname, uid, userId, clanName, region, lev
           <span className="ff-id-level">{ru ? "Ур." : "Nv."}{level ?? "—"}</span>
           {onView && <Button variant="ghost" className="ff-id-view" aria-label={ru ? "Просмотр статистики" : "Vezi statisticile"} aria-haspopup={statisticsOpen === undefined ? "dialog" : undefined} aria-expanded={statisticsOpen} aria-controls={statisticsOpen === undefined ? undefined : "own-ff-statistics"} onClick={onView}><span>{ru ? "ПРОСМОТР" : "VEZI"}</span><ChevronDown className={statisticsOpen ? "rotate-180" : undefined} aria-hidden /></Button>}
         </div>
-        <div className="ff-id-details">
+        <div className={`ff-id-details${bannerUrl ? " has-banner" : ""}`} style={bannerUrl ? { backgroundImage: `linear-gradient(90deg, rgb(0 0 0 / .55), rgb(0 0 0 / .25)), url("${bannerUrl}")` } : undefined}>
+          {onBanner && <Button variant="ghost" size="icon" className="ff-id-banner-edit" aria-label={ru ? "Сменить фон" : "Schimbă fundalul"} onClick={onBanner}><ImageIcon className="h-3.5 w-3.5" /></Button>}
           <h2 className="ff-id-name">{nickname ?? "—"}</h2>
           <p className="ff-id-region">{region ?? "—"}</p>
           <div className="ff-id-social-center"><PlayerSocial uid={uid} userId={userId} /></div>

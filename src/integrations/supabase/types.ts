@@ -767,6 +767,7 @@ export type Database = {
         Row: {
           avatar_url: string | null
           banned: boolean
+          banner_path: string | null
           created_at: string
           ff_checked_at: string | null
           ff_guild_id: string | null
@@ -781,6 +782,7 @@ export type Database = {
         Insert: {
           avatar_url?: string | null
           banned?: boolean
+          banner_path?: string | null
           created_at?: string
           ff_checked_at?: string | null
           ff_guild_id?: string | null
@@ -795,6 +797,7 @@ export type Database = {
         Update: {
           avatar_url?: string | null
           banned?: boolean
+          banner_path?: string | null
           created_at?: string
           ff_checked_at?: string | null
           ff_guild_id?: string | null

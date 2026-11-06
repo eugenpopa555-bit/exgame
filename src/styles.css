@@ -305,3 +305,7 @@
 .ff-id-social-center:empty { display: none; }
 .ff-id-social-center .ff-social-chip { background: hsl(0 0% 0% / 0.85); color: hsl(0 0% 100%); }
 .ff-id-social-center .ff-id-follow { color: hsl(0 0% 10%); }
+.ff-id-details.has-banner { background-size: cover; background-position: center; color: var(--foreground); text-shadow: 0 1px 2px rgb(0 0 0 / .8); }
+.ff-id-details.has-banner .ff-id-follow { color: var(--foreground); border-color: var(--foreground); }
+.ff-id-banner-edit { position: absolute; top: 4px; right: 4px; z-index: 2; height: 24px; width: 24px; border-radius: 4px; background: rgb(0 0 0 / .35); color: var(--foreground); }
+.ff-id-banner-edit:hover { background: rgb(0 0 0 / .55); color: var(--foreground); }
