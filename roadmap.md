@@ -57,10 +57,10 @@
 - [x] Built-in Stripe test integration connected; live onboarding remains user-driven.
 - [x] Apply owner-confirmed USD cent prices from photograph: 0.84 / 2.51 / 4.20 / 8.40 / 16.79 / 41.97; additive price_usd column preserves older deployments.
 - [x] Applied modest retail markup requested by owner: USD 1.29 / 2.99 / 4.79 / 9.49 / 18.99 / 46.99; 14 tests passed, all six prices read back from database and visibly verified in mobile shop. Net profit depends on actual fees, taxes and supplier charges.
-- [ ] Register diamond products with Stripe: tax classification and resale/compliance eligibility being checked.
-- [ ] Checkout, orders and verified payment processing: waiting for revised retail prices and verified supplier fulfillment; business country confirmed as Netherlands. Subscription behavior remains unspecified.
+- [x] Registered six diamond products and stable USD one-time prices in Stripe test: 1.29 / 2.99 / 4.79 / 9.49 / 18.99 / 46.99. Product resale eligibility and precise tax classification still require supplier documentation before checkout activation.
+- [ ] Checkout, orders and verified payment processing: prices ready; blocked by verified automatic supplier fulfillment. Only one-time shop purchases requested. Seller country previously recorded as Netherlands; latest Moldova/Russia answer describes customer/game coverage, not seller registration.
 - [ ] Authorized supplier delivery: waiting for supplier name, documented integration and credentials requested securely when needed.
-- [ ] Bot subscriptions including likes: waiting for documented authorized bot capabilities, price, interval, benefits and cancellation/upgrade/downgrade rules; configured Free Fire APIs previously exposed no documented like-sending endpoint.
+- [x] Subscription scope resolved: owner now requests only one-time shop purchases; no subscription plans or bot checkout will be added.
 
 ## Initial signup avatars
 - [x] Extracted 163 supplied catalog tiles (overlap duplicates omitted) and added the two signup portraits; own-photo tap opens a compact scrollable picker, one tap saves and reads back the selected avatar, phone uploads retained. Automated selection and save-error checks passed.
