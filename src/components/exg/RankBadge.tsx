@@ -1,4 +1,4 @@
-import sprite from "@/assets/rank-badges.jpg.asset.json";
+import sprite from "@/assets/rank-badges.png.asset.json";
 
 // Free Fire BR rank codes: 301-303 Bronze, 304-306 Silver, 307-310 Gold, 311-314 Platinum,
 // 315-318 Diamond, 319-320 Heroic, 321+ Grandmaster. Sprite holds the 20 official-looking badges in that order.
@@ -20,7 +20,7 @@ export function RankBadge({ code, size = 30 }: { code: number | null | undefined
       role="img"
       aria-label={NAMES[i]}
       title={NAMES[i]}
-      className="inline-block shrink-0 rounded-md"
+      className="inline-block shrink-0"
       style={{ width: size, height: size, backgroundImage: `url(${sprite.url})`, backgroundSize: `${size * 20}px ${size}px`, backgroundPosition: `-${i * size}px 0` }}
     />
   );

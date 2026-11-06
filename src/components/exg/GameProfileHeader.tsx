@@ -77,7 +77,7 @@ export function GameProfileHeader({ nickname, uid, userId, clanName, region, lev
         </div>
         <div className={`ff-id-details${bannerUrl ? " has-banner" : ""}`} style={bannerUrl ? { backgroundImage: `linear-gradient(90deg, rgb(0 0 0 / .55), rgb(0 0 0 / .25)), url("${bannerUrl}")` } : undefined}>
           {onBanner && <Button variant="ghost" size="icon" className="ff-id-banner-edit" aria-label={ru ? "Сменить фон" : "Schimbă fundalul"} onClick={onBanner}><ImageIcon className="h-3.5 w-3.5" /></Button>}
-          <div className="flex items-center gap-1.5 min-w-0"><h2 className="ff-id-name min-w-0">{nickname ?? "—"}</h2><RankBadge code={rank} size={26} /></div>
+          <div className="flex items-center gap-1.5 min-w-0"><h2 className="ff-id-name min-w-0">{nickname ?? "—"}</h2><RankBadge code={rank} size={34} /></div>
           <p className="ff-id-region">{region ?? "—"}</p>
           <div className="ff-id-social-center"><PlayerSocial uid={uid} userId={userId} /><ProfileShare uid={uid} nickname={nickname} /></div>
           <div className="ff-id-meta">
