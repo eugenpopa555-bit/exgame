@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
+- Android source exports wrap the published HTTPS app with Capacitor rather than bundling TanStack server functions into an APK; keep private server credentials and signing keys out of archives, and distinguish native plugin preparation from verified background push delivery.
 - Diamond shop retail pricing uses the additive price_usd column; retain deprecated price_eur for old deployments and keep checkout disabled until verified fulfillment exists; why: avoid currency mislabeling and taking payment for undeliverable orders.
 - Public player links use a narrowly projected, read-only database function, while photos remain signed and real likes come from the server-side game adapter; previews render JPEGs using pure JavaScript font/image processing without native binaries or runtime WASM compilation, and profile links preserve their destination through sign-in.
 - Shared player headers receive the equipped banner token through the authenticated `ffProfile` projection on every open, independently of cached game stats; why: other players see the current catalog background without widening profile-row access.
