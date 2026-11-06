@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { useSignedUrl } from "@/lib/storage";
-import { eur, SHOP_PAYMENTS_ENABLED, useShopProducts, type ShopProduct } from "@/lib/shop";
+import { usd, SHOP_PAYMENTS_ENABLED, useShopProducts, type ShopProduct } from "@/lib/shop";
 import { BackButton } from "@/components/exg/BackButton";
 import { RecipientCard } from "@/components/exg/RecipientCard";
 import { btn, btnGhost, field } from "@/components/exg/ui";
@@ -55,7 +55,7 @@ function Shop() {
                   <span className="block font-display text-base">{p.diamonds} 💎</span>
                   <span className="text-[11px] text-muted-foreground">Top-up · {p.region}</span>
                 </span>
-                <span className="font-display text-gold">{p.available ? eur(p.price_eur) : L("Indisponibil", "Нет в наличии")}</span>
+                <span className="font-display text-gold">{p.available ? usd(p.price_usd) : L("Indisponibil", "Нет в наличии")}</span>
               </button>
             </li>
           ))}
@@ -82,7 +82,7 @@ function Checkout({ product, onBack }: { product: ShopProduct; onBack: () => voi
       <div className="glass-card flex items-center gap-3 p-3">
         <ProductImg path={product.image_path} />
         <div className="flex-1"><p className="font-display">{product.diamonds} 💎</p><p className="text-xs text-muted-foreground">{product.region}</p></div>
-        <p className="font-display text-gold">{eur(product.price_eur)}</p>
+        <p className="font-display text-gold">{usd(product.price_usd)}</p>
       </div>
       <div className="grid grid-cols-2 gap-2">
         <button onClick={() => reset("me")} className={`rounded-xl border py-3 font-display text-sm ${mode === "me" ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{L("PENTRU MINE", "ДЛЯ СЕБЯ")}</button>
@@ -119,7 +119,7 @@ function Checkout({ product, onBack }: { product: ShopProduct; onBack: () => voi
           ) : (
             <p className="text-center text-xs text-secondary">✓ {L("Destinatar confirmat", "Получатель подтверждён")}</p>
           )}
-          <button className={btn} disabled={!confirmed || !SHOP_PAYMENTS_ENABLED || product.price_eur == null}>
+          <button className={btn} disabled={!confirmed || !SHOP_PAYMENTS_ENABLED || product.price_usd == null}>
             {SHOP_PAYMENTS_ENABLED ? L("Continuă la plată", "Перейти к оплате") : L("Plata va fi activată curând", "Оплата скоро будет доступна")}
           </button>
         </div>

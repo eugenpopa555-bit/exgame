@@ -912,6 +912,7 @@ export type Database = {
           image_path: string | null
           name: string
           price_eur: number | null
+          price_usd: number | null
           region: string
           sku: string
           sort: number
@@ -926,6 +927,7 @@ export type Database = {
           image_path?: string | null
           name: string
           price_eur?: number | null
+          price_usd?: number | null
           region?: string
           sku: string
           sort?: number
@@ -940,6 +942,7 @@ export type Database = {
           image_path?: string | null
           name?: string
           price_eur?: number | null
+          price_usd?: number | null
           region?: string
           sku?: string
           sort?: number

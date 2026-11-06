@@ -4,7 +4,7 @@ import type { Database } from "@/integrations/supabase/types";
 
 export type ShopProduct = Database["public"]["Tables"]["shop_products"]["Row"];
 
-/** Payments stay off until Stripe keys and a real delivery method exist. */
+/** Payments stay off until checkout and a verified delivery method exist. */
 export const SHOP_PAYMENTS_ENABLED = false;
 
 export function useShopProducts(all = false) {
@@ -28,3 +28,4 @@ export function estimateProfit(priceEur: number, costUsd: number, usdToEur: numb
 }
 
 export const eur = (v: number | null | undefined) => (v == null ? "—" : `€${Number(v).toFixed(2)}`);
+export const usd = (v: number | null | undefined) => (v == null ? "—" : `$${Number(v).toFixed(2)}`);
