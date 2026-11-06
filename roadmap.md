@@ -1,4 +1,7 @@
 # Tournament redesign
+## Telegram alerts
+- [ ] Connect Telegram bot and implement optional post-confirmation account linking, private order/global/KW alerts and confirmed clan results; awaiting bot connection.
+- [ ] Verify real Telegram linking and delivery with the requesting player's account and bot.
 ## Global in-app announcements
 - [x] Added dedicated admin Notifications form and atomic delivery to every non-banned player's inbox/bell plus existing phone queue; localized fallback and sender authorization covered by 12 passing tests, schema/grants read back, build OK and signed-out access checks passed.
 - [ ] Verify admin send → another player's inbox and bell with real accounts: blocked because requesting-user session minting cannot match an account; no global test announcement was sent to real players.
