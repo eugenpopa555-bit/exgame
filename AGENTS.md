@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
+- Shared player headers receive the equipped banner token through the authenticated `ffProfile` projection on every open, independently of cached game stats; why: other players see the current catalog background without widening profile-row access.
 - Player following uses caller-scoped server functions and RLS; a unique directed pair creates its notification atomically via a trigger, and an authenticated aggregate exposes counts without follower identities; why: no forged ownership, duplicate follows or partial notifications.
 - Signup and the profile avatar catalog store allowlisted portrait tokens in the existing avatar field; the shared photo resolver maps only known tokens to app-owned CDN portraits and continues signing personal uploads; why: selected avatars work everywhere without publicizing private storage or changing existing photos.
 - Information entries use category FK (restrict delete); shared HTTPS links handle names/URLs safely.

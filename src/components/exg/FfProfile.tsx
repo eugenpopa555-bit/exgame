@@ -122,7 +122,7 @@ export function FfProfileDialog({ target, onClose, elevated = false, inline = fa
         onClick={(e) => e.stopPropagation()}
       >
         {inline ? <div className="flex items-center justify-between border-b border-border pb-2"><h2 className="text-sm">{L("Statistici Free Fire", "Статистика Free Fire")}</h2><Button variant="ghost" size="icon" aria-label={L("Închide statisticile", "Закрыть статистику")} onClick={onClose}><X className="h-4 w-4" /></Button></div> : <div className={landscape ? "w-[46%] shrink-0 self-start overflow-hidden rounded-xl" : "-mx-4 -mt-4 overflow-hidden rounded-t-2xl"}>
-          <GameProfileHeader userId={target.userId} nickname={nickname} uid={shownUid} clanName={clanName} region={region} level={level} likes={acc?.likes ?? null} avatar={data?.avatar ?? target.avatar} registered={data?.registered} clanId={data?.appClan?.id} guildId={acc?.clan?.id ?? data?.appClan?.guild_id} memberCount={acc?.clan?.memberNum ?? data?.appClan?.member_num} capacity={acc?.clan?.capacity ?? data?.appClan?.capacity} onClose={onClose} />
+          <GameProfileHeader userId={target.userId} nickname={nickname} uid={shownUid} clanName={clanName} region={region} level={level} likes={acc?.likes ?? null} avatar={data?.avatar ?? target.avatar} banner={data?.banner} registered={data?.registered} clanId={data?.appClan?.id} guildId={acc?.clan?.id ?? data?.appClan?.guild_id} memberCount={acc?.clan?.memberNum ?? data?.appClan?.member_num} capacity={acc?.clan?.capacity ?? data?.appClan?.capacity} onClose={onClose} />
         </div>}
 
         <div className={landscape ? "no-scrollbar min-w-0 flex-1 overflow-y-auto" : undefined}>

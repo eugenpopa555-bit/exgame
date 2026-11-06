@@ -53,4 +53,23 @@ describe("registered captain opened by Free Fire UID", () => {
     mocks.lookupProfile.mockResolvedValue({ status: "unavailable", account: null, br: null, cs: null, fetchedAt: null });
     expect(await call(target)).toMatchObject({ registered: true, status: "unavailable" });
   });
+  it("shares the equipped background with another player opening a UID-only profile", async () => {
+    mocks.maybeSingle.mockResolvedValue({ data: { id: "captain-account", banner_path: "catalog-banner:banner-1" }, error: null });
+    expect(await call(target)).toMatchObject({ banner: "catalog-banner:banner-1", registered: true });
+  });
+  it("keeps the equipped background visible when the game provider is unavailable", async () => {
+    mocks.maybeSingle.mockResolvedValue({ data: { id: "captain-account", banner_path: "catalog-banner:banner-54" }, error: null });
+    mocks.lookupProfile.mockResolvedValue({ status: "unavailable", account: null, br: null, cs: null, fetchedAt: null });
+    expect(await call(target)).toMatchObject({ banner: "catalog-banner:banner-54", status: "unavailable" });
+  });
+  it("returns no background for an unregistered player", async () => {
+    mocks.maybeSingle.mockResolvedValue({ data: null, error: null });
+    expect(await call(target)).toMatchObject({ banner: null, registered: false });
+  });
+  it("reads the current background on each profile open instead of retaining a previous selection", async () => {
+    mocks.maybeSingle.mockResolvedValueOnce({ data: { id: "captain-account", banner_path: "catalog-banner:banner-1" }, error: null })
+      .mockResolvedValueOnce({ data: { id: "captain-account", banner_path: null }, error: null });
+    expect(await call(target)).toMatchObject({ banner: "catalog-banner:banner-1" });
+    expect(await call(target)).toMatchObject({ banner: null });
+  });
 });

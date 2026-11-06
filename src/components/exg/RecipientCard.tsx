@@ -29,6 +29,7 @@ export function RecipientCard({ uid, userId, fallback, onVerified }: { uid: stri
         level={a?.level ?? fallback?.level ?? null}
         likes={a?.likes ?? null}
         avatar={q.data?.avatar ?? fallback?.avatar}
+        banner={q.data?.banner}
         registered={q.data?.registered}
         clanId={q.data?.appClan?.id}
         guildId={a?.clan?.id}

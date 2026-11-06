@@ -163,14 +163,14 @@ export const ffProfile = createServerFn({ method: "POST" })
     }
     if (targetUserId) {
       const { data: p } = await db.from("profiles").select("ff_uid, ff_region, banned").eq("id", targetUserId).maybeSingle();
-      if (!p || p.banned) return { status: "unavailable" as const, account: null, br: null, cs: null, fetchedAt: null, registered: false, avatar: null, appClan: null };
+      if (!p || p.banned) return { status: "unavailable" as const, account: null, br: null, cs: null, fetchedAt: null, registered: false, avatar: null, banner: null, appClan: null };
       uid = uid || p.ff_uid;
       region = region || p.ff_region;
     }
-    if (!uid) return { status: "unavailable" as const, account: null, br: null, cs: null, fetchedAt: null, registered: false, avatar: null, appClan: null };
+    if (!uid) return { status: "unavailable" as const, account: null, br: null, cs: null, fetchedAt: null, registered: false, avatar: null, banner: null, appClan: null };
     // Registration is app identity, not provider data or a roster snapshot.
     // Resolve it on every open, even when the Free Fire profile is cached/unavailable.
-    const { data: registeredPlayer, error } = await db.from("profiles").select("id, avatar_url").eq("ff_uid", uid).eq("banned", false).maybeSingle();
+    const { data: registeredPlayer, error } = await db.from("profiles").select("id, avatar_url, banner_path").eq("ff_uid", uid).eq("banned", false).maybeSingle();
     if (error) throw error;
     if (!region) {
       const { data: me } = await db.from("profiles").select("ff_region").eq("id", context.userId).single();
@@ -179,7 +179,7 @@ export const ffProfile = createServerFn({ method: "POST" })
     const res = await lookupProfile(region, uid);
     const guildId = res.account?.clan?.id;
     const { data: appClan } = guildId ? await context.supabase.from("clans").select("id, guild_id, name, member_num, capacity").eq("guild_id", guildId).eq("status", "approved").maybeSingle() : { data: null };
-    return { ...res, uid, registered: !!registeredPlayer, avatar: registeredPlayer?.avatar_url ?? null, appClan };
+    return { ...res, uid, registered: !!registeredPlayer, avatar: registeredPlayer?.avatar_url ?? null, banner: registeredPlayer?.banner_path ?? null, appClan };
   });
 
 /** Registered EX GAMING players (public projection), newest first; used by the Clans → Players tab. */

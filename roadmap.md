@@ -1,4 +1,6 @@
 # Tournament redesign
+## Shared profile backgrounds
+- [x] Return the current equipped background in the authenticated shared player profile and display it in regular/KW profile dialogs and shop recipients; 16 regression tests passed. Authenticated own profile → search → shared profile showed the same saved background at 1280px, 430px and 320px; a separate second-player session was not exercised.
 ## Player following
 - [x] Added real app follower counts above LIKE, shared follow/unfollow controls across player profiles, and atomic new-follower notifications; six following tests and ten profile/avatar regressions passed, build OK.
 - [ ] Verify follow → count → notification → unfollow with authenticated players: blocked because requesting-user session minting failed (no matching account); multiple accounts exist, so no other account was selected without permission.
