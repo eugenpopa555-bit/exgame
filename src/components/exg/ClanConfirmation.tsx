@@ -22,7 +22,7 @@ export function ClanConfirmation() {
     setOpen(true);
     void load().then(setResult).catch(() => toast.error(t("ffUnavailable")));
   }, [ready, userId, load, t]);
-  const close = () => { sessionStorage.removeItem("exg-confirm-clan"); setOpen(false); };
+  const close = () => { sessionStorage.removeItem("exg-confirm-clan"); setOpen(false); window.dispatchEvent(new Event('exg-clan-confirmed')); };
   const clan = result?.clan;
   return (
     <Dialog open={open} onOpenChange={(value) => { if (!value) close(); }}>

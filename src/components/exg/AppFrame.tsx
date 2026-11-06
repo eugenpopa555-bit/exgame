@@ -11,6 +11,7 @@ import { CrownGroupIcon, GearIcon, PlaneBadgeIcon, TrophyGemIcon } from "./icons
 import { GlobalSearch } from "./GlobalSearch";
 import { useNotifications } from "@/lib/notifications";
 import { PhonePushControl } from "./PhonePush";
+import { TelegramConnect } from "./TelegramConnect";
 
 const tabs: { to: "/" | "/turneu" | "/mesaje" | "/clanuri" | "/profil"; key: Key }[] = [
   { to: "/", key: "home" },
@@ -77,6 +78,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
   if (path.startsWith("/turneu")) return <div className="mx-auto min-h-dvh max-w-md overflow-x-clip">{children}</div>;
   return (
     <div className="mx-auto min-h-dvh max-w-md pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
+      <TelegramConnect />
       {children}
       <nav className="fixed inset-x-0 bottom-0 z-40 px-2.5 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         <ul className="nav-bar mx-auto grid max-w-sm grid-cols-5 rounded-2xl px-0.5 py-1">
@@ -199,6 +201,7 @@ export function SettingsMenu({ children }: { children?: ReactNode }) {
               )}
               {children}
               <PhonePushControl />
+              <TelegramConnect settings />
             </div>
           </div>
         </div>,

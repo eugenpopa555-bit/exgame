@@ -183,6 +183,13 @@
       "when": 1793990744706,
       "tag": "0025_global_in_app_announcements",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1793994196066,
+      "tag": "0026_telegram_private_alerts",
+      "breakpoints": true
     }
   ]
 }

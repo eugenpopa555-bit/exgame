@@ -1,7 +1,8 @@
 # Tournament redesign
 ## Telegram alerts
-- [ ] Connect Telegram bot and implement optional post-confirmation account linking, private order/global/KW alerts and confirmed clan results; awaiting bot connection.
-- [ ] Verify real Telegram linking and delivery with the requesting player's account and bot.
+- [x] Connected @EX_FFBOT and added optional Telegram prompt after clan confirmation plus Settings connection/removal, hashed single-use private-chat linking, service-only queue, localized global/KW alerts and mutually agreed winner/loser summaries. Seventeen tests passed; private schema/RLS read back; webhook and cron reject anonymous calls; authenticated empty job returns 200; signed-out phone screen has no runtime errors.
+- [ ] Verify real Telegram linking and delivery: blocked by no requesting-user authenticated preview session and public dev webhook still serving the previous deployment (404); publish changes before testing Telegram Start and an authorized KW event.
+- [ ] Add own-order Telegram alerts when the shop has a real order/payment/fulfillment lifecycle; checkout and order handling remain inactive, so no real order events exist yet.
 ## Global in-app announcements
 - [x] Added dedicated admin Notifications form and atomic delivery to every non-banned player's inbox/bell plus existing phone queue; localized fallback and sender authorization covered by 12 passing tests, schema/grants read back, build OK and signed-out access checks passed.
 - [ ] Verify admin send → another player's inbox and bell with real accounts: blocked because requesting-user session minting cannot match an account; no global test announcement was sent to real players.

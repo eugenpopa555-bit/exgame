@@ -25,7 +25,9 @@ import { Route as KwIdRouteImport } from './routes/kw.$id'
 import { Route as KwroomIdRouteImport } from './routes/kwroom.$id'
 import { Route as PlayerUidRouteImport } from './routes/player.$uid'
 import { Route as ApiPublicJobsPhonePushRouteImport } from './routes/api/public/jobs/phone-push'
+import { Route as ApiPublicJobsTelegramAlertsRouteImport } from './routes/api/public/jobs/telegram-alerts'
 import { Route as ApiPublicProfileImageUidRouteImport } from './routes/api/public/profile-image.$uid'
+import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -107,10 +109,22 @@ const ApiPublicJobsPhonePushRoute = ApiPublicJobsPhonePushRouteImport.update({
   path: '/api/public/jobs/phone-push',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicJobsTelegramAlertsRoute =
+  ApiPublicJobsTelegramAlertsRouteImport.update({
+    id: '/api/public/jobs/telegram-alerts',
+    path: '/api/public/jobs/telegram-alerts',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicProfileImageUidRoute =
   ApiPublicProfileImageUidRouteImport.update({
     id: '/api/public/profile-image/$uid',
     path: '/api/public/profile-image/$uid',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicTelegramWebhookRoute =
+  ApiPublicTelegramWebhookRouteImport.update({
+    id: '/api/public/telegram/webhook',
+    path: '/api/public/telegram/webhook',
     getParentRoute: () => rootRouteImport,
   } as any)
 
@@ -131,7 +145,9 @@ export interface FileRoutesByFullPath {
   '/kwroom/$id': typeof KwroomIdRoute
   '/player/$uid': typeof PlayerUidRoute
   '/api/public/jobs/phone-push': typeof ApiPublicJobsPhonePushRoute
+  '/api/public/jobs/telegram-alerts': typeof ApiPublicJobsTelegramAlertsRoute
   '/api/public/profile-image/$uid': typeof ApiPublicProfileImageUidRoute
+  '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -150,7 +166,9 @@ export interface FileRoutesByTo {
   '/kwroom/$id': typeof KwroomIdRoute
   '/player/$uid': typeof PlayerUidRoute
   '/api/public/jobs/phone-push': typeof ApiPublicJobsPhonePushRoute
+  '/api/public/jobs/telegram-alerts': typeof ApiPublicJobsTelegramAlertsRoute
   '/api/public/profile-image/$uid': typeof ApiPublicProfileImageUidRoute
+  '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -170,7 +188,9 @@ export interface FileRoutesById {
   '/kwroom/$id': typeof KwroomIdRoute
   '/player/$uid': typeof PlayerUidRoute
   '/api/public/jobs/phone-push': typeof ApiPublicJobsPhonePushRoute
+  '/api/public/jobs/telegram-alerts': typeof ApiPublicJobsTelegramAlertsRoute
   '/api/public/profile-image/$uid': typeof ApiPublicProfileImageUidRoute
+  '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -191,7 +211,9 @@ export interface FileRouteTypes {
     | '/kwroom/$id'
     | '/player/$uid'
     | '/api/public/jobs/phone-push'
+    | '/api/public/jobs/telegram-alerts'
     | '/api/public/profile-image/$uid'
+    | '/api/public/telegram/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -210,7 +232,9 @@ export interface FileRouteTypes {
     | '/kwroom/$id'
     | '/player/$uid'
     | '/api/public/jobs/phone-push'
+    | '/api/public/jobs/telegram-alerts'
     | '/api/public/profile-image/$uid'
+    | '/api/public/telegram/webhook'
   id:
     | '__root__'
     | '/'
@@ -229,7 +253,9 @@ export interface FileRouteTypes {
     | '/kwroom/$id'
     | '/player/$uid'
     | '/api/public/jobs/phone-push'
+    | '/api/public/jobs/telegram-alerts'
     | '/api/public/profile-image/$uid'
+    | '/api/public/telegram/webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -249,7 +275,9 @@ export interface RootRouteChildren {
   KwroomIdRoute: typeof KwroomIdRoute
   PlayerUidRoute: typeof PlayerUidRoute
   ApiPublicJobsPhonePushRoute: typeof ApiPublicJobsPhonePushRoute
+  ApiPublicJobsTelegramAlertsRoute: typeof ApiPublicJobsTelegramAlertsRoute
   ApiPublicProfileImageUidRoute: typeof ApiPublicProfileImageUidRoute
+  ApiPublicTelegramWebhookRoute: typeof ApiPublicTelegramWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -366,11 +394,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsPhonePushRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/telegram-alerts': {
+      id: '/api/public/jobs/telegram-alerts'
+      path: '/api/public/jobs/telegram-alerts'
+      fullPath: '/api/public/jobs/telegram-alerts'
+      preLoaderRoute: typeof ApiPublicJobsTelegramAlertsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/profile-image/$uid': {
       id: '/api/public/profile-image/$uid'
       path: '/api/public/profile-image/$uid'
       fullPath: '/api/public/profile-image/$uid'
       preLoaderRoute: typeof ApiPublicProfileImageUidRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/telegram/webhook': {
+      id: '/api/public/telegram/webhook'
+      path: '/api/public/telegram/webhook'
+      fullPath: '/api/public/telegram/webhook'
+      preLoaderRoute: typeof ApiPublicTelegramWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -393,7 +435,9 @@ const rootRouteChildren: RootRouteChildren = {
   KwroomIdRoute: KwroomIdRoute,
   PlayerUidRoute: PlayerUidRoute,
   ApiPublicJobsPhonePushRoute: ApiPublicJobsPhonePushRoute,
+  ApiPublicJobsTelegramAlertsRoute: ApiPublicJobsTelegramAlertsRoute,
   ApiPublicProfileImageUidRoute: ApiPublicProfileImageUidRoute,
+  ApiPublicTelegramWebhookRoute: ApiPublicTelegramWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

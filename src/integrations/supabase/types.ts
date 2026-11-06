@@ -1140,6 +1140,128 @@ export type Database = {
           },
         ]
       }
+      telegram_deliveries: {
+        Row: {
+          attempts: number
+          available_at: string
+          body_ro: string
+          body_ru: string
+          chat_id: number
+          created_at: string
+          event_key: string
+          id: string
+          lease_id: string | null
+          notification_id: string | null
+          status: string
+          user_id: string
+          war_id: string | null
+        }
+        Insert: {
+          attempts?: number
+          available_at?: string
+          body_ro: string
+          body_ru: string
+          chat_id: number
+          created_at?: string
+          event_key: string
+          id?: string
+          lease_id?: string | null
+          notification_id?: string | null
+          status?: string
+          user_id: string
+          war_id?: string | null
+        }
+        Update: {
+          attempts?: number
+          available_at?: string
+          body_ro?: string
+          body_ru?: string
+          chat_id?: number
+          created_at?: string
+          event_key?: string
+          id?: string
+          lease_id?: string | null
+          notification_id?: string | null
+          status?: string
+          user_id?: string
+          war_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telegram_deliveries_notification_id_fkey"
+            columns: ["notification_id"]
+            isOneToOne: false
+            referencedRelation: "notifications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "telegram_deliveries_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "telegram_deliveries_war_id_fkey"
+            columns: ["war_id"]
+            isOneToOne: false
+            referencedRelation: "clan_wars"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      telegram_link_tokens: {
+        Row: {
+          expires_at: string
+          token_hash: string
+          user_id: string
+        }
+        Insert: {
+          expires_at: string
+          token_hash: string
+          user_id: string
+        }
+        Update: {
+          expires_at?: string
+          token_hash?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telegram_link_tokens_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      telegram_links: {
+        Row: {
+          chat_id: number
+          linked_at: string
+          user_id: string
+        }
+        Insert: {
+          chat_id: number
+          linked_at?: string
+          user_id: string
+        }
+        Update: {
+          chat_id?: number
+          linked_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telegram_links_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string
@@ -1236,12 +1358,29 @@ export type Database = {
           war_id: string
         }[]
       }
+      claim_telegram_alerts: {
+        Args: never
+        Returns: {
+          attempts: number
+          body_ro: string
+          body_ru: string
+          chat_id: number
+          id: string
+          lang: string
+          lease_id: string
+          war_id: string
+        }[]
+      }
       clan_member_counts: {
         Args: never
         Returns: {
           clan_id: string
           members: number
         }[]
+      }
+      consume_telegram_link: {
+        Args: { _chat: number; _hash: string }
+        Returns: boolean
       }
       has_role: {
         Args: {

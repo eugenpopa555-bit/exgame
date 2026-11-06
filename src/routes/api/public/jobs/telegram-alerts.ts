@@ -1,0 +1,39 @@
+import { createFileRoute } from '@tanstack/react-router';
+import { authenticateCronRequest } from '@/integrations/supabase/cron-auth';
+
+export const Route = createFileRoute('/api/public/jobs/telegram-alerts')({
+  server: { handlers: { POST: async ({ request }) => {
+    const denied = await authenticateCronRequest(request);
+    if (denied) return denied;
+    const key = process.env['TELEGRAM_API_KEY'];
+    const appKey = process.env['LOVABLE_API_KEY'];
+    if (!key || !appKey) return Response.json({ error: 'Sending unavailable' }, { status: 503 });
+    const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
+    const { data, error } = await db.rpc('claim_telegram_alerts');
+    if (error) return Response.json({ error: 'Queue unavailable' }, { status: 503 });
+    let sent = 0;
+    // Sequential sends avoid Telegram's per-bot bursts.
+    for (const item of data ?? []) {
+      const save = (status: string, seconds = 120) => db.from('telegram_deliveries').update({ status, available_at: new Date(Date.now() + seconds * 1000).toISOString() }).eq('id', item.id).eq('lease_id', item.lease_id);
+      try {
+        const response = await fetch('https://connector-gateway.lovable.dev/telegram/sendMessage', {
+          method: 'POST', signal: AbortSignal.timeout(8000),
+          headers: { Authorization: `Bearer ${appKey}`, 'X-Connection-Api-Key': key, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id: item.chat_id, text: item.lang === 'ru' ? item.body_ru : item.body_ro, reply_markup: { inline_keyboard: [[{ text: 'EX GAMING', url: item.war_id ? `https://exgame.app/kw/${item.war_id}` : 'https://exgame.app/notificari' }]] } }),
+        });
+        const payload = await response.json() as { ok?: boolean; error_code?: number; description?: string; parameters?: { retry_after?: number } };
+        if (response.ok && payload.ok) {
+          const { error: saveError } = await save('sent');
+          if (saveError) throw new Error('Delivery save unavailable');
+          sent++;
+        } else {
+          const code = payload.error_code ?? response.status;
+          console.error('Telegram delivery failed', code, payload.description ?? 'provider_error');
+          if (code === 403) await db.from('telegram_links').delete().eq('chat_id', item.chat_id);
+          await save((code === 429 || code >= 500) && item.attempts < 5 ? 'pending' : 'failed', Math.max(120, payload.parameters?.retry_after ?? 0));
+        }
+      } catch { await save(item.attempts < 5 ? 'pending' : 'failed'); }
+    }
+    return Response.json({ sent }, { headers: { 'Cache-Control': 'no-store' } });
+  } } },
+});

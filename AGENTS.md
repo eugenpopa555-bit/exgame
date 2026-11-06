@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
+- Telegram accounts bind through short-lived hashed single-use private-chat start tokens; service-only queues mirror authorized notifications and mutually agreed KW results, with scheduled connector delivery rechecking ownership and clan access; why: alerts cannot be redirected or forged by clients.
 - Global admin announcements insert caller-protected per-player inbox entries and phone queues atomically in a service-only function; why: every player receives the announcement without requiring a phone token or exposing privileged writes.
 - Android phone pushes use caller-bound private device registration and transactional per-device delivery queues; managed cron rechecks recipient authorization and sends through the Firebase connector, while global sends require the existing superadmin role; why: chat content and device tokens must not become public or client-forgeable.
 - Android source exports wrap the published HTTPS app with Capacitor rather than bundling TanStack server functions into an APK; exclude dependencies, private server credentials and signing keys, include a locked one-click dependency setup and a non-generated Gradle missing-module guard, and distinguish native plugin preparation from verified APK compilation or background push delivery.
