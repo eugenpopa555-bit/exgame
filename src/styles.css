@@ -70,6 +70,11 @@
 }
 
 :root {
+  --winter-snow: oklch(0.98 0.01 230);
+  --winter-ice: oklch(0.82 0.12 224);
+  --winter-deep: oklch(0.18 0.045 240);
+  --winter-surface: linear-gradient(145deg, oklch(0.33 0.08 232 / 94%), oklch(0.2 0.05 250 / 96%) 65%, oklch(0.26 0.07 235 / 96%));
+  --winter-card-shadow: inset 0 0 18px oklch(0.8 0.1 225 / 16%), 0 9px 18px oklch(0.05 0.02 240 / 65%), 0 0 10px oklch(0.78 0.13 225 / 18%);
   --radius: 0.9rem;
   --background: oklch(0.14 0.03 285);
   --foreground: oklch(0.97 0.01 290);
@@ -321,3 +326,17 @@
 .kw-invite-pop { background: var(--card); border: 1px solid var(--border); border-top: 3px solid var(--gold); box-shadow: 0 10px 30px color-mix(in oklab, var(--background) 70%, transparent); }
 .kw-invite-timer { height: 3px; background: var(--gold); transform-origin: left; animation: kw-invite-timer linear forwards; }
 @keyframes kw-invite-timer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+.winter-shop { background: var(--winter-deep); }
+.winter-snow { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.winter-snow canvas { display: block; }
+.winter-heading { color: var(--winter-snow); border-bottom: 1px solid color-mix(in oklch, var(--winter-ice) 35%, transparent); }
+.winter-heading h1 { letter-spacing: 0; text-shadow: 0 2px 0 var(--winter-deep), 0 0 16px var(--winter-ice); }
+.winter-sound { border-color: var(--winter-ice); color: var(--winter-snow); background: var(--winter-deep); }
+.winter-product, .winter-product:hover { border: 1px solid var(--winter-ice); border-radius: 6px; background: var(--winter-surface); color: var(--winter-snow); box-shadow: var(--winter-card-shadow); }
+.winter-product { transform-style: preserve-3d; }
+.winter-product:hover { transform: perspective(700px) rotateX(3deg) translateY(-2px); }
+.winter-product img:not(.winter-snow-cap) { width: 70px; height: 70px; border: 1px solid var(--winter-ice); border-radius: 6px; }
+.winter-snow-cap { pointer-events: none; position: absolute; width: calc(100% + 12px); max-width: none; height: 54px; top: -16px; left: -6px; object-fit: fill; }
+.winter-shop-entry { overflow: hidden; border-radius: 6px; }
+@media (prefers-reduced-motion: reduce) { .winter-product:hover { transform: none; } }

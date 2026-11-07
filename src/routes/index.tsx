@@ -9,6 +9,7 @@ import { HOME_PRIZE_PLACES } from "@/lib/prize-display";
 import { useAuth } from "@/lib/auth";
 import { appEntryState } from "@/lib/app-entry";
 import heroSide from "@/assets/hero-side.jpg";
+import shopEntry from "@/assets/winter-shop-entry.png.asset.json";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -63,7 +64,6 @@ function Home() {
           <div className="relative p-5 md:p-7">
             {/* Text over the image background */}
             <div className="text-center">
-              <Link to="/shop" className="inline-block rounded-full border border-primary bg-background/60 px-5 py-2 font-display text-sm uppercase tracking-wider text-foreground shadow-glow transition-transform active:scale-95">{t("shopButton")}</Link>
               <PrizeSwap
                 label={activeRound ? (lang === "ru" ? activeRound.title_ru : activeRound.title_ro) : t("weeklyPrize")}
               />
@@ -88,6 +88,10 @@ function Home() {
             </div>
           </div>
         </section>
+
+        <Link to="/shop" aria-label={t("shopButton")} className="winter-shop-entry block transition-transform active:scale-[.98]">
+          <img src={shopEntry.url} alt={t("shopButton")} width={1470} height={495} className="block h-auto w-full" />
+        </Link>
 
         <KwSection />
 

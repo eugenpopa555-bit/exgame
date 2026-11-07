@@ -8,6 +8,9 @@ import { BackButton } from "@/components/exg/BackButton";
 import { RecipientCard } from "@/components/exg/RecipientCard";
 import { btn, btnGhost, field } from "@/components/exg/ui";
 import diamonds from "@/assets/shop-diamonds.jpg";
+import snowCap from "@/assets/winter-snow-cap.png";
+import { WinterMusic, WinterSnow } from "@/components/exg/WinterShop";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/shop")({
   head: () => ({
@@ -34,10 +37,13 @@ function Shop() {
   const { data, isLoading } = useShopProducts();
   const [pick, setPick] = useState<ShopProduct | null>(null);
   return (
-    <main className="space-y-4 px-4 pb-28 pt-3">
-      <div className="flex items-center gap-3">
+    <main className="winter-shop relative isolate min-h-dvh px-4 pb-28 pt-3">
+      <WinterSnow />
+      <div className="relative z-10 space-y-6">
+      <div className="winter-heading flex items-center gap-3 py-2">
         <BackButton />
-        <h1 className="text-lg">{L("Diamante Free Fire", "Алмазы Free Fire")}</h1>
+        <h1 className="flex-1 text-center text-2xl italic">FREE FIRE</h1>
+        <WinterMusic />
       </div>
       <p className="text-xs uppercase tracking-widest text-secondary">{L("Diamante Free Fire CIS", "Алмазы Free Fire CIS")} · {data?.length ?? 0}</p>
       {!SHOP_PAYMENTS_ENABLED && (
@@ -46,21 +52,23 @@ function Shop() {
       {isLoading ? <p className="text-sm text-muted-foreground">…</p> : pick ? (
         <Checkout product={pick} onBack={() => setPick(null)} />
       ) : (
-        <ul className="space-y-3">
+        <ul className="grid grid-cols-2 gap-x-3 gap-y-6 pt-3">
           {data?.map((p) => (
             <li key={p.id}>
-              <button disabled={!p.available} onClick={() => setPick(p)} className="glass-card flex w-full items-center gap-3 p-3 text-left transition-transform active:scale-[.98] disabled:opacity-50">
+              <Button variant="ghost" disabled={!p.available} onClick={() => setPick(p)} className="winter-product relative flex h-auto min-h-48 w-full flex-col gap-2 whitespace-normal px-2 pb-4 pt-8 text-center transition-transform active:scale-[.98] disabled:opacity-50">
+                <img src={snowCap} alt="" aria-hidden="true" width={1536} height={512} className="winter-snow-cap" />
                 <ProductImg path={p.image_path} />
-                <span className="min-w-0 flex-1">
+                <span className="min-w-0">
                   <span className="block font-display text-base">{p.diamonds} 💎</span>
                   <span className="text-[11px] text-muted-foreground">Top-up · {p.region}</span>
                 </span>
                 <span className="font-display text-gold">{p.available ? usd(p.price_usd) : L("Indisponibil", "Нет в наличии")}</span>
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
       )}
+      </div>
     </main>
   );
 }

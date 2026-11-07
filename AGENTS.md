@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
+- Shop snowfall is a disposable client-only Three.js decoration; music is shop-scoped with gesture-safe playback and persisted mute, independent of pricing/checkout, to preserve payment rules and release resources on exit.
 - Telegram accounts bind through short-lived hashed single-use private-chat start tokens; service-only queues mirror authorized notifications and mutually agreed KW results, with scheduled connector delivery rechecking ownership and clan access; why: alerts cannot be redirected or forged by clients.
 - Global admin announcements insert caller-protected per-player inbox entries and phone queues atomically in a service-only function; why: every player receives the announcement without requiring a phone token or exposing privileged writes.
 - Android phone pushes use caller-bound private device registration and transactional per-device delivery queues; managed cron rechecks recipient authorization and sends through the Firebase connector, while global sends require the existing superadmin role; why: chat content and device tokens must not become public or client-forgeable.

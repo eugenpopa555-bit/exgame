@@ -74,6 +74,7 @@
 - [x] Authenticated list → identity (real level 2, 10/55 members) → captain UID 2709490297 passed at desktop, 430px and 320px; full clan page link and close/reopen verified; build OK.
 
 ## Diamond shop
+- [x] Winter presentation: supplied snowy entry below prizes/above KW, FREE FIRE heading, 3D snowfall and iced packages; supplied music with persisted mute, gesture-safe playback and cleanup. Fourteen shop tests passed; desktop/430px/320px rendering, snowfall motion, package select/back, playback and muted reload verified; build OK. Home placement checked in source only because requesting-user session minting failed; real phone performance/speakers remain unverified. Prices and disabled checkout unchanged.
 - [x] Shop page, 6 CIS packages, for-me/for-friend recipient check with the shared profile, admin prices/profit/images.
 - [x] Built-in Stripe test integration connected; live onboarding remains user-driven.
 - [x] Apply owner-confirmed USD cent prices from photograph: 0.84 / 2.51 / 4.20 / 8.40 / 16.79 / 41.97; additive price_usd column preserves older deployments.
