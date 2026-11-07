@@ -1,0 +1,2 @@
+## Clan display
+- OwnClan reads the caller's current verified game guild independently of EX GAMING membership and takes precedence over former led-clan display; why: game affiliation must show correctly without granting private clan/chat access.

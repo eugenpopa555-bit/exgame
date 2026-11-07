@@ -8,8 +8,12 @@ export function verifiedClanRank(uid: string, captainId: string | null): "leader
   return captainId === uid ? "leader" : "member";
 }
 
-export function clanEntryMode(ready: boolean, membershipStatus: string | null | undefined, ledClanStatus: string | null | undefined): "loading" | "clan" | "create" {
+export function clanEntryMode(ready: boolean, membershipStatus: string | null | undefined, ledClanStatus: string | null | undefined, gameGuildId?: string | null): "loading" | "clan" | "create" {
   if (!ready) return "loading";
-  if (membershipStatus === "active" || membershipStatus === "pending" || (ledClanStatus && ledClanStatus !== "rejected")) return "clan";
+  if (gameGuildId || membershipStatus === "active" || membershipStatus === "pending" || (ledClanStatus && ledClanStatus !== "rejected")) return "clan";
   return "create";
+}
+
+export function currentGuildId(verified: boolean, liveGuildId: string | null | undefined, storedGuildId: string | null | undefined): string | null {
+  return verified ? liveGuildId ?? null : storedGuildId ?? null;
 }

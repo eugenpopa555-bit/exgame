@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { canRegisterGameClan, verifiedClanRank, clanEntryMode } from "../lib/clan-rules";
+import { canRegisterGameClan, verifiedClanRank, clanEntryMode, currentGuildId } from "../lib/clan-rules";
 
 describe("real Free Fire clan identity", () => {
+  it("hides creation for verified game-clan members without app membership", () => {
+    expect(clanEntryMode(true, null, null, "3104293994")).toBe("clan");
+  });
+  it("uses the player's new game guild instead of the old led clan", () => {
+    expect(currentGuildId(true, "3104293994", "3077209834")).toBe("3104293994");
+  });
+  it("does not restore an old guild when the game confirms no clan", () => {
+    expect(currentGuildId(true, null, "3077209834")).toBeNull();
+  });
+  it("preserves the last known guild during provider outages", () => {
+    expect(currentGuildId(false, null, "3077209834")).toBe("3077209834");
+  });
   it("shows the existing clan instead of creation for joined players", () => {
     expect(clanEntryMode(true, "active", null)).toBe("clan");
   });

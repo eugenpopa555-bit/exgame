@@ -11,7 +11,7 @@ import { prepareImage, uploadImage } from "@/lib/storage";
 import { PageHeader, SettingsMenu } from "@/components/exg/AppFrame";
 import { ChangePassword } from "@/components/exg/ForgotPassword";
 import { StoredAvatar } from "@/components/exg/Img";
-import { rankLabel, type ClanRank } from "@/components/exg/RoleBadge";
+import { OwnClan } from "@/components/exg/OwnClan";
 import { KwHistory } from "@/components/exg/KwHistory";
 import { GameProfileHeader } from "@/components/exg/GameProfileHeader";
 import { FfProfileDialog } from "@/components/exg/FfProfile";
@@ -216,30 +216,7 @@ function Profile() {
         {!profile?.ff_uid && <LinkUid />}
 
         {statisticsOpen && profile?.ff_uid ? <FfProfileDialog inline target={{ userId, uid: profile.ff_uid, nickname: profile.ff_nickname, level: profile.ff_level, region: profile.ff_region, avatar: profile.avatar_url, registered: true }} onClose={() => setStatisticsOpen(false)} /> : <>
-        <section className="glass-card space-y-2 p-5">
-          <h2 className="text-base">{t("myClan")}</h2>
-          {clan && membership ? (
-            <div className="flex items-center gap-3">
-              <StoredAvatar bucket="clan-logos" path={clan.logo_url} fallback={clan.name ?? "CL"} className="h-12 w-12" />
-              <div className="min-w-0 flex-1">
-                <Link to="/clan/$id" params={{ id: clan.id }} className="block truncate font-semibold">
-                  {clan.name ?? t("unnamed")}
-                </Link>
-                <p className="text-xs text-muted-foreground">
-                  {membership.status === "pending" ? t("pendingJoin") : rankLabel((membership.role === "leader" && clan.captain_match === false ? "member" : membership.role) as ClanRank, lang)} · ID {clan.guild_id}
-                </p>
-                {clan.captain_id && <p className="text-xs text-muted-foreground">{t("leader")} UID: {clan.captain_id}</p>}
-              </div>
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">{t("noClan")}</p>
-          )}
-          {ledClan && ledClan.status !== "approved" && (
-            <p className="text-xs text-muted-foreground">
-              {t("myApplication")}: {ledClan.name ?? ledClan.guild_id} — {t(`status_${ledClan.status}` as "status_pending")}
-            </p>
-          )}
-        </section>
+        <OwnClan />
 
         <SponsorsSection />
         </>}

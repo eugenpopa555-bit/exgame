@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { useI18n } from "@/lib/i18n";
@@ -15,7 +15,7 @@ import { listExPlayers } from "@/lib/players.functions";
 import { useFfProfile } from "@/components/exg/FfProfile";
 import { ClanProfileDialog } from "@/components/exg/ClanProfileDialog";
 import { Button } from "@/components/ui/button";
-import { clanEntryMode } from "@/lib/clan-rules";
+import { OwnClan } from "@/components/exg/OwnClan";
 
 
 export const Route = createFileRoute("/clanuri")({
@@ -81,19 +81,6 @@ function CreateClan() {
 
 function Clans() {
   const { t } = useI18n();
-  const { ready, userId, membership, ledClan, refresh } = useAuth();
-  const [checkedUser, setCheckedUser] = useState<string | null>(null);
-  useEffect(() => {
-    if (!ready || !userId) return;
-    let current = true;
-    void refresh().then(() => { if (current) setCheckedUser(userId); }).catch(() => {});
-    return () => { current = false; };
-    // Refresh once per page entry/account, not whenever the auth value re-renders.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, userId]);
-  const entryMode = clanEntryMode(ready && (!userId || checkedUser === userId), membership?.status, ledClan?.status);
-  const ownClan = membership?.status === "active" || membership?.status === "pending"
-    ? membership.clan : ledClan?.status !== "rejected" ? ledClan : null;
   const { data: clans, isLoading } = useRankedClans();
   const counts = useQuery({
     queryKey: ["clan-counts"],
@@ -144,23 +131,7 @@ function Clans() {
             ))}
           </ul>
         )}
-        <section className="space-y-3 py-3">
-          {entryMode === "loading" ? <p className="text-sm text-muted-foreground">{t("loading")}</p> : entryMode === "clan" ? <>
-            <h2 className="text-lg">{t("myClan")}</h2>
-            {ownClan ? <Link to="/clan/$id" params={{ id: ownClan.id }} className="flex items-center gap-3 py-2">
-              <StoredAvatar bucket="clan-logos" path={ownClan.logo_url} fallback={ownClan.name ?? "CL"} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{ownClan.name ?? ownClan.guild_id}</p>
-                <p className="text-xs text-muted-foreground">ID {ownClan.guild_id} · {ownClan.region}</p>
-                {membership?.status === "pending" && <p className="text-xs text-muted-foreground">{t("pendingJoin")}</p>}
-              </div>
-              <span className="text-muted-foreground">›</span>
-            </Link> : <p className="text-sm text-muted-foreground">{membership?.status === "pending" ? t("pendingJoin") : t("alreadyInClan")}</p>}
-          </> : <>
-            <h2 className="text-lg">{t("createClan")}</h2>
-            <CreateClan />
-          </>}
-        </section>
+        <OwnClan empty={<section className="space-y-3 py-3"><h2 className="text-lg">{t("createClan")}</h2><CreateClan /></section>} />
         </>}
       </main>
       {selectedGuild && <ClanProfileDialog key={selectedGuild} guildId={selectedGuild} onClose={() => setSelectedGuild(null)} />}
