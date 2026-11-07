@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { useI18n } from '@/lib/i18n';
 import { HOME_GAME_INTERVAL_MS } from '@/lib/lucky-wheel';
 import shop from '@/assets/winter-home-shop-thick.jpg';
-import gaming from '@/assets/winter-home-gaming-interior.png';
+import gaming from '@/assets/winter-home-small-interior.png';
 
 export function WinterGameEntry() {
   const { lang } = useI18n();

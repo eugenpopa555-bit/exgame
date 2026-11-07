@@ -9,6 +9,7 @@ import { RecipientCard } from "@/components/exg/RecipientCard";
 import { btn, btnGhost, field } from "@/components/exg/ui";
 import diamonds from "@/assets/shop-diamonds.jpg";
 import packageFrame from "@/assets/winter-package-frame.png";
+import snowyPlus from "@/assets/winter-snowy-plus.png";
 import winterCardSnow from "@/assets/winter-card-snow.jpg";
 import { WinterMusic, WinterSnow } from "@/components/exg/WinterShop";
 import { Button } from "@/components/ui/button";
@@ -69,7 +70,7 @@ function Shop() {
                   <span className="text-[11px] text-muted-foreground">{L("Reîncărcare", "Пополнение")} · {p.region}</span>
                 </span>
                 {p.available ? <PackagePrice product={p} /> : <span className="font-display text-gold">{L("Indisponibil", "Нет в наличии")}</span>}
-                <span className="winter-plus-target" aria-hidden="true"><span className="winter-ice-plus" /></span>
+                <span className="winter-plus-target" aria-hidden="true"><img src={snowyPlus} alt="" width={816} height={816} loading="lazy" className="winter-snowy-plus" /></span>
               </Button>
             </li>
           ))}
