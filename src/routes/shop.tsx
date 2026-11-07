@@ -8,7 +8,7 @@ import { BackButton } from "@/components/exg/BackButton";
 import { RecipientCard } from "@/components/exg/RecipientCard";
 import { btn, btnGhost, field } from "@/components/exg/ui";
 import diamonds from "@/assets/shop-diamonds.jpg";
-import snowCap from "@/assets/winter-thick-snow-cap.png";
+import packageFrame from "@/assets/winter-package-frame.png";
 import winterCardSnow from "@/assets/winter-card-snow.jpg";
 import { WinterMusic, WinterSnow } from "@/components/exg/WinterShop";
 import { Button } from "@/components/ui/button";
@@ -62,7 +62,7 @@ function Shop() {
             <li key={p.id}>
               <Button variant="ghost" disabled={!p.available} aria-label={L(`Cumpără ${p.diamonds} diamante`, `Купить ${p.diamonds} алмазов`)} onClick={() => setPick(p)} style={{ backgroundImage: `linear-gradient(to bottom, color-mix(in oklab, var(--winter-deep) 15%, transparent), color-mix(in oklab, var(--winter-deep) 70%, transparent)), url(${winterCardSnow})` }} className="winter-product relative flex h-auto min-h-48 w-full flex-col gap-2 whitespace-normal px-2 pb-3 pt-8 text-center transition-transform active:scale-[.98] disabled:opacity-50">
                 {CARD_FLAKES.map((f, i) => <span key={i} aria-hidden="true" className="winter-fx winter-flake" style={{ left: `${f[0]}%`, fontSize: f[1], animationDuration: `${f[2]}s`, animationDelay: `-${f[3]}s` }}>❄</span>)}
-                <img src={snowCap} alt="" aria-hidden="true" width={1536} height={512} className="winter-snow-cap" />
+                <img src={packageFrame} alt="" aria-hidden="true" width={1024} height={1024} className="winter-package-frame" />
                 <ProductImg path={p.image_path} />
                 <span className="min-w-0">
                   <span className="block font-display text-base">{p.diamonds} 💎</span>

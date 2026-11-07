@@ -340,7 +340,7 @@
 .winter-ice-plus::after { content: ""; position: absolute; inset: 1px; background: linear-gradient(155deg, var(--winter-snow), transparent 38%, var(--winter-ice) 39%, transparent 43%, var(--winter-snow) 70%, transparent 72%); clip-path: inherit; opacity: .7; }
 .winter-product:focus-visible .winter-plus-target, .winter-product:hover .winter-plus-target { transform: translateY(-1px); }
 .winter-product:hover { transform: perspective(700px) rotateX(3deg) translateY(-2px); }
-.winter-product img:not(.winter-snow-cap) { width: 70px; height: 70px; border: 1px solid var(--winter-ice); border-radius: 6px; }
+.winter-product img:not(.winter-snow-cap):not(.winter-package-frame) { width: 70px; height: 70px; border: 1px solid var(--winter-ice); border-radius: 6px; }
 .winter-snow-cap { pointer-events: none; position: absolute; width: calc(100% + 12px); max-width: none; height: 54px; top: -16px; left: -6px; object-fit: fill; }
 .winter-shop-entry { position: relative; overflow: hidden; border-radius: 6px; }
 .winter-entry-label { position: absolute; inset: 18% 38% 22% 7%; display: flex; flex-direction: column; justify-content: center; font-family: var(--font-display); font-style: italic; font-size: 22px; line-height: 1.3; color: var(--winter-snow); text-shadow: 0 2px 0 var(--winter-deep), 0 0 5px var(--winter-deep); }
@@ -349,13 +349,14 @@
 @media (prefers-reduced-motion: reduce) { .winter-product:hover { transform: none; } }
 
 .winter-product { overflow: hidden; }
-.winter-product > :not(.winter-fx):not(.winter-snow-cap):not(.winter-plus-target) { position: relative; z-index: 1; }
+.winter-product > :not(.winter-fx):not(.winter-snow-cap):not(.winter-package-frame):not(.winter-plus-target) { position: relative; z-index: 1; }
 .winter-plus-target { z-index: 2; }
 .winter-fx { pointer-events: none; position: absolute; left: 0; right: 0; z-index: 0; }
 .winter-flake { left: auto; right: auto; top: -16px; line-height: 1; color: var(--winter-snow); text-shadow: 0 0 4px var(--winter-ice); opacity: .85; animation: winter-flake linear infinite; }
 @keyframes winter-flake { 0% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(8px, 110px) rotate(180deg); } 100% { transform: translate(-4px, 240px) rotate(360deg); opacity: .2; } }
 @media (prefers-reduced-motion: reduce) { .winter-flake { display: none; } }
-.winter-product { padding-top: 68px; }
+.winter-product { padding: 40px 18px 34px; }
+.winter-package-frame { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: fill; z-index: 3; pointer-events: none; filter: drop-shadow(0 0 4px var(--winter-ice)); }
 .winter-snow-cap { height: 66px; top: 0; width: 100%; left: 0; z-index: 3; filter: drop-shadow(0 0 4px var(--winter-ice)) drop-shadow(0 2px 3px var(--winter-deep)) brightness(1.08) saturate(1.2); animation: winter-ice-glow 3.2s ease-in-out infinite; }
 .winter-product::after { content: ""; pointer-events: none; position: absolute; z-index: 4; inset: 0; border-radius: inherit; background: linear-gradient(110deg, transparent 35%, color-mix(in oklab, var(--winter-snow) 35%, transparent) 50%, transparent 65%); background-size: 250% 100%; mix-blend-mode: screen; animation: winter-ice-shine 4s ease-in-out infinite; }
 @keyframes winter-ice-glow { 50% { filter: drop-shadow(0 0 9px var(--winter-ice)) drop-shadow(0 2px 3px var(--winter-deep)) brightness(1.3) saturate(1.3); } }
