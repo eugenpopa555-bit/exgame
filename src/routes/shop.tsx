@@ -59,6 +59,7 @@ function Shop() {
           {data?.map((p) => (
             <li key={p.id}>
               <Button variant="ghost" disabled={!p.available} aria-label={L(`Cumpără ${p.diamonds} diamante`, `Купить ${p.diamonds} алмазов`)} onClick={() => setPick(p)} style={{ backgroundImage: `linear-gradient(to bottom, color-mix(in oklab, var(--winter-deep) 15%, transparent), color-mix(in oklab, var(--winter-deep) 70%, transparent)), url(${winterCardSnow})` }} className="winter-product relative flex h-auto min-h-48 w-full flex-col gap-2 whitespace-normal px-2 pb-3 pt-8 text-center transition-transform active:scale-[.98] disabled:opacity-50">
+                <span aria-hidden="true" className="winter-fx winter-card-fall" /><span aria-hidden="true" className="winter-fx winter-card-pile" />
                 <img src={snowCap} alt="" aria-hidden="true" width={1536} height={512} className="winter-snow-cap" />
                 <ProductImg path={p.image_path} />
                 <span className="min-w-0">
