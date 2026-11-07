@@ -335,7 +335,7 @@
 .winter-sound { border-color: var(--winter-ice); color: var(--winter-snow); background: var(--winter-deep); }
 .winter-product, .winter-product:hover { border: 0; border-radius: 0; background: var(--winter-surface); color: var(--winter-snow); box-shadow: none; }
 .winter-product { transform-style: preserve-3d; background-size: cover !important; background-position: center !important; }
-.winter-plus-target { position: absolute; right: 7px; bottom: 23px; display: grid; place-items: center; width: 36px; height: 36px; filter: drop-shadow(0 1px 2px var(--winter-deep)) drop-shadow(0 0 2px var(--winter-snow)); }
+.winter-plus-target { position: absolute; right: 7px; bottom: 12px; display: grid; place-items: center; width: 36px; height: 36px; filter: drop-shadow(0 1px 2px var(--winter-deep)) drop-shadow(0 0 2px var(--winter-snow)); }
 .winter-product .winter-plus-target .winter-snowy-plus { width: 26px; height: 26px; border: 0; border-radius: 0; object-fit: contain; filter: brightness(1.65) contrast(1.15); }
 .winter-ice-plus { position: relative; display: block; width: 21px; height: 25px; background: linear-gradient(135deg, var(--winter-snow) 0%, var(--winter-ice) 35%, var(--winter-snow) 47%, var(--winter-ice) 55%, var(--secondary) 100%); clip-path: polygon(50% 0, 59% 39%, 100% 47%, 59% 54%, 50% 100%, 42% 54%, 0 47%, 42% 39%); }
 .winter-ice-plus::after { content: ""; position: absolute; inset: 1px; background: linear-gradient(155deg, var(--winter-snow), transparent 38%, var(--winter-ice) 39%, transparent 43%, var(--winter-snow) 70%, transparent 72%); clip-path: inherit; opacity: .7; }
