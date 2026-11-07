@@ -35,6 +35,8 @@
 - [x] Removed in-app admin entry and preserved /admin protection; shared platform-aware HTTPS normalization covers existing handles and new saves; six link tests passed, signed-out phone checks and build OK.
 - [ ] Authenticated sponsor save → profile → account tap: blocked because no requesting-user session is available; session minting cannot match the requesting user's account.
 ## Real Free Fire clan synchronization
+- [x] Replace clan creation with the player's existing clan for joined/pending members and refresh membership before showing creation on Clanuri entry. Sixteen clan/registration tests passed, build OK and signed-out phone page has no runtime errors; no memberships changed.
+- [ ] Verify joined-player Clanuri → own clan with the requesting account: blocked because no session is injected and automatic session minting cannot match the requesting user's account; sign in in the preview to exercise the authenticated view.
 - [x] Matched chosen KW players to full-width numbered bronze/gold reference rows; real roster preserved, authenticated captain-profile tap verified at 430px and 320px, build OK, preview only.
 - [x] Added movable 320px clan identity dialog modeled on reference, actual clan logo/captain avatar, real level 2 and 10/55 members, stored slogan; authenticated drag and captain-profile opening passed, eight regression tests passed, build OK, preview only. Unavailable honors/tags not invented.
 - [x] Verified interactive clan details (real 10/55 game members) and clan-page navigation; clipboard readback matched both real UIDs, UID-only KW profile rendered the player's actual app photo; FREE FIRE strip and symbol-free BR/CS modes, four regression tests passed, preview only.

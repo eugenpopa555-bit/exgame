@@ -7,3 +7,9 @@ export function canRegisterGameClan(uid: string, clan: GameClan | null | undefin
 export function verifiedClanRank(uid: string, captainId: string | null): "leader" | "member" {
   return captainId === uid ? "leader" : "member";
 }
+
+export function clanEntryMode(ready: boolean, membershipStatus: string | null | undefined, ledClanStatus: string | null | undefined): "loading" | "clan" | "create" {
+  if (!ready) return "loading";
+  if (membershipStatus === "active" || membershipStatus === "pending" || (ledClanStatus && ledClanStatus !== "rejected")) return "clan";
+  return "create";
+}

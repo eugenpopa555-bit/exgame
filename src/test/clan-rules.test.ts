@@ -1,7 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { canRegisterGameClan, verifiedClanRank } from "../lib/clan-rules";
+import { canRegisterGameClan, verifiedClanRank, clanEntryMode } from "../lib/clan-rules";
 
 describe("real Free Fire clan identity", () => {
+  it("shows the existing clan instead of creation for joined players", () => {
+    expect(clanEntryMode(true, "active", null)).toBe("clan");
+  });
+  it("keeps pending membership out of creation without making it active", () => {
+    expect(clanEntryMode(true, "pending", null)).toBe("clan");
+  });
+  it("waits for membership lookup before offering creation", () => {
+    expect(clanEntryMode(false, null, null)).toBe("loading");
+    expect(clanEntryMode(true, null, null)).toBe("create");
+  });
+  it("shows existing led clans but permits retrying a rejected application", () => {
+    expect(clanEntryMode(true, null, "approved")).toBe("clan");
+    expect(clanEntryMode(true, "removed", "rejected")).toBe("create");
+  });
   const clan = { id: "3077209834", captainId: "2709490297", name: "Real clan" };
   it("only permits the actual captain to register their guild", () => {
     expect(canRegisterGameClan("2709490297", clan)).toBe(true);
