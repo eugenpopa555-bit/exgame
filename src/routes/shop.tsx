@@ -52,7 +52,7 @@ function Shop() {
       {isLoading ? <p className="text-sm text-muted-foreground">…</p> : pick ? (
         <Checkout product={pick} onBack={() => setPick(null)} />
       ) : (
-        <ul className="grid grid-cols-2 gap-x-3 gap-y-6 pt-3">
+        <ul className="grid grid-cols-2 gap-x-5 gap-y-7 px-1.5 pt-3">
           {data?.map((p) => (
             <li key={p.id}>
               <Button variant="ghost" disabled={!p.available} onClick={() => setPick(p)} className="winter-product relative flex h-auto min-h-48 w-full flex-col gap-2 whitespace-normal px-2 pb-4 pt-8 text-center transition-transform active:scale-[.98] disabled:opacity-50">
@@ -60,7 +60,7 @@ function Shop() {
                 <ProductImg path={p.image_path} />
                 <span className="min-w-0">
                   <span className="block font-display text-base">{p.diamonds} 💎</span>
-                  <span className="text-[11px] text-muted-foreground">Top-up · {p.region}</span>
+                  <span className="text-[11px] text-muted-foreground">{L("Reîncărcare", "Пополнение")} · {p.region}</span>
                 </span>
                 <span className="font-display text-gold">{p.available ? usd(p.price_usd) : L("Indisponibil", "Нет в наличии")}</span>
               </Button>

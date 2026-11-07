@@ -9,7 +9,7 @@ import { HOME_PRIZE_PLACES } from "@/lib/prize-display";
 import { useAuth } from "@/lib/auth";
 import { appEntryState } from "@/lib/app-entry";
 import heroSide from "@/assets/hero-side.jpg";
-import shopEntry from "@/assets/winter-shop-entry.png.asset.json";
+import shopEntry from "@/assets/winter-shop-frame.jpg";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -90,7 +90,11 @@ function Home() {
         </section>
 
         <Link to="/shop" aria-label={t("shopButton")} className="winter-shop-entry block transition-transform active:scale-[.98]">
-          <img src={shopEntry.url} alt={t("shopButton")} width={1470} height={495} className="block h-auto w-full" />
+          <img src={shopEntry} alt="" width={1536} height={512} className="block h-auto w-full" />
+          <span className="winter-entry-label" lang={lang}>
+            <span>{lang === "ru" ? "МАГАЗИН" : "MAGAZIN"}</span>
+            <strong>{lang === "ru" ? "АЛМАЗОВ" : "DIAMANTE"}</strong>
+          </span>
         </Link>
 
         <KwSection />
