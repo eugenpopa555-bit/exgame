@@ -8,7 +8,7 @@ import { BackButton } from "@/components/exg/BackButton";
 import { RecipientCard } from "@/components/exg/RecipientCard";
 import { btn, btnGhost, field } from "@/components/exg/ui";
 import diamonds from "@/assets/shop-diamonds.jpg";
-import snowCap from "@/assets/winter-snow-cap.png";
+import snowCap from "@/assets/winter-thick-snow-cap.png";
 import winterCardSnow from "@/assets/winter-card-snow.jpg";
 import { WinterMusic, WinterSnow } from "@/components/exg/WinterShop";
 import { Button } from "@/components/ui/button";
