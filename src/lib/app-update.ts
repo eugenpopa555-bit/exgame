@@ -1,0 +1,53 @@
+// Android in-app update check for the EX GAMING Capacitor wrapper.
+// The published feed lives in the PUBLIC releases repository (no source code there):
+//   https://github.com/eugenpopa555-bit/exgame-releases
+// The GitHub Actions workflow in this repo builds the signed APK and rewrites
+// version.json in that repository on every release.
+
+export const UPDATE_FEED_URL =
+  'https://raw.githubusercontent.com/eugenpopa555-bit/exgame-releases/main/version.json';
+
+export interface UpdateFeed {
+  versionCode: number;
+  versionName: string;
+  changes: string[];
+  apkUrl: string;
+}
+
+/** Parse and validate the version.json feed. Returns null on any malformed field. */
+export function parseUpdateFeed(raw: unknown): UpdateFeed | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const data = raw as Record<string, unknown>;
+  const versionCode = Number(data['versionCode']);
+  const versionName = typeof data['versionName'] === 'string' ? data['versionName'].trim() : '';
+  const apkUrl = typeof data['apkUrl'] === 'string' ? data['apkUrl'].trim() : '';
+  if (!Number.isInteger(versionCode) || versionCode <= 0) return null;
+  if (!versionName) return null;
+  if (!/^https:\/\//.test(apkUrl)) return null;
+  const changesRaw = data['changes'];
+  const changes = Array.isArray(changesRaw)
+    ? changesRaw.filter((c): c is string => typeof c === 'string' && c.trim().length > 0)
+    : typeof changesRaw === 'string' && changesRaw.trim()
+      ? [changesRaw.trim()]
+      : [];
+  return { versionCode, versionName, changes, apkUrl };
+}
+
+/** True when the feed describes a version newer than the installed build. */
+export function isNewerVersion(installedVersionCode: number, feed: UpdateFeed): boolean {
+  return Number.isInteger(installedVersionCode) && feed.versionCode > installedVersionCode;
+}
+
+/** Fetch the feed with a short timeout; network/JSON errors resolve to null (silent). */
+export async function fetchUpdateFeed(url: string = UPDATE_FEED_URL): Promise<UpdateFeed | null> {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    const response = await fetch(url, { signal: controller.signal, cache: 'no-store' });
+    clearTimeout(timer);
+    if (!response.ok) return null;
+    return parseUpdateFeed(await response.json());
+  } catch {
+    return null;
+  }
+}

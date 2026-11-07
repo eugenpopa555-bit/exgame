@@ -1,0 +1,11 @@
+# Android / Capacitor build output and local machine state
+node_modules/
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+android/app/release/
+*.jks
+*.keystore
+*.apk
+.DS_Store

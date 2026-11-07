@@ -1,0 +1,131 @@
+name: Build & publish Android APK
+
+# Manual release: Actions → „Build & publish Android APK" → Run workflow.
+# Builds the signed EX GAMING APK from android-app/ and publishes it to the
+# PUBLIC repository eugenpopa555-bit/exgame-releases (GitHub Releases +
+# version.json). The private source code never leaves this repository.
+#
+# Required repository secrets (Settings → Secrets and variables → Actions):
+#   EXGAME_KEYSTORE_BASE64   - signing keystore encoded with base64
+#   EXGAME_KEYSTORE_PASSWORD - keystore password
+#   EXGAME_KEY_ALIAS         - key alias inside the keystore
+#   EXGAME_KEY_PASSWORD      - key password
+#   EXGAME_RELEASES_TOKEN   - token (PAT) with „repo" access to the public repo
+
+on:
+  workflow_dispatch:
+    inputs:
+      versionName:
+        description: 'Versiunea nouă (ex. 1.1)'
+        required: true
+      changes:
+        description: 'Ce s-a schimbat — câte un rând per modificare (afișat în aplicație)'
+        required: true
+
+env:
+  RELEASES_REPO: eugenpopa555-bit/exgame-releases
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout private source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Capacitor dependencies
+        working-directory: android-app
+        run: npm ci
+
+      - name: Sync Capacitor Android project
+        working-directory: android-app
+        run: npx cap sync android
+
+      - name: Compute next versionCode
+        id: version
+        run: |
+          FEED=$(curl -fsSL "https://raw.githubusercontent.com/${RELEASES_REPO}/main/version.json" || true)
+          LAST=$(echo "$FEED" | jq -r '.versionCode // 1' 2>/dev/null || echo 1)
+          NEXT=$((LAST + 1))
+          if [ "$NEXT" -lt 2 ]; then NEXT=2; fi
+          echo "code=$NEXT" >> "$GITHUB_OUTPUT"
+
+      - name: Inject version into build.gradle
+        working-directory: android-app
+        run: |
+          sed -i "s/versionCode [0-9]*/versionCode ${{ steps.version.outputs.code }}/" android/app/build.gradle
+          sed -i "s/versionName \"[^\"]*\"/versionName \"${{ inputs.versionName }}\"/" android/app/build.gradle
+          grep -E 'versionCode|versionName' android/app/build.gradle
+
+      - name: Decode signing keystore
+        run: |
+          echo "${{ secrets.EXGAME_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/exgame.keystore"
+          echo "EXGAME_KEYSTORE=$RUNNER_TEMP/exgame.keystore" >> "$GITHUB_ENV"
+
+      - name: Build signed release APK
+        working-directory: android-app/android
+        env:
+          EXGAME_KEYSTORE_PASSWORD: ${{ secrets.EXGAME_KEYSTORE_PASSWORD }}
+          EXGAME_KEY_ALIAS: ${{ secrets.EXGAME_KEY_ALIAS }}
+          EXGAME_KEY_PASSWORD: ${{ secrets.EXGAME_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Verify APK signature
+        run: |
+          APK=$(ls android-app/android/app/build/outputs/apk/release/app-release.apk)
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs "$APK" | head -5
+
+      - name: Publish APK and version.json to public releases repo
+        env:
+          GH_TOKEN: ${{ secrets.EXGAME_RELEASES_TOKEN }}
+          VERSION_NAME: ${{ inputs.versionName }}
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+          CHANGES: ${{ inputs.changes }}
+        run: |
+          set -e
+          TAG="v${VERSION_NAME}"
+          APK="android-app/android/app/build/outputs/apk/release/app-release.apk"
+          OUT="EX-GAMING-v${VERSION_NAME}.apk"
+          cp "$APK" "$OUT"
+          gh release view "$TAG" --repo "$RELEASES_REPO" >/dev/null 2>&1 \
+            && gh release upload "$TAG" "$OUT" --repo "$RELEASES_REPO" --clobber \
+            || gh release create "$TAG" "$OUT" --repo "$RELEASES_REPO" --title "EX GAMING $VERSION_NAME" --notes "$CHANGES"
+          APK_URL="https://github.com/${RELEASES_REPO}/releases/download/${TAG}/${OUT}"
+          WORK="$RUNNER_TEMP/releases-repo"
+          git clone "https://x-access-token:${GH_TOKEN}@github.com/${RELEASES_REPO}.git" "$WORK"
+          cd "$WORK"
+          CHANGES_JSON=$(printf '%s' "$CHANGES" | jq -R . | jq -s .)
+          jq -n \
+            --argjson versionCode "$VERSION_CODE" \
+            --arg versionName "$VERSION_NAME" \
+            --argjson changes "$CHANGES_JSON" \
+            --arg apkUrl "$APK_URL" \
+            --arg publishedAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '{versionCode: $versionCode, versionName: $versionName, changes: $changes, apkUrl: $apkUrl, publishedAt: $publishedAt}' \
+            > version.json
+          git config user.name "exgame-release-bot"
+          git config user.email "release-bot@exgame.app"
+          git add version.json
+          git commit -m "Release ${TAG} (versionCode ${VERSION_CODE})"
+          git push origin main
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EX-GAMING-v${{ inputs.versionName }}
+          path: android-app/android/app/build/outputs/apk/release/app-release.apk
