@@ -368,12 +368,11 @@
   --wheel-shadow: 0 0 25px color-mix(in oklab, var(--winter-ice) 35%, transparent), inset 0 0 14px var(--winter-snow);
 }
 .lucky-page { background-image: linear-gradient(color-mix(in oklab, var(--winter-deep) 65%, transparent), var(--background)); }
-.lucky-stage { position: relative; width: min(100%, 380px); aspect-ratio: 1; margin-inline: auto; padding: 9px; }
-.lucky-rim { position: relative; width: 100%; height: 100%; border: 9px solid var(--winter-ice); border-radius: 50%; background: var(--wheel-crystal); box-shadow: var(--wheel-shadow); padding: 3px; }
-.lucky-wheel { position: relative; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: var(--wheel-face); transform: rotate(var(--wheel-rotation, 0deg)); transition: transform 5.8s cubic-bezier(.12,.7,.13,1); border: 2px solid var(--winter-snow); }
-.lucky-frost-ring { position: absolute; inset: -7%; width: 114%; height: 114%; max-width: none; pointer-events: none; z-index: 2; filter: drop-shadow(0 0 7px var(--winter-ice)); }
+.lucky-stage { position: relative; width: min(100%, 410px); aspect-ratio: 1; margin-inline: auto; }
+.lucky-rim { position: relative; width: 100%; height: 100%; }
+.lucky-wheel { position: absolute; left: 10%; top: 9%; width: 80%; height: 80%; border-radius: 50%; overflow: hidden; background: var(--wheel-face); transform: rotate(var(--wheel-rotation, 0deg)); transition: transform 5.8s cubic-bezier(.12,.7,.13,1); border: 2px solid var(--winter-snow); }
 .lucky-wheel::before { content: ''; position: absolute; inset: 0; pointer-events: none; background-image: radial-gradient(circle, var(--winter-snow) 1px, transparent 2px), radial-gradient(circle, color-mix(in oklab, var(--winter-snow) 60%, transparent) 1px, transparent 2px); background-size: 29px 37px, 47px 53px; opacity: .4; animation: lucky-face-snow 9s linear infinite; }
-.lucky-frost-ring { position: absolute; inset: -8%; width: 116%; height: 116%; max-width: none; pointer-events: none; z-index: 2; filter: drop-shadow(0 0 6px var(--winter-ice)); }
+.lucky-frost-ring { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; pointer-events: none; z-index: 2; filter: drop-shadow(0 0 6px var(--winter-ice)); }
 @keyframes lucky-face-snow { to { background-position: 29px 74px, -47px 106px; } }
 .lucky-wheel::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 30px color-mix(in oklab, var(--winter-snow) 40%, transparent); pointer-events: none; }
 .lucky-segment { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding-top: 12%; transform: rotate(var(--segment-angle)); transform-origin: center; font-size: 12px; line-height: 1.1; color: var(--winter-snow); text-shadow: 0 1px 3px var(--winter-deep), 0 0 4px var(--winter-deep); }
@@ -383,9 +382,9 @@
 .lucky-prize span { font-size: 22px; }
 .lucky-segment small { font-size: 10px; }
 .lucky-segment:nth-child(odd) { color: var(--winter-deep); text-shadow: 0 1px 1px var(--winter-snow); }
-.lucky-hub { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 19%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: var(--wheel-crystal); border: 3px solid var(--winter-snow); box-shadow: var(--wheel-shadow); color: var(--winter-deep); }
+.lucky-hub { position: absolute; left: 50%; top: 49%; transform: translate(-50%, -50%); width: 16%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: var(--wheel-crystal); border: 3px solid var(--winter-snow); box-shadow: var(--wheel-shadow); color: var(--winter-deep); }
 .lucky-hub svg { width: 60%; height: 60%; }
-.lucky-pointer { position: absolute; top: -12px; left: 50%; width: 34px; height: 59px; transform: translateX(-50%); z-index: 3; background: var(--wheel-crystal); clip-path: polygon(50% 100%, 0 20%, 20% 0, 80% 0, 100% 20%); filter: brightness(1.25); }
+.lucky-pointer { position: absolute; top: 0; left: 50%; width: 34px; height: 59px; transform: translateX(-50%); z-index: 3; background: var(--wheel-crystal); clip-path: polygon(50% 100%, 0 20%, 20% 0, 80% 0, 100% 20%); filter: brightness(1.25); }
 .lucky-start, .lucky-start:hover { position: relative; min-width: 180px; height: 54px; color: var(--winter-deep); background: var(--wheel-crystal); border: 2px solid var(--winter-snow); border-radius: 5px; box-shadow: var(--wheel-shadow); font-family: var(--font-display); font-size: 22px; }
 .lucky-start img { position: absolute; top: -16px; left: -6px; width: calc(100% + 12px); max-width: none; height: 43px; pointer-events: none; }
 .lucky-start:disabled { opacity: .6; }
