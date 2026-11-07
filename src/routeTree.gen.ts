@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ClanuriRouteImport } from './routes/clanuri'
+import { Route as GamingRouteImport } from './routes/gaming'
 import { Route as MesajeRouteImport } from './routes/mesaje'
 import { Route as NotificariRouteImport } from './routes/notificari'
 import { Route as ProfilRouteImport } from './routes/profil'
@@ -47,6 +48,11 @@ const AuthRoute = AuthRouteImport.update({
 const ClanuriRoute = ClanuriRouteImport.update({
   id: '/clanuri',
   path: '/clanuri',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GamingRoute = GamingRouteImport.update({
+  id: '/gaming',
+  path: '/gaming',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MesajeRoute = MesajeRouteImport.update({
@@ -133,6 +139,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/clanuri': typeof ClanuriRoute
+  '/gaming': typeof GamingRoute
   '/mesaje': typeof MesajeRoute
   '/notificari': typeof NotificariRoute
   '/profil': typeof ProfilRoute
@@ -154,6 +161,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/clanuri': typeof ClanuriRoute
+  '/gaming': typeof GamingRoute
   '/mesaje': typeof MesajeRoute
   '/notificari': typeof NotificariRoute
   '/profil': typeof ProfilRoute
@@ -176,6 +184,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/clanuri': typeof ClanuriRoute
+  '/gaming': typeof GamingRoute
   '/mesaje': typeof MesajeRoute
   '/notificari': typeof NotificariRoute
   '/profil': typeof ProfilRoute
@@ -199,6 +208,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/auth'
     | '/clanuri'
+    | '/gaming'
     | '/mesaje'
     | '/notificari'
     | '/profil'
@@ -220,6 +230,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/auth'
     | '/clanuri'
+    | '/gaming'
     | '/mesaje'
     | '/notificari'
     | '/profil'
@@ -241,6 +252,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/auth'
     | '/clanuri'
+    | '/gaming'
     | '/mesaje'
     | '/notificari'
     | '/profil'
@@ -263,6 +275,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   AuthRoute: typeof AuthRoute
   ClanuriRoute: typeof ClanuriRoute
+  GamingRoute: typeof GamingRoute
   MesajeRoute: typeof MesajeRoute
   NotificariRoute: typeof NotificariRoute
   ProfilRoute: typeof ProfilRoute
@@ -308,6 +321,13 @@ declare module '@tanstack/react-router' {
       path: '/clanuri'
       fullPath: '/clanuri'
       preLoaderRoute: typeof ClanuriRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/gaming': {
+      id: '/gaming'
+      path: '/gaming'
+      fullPath: '/gaming'
+      preLoaderRoute: typeof GamingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mesaje': {
@@ -423,6 +443,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRoute,
   AuthRoute: AuthRoute,
   ClanuriRoute: ClanuriRoute,
+  GamingRoute: GamingRoute,
   MesajeRoute: MesajeRoute,
   NotificariRoute: NotificariRoute,
   ProfilRoute: ProfilRoute,

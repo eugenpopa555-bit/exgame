@@ -1,4 +1,7 @@
 # Tournament redesign
+## Winter Gaming
+- [x] Added two-second Home shop/Gaming rotation with snowy controller artwork and independent RO/RU wheel screen; caller-bound locked database spin enforces rolling 24 hours, 1% total potential demo win chance, no diamond delivery. Thirty tests passed; desktop, 430px, 320px and short phone rendering, Russian copy, preserved sign-in destination and unchanged shop verified; build OK.
+- [ ] Verify authenticated Home banner → START → saved outcome → reload cooldown: blocked because no requesting-user session is available and self-minting found no matching account; sign in in the preview to complete this check.
 ## Telegram alerts
 - [x] Connected @EX_FFBOT and added optional Telegram prompt after clan confirmation plus Settings connection/removal, hashed single-use private-chat linking, service-only queue, localized global/KW alerts and mutually agreed winner/loser summaries. Seventeen tests passed; private schema/RLS read back; webhook and cron reject anonymous calls; authenticated empty job returns 200; signed-out phone screen has no runtime errors.
 - [ ] Verify real Telegram linking and delivery: blocked by no requesting-user authenticated preview session and public dev webhook still serving the previous deployment (404); publish changes before testing Telegram Start and an authorized KW event.

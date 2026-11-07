@@ -540,6 +540,27 @@ export type Database = {
           },
         ]
       }
+      lucky_wheel_spins: {
+        Row: {
+          diamonds: number
+          segment: number
+          spun_at: string
+          user_id: string
+        }
+        Insert: {
+          diamonds: number
+          segment: number
+          spun_at: string
+          user_id: string
+        }
+        Update: {
+          diamonds?: number
+          segment?: number
+          spun_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       message_reports: {
         Row: {
           created_at: string
@@ -1397,6 +1418,7 @@ export type Database = {
         Args: { _clan: string; _user: string }
         Returns: boolean
       }
+      lucky_wheel_status: { Args: never; Returns: Json }
       player_follow_state: {
         Args: { _uid?: string; _user?: string }
         Returns: {
@@ -1439,6 +1461,7 @@ export type Database = {
           uid: string
         }[]
       }
+      spin_lucky_wheel: { Args: never; Returns: Json }
       sync_verified_captain: {
         Args: { _captain: string; _clan: string }
         Returns: boolean

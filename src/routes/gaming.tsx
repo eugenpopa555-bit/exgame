@@ -1,0 +1,98 @@
+import { createFileRoute, Link } from '@tanstack/react-router';
+import { useEffect, useRef, useState } from 'react';
+import { useServerFn } from '@tanstack/react-start';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Snowflake, Diamond, RotateCcw, Clock } from 'lucide-react';
+import { useI18n } from '@/lib/i18n';
+import { useAuth } from '@/lib/auth';
+import { Button } from '@/components/ui/button';
+import { BackButton } from '@/components/exg/BackButton';
+import { WinterSnow } from '@/components/exg/WinterShop';
+import { getWheelStatus, spinWheel } from '@/lib/lucky-wheel.functions';
+import { WHEEL_SEGMENTS, remainingWheelMs, wheelTarget, type WheelState } from '@/lib/lucky-wheel';
+import snowCap from '@/assets/winter-snow-cap.png';
+
+export const Route = createFileRoute('/gaming')({
+  head: () => ({ meta: [
+    { title: 'Gaming — Roata norocului | EX GAMING' },
+    { name: 'description', content: 'Roata de iarnă EX GAMING: o rotire demonstrativă gratuită la 24 de ore. Premiile nu sunt încă disponibile.' },
+    { property: 'og:title', content: 'Gaming — Roata norocului | EX GAMING' },
+    { property: 'og:description', content: 'Roată de cristal, fulgi de zăpadă și rotiri demonstrative gratuite în EX GAMING.' },
+    { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' },
+  ] }),
+  component: Gaming,
+});
+
+function Gaming() {
+  const { lang } = useI18n();
+  const L = (ro: string, ru: string) => lang === 'ru' ? ru : ro;
+  const { userId, ready } = useAuth();
+  const read = useServerFn(getWheelStatus);
+  const spin = useServerFn(spinWheel);
+  const client = useQueryClient();
+  const key = ['lucky-wheel', userId];
+  const status = useQuery({ queryKey: key, queryFn: () => read(), enabled: ready && !!userId, refetchOnWindowFocus: true });
+  const [now, setNow] = useState(Date.now());
+  const [rotation, setRotation] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<WheelState | null>(null);
+  const [error, setError] = useState(false);
+  const pending = useRef<WheelState | null>(null);
+  const locked = useRef(false);
+  const completionTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => { clearInterval(timer); clearTimeout(completionTimer.current); };
+  }, []);
+  const serverOffset = status.data ? Date.parse(status.data.serverNow) - (status.dataUpdatedAt || now) : 0;
+  const remaining = remainingWheelMs(status.data?.nextAt ?? null, now + serverOffset);
+  const seconds = Math.ceil(remaining / 1000);
+  const time = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map(v => String(v).padStart(2, '0')).join(':');
+  const finish = () => {
+    if (!pending.current) return;
+    setResult(pending.current); pending.current = null;
+    setBusy(false); locked.current = false;
+    clearTimeout(completionTimer.current);
+  };
+  const start = async () => {
+    if (locked.current || !userId || remaining > 0 || !status.data) return;
+    locked.current = true; setBusy(true); setError(false); setResult(null);
+    try {
+      const response = await spin();
+      client.setQueryData(key, response);
+      if (!response.spun || response.segment === null) { setBusy(false); locked.current = false; return; }
+      pending.current = response;
+      setRotation(v => wheelTarget(v, response.segment ?? 0));
+      completionTimer.current = setTimeout(finish, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 50 : 6200);
+    } catch { setError(true); setBusy(false); locked.current = false; void client.invalidateQueries({ queryKey: key }); }
+  };
+  return <main className="winter-shop lucky-page relative isolate min-h-dvh px-4 pb-28 pt-3">
+    <WinterSnow />
+    <div className="relative z-10 mx-auto max-w-xl">
+      <header className="flex items-center gap-3 py-2"><BackButton /><h1 className="winter-heading flex-1 text-center text-2xl italic">{L('GAMING', 'ИГРЫ')}</h1><Snowflake className="text-secondary" aria-hidden="true" /></header>
+      <div className="mt-5 text-center"><p className="text-xs text-secondary">EX GAMING · WINTERLANDS</p><h2 className="mt-2 font-display text-2xl">{L('ROATA NOROCULUI', 'КОЛЕСО УДАЧИ')}</h2></div>
+      <p role="note" className="mt-4 border-l-2 border-gold bg-gold/10 px-3 py-3 text-sm text-foreground">{L('Mod demonstrativ: premiile nu sunt disponibile până la activarea plăților și conectarea furnizorului. Rotirea nu livrează diamante.', 'Демонстрационный режим: призы недоступны до подключения оплаты и поставщика. Вращение не начисляет алмазы.')}</p>
+      <div className="lucky-stage mt-8">
+        <div className="lucky-pointer" aria-hidden="true" />
+        <div className="lucky-rim">
+          <div className="lucky-wheel" ref={node => { if (node) node.style.setProperty('--wheel-rotation', `${rotation}deg`); }} onTransitionEnd={finish}>
+            {WHEEL_SEGMENTS.map((diamonds, i) => <div key={i} className="lucky-segment" ref={node => { if (node) node.style.setProperty('--segment-angle', `${i * 45 + 22.5}deg`); }}>
+              {diamonds ? <><Diamond aria-hidden="true" /><strong>{diamonds}</strong><small>{L('diamante', 'алмазов')}</small></> : <><RotateCcw aria-hidden="true" /><span>{L('Mai', 'Ещё')}<br />{L('încearcă', 'попытка')}</span></>}
+            </div>)}
+          </div>
+          <div className="lucky-hub" aria-hidden="true"><Snowflake /></div>
+        </div>
+      </div>
+      <div className="mt-7 flex flex-col items-center gap-3">
+        {!userId && ready ? <Button asChild className="lucky-start"><Link to="/auth" search={{ next: '/gaming' }}>{L('Autentifică-te', 'Войти')}</Link></Button> : <Button className="lucky-start" disabled={busy || !status.data || remaining > 0 || !ready} onClick={start}><img src={snowCap} alt="" width={1536} height={512} aria-hidden="true" />{busy ? L('SE ÎNVÂRTE…', 'ВРАЩАЕТСЯ…') : 'START'}</Button>}
+        <p className="flex items-center gap-2 text-sm text-secondary"><Clock className="h-4 w-4" />{remaining > 0 ? `${L('Următoarea rotire', 'Следующее вращение')}: ${time}` : L('1 rotire gratuită / 24 ore', '1 бесплатное вращение / 24 часа')}</p>
+        <p className="text-xs text-muted-foreground">{L('Șanse demo: 100 💎 · 0,8% / 500 💎 · 0,15% / 1000 💎 · 0,05%', 'Демо-шансы: 100 💎 · 0,8% / 500 💎 · 0,15% / 1000 💎 · 0,05%')}</p>
+      </div>
+      <div className="mt-5 min-h-20 text-center" aria-live="polite">
+        {result && <><p className="font-display text-xl text-gold">{result.diamonds ? `${L('Rezultat demo', 'Демо-результат')}: ${result.diamonds} 💎` : L('Mai încearcă mâine!', 'Попробуй завтра!')}</p><p className="mt-2 text-sm text-muted-foreground">{L('Premiile nu sunt disponibile. Nu s-au acordat diamante.', 'Призы недоступны. Алмазы не начислены.')}</p></>}
+        {(error || status.isError) && <><p role="alert" className="text-sm text-destructive">{L('Roata nu este disponibilă momentan. Încearcă din nou.', 'Колесо временно недоступно. Попробуй снова.')}</p><Button variant="ghost" size="sm" onClick={() => void status.refetch()}>{L('Reîncearcă', 'Повторить')}</Button></>}
+        {status.isLoading && userId && <p role="status">{L('Se verifică rotirea…', 'Проверяем вращение…')}</p>}
+      </div>
+    </div>
+  </main>;
+}
