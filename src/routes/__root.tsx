@@ -20,6 +20,7 @@ import { Toaster } from "../components/ui/sonner";
 import { KwInvitePopup } from "../components/exg/KwInvitePopup";
 import { PhonePush } from "../components/exg/PhonePush";
 import { AppUpdate } from "../components/exg/AppUpdate";
+import { WinterAtmosphere } from "../components/exg/WinterAtmosphere";
 
 function NotFoundComponent() {
   return (
@@ -119,7 +120,8 @@ function RootShell({ children }: { children: ReactNode }) {
       <head>
         <HeadContent />
       </head>
-      <body>
+      <body className="winter-app">
+        <WinterAtmosphere />
         {children}
         <Scripts />
       </body>

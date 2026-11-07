@@ -52,7 +52,7 @@ function Home() {
       <main className="space-y-5 px-4">
         {announcement && <p className="rounded-xl border border-primary/40 bg-primary/10 px-4 py-2 text-sm">📣 {announcement}</p>}
 
-        <section className="relative overflow-hidden rounded-2xl border border-border bg-card">
+        <section className="winter-framed relative overflow-hidden rounded-2xl border border-border bg-card">
           <img
             src={heroSide}
             alt=""
@@ -93,7 +93,7 @@ function Home() {
 
         <KwSection />
 
-        <section className="glass-card border-l-4 border-l-destructive p-4">
+        <section className="winter-notice glass-card border-l-4 border-l-destructive p-4">
           <h2 className="text-sm uppercase tracking-widest text-destructive">{t("important")}:</h2>
           <p className="mt-1.5 text-sm">{t("botWarningFull")}</p>
         </section>

@@ -115,7 +115,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
 export function PageHeader({ title, right }: { title?: string; right?: ReactNode }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   return (
-    <header className="sticky top-0 z-30 flex items-center justify-between bg-background/80 px-4 py-3 backdrop-blur">
+    <header className="winter-header sticky top-0 z-30 flex items-center justify-between bg-background/80 px-4 py-3 backdrop-blur">
       <span className="shrink-0"><Brand /></span>
       {path !== "/auth" && <GlobalSearch />}
       <div className="flex shrink-0 items-center gap-3">
@@ -171,7 +171,7 @@ export function SettingsMenu({ children }: { children?: ReactNode }) {
   }, [open]);
   return (
     <>
-      <button aria-label={t("settings")} onClick={() => setOpen(true)} className="grid h-9 w-9 place-items-center rounded-full border border-border bg-card/70 text-muted-foreground transition-colors hover:text-primary">
+      <button aria-label={t("settings")} onClick={() => setOpen(true)} className="winter-control grid h-9 w-9 place-items-center rounded-full border border-border bg-card/70 text-muted-foreground transition-colors hover:text-primary">
         <GearIcon className="h-5 w-5" />
       </button>
       {open && createPortal(
@@ -179,7 +179,7 @@ export function SettingsMenu({ children }: { children?: ReactNode }) {
           <div
             role="dialog"
             aria-label={t("settings")}
-            className="glass-card max-h-[85dvh] w-full max-w-[320px] overflow-y-auto rounded-2xl pb-4 shadow-xl"
+            className="winter-settings glass-card max-h-[85dvh] w-full max-w-[320px] overflow-y-auto rounded-2xl pb-4 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-5 pb-2 pt-4">

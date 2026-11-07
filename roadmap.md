@@ -1,4 +1,8 @@
 # Tournament redesign
+## App-wide winter appearance
+- [x] Apply shared ice/snow surfaces to navigation, search, chat, KW, Telegram prompts and settings without changing behavior.
+- [x] Settings open/close and search checked at 430px, 320px and desktop; no browser errors, centered settings preserved, build OK.
+- [ ] Verify populated authenticated Home, chat, KW and Telegram prompts: blocked by no requesting-user session; automatic session minting previously found no matching account. No real messages, requests or notifications were sent for testing.
 ## Current winter presentation
 - [x] Extend package ice frames to the outer edges and add snowy crystalline plus artwork; package selection verified at 430px and 320px, prices and disabled checkout unchanged.
 - [x] Shrink Home controller inside the unchanged frame; artwork composition verified at 430px and 320px (authenticated Home remains unavailable without a requesting-user session).

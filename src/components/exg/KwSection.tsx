@@ -135,7 +135,7 @@ export function KwSection() {
     const own = w.from_clan_id === memberClan?.id;
     const key = `${pre}-${w.id}`;
     return (
-      <div className="rounded-xl border border-border bg-card/80 p-3">
+      <div className="winter-panel rounded-xl border border-border bg-card/80 p-3">
         <div className="flex items-center gap-3">
           <StoredAvatar bucket="clan-logos" path={c?.logo_url ?? null} fallback={c?.name ?? "CL"} className="h-10 w-10 shrink-0" />
           <div className="min-w-0 flex-1">
@@ -174,7 +174,7 @@ export function KwSection() {
 
   return (
     <>
-    <section className="relative overflow-hidden rounded-2xl border border-border bg-card">
+    <section className="winter-framed relative overflow-hidden rounded-2xl border border-border bg-card">
       <img src={kwBg} alt="" loading="lazy" width={1280} height={720} className="absolute inset-0 h-full w-full object-cover" />
       <div className="absolute inset-0 bg-gradient-to-b from-background/60 via-background/75 to-background/90" />
       <div className="relative space-y-4 p-5">

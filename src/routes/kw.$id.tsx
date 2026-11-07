@@ -99,7 +99,7 @@ function KwPage() {
     <>
       <PageHeader />
       <main className="space-y-4 px-4">
-        <section className="relative overflow-hidden rounded-2xl border border-border">
+        <section className="winter-framed relative overflow-hidden rounded-2xl border border-border">
           <img src={kwBg} alt="" width={1152} height={640} className="absolute inset-0 h-full w-full object-cover" />
           <div className="absolute inset-0 bg-background/70" />
           <div className="relative p-5">

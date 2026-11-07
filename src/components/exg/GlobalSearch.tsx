@@ -79,7 +79,7 @@ export function GlobalSearch() {
       )}
       <button
         onClick={() => setOpen(true)}
-        className="mx-2 flex min-w-0 flex-1 items-center gap-1.5 rounded-full border border-border bg-card/70 px-3 py-2 text-xs text-muted-foreground transition-colors hover:text-primary"
+        className="winter-search mx-2 flex min-w-0 flex-1 items-center gap-1.5 rounded-full border border-border bg-card/70 px-3 py-2 text-xs text-muted-foreground transition-colors hover:text-primary"
       >
         <span aria-hidden>🔍</span>
         <span className="truncate">{L("Caută jucători", "Найти игроков")}</span>

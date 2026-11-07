@@ -31,7 +31,7 @@ export function TelegramConnect({ settings = false }: { settings?: boolean }) {
   }, [userId]);
   if (!ready || !userId || !profile?.ff_uid || (!settings && (path !== '/' || dismissed || q.data?.connected || !q.isSuccess))) return null;
   const icon = <svg viewBox="0 0 24 24" className="h-6 w-6 shrink-0 text-primary" role="img" aria-label="Telegram"><path fill="currentColor" d={siTelegram.path} /></svg>;
-  return <section className={settings ? 'space-y-3 px-5 py-3.5' : 'mx-auto max-w-md border-y border-border bg-card px-4 py-3'}>
+  return <section className={settings ? 'winter-telegram space-y-3 px-5 py-3.5' : 'winter-telegram winter-panel mx-auto max-w-md border-y border-border bg-card px-4 py-3'}>
     <div className="flex items-center gap-3">{icon}<p className="flex-1 text-sm font-semibold">{q.data?.connected ? (ru ? 'Telegram подключён' : 'Telegram conectat') : (ru ? 'Подключить Telegram' : 'Conectează Telegram')}</p>
       {!settings && <Button variant="ghost" size="icon" aria-label={ru ? 'Закрыть' : 'Închide'} onClick={() => { localStorage.setItem(`exg-telegram-dismiss:${userId}`, 'yes'); setDismissed(true); }}>×</Button>}
     </div>

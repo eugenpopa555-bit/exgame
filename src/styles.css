@@ -393,3 +393,47 @@
 .lucky-start img { position: absolute; top: -16px; left: -6px; width: calc(100% + 12px); max-width: none; height: 43px; pointer-events: none; }
 .lucky-start:disabled { opacity: .6; }
 @media (prefers-reduced-motion: reduce) { .lucky-wheel { transition: none; } .lucky-wheel::before { animation: none; } }
+
+/* Shared winter skin: pointer-inert ornaments preserve existing controls. */
+.winter-app {
+  --card: oklch(0.22 0.035 245);
+  --popover: oklch(0.22 0.035 245);
+  --muted: oklch(0.27 0.035 245);
+  --border: oklch(0.74 0.09 224 / 48%);
+  --input: oklch(0.65 0.08 224 / 55%);
+  --muted-foreground: oklch(0.79 0.025 235);
+  --winter-panel-surface: linear-gradient(155deg, color-mix(in oklch, var(--winter-ice) 13%, var(--card)), var(--card) 65%);
+  background: var(--background);
+}
+.winter-atmosphere { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 45; }
+.winter-atmosphere-flake { position: absolute; top: -30px; color: var(--winter-snow); opacity: .3; font-size: 11px; animation: winter-app-fall 20s linear infinite; }
+.winter-atmosphere-flake-1, .winter-atmosphere-flake-4 { font-size: 7px; animation-duration: 27s; opacity: .2; }
+.winter-atmosphere-flake-2, .winter-atmosphere-flake-5 { font-size: 13px; animation-duration: 23s; }
+.winter-atmosphere-flake-3, .winter-atmosphere-flake-6 { animation-duration: 32s; opacity: .17; }
+@keyframes winter-app-fall { to { transform: translate(28px, calc(100dvh + 60px)) rotate(180deg); } }
+.winter-app .glass-card, .winter-panel, .winter-app .nav-bar, .winter-app .own-clan-bar {
+  position: relative;
+  background: var(--winter-panel-surface);
+  border-color: var(--winter-ice);
+  box-shadow: inset 0 0 12px color-mix(in oklch, var(--winter-ice) 12%, transparent), 0 0 6px color-mix(in oklch, var(--winter-ice) 20%, transparent);
+}
+.winter-app .glass-card::before, .winter-panel::before, .winter-app .nav-bar::before, .winter-app .own-clan-bar::before {
+  content: ""; position: absolute; inset: 0; border: 5px solid transparent; border-image: url("./assets/winter-package-frame.png") 80 / 5px; pointer-events: none; z-index: 2;
+}
+.winter-app .nav-bar { padding-top: 9px; padding-bottom: 5px; }
+.winter-app .nav-bar::before { border-image-width: 7px; }
+.winter-header, .winter-chat-header { background: var(--winter-panel-surface); border-bottom: 1px solid var(--winter-ice); }
+.winter-search, .winter-control { position: relative; border-color: var(--winter-ice); background: var(--winter-panel-surface); }
+.winter-search::after, .winter-control::after { content: ""; position: absolute; left: 6px; right: 6px; top: -4px; height: 12px; background: url("./assets/winter-snow-cap.png") center top / 100% 18px no-repeat; pointer-events: none; }
+.winter-framed::after { content: ""; position: absolute; inset: 0; border: 8px solid transparent; border-image: url("./assets/winter-package-frame.png") 80 / 8px; pointer-events: none; z-index: 3; }
+.winter-framed { border-color: var(--winter-ice); }
+.winter-settings > div:first-child { padding-top: 22px; }
+.winter-telegram { border-color: var(--winter-ice); }
+.winter-app input:not([type="checkbox"]):not([type="radio"]), .winter-app textarea, .winter-app select { border-color: var(--input); box-shadow: inset 0 1px 5px color-mix(in oklch, var(--winter-ice) 10%, transparent); }
+.winter-message { border: 1px solid color-mix(in oklch, var(--winter-ice) 50%, transparent); box-shadow: inset 0 1px 0 color-mix(in oklch, var(--winter-snow) 25%, transparent); }
+.winter-app .kw-room-panel, .winter-app .kw-room-invite-panel, .winter-app .kw-room-chat { background: var(--winter-panel-surface); border-color: var(--winter-ice); box-shadow: inset 0 2px 0 color-mix(in oklch, var(--winter-snow) 55%, transparent); }
+.winter-app .kw-room-slot { border-color: var(--winter-ice); box-shadow: inset 0 1px 0 color-mix(in oklch, var(--winter-snow) 25%, transparent); }
+.winter-app .kw-room-start, .winter-app .kw-room-invite { background: var(--wheel-crystal); color: var(--winter-deep); border-color: var(--winter-ice); }
+.winter-app .kw-room { background: var(--winter-panel-surface); }
+.winter-app .kw-room-send { background: var(--winter-ice); color: var(--winter-deep); }
+@media (prefers-reduced-motion: reduce) { .winter-atmosphere { display: none; } }

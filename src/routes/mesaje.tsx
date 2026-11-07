@@ -166,7 +166,7 @@ function KwChat({ war, clanId }: { war: Database["public"]["Tables"]["clan_wars"
           const ours = m.clan_id === clanId;
           return (
             <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-              <div className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm ${mine ? "bg-primary text-primary-foreground" : ours ? "bg-muted" : "border border-secondary/50 bg-secondary/15"}`}>
+              <div className={`winter-message max-w-[80%] rounded-2xl px-3 py-2 text-sm ${mine ? "bg-primary text-primary-foreground" : ours ? "bg-muted" : "border border-secondary/50 bg-secondary/15"}`}>
                 {!mine && (
                   <button type="button" className="block text-left" onClick={() => m.user_id && profile.open({ userId: m.user_id, nickname: m.author_name ?? null, clanName: war.other?.name ?? null })}>
                     <p className="text-[11px] font-semibold opacity-80">{m.author_name ?? "—"}{!ours && war.other?.name ? ` · ${war.other.name}` : ""}</p>
@@ -204,7 +204,7 @@ function KwChat({ war, clanId }: { war: Database["public"]["Tables"]["clan_wars"
           <p className="text-center text-[11px] text-muted-foreground">{t("kwLeaderClose")}</p>
         )}
         <form
-          className="flex gap-2"
+          className="winter-panel flex gap-2 rounded-lg p-1.5"
           onSubmit={async (e) => {
             e.preventDefault();
             const body = text.trim();
@@ -226,7 +226,7 @@ function KwChat({ war, clanId }: { war: Database["public"]["Tables"]["clan_wars"
 function MessagesHeader() {
   const { t } = useI18n();
   return (
-    <header className="flex shrink-0 items-center gap-3 border-b border-border bg-background/90 px-3 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur">
+    <header className="winter-chat-header flex shrink-0 items-center gap-3 border-b border-border bg-background/90 px-3 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur">
       <BackButton />
       <h1 className="min-w-0 text-base">{t("messages")}</h1>
     </header>
@@ -399,7 +399,7 @@ function ChatRoom({ clanId }: { clanId: string }) {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex shrink-0 items-center gap-3 border-b border-border bg-background/90 px-3 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur">
+      <header className="winter-chat-header flex shrink-0 items-center gap-3 border-b border-border bg-background/90 px-3 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur">
         <BackButton />
         <StoredAvatar bucket="clan-logos" path={clan.logo_url} fallback={clan.name ?? "CL"} />
         <div className="min-w-0 flex-1">
@@ -455,7 +455,7 @@ function ChatRoom({ clanId }: { clanId: string }) {
                       e.stopPropagation();
                       if (!m.deleted) setMenu(menu === m.id ? null : m.id);
                     }}
-                    className={`block w-full rounded-2xl px-3 py-2 text-left text-sm ${mine ? "rounded-br-md bg-primary text-primary-foreground" : "rounded-bl-md bg-card"} ${m.pinned ? "ring-1 ring-gold" : ""}`}
+                    className={`winter-message block w-full rounded-2xl px-3 py-2 text-left text-sm ${mine ? "rounded-br-md bg-primary text-primary-foreground" : "rounded-bl-md bg-card"} ${m.pinned ? "ring-1 ring-gold" : ""}`}
                   >
                     {!grouped && (
                       <div className={`mb-0.5 flex flex-col ${mine ? "items-end" : ""}`}>
