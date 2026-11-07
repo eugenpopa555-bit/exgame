@@ -352,4 +352,6 @@
 .winter-product > :not(.winter-fx):not(.winter-snow-cap):not(.winter-plus-target) { position: relative; z-index: 1; }
 .winter-plus-target { z-index: 2; }
 .winter-fx { pointer-events: none; position: absolute; left: 0; right: 0; z-index: 0; }
-@media (prefers-reduced-motion: reduce) { .winter-card-fall, 
+.winter-flake { left: auto; right: auto; top: -16px; line-height: 1; color: var(--winter-snow); text-shadow: 0 0 4px var(--winter-ice); opacity: .85; animation: winter-flake linear infinite; }
+@keyframes winter-flake { 0% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(8px, 110px) rotate(180deg); } 100% { transform: translate(-4px, 240px) rotate(360deg); opacity: .2; } }
+@media (prefers-reduced-motion: reduce) { .winter-flake { display: none; } }
