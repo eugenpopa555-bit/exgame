@@ -205,7 +205,7 @@ function Profile() {
   return (
     <>
       <PageHeader right={<SettingsMenu>{accountRows}</SettingsMenu>} />
-      <main className="space-y-5 px-4">
+      <main className="profile-main space-y-5 px-4">
         {profile?.banned && <p className="glass-card p-4 text-sm text-destructive">{t("banned")}</p>}
         <GameProfileHeader userId={userId} nickname={gameProfile.data?.account?.nickname ?? profile?.ff_nickname ?? null} uid={profile?.ff_uid ?? null} clanName={gameProfile.data?.account?.clan?.name ?? clan?.name ?? null} region={gameProfile.data?.account?.serverRegion ?? profile?.ff_region ?? null} level={gameProfile.data?.account?.level ?? profile?.ff_level ?? null} likes={gameProfile.data?.account?.likes ?? null} avatar={profile?.avatar_url} registered={true} clanId={gameProfile.data?.appClan?.id ?? clan?.id} guildId={gameProfile.data?.account?.clan?.id ?? clan?.guild_id} memberCount={gameProfile.data?.account?.clan?.memberNum ?? clan?.member_num} capacity={gameProfile.data?.account?.clan?.capacity ?? clan?.capacity} onPhoto={() => setAvatarsOpen(true)} statisticsOpen={statisticsOpen} onView={profile?.ff_uid ? () => setStatisticsOpen((open) => !open) : undefined} banner={profile?.banner_path} rank={gameProfile.data?.account?.ranks?.brRank} onBanner={() => setBannersOpen(true)} />
         <BannerCatalog open={bannersOpen} onOpenChange={setBannersOpen} current={profile?.banner_path} onEquip={async (path) => { await equipBanner(userId, path); await refresh(); }} />

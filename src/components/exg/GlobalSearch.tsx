@@ -9,6 +9,8 @@ import { getPlayer, searchPlayers, sendFriendRequest, respondFriendRequest, type
 import { StoredAvatar } from "./Img";
 import { FfProfileDialog } from "./FfProfile";
 import { btn, btnGhost, btnSm, field } from "./ui";
+import { Button } from "@/components/ui/button";
+import searchIce from "@/assets/winter-search-icon.png";
 
 type Detail = Awaited<ReturnType<typeof getPlayer>>;
 
@@ -81,12 +83,12 @@ export function GlobalSearch() {
         onClick={() => setOpen(true)}
         className="winter-search mx-2 flex min-w-0 flex-1 items-center gap-1.5 rounded-full border border-border bg-card/70 px-3 py-2 text-xs text-muted-foreground transition-colors hover:text-primary"
       >
-        <span aria-hidden>🔍</span>
+        <img src={searchIce} alt="" width={20} height={20} className="h-5 w-5 shrink-0 object-contain" />
         <span className="truncate">{L("Caută jucători", "Найти игроков")}</span>
       </button>
       {open && createPortal(
         <div className="fixed inset-0 z-50 flex items-start justify-center bg-background/80 px-3 pt-[calc(1rem+env(safe-area-inset-top))] backdrop-blur-sm" onClick={() => setOpen(false)}>
-          <div role="dialog" aria-label={L("Caută jucători", "Найти игроков")} className="glass-card max-h-[85dvh] w-full max-w-md overflow-y-auto p-4" onClick={(e) => e.stopPropagation()}>
+          <div role="dialog" aria-label={L("Caută jucători", "Найти игроков")} className="glass-card max-h-[85dvh] w-full max-w-md overflow-y-auto p-6" onClick={(e) => e.stopPropagation()}>
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-lg">{sel ? L("Profil jucător", "Профиль игрока") : L("Caută jucători", "Найти игроков")}</h2>
               <button aria-label="×" onClick={() => (sel ? setSel(null) : setOpen(false))} className="text-2xl leading-none text-muted-foreground">{sel ? "‹" : "×"}</button>
@@ -95,9 +97,9 @@ export function GlobalSearch() {
               <Link to="/auth" search={{ next: "/" }} className={`${btn} block text-center`} onClick={() => setOpen(false)}>{L("Intră în cont pentru a căuta", "Войдите, чтобы искать")}</Link>
             ) : !sel ? (
               <>
-                <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); run(); }}>
-                  <input ref={input} className={field} value={q} onChange={(e) => setQ(e.target.value)} placeholder={L("UID Free Fire sau nickname", "UID Free Fire или ник")} />
-                  <button className={btnSm} disabled={busy}>{busy ? "…" : "🔍"}</button>
+                <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); run(); }}>
+                  <input ref={input} className={`${field} winter-search-field min-w-0 flex-1`} value={q} onChange={(e) => setQ(e.target.value)} placeholder={L("UID Free Fire sau nickname", "UID Free Fire или ник")} />
+                  <Button type="submit" variant="ghost" size="icon" className="winter-search-action" aria-label={L("Caută", "Поиск")} disabled={busy}>{busy ? <span className="winter-search-loading" /> : <img src={searchIce} alt="" width={40} height={40} className="h-10 w-10 object-contain" />}</Button>
                 </form>
                 <p className="mt-2 text-xs text-muted-foreground">{L("Nickname: doar jucători EX GAMING. UID: orice jucător Free Fire.", "Ник: только игроки EX GAMING. UID: любой игрок Free Fire.")}</p>
                 {res && (

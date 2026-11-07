@@ -120,7 +120,7 @@ export function FfProfileDialog({ target, onClose, elevated = false, inline = fa
         role={inline ? "region" : "dialog"}
         id={inline ? "own-ff-statistics" : undefined}
         aria-label={L("Profil Free Fire", "Профиль Free Fire")}
-        className={inline ? "w-full pb-4" : landscape ? "glass-card no-scrollbar flex max-h-[94dvh] w-full max-w-[720px] flex-row-reverse gap-3 overflow-hidden rounded-2xl p-3 shadow-xl" : "no-scrollbar h-[100dvh] w-full max-w-[480px] overflow-y-auto bg-background p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]"}
+        className={inline ? "w-full pb-4" : landscape ? "glass-card no-scrollbar flex max-h-[94dvh] w-full max-w-[720px] flex-row-reverse gap-3 overflow-hidden rounded-2xl p-3 shadow-xl" : "no-scrollbar h-[100dvh] w-full overflow-y-auto bg-background p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]"}
         onClick={(e) => e.stopPropagation()}
       >
         {inline ? <div className="flex items-center justify-between border-b border-border pb-2"><h2 className="text-sm">{L("Statistici Free Fire", "Статистика Free Fire")}</h2><Button variant="ghost" size="icon" aria-label={L("Închide statisticile", "Закрыть статистику")} onClick={onClose}><X className="h-4 w-4" /></Button></div> : <div className={landscape ? "w-[46%] shrink-0 self-start overflow-hidden rounded-xl" : "-mx-4 -mt-4 overflow-hidden"}>

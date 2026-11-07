@@ -9,6 +9,7 @@ import { StoredAvatar } from "./Img";
 import { useLiveSiteData } from "@/lib/live";
 import { CrownGroupIcon, GearIcon, PlaneBadgeIcon, TrophyGemIcon } from "./icons";
 import { GlobalSearch } from "./GlobalSearch";
+import bellIce from "@/assets/winter-bell-icon.png";
 import { useNotifications } from "@/lib/notifications";
 import { PhonePushControl } from "./PhonePush";
 import { TelegramConnect } from "./TelegramConnect";
@@ -134,10 +135,7 @@ function NotificationBell() {
   if (!userId) return null;
   return (
     <Link to="/notificari" aria-label={t("notificationsTitle")} className="relative text-muted-foreground transition-colors hover:text-primary">
-      <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
-        <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-      </svg>
+      <img src={bellIce} alt="" width={28} height={32} className="h-8 w-7 object-contain" />
       {unread > 0 && (
         <span className="absolute -right-1.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">
           {unread}
