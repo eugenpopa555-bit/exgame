@@ -1,5 +1,6 @@
 # Tournament redesign
 ## App-wide winter appearance
+- [x] Thickened static Home/KW panel frames to 16px and shared panels/navigation to 12px; added full snowy search rim and hidden underlying outlines. Real Settings open/close passed at 430px, 320px and desktop; isolated shared-frame rendering verified without horizontal overflow. Populated authenticated Home/KW remains blocked by no requesting-user session; no game data changed.
 - [x] Apply shared ice/snow surfaces to navigation, search, chat, KW, Telegram prompts and settings without changing behavior.
 - [x] Settings open/close and search checked at 430px, 320px and desktop; no browser errors, centered settings preserved, build OK.
 - [ ] Verify populated authenticated Home, chat, KW and Telegram prompts: blocked by no requesting-user session; automatic session minting previously found no matching account. No real messages, requests or notifications were sent for testing.
