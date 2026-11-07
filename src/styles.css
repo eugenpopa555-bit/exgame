@@ -352,8 +352,4 @@
 .winter-product > :not(.winter-fx):not(.winter-snow-cap):not(.winter-plus-target) { position: relative; z-index: 1; }
 .winter-plus-target { z-index: 2; }
 .winter-fx { pointer-events: none; position: absolute; left: 0; right: 0; z-index: 0; }
-.winter-card-fall { top: -100%; height: 200%; background-image: radial-gradient(circle, var(--winter-snow) 0 1.4px, transparent 2px), radial-gradient(circle, var(--winter-snow) 0 1px, transparent 1.6px), radial-gradient(circle, var(--winter-ice) 0 1.8px, transparent 2.4px); background-size: 38px 46px, 27px 33px, 53px 61px; background-position: 0 0, 13px 9px, 21px 17px; opacity: .85; animation: winter-card-fall 7s linear infinite; }
-.winter-card-pile { bottom: 0; height: 0; background: radial-gradient(ellipse at 20% 100%, var(--winter-snow) 0 45%, transparent 46%), radial-gradient(ellipse at 65% 100%, var(--winter-snow) 0 50%, transparent 51%), linear-gradient(to top, var(--winter-snow), color-mix(in oklab, var(--winter-snow) 60%, transparent)); background-size: 60% 100%, 70% 100%, 100% 60%; background-repeat: no-repeat; background-position: left bottom, right bottom, bottom; filter: blur(.4px); opacity: .9; animation: winter-card-pile 14s ease-in-out infinite; }
-@keyframes winter-card-fall { to { transform: translateY(50%); } }
-@keyframes winter-card-pile { 0% { height: 0; opacity: .9; } 75% { height: 26px; opacity: .9; } 88% { height: 26px; opacity: 0; } 100% { height: 0; opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .winter-card-fall, .winter-card-pile { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .winter-card-fall, 

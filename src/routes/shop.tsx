@@ -28,6 +28,8 @@ export const Route = createFileRoute("/shop")({
   component: Shop,
 });
 
+const CARD_FLAKES: [number, number, number, number][] = [[8, 9, 6, 0], [22, 12, 8, 3], [38, 8, 5.5, 1.5], [55, 11, 7, 4.5], [70, 9, 6.5, 2], [85, 13, 9, 6], [30, 7, 5, 3.8], [62, 10, 8.5, 0.8]];
+
 function ProductImg({ path }: { path: string | null }) {
   const url = useSignedUrl("site-media", path);
   return <img src={url ?? diamonds} alt="" width={64} height={64} loading="lazy" className="h-14 w-14 shrink-0 rounded-xl border border-border object-cover" />;
@@ -59,7 +61,7 @@ function Shop() {
           {data?.map((p) => (
             <li key={p.id}>
               <Button variant="ghost" disabled={!p.available} aria-label={L(`Cumpără ${p.diamonds} diamante`, `Купить ${p.diamonds} алмазов`)} onClick={() => setPick(p)} style={{ backgroundImage: `linear-gradient(to bottom, color-mix(in oklab, var(--winter-deep) 15%, transparent), color-mix(in oklab, var(--winter-deep) 70%, transparent)), url(${winterCardSnow})` }} className="winter-product relative flex h-auto min-h-48 w-full flex-col gap-2 whitespace-normal px-2 pb-3 pt-8 text-center transition-transform active:scale-[.98] disabled:opacity-50">
-                <span aria-hidden="true" className="winter-fx winter-card-fall" /><span aria-hidden="true" className="winter-fx winter-card-pile" />
+                {CARD_FLAKES.map((f, i) => <span key={i} aria-hidden="true" className="winter-fx winter-flake" style={{ left: `${f[0]}%`, fontSize: f[1], animationDuration: `${f[2]}s`, animationDelay: `-${f[3]}s` }}>❄</span>)}
                 <img src={snowCap} alt="" aria-hidden="true" width={1536} height={512} className="winter-snow-cap" />
                 <ProductImg path={p.image_path} />
                 <span className="min-w-0">
