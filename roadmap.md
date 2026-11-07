@@ -75,6 +75,8 @@
 - [x] Authenticated list → identity (real level 2, 10/55 members) → captain UID 2709490297 passed at desktop, 430px and 320px; full clan page link and close/reopen verified; build OK.
 
 ## Diamond shop
+- [x] Display first-purchase photograph prices rounded to USD cents beside struck-through retail in package and recipient views; shared pricing rules cover restoring regular prices after verified payment.
+- [ ] Connect first-purchase eligibility to verified per-account paid orders: blocked by inactive checkout/order lifecycle and unverified supplier fulfillment; no browser flag or simulated payment consumes the offer.
 - [x] Restored all four edges on Home shop artwork using a text-free winter frame and live RO/RU labels, widened package-edge spacing and translated top-up labels. Stable i18n setter prevents AuthProvider load/subscription and background sync effects restarting on language changes; regression plus 14 shop tests passed, Russian shop screenshot verified, build OK. Authenticated Home and real-device smoothness remain unverified (no requesting-user session).
 - [x] Winter presentation: supplied snowy entry below prizes/above KW, FREE FIRE heading, 3D snowfall and iced packages; supplied music with persisted mute, gesture-safe playback and cleanup. Fourteen shop tests passed; desktop/430px/320px rendering, snowfall motion, package select/back, playback and muted reload verified; build OK. Home placement checked in source only because requesting-user session minting failed; real phone performance/speakers remain unverified. Prices and disabled checkout unchanged.
 - [x] Shop page, 6 CIS packages, for-me/for-friend recipient check with the shared profile, admin prices/profit/images.

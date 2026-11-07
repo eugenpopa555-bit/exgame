@@ -11,6 +11,7 @@ import diamonds from "@/assets/shop-diamonds.jpg";
 import snowCap from "@/assets/winter-snow-cap.png";
 import { WinterMusic, WinterSnow } from "@/components/exg/WinterShop";
 import { Button } from "@/components/ui/button";
+import { shopPricing } from "@/lib/shop-pricing";
 
 export const Route = createFileRoute("/shop")({
   head: () => ({
@@ -49,6 +50,7 @@ function Shop() {
       {!SHOP_PAYMENTS_ENABLED && (
         <p className="rounded-xl border border-gold/40 bg-gold/10 px-3 py-2 text-xs">{L("Plata și livrarea nu sunt încă active. Poți verifica pachetele și contul destinatar.", "Оплата и доставка пока не активны. Можно посмотреть пакеты и проверить аккаунт получателя.")}</p>
       )}
+      <p className="text-center text-xs text-secondary">{L("Ofertă la prima cumpărătură · USD", "Скидка на первую покупку · USD")}</p>
       {isLoading ? <p className="text-sm text-muted-foreground">…</p> : pick ? (
         <Checkout product={pick} onBack={() => setPick(null)} />
       ) : (
@@ -62,7 +64,7 @@ function Shop() {
                   <span className="block font-display text-base">{p.diamonds} 💎</span>
                   <span className="text-[11px] text-muted-foreground">{L("Reîncărcare", "Пополнение")} · {p.region}</span>
                 </span>
-                <span className="font-display text-gold">{p.available ? usd(p.price_usd) : L("Indisponibil", "Нет в наличии")}</span>
+                {p.available ? <PackagePrice product={p} /> : <span className="font-display text-gold">{L("Indisponibil", "Нет в наличии")}</span>}
                 <span className="winter-plus-target" aria-hidden="true"><span className="winter-ice-plus" /></span>
               </Button>
             </li>
@@ -72,6 +74,17 @@ function Shop() {
       </div>
     </main>
   );
+}
+
+function PackagePrice({ product }: { product: ShopProduct }) {
+  // No checkout/order lifecycle exists yet, so there are no verified paid orders.
+  // Replace false with caller-owned server-verified history when checkout is enabled.
+  // Never consume the offer on selection, confirmation, or a browser-storage flag.
+  const pricing = shopPricing(product.diamonds, product.price_usd, false);
+  return <span className="flex flex-wrap items-baseline justify-center gap-x-2 gap-y-1 font-display">
+    {pricing.original !== null && <del className="text-xs text-muted-foreground">{usd(pricing.original)}</del>}
+    <span className="text-gold">{usd(pricing.price)}</span>
+  </span>;
 }
 
 function Checkout({ product, onBack }: { product: ShopProduct; onBack: () => void }) {
@@ -91,7 +104,7 @@ function Checkout({ product, onBack }: { product: ShopProduct; onBack: () => voi
       <div className="glass-card flex items-center gap-3 p-3">
         <ProductImg path={product.image_path} />
         <div className="flex-1"><p className="font-display">{product.diamonds} 💎</p><p className="text-xs text-muted-foreground">{product.region}</p></div>
-        <p className="font-display text-gold">{usd(product.price_usd)}</p>
+        <PackagePrice product={product} />
       </div>
       <div className="grid grid-cols-2 gap-2">
         <button onClick={() => reset("me")} className={`rounded-xl border py-3 font-display text-sm ${mode === "me" ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{L("PENTRU MINE", "ДЛЯ СЕБЯ")}</button>
