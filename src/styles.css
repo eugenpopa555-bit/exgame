@@ -343,6 +343,7 @@
 .winter-product img:not(.winter-snow-cap):not(.winter-package-frame) { width: 70px; height: 70px; border: 1px solid var(--winter-ice); border-radius: 6px; }
 .winter-snow-cap { pointer-events: none; position: absolute; width: calc(100% + 12px); max-width: none; height: 54px; top: -16px; left: -6px; object-fit: fill; }
 .winter-shop-entry { position: relative; overflow: hidden; border-radius: 6px; }
+.winter-entry-interior { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .winter-entry-label { position: absolute; inset: 18% 38% 22% 7%; display: flex; flex-direction: column; justify-content: center; font-family: var(--font-display); font-style: italic; font-size: 22px; line-height: 1.3; color: var(--winter-snow); text-shadow: 0 2px 0 var(--winter-deep), 0 0 5px var(--winter-deep); }
 .winter-entry-label strong { color: var(--winter-ice); font-weight: 400; }
 @media (min-width: 390px) { .winter-entry-label { font-size: 28px; } }
