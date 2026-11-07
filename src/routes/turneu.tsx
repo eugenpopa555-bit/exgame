@@ -62,7 +62,7 @@ function Tournament() {
         </div>
       </header>
 
-      <main className="space-y-6 px-3 pb-[calc(10rem+env(safe-area-inset-bottom))]">
+      <main className="space-y-6 px-3 pb-[calc(14rem+env(safe-area-inset-bottom))]">
         <section className="tournament-podium relative isolate -mx-3 overflow-hidden px-3 pb-5 pt-5">
           <img src={arena} alt="" width={1152} height={768} className="absolute inset-0 -z-20 h-full w-full object-cover" />
           {ranked.length > 0 && <div className="tournament-arena-shade absolute inset-0 -z-10" />}
@@ -200,28 +200,28 @@ function YourClanCard() {
   const loc = lang === "ru" ? "ru-RU" : "ro-RO";
   const result = standing.data;
   return (
-    <aside aria-label={t("yourClan")} className="own-clan-dock fixed inset-x-0 z-40 mx-auto max-w-sm px-2.5">
-      <div className="own-clan-bar rounded-2xl px-2.5 py-1.5">
+    <aside aria-label={t("yourClan")} className="own-clan-dock fixed inset-x-0 z-40 mx-auto w-full max-w-md px-3">
+      <div className="own-clan-bar rounded-2xl">
         {clan ? (
-          <div className="flex items-center gap-2">
-            <StoredAvatar bucket="clan-logos" path={clan.logo_url} fallback={clan.name ?? "CL"} className="h-9 w-9 shrink-0" />
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-2 text-[10px]">
+          <div className="flex items-center gap-3">
+            <StoredAvatar bucket="clan-logos" path={clan.logo_url} fallback={clan.name ?? "CL"} className="h-10 w-10 shrink-0" />
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="font-semibold text-muted-foreground">{t("yourClan")}</span>
                 {result && <span className="text-primary">{t("place")} #{result.place}</span>}
                 <LockKeyhole className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden />
               </div>
               <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
-                <p className="min-w-0 truncate text-[13px] font-semibold">{clan.name ?? t("unnamed")}</p>
-                {result && <p className="text-[12px] text-gold">{result.clan.points?.toLocaleString(loc)} {t("points")}</p>}
+                <p className="min-w-0 break-words text-sm font-semibold">{clan.name ?? t("unnamed")}</p>
+                {result && <p className="text-xs text-gold">{result.clan.points?.toLocaleString(loc)} {t("points")}</p>}
               </div>
               {result ? <>
                 <progress className="ranking-progress mt-1 block h-1 w-full" max={100} value={result.percent} aria-label={t("rankingGap")} />
-                <p className="mt-0.5 text-[9px] text-muted-foreground">{result.place === 1 ? t("rankingFirst") : result.gap === 0 ? t("rankingTie") : `${result.gap.toLocaleString(loc)} ${t("rankingGap")}`}</p>
-              </> : <p role="status" className="mt-0.5 truncate text-[10px] text-muted-foreground">{standing.isPending ? t("loading") : standing.isError ? t("error") : t("pointsUnavailable")}</p>}
+                <p className="text-xs leading-relaxed text-muted-foreground">{result.place === 1 ? t("rankingFirst") : result.gap === 0 ? t("rankingTie") : `${result.gap.toLocaleString(loc)} ${t("rankingGap")}`}</p>
+              </> : <p role="status" className="text-xs leading-relaxed text-muted-foreground">{standing.isPending ? t("loading") : standing.isError ? t("error") : t("pointsUnavailable")}</p>}
             </div>
           </div>
-        ) : <p className="truncate text-center text-[10px] text-muted-foreground">{t("rankingJoin")}</p>}
+        ) : <p className="text-center text-sm leading-relaxed text-muted-foreground">{t("rankingJoin")}</p>}
       </div>
     </aside>
   );

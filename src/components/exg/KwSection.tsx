@@ -174,10 +174,10 @@ export function KwSection() {
 
   return (
     <>
-    <section className="winter-framed relative overflow-hidden rounded-2xl border border-border bg-card">
+    <section className="winter-framed winter-feature relative overflow-hidden rounded-2xl border border-border bg-card">
       <img src={kwBg} alt="" loading="lazy" width={1280} height={720} className="absolute inset-0 h-full w-full object-cover" />
       <div className="absolute inset-0 bg-gradient-to-b from-background/60 via-background/75 to-background/90" />
-      <div className="relative space-y-4 p-5">
+      <div className="relative space-y-4 px-7 py-8">
         <div className="text-center">
           <p className="font-display text-3xl italic tracking-wider text-glow">
             <span className="text-primary">{format.split("v")[0]}</span> VS <span className="text-secondary">{format.split("v")[1]}</span>

@@ -1,5 +1,6 @@
 # Tournament redesign
 ## App-wide winter appearance
+- [x] Enlarged own-clan bar to at least 116px with 24px interior spacing and wrapping text; Back uses the snowy Settings ring, Home prize/KW use complete perimeter artwork. Live signed-out Tournament bar and Back navigation passed at 320/430/1280px; isolated frame screenshot passed and build OK. Populated own-clan/Home verification remains blocked by unavailable requesting-user session (self mint found no account).
 - [x] Thickened static Home/KW panel frames to 16px and shared panels/navigation to 12px; added full snowy search rim and hidden underlying outlines. Real Settings open/close passed at 430px, 320px and desktop; isolated shared-frame rendering verified without horizontal overflow. Populated authenticated Home/KW remains blocked by no requesting-user session; no game data changed.
 - [x] Apply shared ice/snow surfaces to navigation, search, chat, KW, Telegram prompts and settings without changing behavior.
 - [x] Settings open/close and search checked at 430px, 320px and desktop; no browser errors, centered settings preserved, build OK.

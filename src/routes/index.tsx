@@ -52,7 +52,7 @@ function Home() {
       <main className="space-y-5 px-4">
         {announcement && <p className="rounded-xl border border-primary/40 bg-primary/10 px-4 py-2 text-sm">📣 {announcement}</p>}
 
-        <section className="winter-framed relative overflow-hidden rounded-2xl border border-border bg-card">
+        <section className="winter-framed winter-feature relative overflow-hidden rounded-2xl border border-border bg-card">
           <img
             src={heroSide}
             alt=""
@@ -61,7 +61,7 @@ function Home() {
             className="absolute inset-0 h-full w-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/80 to-background/40" />
-          <div className="relative p-5 md:p-7">
+          <div className="relative px-7 py-8 md:p-9">
             {/* Text over the image background */}
             <div className="text-center">
               <PrizeSwap
