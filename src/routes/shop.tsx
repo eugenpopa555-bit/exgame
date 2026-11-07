@@ -9,6 +9,7 @@ import { RecipientCard } from "@/components/exg/RecipientCard";
 import { btn, btnGhost, field } from "@/components/exg/ui";
 import diamonds from "@/assets/shop-diamonds.jpg";
 import snowCap from "@/assets/winter-snow-cap.png";
+import winterCabin from "@/assets/winter-cabin.jpg";
 import { WinterMusic, WinterSnow } from "@/components/exg/WinterShop";
 import { Button } from "@/components/ui/button";
 import { shopPricing } from "@/lib/shop-pricing";
@@ -59,7 +60,7 @@ function Shop() {
             <li key={p.id}>
               <Button variant="ghost" disabled={!p.available} aria-label={L(`Cumpără ${p.diamonds} diamante`, `Купить ${p.diamonds} алмазов`)} onClick={() => setPick(p)} className="winter-product relative flex h-auto min-h-48 w-full flex-col gap-2 whitespace-normal px-2 pb-3 pt-8 text-center transition-transform active:scale-[.98] disabled:opacity-50">
                 <img src={snowCap} alt="" aria-hidden="true" width={1536} height={512} className="winter-snow-cap" />
-                <ProductImg path={p.image_path} />
+                <span className="winter-cabin" style={{ backgroundImage: `url(${winterCabin})` }}><ProductImg path={p.image_path} /></span>
                 <span className="min-w-0">
                   <span className="block font-display text-base">{p.diamonds} 💎</span>
                   <span className="text-[11px] text-muted-foreground">{L("Reîncărcare", "Пополнение")} · {p.region}</span>

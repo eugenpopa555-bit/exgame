@@ -340,6 +340,8 @@
 .winter-ice-plus::after { content: ""; position: absolute; inset: 1px; background: linear-gradient(155deg, var(--winter-snow), transparent 38%, var(--winter-ice) 39%, transparent 43%, var(--winter-snow) 70%, transparent 72%); clip-path: inherit; opacity: .7; }
 .winter-product:focus-visible .winter-plus-target, .winter-product:hover .winter-plus-target { transform: translateY(-1px); }
 .winter-product:hover { transform: perspective(700px) rotateX(3deg) translateY(-2px); }
+.winter-cabin { display: grid; place-items: center; width: 92px; height: 92px; border: 1px solid var(--winter-ice); border-radius: 6px; background-size: cover; background-position: center; box-shadow: inset 0 0 12px var(--winter-deep); }
+.winter-cabin img { border: 0 !important; background: transparent; mix-blend-mode: screen; filter: drop-shadow(0 2px 4px var(--winter-deep)); }
 .winter-product img:not(.winter-snow-cap) { width: 70px; height: 70px; border: 1px solid var(--winter-ice); border-radius: 6px; }
 .winter-snow-cap { pointer-events: none; position: absolute; width: calc(100% + 12px); max-width: none; height: 54px; top: -16px; left: -6px; object-fit: fill; }
 .winter-shop-entry { position: relative; overflow: hidden; border-radius: 6px; }
