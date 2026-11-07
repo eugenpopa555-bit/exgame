@@ -1,5 +1,7 @@
 # Tournament redesign
 ## Winter Gaming
+- [x] Added a snow-covered crystalline wheel rim, snowy inner sectors and number/diamond prize labels; prize odds and daily rules unchanged.
+- [ ] Reset the requesting player's wheel: blocked because no requesting-user session is available and the requested Free Fire ID was not supplied; do not reset other players.
 - [x] Added 2000-diamond demo sector between retries, with 0.01% chance; total potential win chance remains 1%, daily cooldown and no-fulfillment restriction unchanged.
 - [x] Added two-second Home shop/Gaming rotation with snowy controller artwork and independent RO/RU wheel screen; caller-bound locked database spin enforces rolling 24 hours, 1% total potential demo win chance, no diamond delivery. Thirty tests passed; desktop, 430px, 320px and short phone rendering, Russian copy, preserved sign-in destination and unchanged shop verified; build OK.
 - [ ] Verify authenticated Home banner → START → saved outcome → reload cooldown: blocked because no requesting-user session is available and self-minting found no matching account; sign in in the preview to complete this check.

@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useServerFn } from '@tanstack/react-start';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Snowflake, Diamond, RotateCcw, Clock } from 'lucide-react';
+import { Snowflake, RotateCcw, Clock } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { useAuth } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,7 @@ import { WinterSnow } from '@/components/exg/WinterShop';
 import { getWheelStatus, spinWheel } from '@/lib/lucky-wheel.functions';
 import { WHEEL_SEGMENTS, remainingWheelMs, wheelTarget, type WheelState } from '@/lib/lucky-wheel';
 import snowCap from '@/assets/winter-snow-cap.png';
+import frostRing from '@/assets/lucky-frost-ring.png';
 
 export const Route = createFileRoute('/gaming')({
   head: () => ({ meta: [
@@ -76,10 +77,11 @@ function Gaming() {
         <div className="lucky-pointer" aria-hidden="true" />
         <div className="lucky-rim">
           <div className="lucky-wheel" ref={node => { if (node) node.style.setProperty('--wheel-rotation', `${rotation}deg`); }} onTransitionEnd={finish}>
-            {WHEEL_SEGMENTS.map((diamonds, i) => <div key={i} className="lucky-segment" ref={node => { if (node) node.style.setProperty('--segment-angle', `${i * 45 + 22.5}deg`); }}>
-              {diamonds ? <><Diamond aria-hidden="true" /><strong>{diamonds}</strong><small>{L('diamante', 'алмазов')}</small></> : <><RotateCcw aria-hidden="true" /><span>{L('Mai', 'Ещё')}<br />{L('încearcă', 'попытка')}</span></>}
+            {WHEEL_SEGMENTS.map((diamonds, i) => <div key={i} className="lucky-segment" style={{ '--segment-angle': `${i * 45 + 22.5}deg` } as CSSProperties}>
+              {diamonds ? <strong className="lucky-prize">{diamonds} <span aria-hidden="true">💎</span></strong> : <><RotateCcw aria-hidden="true" /><span>{L('Mai', 'Ещё')}<br />{L('încearcă', 'попытка')}</span></>}
             </div>)}
           </div>
+          <img className="lucky-frost-ring" src={frostRing} alt="" width={1024} height={1024} aria-hidden="true" />
           <div className="lucky-hub" aria-hidden="true"><Snowflake /></div>
         </div>
       </div>
