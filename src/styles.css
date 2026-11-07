@@ -424,7 +424,9 @@
 .winter-app .nav-bar::before { border-image-width: 7px; }
 .winter-header, .winter-chat-header { background: var(--winter-panel-surface); border-bottom: 1px solid var(--winter-ice); }
 .winter-search, .winter-control { position: relative; border-color: var(--winter-ice); background: var(--winter-panel-surface); }
-.winter-search::after, .winter-control::after { content: ""; position: absolute; left: 6px; right: 6px; top: -4px; height: 12px; background: url("./assets/winter-snow-cap.png") center top / 100% 18px no-repeat; pointer-events: none; }
+.winter-search::after { content: ""; position: absolute; left: 6px; right: 6px; top: -4px; height: 12px; background: url("./assets/winter-snow-cap.png") center top / 100% 18px no-repeat; pointer-events: none; }
+.winter-control { isolation: isolate; border-color: transparent; }
+.winter-control::after { content: ""; position: absolute; inset: -7px; background: url("./assets/lucky-frost-ring.png") center / 100% 100% no-repeat; filter: drop-shadow(0 0 2px var(--winter-ice)); pointer-events: none; }
 .winter-framed::after { content: ""; position: absolute; inset: 0; border: 8px solid transparent; border-image: url("./assets/winter-package-frame.png") 80 / 8px; pointer-events: none; z-index: 3; }
 .winter-framed { border-color: var(--winter-ice); }
 .winter-settings > div:first-child { padding-top: 22px; }
