@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useI18n } from '@/lib/i18n';
 import { HOME_GAME_INTERVAL_MS } from '@/lib/lucky-wheel';
-import shop from '@/assets/winter-shop-frame.jpg';
-import gaming from '@/assets/winter-gaming-entry.jpg';
+import shop from '@/assets/winter-home-shop-thick.jpg';
+import gaming from '@/assets/winter-home-gaming-thick.jpg';
 
 export function WinterGameEntry() {
   const { lang } = useI18n();
