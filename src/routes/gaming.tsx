@@ -88,7 +88,6 @@ function Gaming() {
       <div className="mt-7 flex flex-col items-center gap-3">
         {!userId && ready ? <Button asChild className="lucky-start"><Link to="/auth" search={{ next: '/gaming' }}>{L('Autentifică-te', 'Войти')}</Link></Button> : <Button className="lucky-start" disabled={busy || !status.data || remaining > 0 || !ready} onClick={start}><img src={snowCap} alt="" width={1536} height={512} aria-hidden="true" />{busy ? L('SE ÎNVÂRTE…', 'ВРАЩАЕТСЯ…') : 'START'}</Button>}
         <p className="flex items-center gap-2 text-sm text-secondary"><Clock className="h-4 w-4" />{remaining > 0 ? `${L('Următoarea rotire', 'Следующее вращение')}: ${time}` : L('1 rotire gratuită / 24 ore', '1 бесплатное вращение / 24 часа')}</p>
-        <p className="text-xs text-muted-foreground">{L('Șanse demo: 100 💎 · 0,8% / 500 💎 · 0,15% / 1000 💎 · 0,04% / 2000 💎 · 0,01%', 'Демо-шансы: 100 💎 · 0,8% / 500 💎 · 0,15% / 1000 💎 · 0,04% / 2000 💎 · 0,01%')}</p>
       </div>
       <div className="mt-5 min-h-20 text-center" aria-live="polite">
         {result && <><p className="font-display text-xl text-gold">{result.diamonds ? `${L('Rezultat demo', 'Демо-результат')}: ${result.diamonds} 💎` : L('Mai încearcă mâine!', 'Попробуй завтра!')}</p><p className="mt-2 text-sm text-muted-foreground">{L('Premiile nu sunt disponibile. Nu s-au acordat diamante.', 'Призы недоступны. Алмазы не начислены.')}</p></>}
