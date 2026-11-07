@@ -115,7 +115,7 @@ function AuthPage() {
   };
 
   const tabs = (
-    <div className="grid grid-cols-2 rounded-full border border-border bg-card p-1 text-sm font-semibold">
+    <div className="winter-auth-bar grid grid-cols-2 rounded-full border border-border bg-card p-1 text-sm font-semibold">
       {(["login", "register"] as const).map((m) => (
         <button key={m} type="button" onClick={() => setTab(m)} className={`rounded-full py-2 transition-colors ${tab === m ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
           {m === "login" ? t("loginTab") : t("registerTab")}
@@ -127,7 +127,7 @@ function AuthPage() {
   return (
     <>
       <PageHeader />
-      <main className="px-4">
+      <main className="winter-auth px-4">
         {tab === "forgot" ? (
           <ForgotPassword initialUid={uid} onBack={() => setTab("login")} />
         ) : tab === "login" ? (
@@ -135,7 +135,7 @@ function AuthPage() {
             <h1 className="text-xl">{savedUid ? t("welcomeBack") : t("ffIdLogin")}</h1>
             {tabs}
             {savedUid ? (
-              <div className="flex items-center justify-between rounded-xl border border-border bg-card px-4 py-3 text-sm">
+              <div className="winter-auth-bar flex items-center justify-between rounded-xl border border-border bg-card px-4 py-3 text-sm">
                 <span>ID {savedUid}</span>
                 <button type="button" className="text-xs text-secondary" onClick={() => { forgetUid(); setSavedUid(null); setUid(""); }}>
                   {t("otherId")}
@@ -154,7 +154,7 @@ function AuthPage() {
           <form onSubmit={submit} className="glass-card space-y-3 p-5">
             <h1 className="text-xl">{t("ffIdLogin")}</h1>
             {tabs}
-            <div className="grid grid-cols-2 rounded-full border border-border bg-card p-1 text-xs font-semibold">
+            <div className="winter-auth-bar grid grid-cols-2 rounded-full border border-border bg-card p-1 text-xs font-semibold">
               {(["member", "leader"] as const).map((m) => (
                 <button key={m} type="button" disabled={m === "leader" && !!found && !found.clan?.isCaptain} onClick={() => setMode(m)} className={`rounded-full py-1.5 transition-colors ${mode === m ? "bg-secondary text-secondary-foreground" : "text-muted-foreground"}`}>
                   {m === "member" ? t("asPlayer") : t("asLeader")}
