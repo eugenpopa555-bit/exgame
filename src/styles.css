@@ -428,11 +428,11 @@
 .winter-search::after { content: ""; position: absolute; inset: -4px -3px; background: url("./assets/winter-search-ice-rim.png") center / 100% 100% no-repeat; pointer-events: none; z-index: 2; opacity: 1; animation: none; transition: none; }
 .winter-control { isolation: isolate; border-color: transparent; }
 .winter-control::after { content: ""; position: absolute; inset: -7px; background: url("./assets/lucky-frost-ring.png") center / 100% 100% no-repeat; filter: drop-shadow(0 0 2px var(--winter-ice)); pointer-events: none; }
-.winter-auth .winter-auth-bar { position: relative; isolation: isolate; border-color: transparent; padding: 7px 12px; }
-.winter-auth .winter-auth-bar::after, .winter-auth button[type="submit"]::after { content: ""; position: absolute; inset: -2px; background: url("./assets/winter-search-ice-rim.png") center / 100% 100% no-repeat; pointer-events: none; z-index: 2; }
-.winter-auth form > button:not([type]) { position: relative; isolation: isolate; background: var(--winter-panel-surface); color: var(--foreground); box-shadow: none; }
-.winter-auth form > button:not([type])::after { content: ""; position: absolute; inset: -2px; background: url("./assets/winter-search-ice-rim.png") center / 100% 100% no-repeat; pointer-events: none; }
-.winter-app .winter-auth input:not([type="checkbox"]):not([type="radio"]), .winter-app .winter-auth select { border-color: transparent; border-radius: 999px; background-image: url("./assets/winter-search-ice-rim.png"), var(--winter-panel-surface); background-size: 100% 100%; background-repeat: no-repeat; padding-inline: 30px; min-height: 48px; box-shadow: none; }
+.winter-auth .winter-auth-bar { position: relative; isolation: isolate; border-color: transparent; padding: 10px 16px; min-height: 58px; }
+.winter-auth .winter-auth-bar::after, .winter-auth button[type="submit"]::after { content: ""; position: absolute; inset: -2px; background: url("./assets/winter-auth-rounded-rim.png") center / 100% 100% no-repeat; pointer-events: none; z-index: 2; }
+.winter-auth form > button:not([type]) { position: relative; isolation: isolate; min-height: 58px; padding-block: 16px; background: var(--winter-panel-surface); color: var(--foreground); box-shadow: none; }
+.winter-auth form > button:not([type])::after { content: ""; position: absolute; inset: -2px; background: url("./assets/winter-auth-rounded-rim.png") center / 100% 100% no-repeat; pointer-events: none; }
+.winter-app .winter-auth input:not([type="checkbox"]):not([type="radio"]), .winter-app .winter-auth select { border-color: transparent; border-radius: 999px; background-image: url("./assets/winter-auth-rounded-rim.png"), var(--winter-panel-surface); background-size: 100% 100%; background-repeat: no-repeat; padding: 18px 24px; min-height: 60px; box-shadow: none; }
 .winter-app .winter-auth input:focus-visible, .winter-app .winter-auth select:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 .winter-framed::after { content: ""; position: absolute; inset: 1px; border: 16px solid transparent; border-image: url("./assets/winter-package-frame.png") 64 / 16px / 0 stretch; pointer-events: none; z-index: 5; opacity: 1; animation: none; transition: none; }
 .winter-framed { position: relative; isolation: isolate; border-color: transparent; border-radius: 8px; }
