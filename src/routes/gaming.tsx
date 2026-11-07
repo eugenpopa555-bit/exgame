@@ -12,6 +12,7 @@ import { getWheelStatus, spinWheel } from '@/lib/lucky-wheel.functions';
 import { WHEEL_SEGMENTS, remainingWheelMs, wheelTarget, type WheelState } from '@/lib/lucky-wheel';
 import snowCap from '@/assets/winter-snow-cap.png';
 import frostRing from '@/assets/lucky-frost-ring.png';
+import blueIcicle from '@/assets/lucky-blue-icicle.png';
 
 export const Route = createFileRoute('/gaming')({
   head: () => ({ meta: [
@@ -74,7 +75,7 @@ function Gaming() {
       <div className="mt-5 text-center"><p className="text-xs text-secondary">EX GAMING · WINTERLANDS</p><h2 className="mt-2 font-display text-2xl">{L('ROATA NOROCULUI', 'КОЛЕСО УДАЧИ')}</h2></div>
       <p role="note" className="mt-4 border-l-2 border-gold bg-gold/10 px-3 py-3 text-sm text-foreground">{L('Mod demonstrativ: premiile nu sunt disponibile până la activarea plăților și conectarea furnizorului. Rotirea nu livrează diamante.', 'Демонстрационный режим: призы недоступны до подключения оплаты и поставщика. Вращение не начисляет алмазы.')}</p>
       <div className="lucky-stage mt-8">
-        <div className="lucky-pointer" aria-hidden="true" />
+        <img className="lucky-pointer" src={blueIcicle} alt="" width={165} height={1107} aria-hidden="true" />
         <div className="lucky-rim">
           <div className="lucky-wheel" ref={node => { if (node) node.style.setProperty('--wheel-rotation', `${rotation}deg`); }} onTransitionEnd={finish}>
             {WHEEL_SEGMENTS.map((diamonds, i) => <div key={i} className="lucky-segment" style={{ '--segment-angle': `${i * 45 + 22.5}deg` } as CSSProperties}>

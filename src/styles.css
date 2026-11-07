@@ -385,9 +385,7 @@
 .lucky-segment:nth-child(odd) { color: var(--winter-deep); text-shadow: 0 1px 1px var(--winter-snow); }
 .lucky-hub { position: absolute; left: 50%; top: 49%; transform: translate(-50%, -50%); width: 16%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: var(--wheel-crystal); border: 3px solid var(--winter-snow); box-shadow: var(--wheel-shadow); color: var(--winter-deep); }
 .lucky-hub svg { width: 60%; height: 60%; }
-.lucky-pointer { position: absolute; top: -14px; left: 50%; width: 26px; height: 86px; transform: translateX(-50%); z-index: 3; }
-.lucky-pointer::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, #eafaff 0%, #bfeaff 35%, #7cc8f2 75%, #4aa3dd 100%); clip-path: polygon(50% 100%, 42% 62%, 30% 24%, 18% 12%, 50% 4%, 82% 12%, 70% 24%, 58% 62%); filter: drop-shadow(0 0 6px rgba(150, 220, 255, 0.85)) drop-shadow(0 2px 3px rgba(8, 40, 70, 0.5)); }
-.lucky-pointer::after { content: ""; position: absolute; top: -4px; left: 50%; width: 30px; height: 16px; transform: translateX(-50%); border-radius: 50% 50% 45% 45%; background: radial-gradient(ellipse at 50% 30%, #ffffff 0%, #eef8ff 55%, rgba(210, 235, 250, 0) 100%); box-shadow: -7px 1px 0 -2px #f4fbff, 7px 1px 0 -2px #f4fbff, 0 3px 4px rgba(160, 210, 240, 0.6); }
+.lucky-pointer { position: absolute; top: 5%; left: 50%; width: auto; height: 25%; max-width: none; object-fit: contain; transform: translateX(-50%); z-index: 3; pointer-events: none; filter: drop-shadow(0 0 3px var(--winter-ice)) drop-shadow(0 2px 2px var(--winter-deep)); }
 .lucky-start, .lucky-start:hover { position: relative; min-width: 180px; height: 54px; color: var(--winter-deep); background: var(--wheel-crystal); border: 2px solid var(--winter-snow); border-radius: 5px; box-shadow: var(--wheel-shadow); font-family: var(--font-display); font-size: 22px; }
 .lucky-start img { position: absolute; top: -16px; left: -6px; width: calc(100% + 12px); max-width: none; height: 43px; pointer-events: none; }
 .lucky-start:disabled { opacity: .6; }
