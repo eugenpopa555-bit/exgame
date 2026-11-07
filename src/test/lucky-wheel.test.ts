@@ -10,9 +10,17 @@ describe('Winter Gaming rules', () => {
     expect(remainingWheelMs(next, now + 86399000)).toBe(1000);
     expect(remainingWheelMs(next, now + 86400000)).toBe(0);
   });
-  it('has only 100, 500 and 1000 diamond prize segments and several retries', () => {
-    expect(WHEEL_SEGMENTS.filter(v => v > 0)).toEqual([100,500,1000]);
-    expect(WHEEL_SEGMENTS.filter(v => v === 0)).toHaveLength(5);
+  it('has 100, 500, 1000 and 2000 diamond prize segments and several retries', () => {
+    expect(WHEEL_SEGMENTS.filter(v => v > 0)).toEqual([100,500,1000,2000]);
+    expect(WHEEL_SEGMENTS.filter(v => v === 0)).toHaveLength(4);
+  });
+  it('places 2000 diamonds between two try-again segments', () => {
+    expect(WHEEL_SEGMENTS[6]).toBe(2000);
+    expect(WHEEL_SEGMENTS[5]).toBe(0);
+    expect(WHEEL_SEGMENTS[7]).toBe(0);
+  });
+  it('accepts a 2000 diamond demo response', () => {
+    expect(parseWheelState({ serverNow: '2026-11-07T17:40:00Z', nextAt: null, segment: 6, diamonds: 2000, prizesAvailable: false }).diamonds).toBe(2000);
   });
   it('lands each result underneath the icy pointer', () => {
     for (let i = 0; i < 8; i++) {

@@ -204,6 +204,13 @@
       "when": 1794073326833,
       "tag": "0028_daily_demo_lucky_wheel",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1794073774719,
+      "tag": "0029_lucky_wheel_2000_diamonds",
+      "breakpoints": true
     }
   ]
 }
