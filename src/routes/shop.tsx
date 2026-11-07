@@ -55,7 +55,7 @@ function Shop() {
         <ul className="grid grid-cols-2 gap-x-5 gap-y-7 px-1.5 pt-3">
           {data?.map((p) => (
             <li key={p.id}>
-              <Button variant="ghost" disabled={!p.available} onClick={() => setPick(p)} className="winter-product relative flex h-auto min-h-48 w-full flex-col gap-2 whitespace-normal px-2 pb-4 pt-8 text-center transition-transform active:scale-[.98] disabled:opacity-50">
+              <Button variant="ghost" disabled={!p.available} aria-label={L(`Cumpără ${p.diamonds} diamante`, `Купить ${p.diamonds} алмазов`)} onClick={() => setPick(p)} className="winter-product relative flex h-auto min-h-48 w-full flex-col gap-2 whitespace-normal px-2 pb-3 pt-8 text-center transition-transform active:scale-[.98] disabled:opacity-50">
                 <img src={snowCap} alt="" aria-hidden="true" width={1536} height={512} className="winter-snow-cap" />
                 <ProductImg path={p.image_path} />
                 <span className="min-w-0">
@@ -63,6 +63,7 @@ function Shop() {
                   <span className="text-[11px] text-muted-foreground">{L("Reîncărcare", "Пополнение")} · {p.region}</span>
                 </span>
                 <span className="font-display text-gold">{p.available ? usd(p.price_usd) : L("Indisponibil", "Нет в наличии")}</span>
+                <span className="winter-plus-target" aria-hidden="true"><span className="winter-ice-plus" /></span>
               </Button>
             </li>
           ))}
