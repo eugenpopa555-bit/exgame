@@ -10,7 +10,7 @@ import { useLiveSiteData } from "@/lib/live";
 import { CrownGroupIcon, GearIcon, PlaneBadgeIcon, TrophyGemIcon } from "./icons";
 import { GlobalSearch } from "./GlobalSearch";
 import bellIce from "@/assets/winter-bell-icon.png";
-import santaHat from "@/assets/santa-hat.png";
+import brandWordmark from "@/assets/brand-winter-wordmark.png";
 import { NewYearGarland } from "./NewYearDecor";
 import { useNotifications } from "@/lib/notifications";
 import { PhonePushControl } from "./PhonePush";
@@ -54,6 +54,18 @@ function HomeExMark({ className }: { className?: string }) {
 }
 
 export function Brand() {
+  const winter = useWinter();
+  if (winter) {
+    return (
+      <img
+        src={brandWordmark}
+        alt="EX GAMING"
+        width={1547}
+        height={397}
+        className="brand-wordmark"
+      />
+    );
+  }
   return (
     <span className="brand-text font-display text-xl italic">
       <span className="text-primary text-glow">EX</span> GAMING
@@ -126,7 +138,6 @@ export function PageHeader({ title, right }: { title?: string; right?: ReactNode
     <header className="winter-header sticky top-0 z-30 flex items-center justify-between bg-background/80 px-4 py-3 backdrop-blur">
       <span className="relative shrink-0">
         <Brand />
-        {winter && <img src={santaHat} alt="" aria-hidden width={765} height={587} className="ny-hat" />}
       </span>
       {winter && <NewYearGarland />}
       {path !== "/auth" && <GlobalSearch />}
