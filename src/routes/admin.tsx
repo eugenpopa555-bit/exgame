@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { verifyAdminCode } from "@/lib/admin-code.functions";
 import { toast } from "sonner";
@@ -16,6 +16,7 @@ import {
   adminConfirmWinner,
   adminSaveRound,
   adminSaveSettings,
+  adminSetSeason,
   adminSetHero,
   adminSetClanStatus,
   adminSetWinnerStatus,
@@ -30,6 +31,9 @@ import { sendGlobalPhoneNotification } from "@/lib/push.functions";
 import { Button } from "@/components/ui/button";
 import { Send } from "lucide-react";
 import { announcementInput } from "@/lib/announcements";
+import { Switch } from '@/components/ui/switch';
+import { useSettings } from '@/lib/data';
+import { winterEnabled } from '@/lib/season';
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -69,6 +73,7 @@ function Admin() {
       ) : (
         <>
           <h1 className="mb-3 text-2xl">{t("adminPanel")}</h1>
+          <SeasonControl />
           <nav className="mb-4 flex gap-2 overflow-x-auto pb-1">
             {TABS.map((k) => (
               <button key={k} onClick={() => setTab(k)} className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${tab === k ? "bg-primary text-primary-foreground" : "border border-border"}`}>
@@ -92,6 +97,28 @@ function Admin() {
       )}
     </div>
   );
+}
+
+function SeasonControl() {
+  const { lang } = useI18n();
+  const { data, isLoading } = useSettings();
+  const save = useServerFn(adminSetSeason);
+  const client = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const winter = winterEnabled(data);
+  return <div className="mb-4 flex items-center justify-between gap-4 border-b border-border py-4">
+    <label htmlFor="global-winter" className="font-semibold">{lang === 'ru' ? 'Зимний стиль' : 'Stil de iarnă'} <span className="text-sm text-muted-foreground">· {winter ? (lang === 'ru' ? 'Зима' : 'Iarnă') : (lang === 'ru' ? 'Обычный' : 'Normal')}</span></label>
+    <Switch id="global-winter" checked={winter} disabled={busy || isLoading || !data} onCheckedChange={async enabled => {
+      setBusy(true);
+      try {
+        const saved = await save({ data: { enabled } });
+        client.setQueryData(['settings'], { ...data, ...saved });
+        await client.invalidateQueries({ queryKey: ['settings'] });
+        toast.success(lang === 'ru' ? 'Стиль сохранён для всех' : 'Aspect salvat pentru toți');
+      } catch { toast.error(lang === 'ru' ? 'Не удалось сохранить' : 'Nu s-a putut salva'); }
+      finally { setBusy(false); }
+    }} />
+  </div>;
 }
 
 function ClansTab() {

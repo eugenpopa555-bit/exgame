@@ -3,6 +3,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { lookupAccount, lookupGuild, lookupProfile } from "./ff.server";
 import { canRegisterGameClan, verifiedClanRank } from "./clan-rules";
 import { defaultAvatarPath, type AvatarChoice } from "./default-avatars";
+import { seasonInput } from './season';
 
 const clean = (s: unknown, max = 40) => String(s ?? "").trim().slice(0, max);
 const region = (s: unknown) => clean(s, 6).toUpperCase().replace(/[^A-Z]/g, "");
@@ -403,6 +404,18 @@ export const adminSetWinnerStatus = createServerFn({ method: "POST" })
     await db.from("winners").update({ status: data.status }).eq("id", data.id);
     await audit(context.userId, "winner_status", data.id, { status: data.status });
     return { ok: true };
+  });
+
+export const adminSetSeason = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(seasonInput)
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context);
+    const db = await admin();
+    const { data: saved, error } = await db.from('site_settings').update({ winter_enabled: data.enabled, updated_at: new Date().toISOString() }).eq('id', 1).select('winter_enabled').single();
+    if (error || !saved) throw new Error('Season could not be saved');
+    await audit(context.userId, 'season_update', null, { winter_enabled: saved.winter_enabled });
+    return saved;
   });
 
 export const adminSaveSettings = createServerFn({ method: "POST" })

@@ -14,6 +14,8 @@ import { btnGhost, btnSm, field } from "./ui";
 import kwBg from "@/assets/kw-bg.jpg";
 import searchIce from "@/assets/winter-search-icon.png";
 import { Button } from "@/components/ui/button";
+import { Search } from 'lucide-react';
+import { useWinter } from '@/lib/season-provider';
 
 const FORMATS = ["1v1", "2v2", "4v4", "6v6"] as const;
 
@@ -47,6 +49,7 @@ export function errText(t: (k: any) => string, e: string) {
 }
 
 export function KwSection() {
+  const winter = useWinter();
   const { t } = useI18n();
   const nav = useNavigate();
   const { userId, ledClan, membership } = useAuth();
@@ -137,7 +140,7 @@ export function KwSection() {
     const own = w.from_clan_id === memberClan?.id;
     const key = `${pre}-${w.id}`;
     return (
-      <div className="winter-panel winter-kw-controls rounded-xl border border-border bg-card/80 p-3">
+      <div className="winter-panel winter-kw-controls kw-request-card rounded-xl border border-border bg-card/80 p-6">
         <div className="flex items-center gap-3">
           <StoredAvatar bucket="clan-logos" path={c?.logo_url ?? null} fallback={c?.name ?? "CL"} className="h-10 w-10 shrink-0" />
           <div className="min-w-0 flex-1">
@@ -153,14 +156,14 @@ export function KwSection() {
           )}
         </div>
         <details className="group mt-2">
-          <summary className="flex cursor-pointer list-none items-center justify-between rounded-lg bg-background/50 px-3 py-2 text-xs font-semibold [&::-webkit-details-marker]:hidden">
-            {own ? t("kwRoster") : t("kwTheirTeam")} <span className="text-primary transition-transform group-open:rotate-90">›</span>
+          <summary className="kw-request-summary flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg bg-background/50 px-5 py-4 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+            {own ? t("kwRoster") : t("kwTheirTeam")} <span aria-hidden="true" className="shrink-0 text-2xl text-secondary transition-transform group-open:rotate-90">›</span>
           </summary>
           <div className="mt-2"><RosterView players={rosterOf(w.roster)} title=" " /></div>
         </details>
         <details className="group mt-1.5">
-          <summary className="flex cursor-pointer list-none items-center justify-between rounded-lg bg-background/50 px-3 py-2 text-xs font-semibold [&::-webkit-details-marker]:hidden">
-            {t("kwRulesLabel")} <span className="text-primary transition-transform group-open:rotate-90">›</span>
+          <summary className="kw-request-summary flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg bg-background/50 px-5 py-4 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+            {t("kwRulesLabel")} <span aria-hidden="true" className="shrink-0 text-2xl text-secondary transition-transform group-open:rotate-90">›</span>
           </summary>
           <p className="mt-1 whitespace-pre-wrap px-1 text-sm">{w.rules}</p>
         </details>
@@ -226,7 +229,7 @@ export function KwSection() {
             <p className="text-[11px] text-muted-foreground">{t("kwSearchOnlyReq")}</p>
             <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); runSearch(); }}>
               <input className={`${field} min-w-0 flex-1 bg-background/70`} placeholder={t("kwSearchPh")} value={q} onChange={(e) => { setQ(e.target.value); setSearched(false); }} />
-              <Button type="submit" variant="ghost" size="icon" className="winter-search-action" aria-label={t("kwSearch")} disabled={progress !== null}><img src={searchIce} alt="" width={40} height={40} className="h-10 w-10 object-contain" /></Button>
+              <Button type="submit" variant="ghost" size="icon" className="winter-search-action" aria-label={t("kwSearch")} disabled={progress !== null}>{winter ? <img src={searchIce} alt="" width={40} height={40} className="h-10 w-10 object-contain" /> : <Search className="h-5 w-5" />}</Button>
             </form>
             {progress !== null && (
               <div className="space-y-1" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>

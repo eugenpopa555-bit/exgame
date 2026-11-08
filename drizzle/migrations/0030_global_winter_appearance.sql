@@ -1,0 +1,2 @@
+ALTER TABLE public.site_settings ADD COLUMN winter_enabled boolean NOT NULL DEFAULT true;
+COMMENT ON COLUMN public.site_settings.winter_enabled IS 'Global visual season only; writes require verified superadmin through the app server function.';

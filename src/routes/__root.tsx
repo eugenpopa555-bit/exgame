@@ -20,7 +20,7 @@ import { Toaster } from "../components/ui/sonner";
 import { KwInvitePopup } from "../components/exg/KwInvitePopup";
 import { PhonePush } from "../components/exg/PhonePush";
 import { AppUpdate } from "../components/exg/AppUpdate";
-import { WinterAtmosphere } from "../components/exg/WinterAtmosphere";
+import { SeasonProvider } from '../lib/season-provider';
 
 function NotFoundComponent() {
   return (
@@ -120,8 +120,7 @@ function RootShell({ children }: { children: ReactNode }) {
       <head>
         <HeadContent />
       </head>
-      <body className="winter-app">
-        <WinterAtmosphere />
+      <body>
         {children}
         <Scripts />
       </body>
@@ -136,6 +135,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <I18nProvider>
+        <SeasonProvider>
         <AuthProvider>
           <AppFrame>
             <Outlet />
@@ -146,6 +146,7 @@ function RootComponent() {
           <AppUpdate />
           <Toaster position="top-center" />
         </AuthProvider>
+        </SeasonProvider>
       </I18nProvider>
     </QueryClientProvider>
   );

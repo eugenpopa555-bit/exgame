@@ -14,6 +14,8 @@ import winterCardSnow from "@/assets/winter-card-snow.jpg";
 import { WinterMusic, WinterSnow } from "@/components/exg/WinterShop";
 import { Button } from "@/components/ui/button";
 import { shopPricing } from "@/lib/shop-pricing";
+import { useWinter } from '@/lib/season-provider';
+import { Plus } from 'lucide-react';
 
 export const Route = createFileRoute("/shop")({
   head: () => ({
@@ -37,18 +39,19 @@ function ProductImg({ path }: { path: string | null }) {
 }
 
 function Shop() {
+  const winter = useWinter();
   const { lang } = useI18n();
   const L = (ro: string, ru: string) => (lang === "ru" ? ru : ro);
   const { data, isLoading } = useShopProducts();
   const [pick, setPick] = useState<ShopProduct | null>(null);
   return (
     <main className="winter-shop relative isolate min-h-dvh px-4 pb-28 pt-3">
-      <WinterSnow />
+      {winter && <WinterSnow />}
       <div className="relative z-10 space-y-6">
       <div className="winter-heading flex items-center gap-3 py-2">
         <BackButton />
         <h1 className="flex-1 text-center text-2xl italic">FREE FIRE</h1>
-        <WinterMusic />
+        {winter && <WinterMusic />}
       </div>
       <p className="text-xs uppercase tracking-widest text-secondary">{L("Diamante Free Fire CIS", "Алмазы Free Fire CIS")} · {data?.length ?? 0}</p>
       {!SHOP_PAYMENTS_ENABLED && (
@@ -61,16 +64,16 @@ function Shop() {
         <ul className="grid grid-cols-2 gap-x-5 gap-y-7 px-1.5 pt-3">
           {data?.map((p) => (
             <li key={p.id}>
-              <Button variant="ghost" disabled={!p.available} aria-label={L(`Cumpără ${p.diamonds} diamante`, `Купить ${p.diamonds} алмазов`)} onClick={() => setPick(p)} style={{ backgroundImage: `linear-gradient(to bottom, color-mix(in oklab, var(--winter-deep) 15%, transparent), color-mix(in oklab, var(--winter-deep) 70%, transparent)), url(${winterCardSnow})` }} className="winter-product relative flex h-auto min-h-48 w-full flex-col gap-2 whitespace-normal px-2 pb-3 pt-8 text-center transition-transform active:scale-[.98] disabled:opacity-50">
-                {CARD_FLAKES.map((f, i) => <span key={i} aria-hidden="true" className="winter-fx winter-flake" style={{ left: `${f[0]}%`, fontSize: f[1], animationDuration: `${f[2]}s`, animationDelay: `-${f[3]}s` }}>❄</span>)}
-                <img src={packageFrame} alt="" aria-hidden="true" width={1024} height={1024} className="winter-package-frame" />
+              <Button variant="ghost" disabled={!p.available} aria-label={L(`Cumpără ${p.diamonds} diamante`, `Купить ${p.diamonds} алмазов`)} onClick={() => setPick(p)} style={winter ? { backgroundImage: `linear-gradient(to bottom, color-mix(in oklab, var(--winter-deep) 15%, transparent), color-mix(in oklab, var(--winter-deep) 70%, transparent)), url(${winterCardSnow})` } : undefined} className="winter-product relative flex h-auto min-h-48 w-full flex-col gap-2 whitespace-normal px-2 pb-3 pt-8 text-center transition-transform active:scale-[.98] disabled:opacity-50">
+                {winter && CARD_FLAKES.map((f, i) => <span key={i} aria-hidden="true" className="winter-fx winter-flake" style={{ left: `${f[0]}%`, fontSize: f[1], animationDuration: `${f[2]}s`, animationDelay: `-${f[3]}s` }}>❄</span>)}
+                {winter && <img src={packageFrame} alt="" aria-hidden="true" width={1024} height={1024} className="winter-package-frame" />}
                 <ProductImg path={p.image_path} />
                 <span className="min-w-0">
                   <span className="block font-display text-base">{p.diamonds} 💎</span>
                   <span className="text-[11px] text-muted-foreground">{L("Reîncărcare", "Пополнение")} · {p.region}</span>
                 </span>
                 {p.available ? <PackagePrice product={p} /> : <span className="font-display text-gold">{L("Indisponibil", "Нет в наличии")}</span>}
-                <span className="winter-plus-target" aria-hidden="true"><img src={snowyPlus} alt="" width={816} height={816} loading="lazy" className="winter-snowy-plus" /></span>
+                <span className="winter-plus-target" aria-hidden="true">{winter ? <img src={snowyPlus} alt="" width={816} height={816} loading="lazy" className="winter-snowy-plus" /> : <Plus className="h-5 w-5" />}</span>
               </Button>
             </li>
           ))}

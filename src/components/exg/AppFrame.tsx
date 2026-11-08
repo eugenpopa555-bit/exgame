@@ -14,6 +14,8 @@ import { useNotifications } from "@/lib/notifications";
 import { PhonePushControl } from "./PhonePush";
 import { TelegramConnect } from "./TelegramConnect";
 import { Button } from "@/components/ui/button";
+import { Bell } from 'lucide-react';
+import { useWinter } from '@/lib/season-provider';
 
 const tabs: { to: "/" | "/turneu" | "/mesaje" | "/clanuri" | "/profil"; key: Key }[] = [
   { to: "/", key: "home" },
@@ -131,13 +133,14 @@ export function PageHeader({ title, right }: { title?: string; right?: ReactNode
 }
 
 function NotificationBell() {
+  const winter = useWinter();
   const { t } = useI18n();
   const { userId } = useAuth();
   const { unread } = useNotifications();
   if (!userId) return null;
   return (
     <Link to="/notificari" aria-label={t("notificationsTitle")} className="relative text-muted-foreground transition-colors hover:text-primary">
-      <img src={bellIce} alt="" width={28} height={32} className="h-8 w-7 object-contain" />
+      {winter ? <img src={bellIce} alt="" width={28} height={32} className="h-8 w-7 object-contain" /> : <Bell className="h-6 w-6" />}
       {unread > 0 && (
         <span className="absolute -right-1.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">
           {unread}

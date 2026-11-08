@@ -50,6 +50,8 @@ export function useSettings() {
   return useQuery({
     queryKey: ["settings"],
     queryFn: async () => (await supabase.from("site_settings").select("*").eq("id", 1).maybeSingle()).data,
+    refetchInterval: 15_000,
+    refetchOnWindowFocus: true,
   });
 }
 

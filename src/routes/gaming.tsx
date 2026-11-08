@@ -13,6 +13,7 @@ import { WHEEL_SEGMENTS, remainingWheelMs, wheelTarget, type WheelState } from '
 import snowCap from '@/assets/winter-snow-cap.png';
 import frostRing from '@/assets/lucky-frost-ring.png';
 import blueIcicle from '@/assets/lucky-blue-icicle.png';
+import { useWinter } from '@/lib/season-provider';
 
 export const Route = createFileRoute('/gaming')({
   head: () => ({ meta: [
@@ -26,6 +27,7 @@ export const Route = createFileRoute('/gaming')({
 });
 
 function Gaming() {
+  const winter = useWinter();
   const { lang } = useI18n();
   const L = (ro: string, ru: string) => lang === 'ru' ? ru : ro;
   const { userId, ready } = useAuth();
@@ -69,25 +71,25 @@ function Gaming() {
     } catch { setError(true); setBusy(false); locked.current = false; void client.invalidateQueries({ queryKey: key }); }
   };
   return <main className="winter-shop lucky-page relative isolate min-h-dvh px-4 pb-28 pt-3">
-    <WinterSnow />
+    {winter && <WinterSnow />}
     <div className="relative z-10 mx-auto max-w-xl">
-      <header className="flex items-center gap-3 py-2"><BackButton /><h1 className="winter-heading flex-1 text-center text-2xl italic">{L('GAMING', 'ИГРЫ')}</h1><Snowflake className="text-secondary" aria-hidden="true" /></header>
-      <div className="mt-5 text-center"><p className="text-xs text-secondary">EX GAMING · WINTERLANDS</p><h2 className="mt-2 font-display text-2xl">{L('ROATA NOROCULUI', 'КОЛЕСО УДАЧИ')}</h2></div>
+      <header className="flex items-center gap-3 py-2"><BackButton /><h1 className="winter-heading flex-1 text-center text-2xl italic">{L('GAMING', 'ИГРЫ')}</h1>{winter && <Snowflake className="text-secondary" aria-hidden="true" />}</header>
+      <div className="mt-5 text-center"><p className="text-xs text-secondary">{winter ? 'EX GAMING · WINTERLANDS' : 'EX GAMING'}</p><h2 className="mt-2 font-display text-2xl">{L('ROATA NOROCULUI', 'КОЛЕСО УДАЧИ')}</h2></div>
       <p role="note" className="mt-4 border-l-2 border-gold bg-gold/10 px-3 py-3 text-sm text-foreground">{L('Mod demonstrativ: premiile nu sunt disponibile până la activarea plăților și conectarea furnizorului. Rotirea nu livrează diamante.', 'Демонстрационный режим: призы недоступны до подключения оплаты и поставщика. Вращение не начисляет алмазы.')}</p>
       <div className="lucky-stage mt-8">
-        <img className="lucky-pointer" src={blueIcicle} alt="" width={165} height={1107} aria-hidden="true" />
+        {winter ? <img className="lucky-pointer" src={blueIcicle} alt="" width={165} height={1107} aria-hidden="true" /> : <span className="normal-wheel-pointer" aria-hidden="true" />}
         <div className="lucky-rim">
           <div className="lucky-wheel" ref={node => { if (node) node.style.setProperty('--wheel-rotation', `${rotation}deg`); }} onTransitionEnd={finish}>
             {WHEEL_SEGMENTS.map((diamonds, i) => <div key={i} className="lucky-segment" style={{ '--segment-angle': `${i * 45 + 22.5}deg` } as CSSProperties}>
               {diamonds ? <strong className="lucky-prize">{diamonds} <span aria-hidden="true">💎</span></strong> : <><RotateCcw aria-hidden="true" /><span>{L('Mai', 'Ещё')}<br />{L('încearcă', 'попытка')}</span></>}
             </div>)}
           </div>
-          <img className="lucky-frost-ring" src={frostRing} alt="" width={1024} height={1024} aria-hidden="true" />
-          <div className="lucky-hub" aria-hidden="true"><Snowflake /></div>
+          {winter && <img className="lucky-frost-ring" src={frostRing} alt="" width={1024} height={1024} aria-hidden="true" />}
+          <div className="lucky-hub" aria-hidden="true">{winter ? <Snowflake /> : <RotateCcw />}</div>
         </div>
       </div>
       <div className="mt-7 flex flex-col items-center gap-3">
-        {!userId && ready ? <Button asChild className="lucky-start"><Link to="/auth" search={{ next: '/gaming' }}>{L('Autentifică-te', 'Войти')}</Link></Button> : <Button className="lucky-start" disabled={busy || !status.data || remaining > 0 || !ready} onClick={start}><img src={snowCap} alt="" width={1536} height={512} aria-hidden="true" />{busy ? L('SE ÎNVÂRTE…', 'ВРАЩАЕТСЯ…') : 'START'}</Button>}
+        {!userId && ready ? <Button asChild className="lucky-start"><Link to="/auth" search={{ next: '/gaming' }}>{L('Autentifică-te', 'Войти')}</Link></Button> : <Button className="lucky-start" disabled={busy || !status.data || remaining > 0 || !ready} onClick={start}>{winter && <img src={snowCap} alt="" width={1536} height={512} aria-hidden="true" />}{busy ? L('SE ÎNVÂRTE…', 'ВРАЩАЕТСЯ…') : 'START'}</Button>}
         <p className="flex items-center gap-2 text-sm text-secondary"><Clock className="h-4 w-4" />{remaining > 0 ? `${L('Următoarea rotire', 'Следующее вращение')}: ${time}` : L('1 rotire gratuită / 24 ore', '1 бесплатное вращение / 24 часа')}</p>
       </div>
       <div className="mt-5 min-h-20 text-center" aria-live="polite">

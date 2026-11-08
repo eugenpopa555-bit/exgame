@@ -11,10 +11,13 @@ import { FfProfileDialog } from "./FfProfile";
 import { btn, btnGhost, btnSm, field } from "./ui";
 import { Button } from "@/components/ui/button";
 import searchIce from "@/assets/winter-search-icon.png";
+import { Search } from 'lucide-react';
+import { useWinter } from '@/lib/season-provider';
 
 type Detail = Awaited<ReturnType<typeof getPlayer>>;
 
 export function GlobalSearch() {
+  const winter = useWinter();
   const { lang } = useI18n();
   const ru = lang === "ru";
   const L = (r: string, u: string) => (ru ? u : r);
@@ -83,7 +86,7 @@ export function GlobalSearch() {
         onClick={() => setOpen(true)}
         className="winter-search mx-2 flex min-w-0 flex-1 items-center gap-1.5 rounded-full border border-border bg-card/70 px-3 py-2 text-xs text-muted-foreground transition-colors hover:text-primary"
       >
-        <img src={searchIce} alt="" width={20} height={20} className="h-5 w-5 shrink-0 object-contain" />
+        {winter ? <img src={searchIce} alt="" width={20} height={20} className="h-5 w-5 shrink-0 object-contain" /> : <Search className="h-5 w-5 shrink-0" />}
         <span className="truncate">{L("Caută jucători", "Найти игроков")}</span>
       </button>
       {open && createPortal(
@@ -99,7 +102,7 @@ export function GlobalSearch() {
               <>
                 <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); run(); }}>
                   <input ref={input} className={`${field} winter-search-field min-w-0 flex-1`} value={q} onChange={(e) => setQ(e.target.value)} placeholder={L("UID Free Fire sau nickname", "UID Free Fire или ник")} />
-                  <Button type="submit" variant="ghost" size="icon" className="winter-search-action" aria-label={L("Caută", "Поиск")} disabled={busy}>{busy ? <span className="winter-search-loading" /> : <img src={searchIce} alt="" width={40} height={40} className="h-10 w-10 object-contain" />}</Button>
+                  <Button type="submit" variant="ghost" size="icon" className="winter-search-action" aria-label={L("Caută", "Поиск")} disabled={busy}>{busy ? <span>…</span> : winter ? <img src={searchIce} alt="" width={40} height={40} className="h-10 w-10 object-contain" /> : <Search className="h-5 w-5" />}</Button>
                 </form>
                 <p className="mt-2 text-xs text-muted-foreground">{L("Nickname: doar jucători EX GAMING. UID: orice jucător Free Fire.", "Ник: только игроки EX GAMING. UID: любой игрок Free Fire.")}</p>
                 {res && (

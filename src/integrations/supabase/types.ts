@@ -1083,6 +1083,7 @@ export type Database = {
           rules_ro: string
           rules_ru: string
           updated_at: string
+          winter_enabled: boolean
         }
         Insert: {
           announcement_ro?: string
@@ -1094,6 +1095,7 @@ export type Database = {
           rules_ro?: string
           rules_ru?: string
           updated_at?: string
+          winter_enabled?: boolean
         }
         Update: {
           announcement_ro?: string
@@ -1105,6 +1107,7 @@ export type Database = {
           rules_ro?: string
           rules_ru?: string
           updated_at?: string
+          winter_enabled?: boolean
         }
         Relationships: []
       }

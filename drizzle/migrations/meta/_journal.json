@@ -211,6 +211,13 @@
       "when": 1794073774719,
       "tag": "0029_lucky_wheel_2000_diamonds",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1794097268108,
+      "tag": "0030_global_winter_appearance",
+      "breakpoints": true
     }
   ]
 }
