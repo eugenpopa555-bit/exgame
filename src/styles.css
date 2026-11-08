@@ -505,7 +505,7 @@ body:not(.winter-app) .lucky-start { background: var(--primary); color: var(--pr
 .kw-request-card details + details { margin-top: 12px; }
 
 /* New Year decor: Santa hat on brand + twinkling garland under header (decorative, pointer-inert) */
-.ny-hat { position:absolute; left:-10px; top:-17px; width:34px; height:auto; transform:rotate(-18deg); pointer-events:none; filter:drop-shadow(0 2px 3px rgb(0 0 0 / .5)); }
+.ny-hat { position:absolute; right:-12px; left:auto; top:-16px; width:32px; height:auto; transform:rotate(18deg) scaleX(-1); pointer-events:none; filter:drop-shadow(0 2px 3px rgb(0 0 0 / .5)); }
 .ny-garland { position:absolute; left:0; right:0; top:100%; height:auto; pointer-events:none; z-index:1; margin-top:-6px; }
 .ny-garland img { display:block; width:100%; height:auto; filter:drop-shadow(0 4px 6px rgb(0 0 0 / .55)); }
 .ny-bulb { position:absolute; width:9px; height:9px; margin:-4.5px 0 0 -4.5px; border-radius:50%; background:var(--c); box-shadow:0 0 6px 2px var(--c), 0 0 14px 4px var(--c); mix-blend-mode:screen; animation:ny-twinkle 2.4s ease-in-out infinite; }
