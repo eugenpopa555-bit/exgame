@@ -505,12 +505,10 @@ body:not(.winter-app) .lucky-start { background: var(--primary); color: var(--pr
 .kw-request-card details + details { margin-top: 12px; }
 
 /* New Year decor: light-wrapped edges replace the winter header's icy rim. */
-.ny-garland { position:absolute; inset:-4px 0 -8px; pointer-events:none; z-index:2; }
+.ny-garland { position:absolute; inset:auto 0 -8px; height:24px; pointer-events:none; z-index:2; }
 .ny-strand { position:absolute; left:-3px; display:block; width:calc(100% + 6px); height:20px; object-fit:fill; filter:drop-shadow(0 2px 3px rgb(0 0 0 / .55)); }
-.ny-strand-top { top:0; transform:scaleY(-1); }
 .ny-strand-bottom { bottom:0; }
 .ny-bulb { position:absolute; width:6px; height:6px; margin:-3px 0 0 -3px; border-radius:50%; background:var(--c); box-shadow:0 0 5px 1px var(--c), 0 0 11px 3px var(--c); mix-blend-mode:screen; animation:ny-twinkle 2.4s ease-in-out infinite; }
-.ny-bulb-top { top:9px; }
 .ny-bulb-bottom { bottom:1px; }
 @keyframes ny-twinkle { 0%,100%{opacity:.25; transform:scale(.7)} 45%{opacity:1; transform:scale(1.15)} 70%{opacity:.6} }
 @media (prefers-reduced-motion: reduce) { .ny-bulb { animation:none; opacity:.8; } }
