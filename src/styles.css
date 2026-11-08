@@ -450,10 +450,8 @@
 @keyframes winter-search-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .winter-search-loading { animation: none; } }
 .winter-settings > div:first-child { padding-top: 22px; }
-.winter-avatar-choice { position: relative; isolation: isolate; border: 0; border-radius: 12px; background: var(--winter-panel-surface); color: var(--foreground); }
-.winter-avatar-choice::after { content: ""; position: absolute; inset: 0; background: url("./assets/winter-auth-smooth-rim.png") center / 100% 100% no-repeat; pointer-events: none; }
-.winter-avatar-choice:hover { background: var(--winter-panel-surface); }
-.winter-avatar-choice[aria-pressed="true"], .winter-avatar-choice[aria-pressed="true"]:hover { background: var(--wheel-crystal); color: var(--winter-deep); box-shadow: 0 0 10px color-mix(in oklch, var(--winter-ice) 45%, transparent); }
+.winter-avatar-choice, .winter-avatar-choice:hover, .winter-avatar-choice[aria-pressed="true"] { border: 0; border-radius: 0; background: transparent; color: var(--foreground); box-shadow: none; }
+.winter-avatar-choice[aria-pressed="true"] > span { color: var(--winter-ice); font-weight: 700; }
 .winter-settings, .winter-search-dialog, .winter-kw-controls { --primary: var(--winter-ice); --primary-foreground: var(--winter-deep); --ring: var(--winter-ice); }
 .winter-lang-switch { position: relative; isolation: isolate; padding: 7px; border: 0; background: var(--winter-panel-surface); }
 .winter-lang-switch::after { content: ""; position: absolute; inset: 0; background: url("./assets/winter-auth-smooth-rim.png") center / 100% 100% no-repeat; pointer-events: none; }
