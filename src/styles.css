@@ -441,6 +441,8 @@
 .winter-framed::after { content: ""; position: absolute; inset: 1px; border: 16px solid transparent; border-image: url("./assets/winter-package-frame.png") 64 / 16px / 0 stretch; pointer-events: none; z-index: 5; opacity: 1; animation: none; transition: none; }
 .winter-framed { position: relative; isolation: isolate; border-color: transparent; border-radius: 8px; }
 .winter-feature::after { inset: 0; border: 0; background: url("./assets/winter-package-frame.png") center / 100% 100% no-repeat; }
+.winter-feature { border: 0; background: transparent; box-shadow: none; }
+.winter-feature > img, .winter-feature > img + div { clip-path: inset(2% 2% round 4px); }
 .winter-app .own-clan-bar { min-height: 116px; padding: 24px 24px; }
 .winter-back { margin: 7px; color: var(--foreground); background: var(--background); }
 .profile-main > .ff-id-header { margin-inline: -1rem; width: calc(100% + 2rem); }
