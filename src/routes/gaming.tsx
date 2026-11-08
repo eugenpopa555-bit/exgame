@@ -14,6 +14,7 @@ import snowCap from '@/assets/winter-snow-cap.png';
 import frostRing from '@/assets/lucky-frost-ring.png';
 import blueIcicle from '@/assets/lucky-blue-icicle.png';
 import { useWinter } from '@/lib/season-provider';
+import { NewYearGarland } from '@/components/exg/NewYearDecor';
 
 export const Route = createFileRoute('/gaming')({
   head: () => ({ meta: [
@@ -73,7 +74,7 @@ function Gaming() {
   return <main className="winter-shop lucky-page relative isolate min-h-dvh px-4 pb-28 pt-3">
     {winter && <WinterSnow />}
     <div className="relative z-10 mx-auto max-w-xl">
-      <header className="flex items-center gap-3 py-2"><BackButton /><h1 className="winter-heading flex-1 text-center text-2xl italic">{L('GAMING', 'ИГРЫ')}</h1>{winter && <Snowflake className="text-secondary" aria-hidden="true" />}</header>
+      <header className="winter-garland-header relative flex items-center gap-3 py-2"><NewYearGarland /><BackButton /><h1 className="winter-heading flex-1 text-center text-2xl italic">{L('GAMING', 'ИГРЫ')}</h1>{winter && <Snowflake className="text-secondary" aria-hidden="true" />}</header>
       <div className="mt-5 text-center"><p className="text-xs text-secondary">{winter ? 'EX GAMING · WINTERLANDS' : 'EX GAMING'}</p><h2 className="mt-2 font-display text-2xl">{L('ROATA NOROCULUI', 'КОЛЕСО УДАЧИ')}</h2></div>
       <p role="note" className="mt-4 border-l-2 border-gold bg-gold/10 px-3 py-3 text-sm text-foreground">{L('Mod demonstrativ: premiile nu sunt disponibile până la activarea plăților și conectarea furnizorului. Rotirea nu livrează diamante.', 'Демонстрационный режим: призы недоступны до подключения оплаты и поставщика. Вращение не начисляет алмазы.')}</p>
       <div className="lucky-stage mt-8">

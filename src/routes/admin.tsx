@@ -34,6 +34,7 @@ import { announcementInput } from "@/lib/announcements";
 import { Switch } from '@/components/ui/switch';
 import { useSettings } from '@/lib/data';
 import { winterEnabled } from '@/lib/season';
+import { NewYearGarland } from '@/components/exg/NewYearDecor';
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -60,7 +61,8 @@ function Admin() {
   const [tab, setTab] = useState<(typeof TABS)[number]>("admin_hero");
   return (
     <div className="px-4 pb-10">
-      <header className="flex items-center justify-between py-3">
+      <header className="winter-garland-header relative flex items-center justify-between py-3">
+        <NewYearGarland />
         <Link to="/">
           <Brand />
         </Link>

@@ -12,6 +12,7 @@ import { rosterOf, type KwPlayer } from "@/components/exg/KwRoster";
 import { useFfProfile } from "@/components/exg/FfProfile";
 import { StoredAvatar } from "@/components/exg/Img";
 import kwRoom from "@/assets/kw-room.jpg";
+import { NewYearGarland } from "@/components/exg/NewYearDecor";
 
 export const Route = createFileRoute("/kwroom/$id")({
   head: () => ({
@@ -207,7 +208,8 @@ function Room({ id, t }: { id: string; t: (k: any) => string }) {
   return (
     <div className="kw-room fixed inset-0 z-[60] flex flex-col overflow-hidden text-foreground">
       {/* Top bar */}
-      <header className="flex shrink-0 items-center gap-3 px-[max(0.75rem,env(safe-area-inset-left))] pt-[max(0.25rem,env(safe-area-inset-top))]">
+      <header className="winter-garland-header relative flex shrink-0 items-center gap-3 px-[max(0.75rem,env(safe-area-inset-left))] pt-[max(0.25rem,env(safe-area-inset-top))]">
+        <NewYearGarland />
         <div className="kw-room-me flex min-w-0 items-center gap-2 pr-6">
           <StoredAvatar bucket="avatars" path={profile?.avatar_url ?? null} fallback={profile?.ff_nickname ?? "EX"} className="h-9 w-9 shrink-0 rounded-sm" />
           <div className="min-w-0 leading-tight">

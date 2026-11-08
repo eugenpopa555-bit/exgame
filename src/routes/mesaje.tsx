@@ -17,6 +17,7 @@ import { RoleBadge, type ClanRank } from "@/components/exg/RoleBadge";
 import { useFfProfile } from "@/components/exg/FfProfile";
 import { Button } from "@/components/ui/button";
 import { Paperclip, Smile, Send } from "lucide-react";
+import { NewYearGarland } from "@/components/exg/NewYearDecor";
 
 type Msg = Database["public"]["Tables"]["messages"]["Row"];
 type Author = { id: string; ff_nickname: string | null; avatar_url: string | null };
@@ -148,7 +149,8 @@ function KwChat({ war, clanId }: { war: Database["public"]["Tables"]["clan_wars"
   const otherClosed = side === "from" ? war.to_closed : war.from_closed;
   return (
     <div className="flex h-full flex-col">
-      <header className="flex shrink-0 items-center gap-3 border-b border-border bg-background/90 px-3 py-2.5 backdrop-blur">
+      <header className="winter-garland-header relative flex shrink-0 items-center gap-3 border-b border-border bg-background/90 px-3 py-2.5 backdrop-blur">
+        <NewYearGarland />
         <BackButton />
         <StoredAvatar bucket="clan-logos" path={war.other?.logo_url ?? null} fallback={war.other?.name ?? "CL"} />
         <div className="min-w-0 flex-1">
@@ -226,7 +228,8 @@ function KwChat({ war, clanId }: { war: Database["public"]["Tables"]["clan_wars"
 function MessagesHeader() {
   const { t } = useI18n();
   return (
-    <header className="winter-chat-header flex shrink-0 items-center gap-3 border-b border-border bg-background/90 px-3 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur">
+    <header className="winter-chat-header winter-garland-header relative flex shrink-0 items-center gap-3 border-b border-border bg-background/90 px-3 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur">
+      <NewYearGarland />
       <BackButton />
       <h1 className="min-w-0 text-base">{t("messages")}</h1>
     </header>
@@ -399,7 +402,8 @@ function ChatRoom({ clanId }: { clanId: string }) {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="winter-chat-header flex shrink-0 items-center gap-3 border-b border-border bg-background/90 px-3 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur">
+      <header className="winter-chat-header winter-garland-header relative flex shrink-0 items-center gap-3 border-b border-border bg-background/90 px-3 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur">
+        <NewYearGarland />
         <BackButton />
         <StoredAvatar bucket="clan-logos" path={clan.logo_url} fallback={clan.name ?? "CL"} />
         <div className="min-w-0 flex-1">

@@ -1,12 +1,15 @@
 import garland from "@/assets/xmas-garland-straight.png";
+import { useWinter } from "@/lib/season-provider";
 
 const COLORS = ["#ff3b3b", "#ffd23b", "#3bff6a", "#3bb4ff", "#ff4fd8", "#ff8a2b"];
 const BULBS = Array.from({ length: 12 }, (_, i) => ({
   x: 3 + i * 8.5,
 }));
 
-/** Decorative, pointer-inert garland replacing the winter header's icy edges. */
+/** Decorative, pointer-inert thin garland for winter page headers. */
 export function NewYearGarland() {
+  const winter = useWinter();
+  if (!winter) return null;
   return (
     <div aria-hidden className="ny-garland">
       <img className="ny-strand ny-strand-bottom" src={garland} alt="" width={1920} height={405} />

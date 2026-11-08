@@ -137,7 +137,7 @@ export function PageHeader({ title, right }: { title?: string; right?: ReactNode
   return (
     <header
       className="winter-header sticky top-0 z-30 flex items-center justify-between bg-background/80 px-4 py-3 backdrop-blur"
-      style={winter ? { paddingBottom: 40 } : undefined}
+      style={winter ? { paddingBottom: 22 } : undefined}
     >
       <span className="relative shrink-0">
         <Brand />
