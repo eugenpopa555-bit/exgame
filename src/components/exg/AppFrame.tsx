@@ -10,6 +10,8 @@ import { useLiveSiteData } from "@/lib/live";
 import { CrownGroupIcon, GearIcon, PlaneBadgeIcon, TrophyGemIcon } from "./icons";
 import { GlobalSearch } from "./GlobalSearch";
 import bellIce from "@/assets/winter-bell-icon.png";
+import santaHat from "@/assets/santa-hat.png";
+import { NewYearGarland } from "./NewYearDecor";
 import { useNotifications } from "@/lib/notifications";
 import { PhonePushControl } from "./PhonePush";
 import { TelegramConnect } from "./TelegramConnect";
@@ -119,9 +121,14 @@ export function AppFrame({ children }: { children: ReactNode }) {
 
 export function PageHeader({ title, right }: { title?: string; right?: ReactNode }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const winter = useWinter();
   return (
     <header className="winter-header sticky top-0 z-30 flex items-center justify-between bg-background/80 px-4 py-3 backdrop-blur">
-      <span className="shrink-0"><Brand /></span>
+      <span className="relative shrink-0">
+        <Brand />
+        {winter && <img src={santaHat} alt="" aria-hidden width={765} height={587} className="ny-hat" />}
+      </span>
+      {winter && <NewYearGarland />}
       {path !== "/auth" && <GlobalSearch />}
       <div className="flex shrink-0 items-center gap-3">
         {path !== "/auth" && <NotificationBell />}
