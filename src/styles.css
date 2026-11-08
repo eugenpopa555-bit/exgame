@@ -504,10 +504,14 @@ body:not(.winter-app) .lucky-start { background: var(--primary); color: var(--pr
 :where(.winter-app) .kw-request-card { padding: 24px; }
 .kw-request-card details + details { margin-top: 12px; }
 
-/* New Year decor: twinkling garland under header (decorative, pointer-inert) */
-.ny-garland { position:absolute; left:0; right:0; top:100%; height:auto; pointer-events:none; z-index:1; margin-top:-6px; }
-.ny-garland img { display:block; width:100%; height:auto; filter:drop-shadow(0 4px 6px rgb(0 0 0 / .55)); }
-.ny-bulb { position:absolute; width:9px; height:9px; margin:-4.5px 0 0 -4.5px; border-radius:50%; background:var(--c); box-shadow:0 0 6px 2px var(--c), 0 0 14px 4px var(--c); mix-blend-mode:screen; animation:ny-twinkle 2.4s ease-in-out infinite; }
+/* New Year decor: a slim garland wraps the login header without hanging into the page. */
+.ny-garland { position:absolute; inset:-4px 0 -8px; pointer-events:none; z-index:2; }
+.ny-strand { position:absolute; left:-3px; display:block; width:calc(100% + 6px); height:20px; object-fit:fill; filter:drop-shadow(0 2px 3px rgb(0 0 0 / .55)); }
+.ny-strand-top { top:0; transform:scaleY(-1); }
+.ny-strand-bottom { bottom:0; }
+.ny-bulb { position:absolute; width:6px; height:6px; margin:-3px 0 0 -3px; border-radius:50%; background:var(--c); box-shadow:0 0 5px 1px var(--c), 0 0 11px 3px var(--c); mix-blend-mode:screen; animation:ny-twinkle 2.4s ease-in-out infinite; }
+.ny-bulb-top { top:9px; }
+.ny-bulb-bottom { bottom:1px; }
 @keyframes ny-twinkle { 0%,100%{opacity:.25; transform:scale(.7)} 45%{opacity:1; transform:scale(1.15)} 70%{opacity:.6} }
 @media (prefers-reduced-motion: reduce) { .ny-bulb { animation:none; opacity:.8; } }
 
