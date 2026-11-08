@@ -139,7 +139,7 @@ export function PageHeader({ title, right }: { title?: string; right?: ReactNode
       <span className="relative shrink-0">
         <Brand />
       </span>
-      {winter && path === "/auth" && <NewYearGarland />}
+      {winter && <NewYearGarland />}
       {path !== "/auth" && <GlobalSearch />}
       <div className="flex shrink-0 items-center gap-3">
         {path !== "/auth" && <NotificationBell />}

@@ -6,7 +6,7 @@ const BULBS = Array.from({ length: 24 }, (_, i) => ({
   edge: i < 12 ? "top" : "bottom",
 }));
 
-/** Decorative, pointer-inert garland wrapped around the login header edges. */
+/** Decorative, pointer-inert garland replacing the winter header's icy edges. */
 export function NewYearGarland() {
   return (
     <div aria-hidden className="ny-garland">
