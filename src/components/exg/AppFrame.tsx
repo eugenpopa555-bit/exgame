@@ -13,6 +13,7 @@ import bellIce from "@/assets/winter-bell-icon.png";
 import { useNotifications } from "@/lib/notifications";
 import { PhonePushControl } from "./PhonePush";
 import { TelegramConnect } from "./TelegramConnect";
+import { Button } from "@/components/ui/button";
 
 const tabs: { to: "/" | "/turneu" | "/mesaje" | "/clanuri" | "/profil"; key: Key }[] = [
   { to: "/", key: "home" },
@@ -25,15 +26,16 @@ const tabs: { to: "/" | "/turneu" | "/mesaje" | "/clanuri" | "/profil"; key: Key
 export function LangSwitch() {
   const { lang, setLang } = useI18n();
   return (
-    <div className="flex rounded-full border border-border bg-card p-0.5 text-xs font-semibold">
+    <div className="winter-lang-switch flex shrink-0 rounded-full border border-border bg-card p-0.5 text-xs font-semibold">
       {(["ro", "ru"] as const).map((l) => (
-        <button
+        <Button variant="ghost" size="sm"
           key={l}
           onClick={() => setLang(l)}
-          className={`rounded-full px-2.5 py-1 uppercase transition-colors ${lang === l ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+          aria-pressed={lang === l}
+          className={`h-8 rounded-full px-2.5 py-1 uppercase transition-colors ${lang === l ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
         >
           {l}
-        </button>
+        </Button>
       ))}
     </div>
   );

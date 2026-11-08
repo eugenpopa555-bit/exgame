@@ -450,6 +450,19 @@
 @keyframes winter-search-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .winter-search-loading { animation: none; } }
 .winter-settings > div:first-child { padding-top: 22px; }
+.winter-settings, .winter-search-dialog, .winter-kw-controls { --primary: var(--winter-ice); --primary-foreground: var(--winter-deep); --ring: var(--winter-ice); }
+.winter-lang-switch { position: relative; isolation: isolate; padding: 7px; border: 0; background: var(--winter-panel-surface); }
+.winter-lang-switch::after { content: ""; position: absolute; inset: 0; background: url("./assets/winter-auth-smooth-rim.png") center / 100% 100% no-repeat; pointer-events: none; }
+.winter-lang-switch button[aria-pressed="true"] { background: var(--wheel-crystal); color: var(--winter-deep); box-shadow: inset 0 2px 0 var(--winter-snow); }
+.winter-kw-controls button:not(.winter-search-action):not(.kw-player-row), .winter-kw-controls a.block, .winter-kw-controls summary, .winter-search-dialog a.bg-primary { position: relative; isolation: isolate; min-height: 46px; height: auto; white-space: normal; border-color: transparent; border-radius: 12px; padding: 12px 15px; background: var(--winter-panel-surface); color: var(--foreground); box-shadow: none; line-height: 1.4; }
+.winter-kw-controls.winter-kw-controls button.bg-primary, .winter-kw-controls.winter-kw-controls button[class*="bg-primary/"], .winter-search-dialog a.bg-primary { background: var(--wheel-crystal); color: var(--winter-deep); }
+.winter-kw-controls button:not(.winter-search-action):not(.kw-player-row)::after, .winter-kw-controls a.block::after, .winter-kw-controls summary::after, .winter-search-dialog a.bg-primary::after { content: ""; position: absolute; inset: 0; background: url("./assets/winter-auth-smooth-rim.png") center / 100% 100% no-repeat; pointer-events: none; }
+.winter-app .winter-kw-controls input, .winter-app .winter-kw-controls textarea { border: 0; border-radius: 12px; background: url("./assets/winter-auth-smooth-rim.png") center / 100% 100% no-repeat, var(--winter-panel-surface); box-shadow: none; padding: 16px; }
+.winter-kw-controls .grid-cols-2 { align-items: stretch; }
+.winter-kw-controls .grid-cols-2 > button { display: flex; align-items: center; justify-content: center; }
+.winter-header { isolation: isolate; padding-bottom: 22px; background: var(--winter-panel-surface); box-shadow: inset 0 2px 8px color-mix(in oklch, var(--winter-ice) 25%, transparent); }
+.winter-header::after { content: ""; position: absolute; inset: auto 0 0; height: 12px; border-bottom: 12px solid transparent; border-image: url("./assets/winter-package-frame.png") 64 / 0 0 12px 0 / 0 stretch; pointer-events: none; }
+.winter-settings .divide-y > :not(:last-child) { border-color: color-mix(in oklch, var(--winter-snow) 35%, transparent); }
 .winter-telegram { border-color: var(--winter-ice); }
 .winter-app input:not([type="checkbox"]):not([type="radio"]), .winter-app textarea, .winter-app select { border-color: var(--input); box-shadow: inset 0 1px 5px color-mix(in oklch, var(--winter-ice) 10%, transparent); }
 .winter-message { border: 1px solid color-mix(in oklch, var(--winter-ice) 50%, transparent); box-shadow: inset 0 1px 0 color-mix(in oklch, var(--winter-snow) 25%, transparent); }

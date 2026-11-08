@@ -88,7 +88,7 @@ export function GlobalSearch() {
       </button>
       {open && createPortal(
         <div className="fixed inset-0 z-50 flex items-start justify-center bg-background/80 px-3 pt-[calc(1rem+env(safe-area-inset-top))] backdrop-blur-sm" onClick={() => setOpen(false)}>
-          <div role="dialog" aria-label={L("Caută jucători", "Найти игроков")} className="glass-card max-h-[85dvh] w-full max-w-md overflow-y-auto p-6" onClick={(e) => e.stopPropagation()}>
+          <div role="dialog" aria-label={L("Caută jucători", "Найти игроков")} className="winter-search-dialog glass-card max-h-[85dvh] w-full max-w-md overflow-y-auto p-6" onClick={(e) => e.stopPropagation()}>
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-lg">{sel ? L("Profil jucător", "Профиль игрока") : L("Caută jucători", "Найти игроков")}</h2>
               <button aria-label="×" onClick={() => (sel ? setSel(null) : setOpen(false))} className="text-2xl leading-none text-muted-foreground">{sel ? "‹" : "×"}</button>
