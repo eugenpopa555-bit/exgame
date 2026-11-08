@@ -332,7 +332,13 @@
 :where(.winter-app) .winter-snow canvas { display: block; }
 :where(.winter-app) .winter-heading { color: var(--winter-snow); border-bottom: 1px solid color-mix(in oklch, var(--winter-ice) 35%, transparent); }
 :where(.winter-app) .winter-heading h1 { letter-spacing: 0; text-shadow: 0 2px 0 var(--winter-deep), 0 0 16px var(--winter-ice); }
-:where(.winter-app) .winter-sound { border-color: var(--winter-ice); color: var(--winter-snow); background: var(--winter-deep); }
+:where(.winter-app) .winter-sound { position: relative; isolation: isolate; width: 44px; height: 44px; margin: 4px; border: 0; border-radius: 6px; color: var(--winter-snow); background: var(--winter-panel-surface); box-shadow: none; }
+:where(.winter-app) .winter-sound::after { content: ""; position: absolute; inset: -4px; border: 8px solid transparent; border-image: url("./assets/winter-package-frame.png") 64 / 8px / 0 stretch; pointer-events: none; }
+:where(.winter-app) .winter-sound svg { width: 21px; height: 21px; filter: drop-shadow(0 0 2px var(--winter-ice)); }
+:where(.winter-app) .winter-shop-choice { position: relative; isolation: isolate; border: 0; border-radius: 6px; background: var(--winter-panel-surface); color: var(--winter-snow); box-shadow: none; line-height: 1.4; }
+:where(.winter-app) .winter-shop-choice::after { content: ""; position: absolute; inset: 0; border: 9px solid transparent; border-image: url("./assets/winter-package-frame.png") 64 / 9px / 0 stretch; pointer-events: none; }
+:where(.winter-app) .winter-shop-choice:hover { background: var(--winter-surface); color: var(--winter-snow); }
+:where(.winter-app) .winter-shop-choice[aria-pressed="true"] { background: var(--wheel-crystal); color: var(--winter-deep); }
 :where(.winter-app) .winter-product, :where(.winter-app) .winter-product:hover { border: 0; border-radius: 0; background: var(--winter-surface); color: var(--winter-snow); box-shadow: none; }
 :where(.winter-app) .winter-product { transform-style: preserve-3d; background-size: cover !important; background-position: center !important; }
 :where(.winter-app) .winter-plus-target { position: absolute; right: 15px; bottom: 20px; display: grid; place-items: center; width: 36px; height: 36px; filter: drop-shadow(0 1px 2px var(--winter-deep)) drop-shadow(0 0 2px var(--winter-snow)); }

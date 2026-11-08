@@ -115,8 +115,8 @@ function Checkout({ product, onBack }: { product: ShopProduct; onBack: () => voi
         <PackagePrice product={product} />
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <button onClick={() => reset("me")} className={`rounded-xl border py-3 font-display text-sm ${mode === "me" ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{L("PENTRU MINE", "ДЛЯ СЕБЯ")}</button>
-        <button onClick={() => reset("friend")} className={`rounded-xl border py-3 font-display text-sm ${mode === "friend" ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{L("PENTRU PRIETEN", "ДЛЯ ДРУГА")}</button>
+        <Button variant="outline" aria-pressed={mode === "me"} onClick={() => reset("me")} className={`winter-shop-choice h-auto min-h-16 whitespace-normal px-4 py-4 font-display text-sm ${mode === "me" ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{L("PENTRU MINE", "ДЛЯ СЕБЯ")}</Button>
+        <Button variant="outline" aria-pressed={mode === "friend"} onClick={() => reset("friend")} className={`winter-shop-choice h-auto min-h-16 whitespace-normal px-4 py-4 font-display text-sm ${mode === "friend" ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{L("PENTRU PRIETEN", "ДЛЯ ДРУГА")}</Button>
       </div>
 
       {mode === "me" && (!userId ? (
@@ -154,7 +154,7 @@ function Checkout({ product, onBack }: { product: ShopProduct; onBack: () => voi
           </button>
         </div>
       )}
-      <button className={`${btnGhost} w-full`} onClick={onBack}>{L("Înapoi la pachete", "Назад к пакетам")}</button>
+      <Button variant="outline" className="winter-shop-choice h-auto min-h-14 w-full whitespace-normal px-4 py-4" onClick={onBack}>{L("Înapoi la pachete", "Назад к пакетам")}</Button>
     </section>
   );
 }
