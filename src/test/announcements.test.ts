@@ -28,7 +28,7 @@ describe('global announcements', () => {
   });
   it('delivers to the player inbox even when no phone is registered', async () => {
     expect(await sendGlobalPhoneNotification({ data: { ro: 'Anunț', ru: '' } })).toEqual({ recipients: 8, queued: 0 });
-    expect(mocks.send).toHaveBeenCalledWith('send_global_announcement', expect.objectContaining({ _admin: '11111111-1111-4111-8111-111111111111', _ro: 'Anunț', _ru: '' }));
+    expect(mocks.send).toHaveBeenCalledWith('send_global_announcement_with_image', expect.objectContaining({ _admin: '11111111-1111-4111-8111-111111111111', _ro: 'Anunț', _ru: '' }));
   });
   it('does not report success when delivery fails', async () => {
     mocks.send.mockResolvedValue({ data: null, error: { message: 'failed' } });
@@ -36,6 +36,16 @@ describe('global announcements', () => {
   });
   it('rejects blank announcements', () => {
     expect(announcementInput.safeParse({ ro: ' ', ru: '' }).success).toBe(false);
+  });
+  it('sends the selected photo together with the announcement', async () => {
+    const imagePath = 'announcements/11111111-1111-4111-8111-111111111111.webp';
+    await sendGlobalPhoneNotification({ data: { ro: 'Anunț cu poză', ru: '', imagePath } });
+    expect(mocks.send).toHaveBeenCalledWith('send_global_announcement_with_image', expect.objectContaining({ _image: imagePath, _ro: 'Anunț cu poză' }));
+  });
+  it('rejects external URLs and unrelated private image paths', () => {
+    for (const imagePath of ['https://example.com/photo.webp', 'avatars/private.webp']) {
+      expect(announcementInput.safeParse({ ro: 'Anunț', ru: '', imagePath }).success).toBe(false);
+    }
   });
   it('shows the available language when the other translation is absent', () => {
     expect(announcementBody({ body_ro: 'Anunț', body_ru: '' }, 'ru')).toBe('Anunț');

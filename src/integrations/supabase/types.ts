@@ -668,6 +668,7 @@ export type Database = {
           created_at: string
           friendship_id: string | null
           id: string
+          image_path: string | null
           read: boolean
           request_id: string | null
           type: string
@@ -684,6 +685,7 @@ export type Database = {
           created_at?: string
           friendship_id?: string | null
           id?: string
+          image_path?: string | null
           read?: boolean
           request_id?: string | null
           type: string
@@ -700,6 +702,7 @@ export type Database = {
           created_at?: string
           friendship_id?: string | null
           id?: string
+          image_path?: string | null
           read?: boolean
           request_id?: string | null
           type?: string
@@ -903,6 +906,7 @@ export type Database = {
           created_at: string
           event_key: string
           id: string
+          image_path: string | null
           kind: string
           lease_id: string | null
           message_id: string | null
@@ -920,6 +924,7 @@ export type Database = {
           created_at?: string
           event_key: string
           id?: string
+          image_path?: string | null
           kind: string
           lease_id?: string | null
           message_id?: string | null
@@ -937,6 +942,7 @@ export type Database = {
           created_at?: string
           event_key?: string
           id?: string
+          image_path?: string | null
           kind?: string
           lease_id?: string | null
           message_id?: string | null
@@ -1174,6 +1180,7 @@ export type Database = {
           created_at: string
           event_key: string
           id: string
+          image_path: string | null
           lease_id: string | null
           notification_id: string | null
           status: string
@@ -1189,6 +1196,7 @@ export type Database = {
           created_at?: string
           event_key: string
           id?: string
+          image_path?: string | null
           lease_id?: string | null
           notification_id?: string | null
           status?: string
@@ -1204,6 +1212,7 @@ export type Database = {
           created_at?: string
           event_key?: string
           id?: string
+          image_path?: string | null
           lease_id?: string | null
           notification_id?: string | null
           status?: string
@@ -1447,6 +1456,19 @@ export type Database = {
       register_push_device: { Args: { _token: string }; Returns: undefined }
       send_global_announcement: {
         Args: { _admin: string; _event: string; _ro: string; _ru: string }
+        Returns: {
+          queued: number
+          recipients: number
+        }[]
+      }
+      send_global_announcement_with_image: {
+        Args: {
+          _admin: string
+          _event: string
+          _image?: string
+          _ro: string
+          _ru: string
+        }
         Returns: {
           queued: number
           recipients: number

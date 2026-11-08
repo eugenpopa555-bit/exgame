@@ -29,7 +29,7 @@ import { ShopAdmin } from "@/components/exg/ShopAdmin";
 import { prepareImage, uploadImage, useSignedUrl } from "@/lib/storage";
 import { sendGlobalPhoneNotification } from "@/lib/push.functions";
 import { Button } from "@/components/ui/button";
-import { Send } from "lucide-react";
+import { Send, ImagePlus, X } from "lucide-react";
 import { announcementInput } from "@/lib/announcements";
 import { Switch } from '@/components/ui/switch';
 import { useSettings } from '@/lib/data';
@@ -106,8 +106,10 @@ function SeasonControl() {
   const client = useQueryClient();
   const [busy, setBusy] = useState(false);
   const winter = winterEnabled(data);
-  return <div className="mb-4 flex items-center justify-between gap-4 border-b border-border py-4">
-    <label htmlFor="global-winter" className="font-semibold">{lang === 'ru' ? 'Зимний стиль' : 'Stil de iarnă'} <span className="text-sm text-muted-foreground">· {winter ? (lang === 'ru' ? 'Зима' : 'Iarnă') : (lang === 'ru' ? 'Обычный' : 'Normal')}</span></label>
+  return <section className="mb-6 space-y-3 border-y border-border py-5">
+    <h2 className="text-xl">{lang === 'ru' ? 'Внешний вид приложения' : 'Aspectul aplicației'}</h2>
+    <div className="flex items-center justify-between gap-4">
+    <label htmlFor="global-winter" className="font-semibold">{lang === 'ru' ? 'Зимние эффекты' : 'Efecte de iarnă'} <span className="text-sm text-muted-foreground">· {winter ? (lang === 'ru' ? 'Зима' : 'Iarnă') : (lang === 'ru' ? 'Обычный' : 'Normal')}</span></label>
     <Switch id="global-winter" checked={winter} disabled={busy || isLoading || !data} onCheckedChange={async enabled => {
       setBusy(true);
       try {
@@ -118,7 +120,9 @@ function SeasonControl() {
       } catch { toast.error(lang === 'ru' ? 'Не удалось сохранить' : 'Nu s-a putut salva'); }
       finally { setBusy(false); }
     }} />
-  </div>;
+    </div>
+    <p className="text-sm text-muted-foreground">{lang === 'ru' ? 'Выключено: обычный вид для всех, без снега, льда и зимней музыки.' : 'Oprit: aspect normal pentru toți, fără zăpadă, gheață și muzică de iarnă.'}</p>
+  </section>;
 }
 
 function ClansTab() {
@@ -458,6 +462,9 @@ function AnnouncementsTab() {
   const { t, lang } = useI18n();
   const send = useServerFn(sendGlobalPhoneNotification);
   const [message, setMessage] = useState({ ro: '', ru: '' });
+  const [imagePath, setImagePath] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const photo = useSignedUrl('site-media', imagePath);
   const [sending, setSending] = useState(false);
   const [recipients, setRecipients] = useState<number | null>(null);
   return <form className="space-y-4" onSubmit={async e => {
@@ -466,9 +473,10 @@ function AnnouncementsTab() {
     if (!parsed.success || sending) return;
     setSending(true);
     try {
-      const result = await send({ data: parsed.data });
+      const result = await send({ data: { ...parsed.data, imagePath } });
       setRecipients(result.recipients);
       setMessage({ ro: '', ru: '' });
+      setImagePath(null);
       toast.success(lang === 'ru' ? 'Уведомление отправлено' : 'Notificarea a fost trimisă');
     } catch { toast.error(t('error')); }
     finally { setSending(false); }
@@ -476,7 +484,22 @@ function AnnouncementsTab() {
     <h2 className="text-xl">{lang === 'ru' ? 'Новое уведомление' : 'Notificare nouă'}</h2>
     <label className="block text-sm">{t('annRo')}<textarea className={field} rows={4} maxLength={500} value={message.ro} onChange={e => setMessage({ ...message, ro: e.target.value })} /></label>
     <label className="block text-sm">{t('annRu')}<textarea className={field} rows={4} maxLength={500} value={message.ru} onChange={e => setMessage({ ...message, ru: e.target.value })} /></label>
-    <Button type="submit" disabled={sending || !announcementInput.safeParse(message).success}><Send className="size-4" />{sending ? (lang === 'ru' ? 'Отправка…' : 'Se trimite…') : (lang === 'ru' ? 'Отправить всем' : 'Trimite tuturor')}</Button>
+    <label className="block space-y-2 text-sm"><span className="flex items-center gap-2"><ImagePlus className="size-4" />{lang === 'ru' ? 'Фото (необязательно)' : 'Poză (opțional)'}</span><input type="file" accept="image/jpeg,image/png,image/webp" disabled={sending || uploading} onChange={async e => {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file) return;
+      setUploading(true);
+      try {
+        const blob = await prepareImage(file, 1, 1200);
+        if (!blob || blob.size > 1024 * 1024) throw new Error('Invalid image');
+        const path = await uploadImage('site-media', 'announcements', blob);
+        if (!path) throw new Error('Upload failed');
+        setImagePath(path);
+      } catch { toast.error(lang === 'ru' ? 'Не удалось загрузить фото' : 'Poza nu s-a putut încărca'); }
+      finally { setUploading(false); }
+    }} /></label>
+    {photo && <div className="space-y-2"><img src={photo} alt={lang === 'ru' ? 'Фото уведомления' : 'Poza notificării'} className="max-h-64 w-full rounded-lg object-contain" /><Button type="button" variant="outline" disabled={sending} onClick={() => setImagePath(null)}><X className="size-4" />{lang === 'ru' ? 'Убрать фото' : 'Scoate poza'}</Button></div>}
+    <Button type="submit" disabled={sending || uploading || !announcementInput.safeParse(message).success}><Send className="size-4" />{sending ? (lang === 'ru' ? 'Отправка…' : 'Se trimite…') : (lang === 'ru' ? 'Отправить всем' : 'Trimite tuturor')}</Button>
     {recipients !== null && <p role="status" className="text-sm text-secondary">{lang === 'ru' ? `Получателей: ${recipients}` : `Notificare trimisă către ${recipients} jucători.`}</p>}
   </form>;
 }

@@ -14,6 +14,12 @@ import { useFfProfile } from "@/components/exg/FfProfile";
 import { btnGhost, btnSm } from "@/components/exg/ui";
 import { Button } from "@/components/ui/button";
 import { announcementBody } from "@/lib/announcements";
+import { useSignedUrl } from '@/lib/storage';
+
+function AnnouncementPhoto({ path }: { path: string }) {
+  const url = useSignedUrl('site-media', path);
+  return url ? <img src={url} alt="EX GAMING" className="h-auto max-h-96 w-full rounded-lg object-contain" /> : null;
+}
 
 export const Route = createFileRoute("/notificari")({
   head: () => ({
@@ -73,6 +79,7 @@ function NotificationsPage() {
                 <li key={n.id} className="glass-card space-y-2 p-4 text-sm">
                   <p className="font-semibold text-primary">EX GAMING · {lang === 'ru' ? 'Объявление' : 'Anunț'}</p>
                   <p className="whitespace-pre-wrap break-words">{announcementBody(n, lang)}</p>
+                  {n.image_path && <AnnouncementPhoto path={n.image_path} />}
                   <p className="text-xs text-muted-foreground">{fmtDate(n.created_at, lang)}</p>
                 </li>
               );

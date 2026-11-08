@@ -98,6 +98,11 @@
 - [x] Clan list taps open the existing movable clan identity window with real captain, level, members and slogan; full clan page remains accessible inside the window.
 - [x] Authenticated list → identity (real level 2, 10/55 members) → captain UID 2709490297 passed at desktop, 430px and 320px; full clan page link and close/reopen verified; build OK.
 
+## Global announcement images and Admin appearance
+- [x] Add optional uploaded photo with preview/removal; attach atomically to owned inboxes and phone/Telegram queues, private recipient-scoped storage reads, signed provider delivery. Seventeen announcement/season/push tests passed.
+- [x] Make existing global Iarnă/Normal control prominent directly below Admin heading, with clear off-state description.
+- [ ] Verify Admin upload/send → recipient photo and global appearance save from the requesting account: blocked because self session minting found no matching account; no real global announcements were sent for testing. Actual Android photo display and Telegram delivery require the signed-in flow and deployed changes.
+
 ## Diamond shop
 - [x] Display first-purchase photograph prices rounded to USD cents beside struck-through retail in package and recipient views; shared pricing rules cover restoring regular prices after verified payment.
 - [ ] Connect first-purchase eligibility to verified per-account paid orders: blocked by inactive checkout/order lifecycle and unverified supplier fulfillment; no browser flag or simulated payment consumes the offer.

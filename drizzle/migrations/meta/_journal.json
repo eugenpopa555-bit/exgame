@@ -218,6 +218,13 @@
       "when": 1794097268108,
       "tag": "0030_global_winter_appearance",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1794099717561,
+      "tag": "0031_global_announcement_images",
+      "breakpoints": true
     }
   ]
 }
