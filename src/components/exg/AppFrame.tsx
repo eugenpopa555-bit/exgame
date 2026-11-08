@@ -10,7 +10,8 @@ import { useLiveSiteData } from "@/lib/live";
 import { CrownGroupIcon, GearIcon, PlaneBadgeIcon, TrophyGemIcon } from "./icons";
 import { GlobalSearch } from "./GlobalSearch";
 import bellIce from "@/assets/winter-bell-icon.png";
-import brandWordmark from "@/assets/brand-winter-wordmark.png";
+import brandWordmark from "@/assets/brand-winter-wordmark-plain.png";
+import festiveBrandWordmark from "@/assets/brand-winter-wordmark.png";
 import { NewYearGarland } from "./NewYearDecor";
 import { useNotifications } from "@/lib/notifications";
 import { PhonePushControl } from "./PhonePush";
@@ -53,15 +54,15 @@ function HomeExMark({ className }: { className?: string }) {
   );
 }
 
-export function Brand() {
+export function Brand({ festive = false }: { festive?: boolean }) {
   const winter = useWinter();
   if (winter) {
     return (
       <img
-        src={brandWordmark}
+        src={festive ? festiveBrandWordmark : brandWordmark}
         alt="EX GAMING"
-        width={1547}
-        height={397}
+        width={festive ? 1547 : 1466}
+        height={festive ? 397 : 323}
         className="brand-wordmark"
       />
     );
