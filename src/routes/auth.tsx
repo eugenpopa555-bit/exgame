@@ -165,7 +165,7 @@ function AuthPage() {
               <legend className="mb-2 text-sm font-semibold">{ru ? "Девушка или парень?" : "Fată sau băiat?"}</legend>
               <div className="grid grid-cols-2 gap-3">
                 {(["female", "male"] as const).map((choice) => (
-                  <Button key={choice} type="button" variant="outline" aria-pressed={avatarChoice === choice} onClick={() => setAvatarChoice(choice)} className={`h-auto min-w-0 flex-col gap-2 p-2 ${avatarChoice === choice ? "border-primary bg-primary/10 ring-1 ring-primary" : "border-border"}`}>
+                  <Button key={choice} type="button" variant="outline" aria-pressed={avatarChoice === choice} onClick={() => setAvatarChoice(choice)} className="winter-avatar-choice h-auto min-w-0 flex-col gap-2 p-4">
                     <img src={defaultAvatarUrl(`default-avatar:${choice}`) ?? undefined} alt="" className="aspect-square w-full max-w-24 rounded-md object-cover" />
                     <span>{choice === "female" ? (ru ? "Девушка" : "Fată") : (ru ? "Парень" : "Băiat")}</span>
                   </Button>
