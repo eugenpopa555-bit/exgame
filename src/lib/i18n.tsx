@@ -3,6 +3,12 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 
 export type Lang = "ro" | "ru";
 
+/** First-visit language follows the phone; unsupported languages use Romanian. */
+export function detectPhoneLanguage(languages: readonly string[]): Lang {
+  const preferred = languages.find((language) => /^(ru|ro|mo)/i.test(language ?? ""));
+  return preferred && /^ru/i.test(preferred) ? "ru" : "ro";
+}
+
 const base = {
   home: { ro: "Acasă", ru: "Главная" },
   tournament: { ro: "Turneu", ru: "Турнир" },
@@ -84,10 +90,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     const s = localStorage.getItem("exg-lang");
     if (s === "ro" || s === "ru") setLangState(s);
     else {
-      // First visit: follow the phone's language (Russian → RU, otherwise RO).
       const langs = navigator.languages?.length ? navigator.languages : [navigator.language];
-      const ru = langs.find((l) => /^(ru|ro|mo)/i.test(l ?? ""));
-      if (ru && /^ru/i.test(ru)) setLangState("ru");
+      setLangState(detectPhoneLanguage(langs));
     }
   }, []);
   useEffect(() => {
