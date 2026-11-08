@@ -125,9 +125,9 @@ function AuthPage() {
   );
 
   return (
-    <>
+    <div className="auth-layout flex min-h-dvh flex-col">
       <PageHeader />
-      <main className="winter-auth px-4">
+      <main className="winter-auth flex flex-1 flex-col justify-center px-4 py-8">
         {tab === "forgot" ? (
           <ForgotPassword initialUid={uid} onBack={() => setTab("login")} />
         ) : tab === "login" ? (
@@ -252,6 +252,6 @@ function AuthPage() {
           </form>
         )}
       </main>
-    </>
+    </div>
   );
 }
