@@ -511,3 +511,12 @@ body:not(.winter-app) .lucky-start { background: var(--primary); color: var(--pr
 .ny-bulb { position:absolute; width:9px; height:9px; margin:-4.5px 0 0 -4.5px; border-radius:50%; background:var(--c); box-shadow:0 0 6px 2px var(--c), 0 0 14px 4px var(--c); mix-blend-mode:screen; animation:ny-twinkle 2.4s ease-in-out infinite; }
 @keyframes ny-twinkle { 0%,100%{opacity:.25; transform:scale(.7)} 45%{opacity:1; transform:scale(1.15)} 70%{opacity:.6} }
 @media (prefers-reduced-motion: reduce) { .ny-bulb { animation:none; opacity:.8; } }
+
+/* Icy brand lettering (winter only) */
+:where(.winter-app) .winter-header .brand-text,
+:where(.winter-app) .winter-header .brand-text .text-primary {
+  background: linear-gradient(180deg, oklch(0.99 0.01 230) 0%, oklch(0.9 0.06 230) 38%, oklch(0.72 0.13 240) 62%, oklch(0.95 0.04 225) 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 4px oklch(0.75 0.14 235 / .8)) drop-shadow(0 1px 0 oklch(0.4 0.1 250));
+  text-shadow: none; font-style: normal; letter-spacing: .04em;
+}

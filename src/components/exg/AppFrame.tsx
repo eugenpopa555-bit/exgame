@@ -55,7 +55,7 @@ function HomeExMark({ className }: { className?: string }) {
 
 export function Brand() {
   return (
-    <span className="font-display text-xl italic">
+    <span className="brand-text font-display text-xl italic">
       <span className="text-primary text-glow">EX</span> GAMING
     </span>
   );
