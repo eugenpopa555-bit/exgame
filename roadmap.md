@@ -1,5 +1,6 @@
 # Tournament redesign
 ## New Year decorations
+- [ ] Apply one straight thin pine branch with small lights, snow and icy glow across shared pages, login, Tournament, messages, shop, Gaming, KW room and Admin; keep all controls and content clear.
 - [x] Santa hat remains on the winter EX GAMING wordmark throughout the app, including Home; only the twinkling garland is restricted to /auth. Phone browser verification passed on login and a public non-login header with no runtime errors; authenticated Home uses the same shared wordmark and no-garland branch.
 - [x] Wrapped slim pine strands and twinkling multicolor lights around the login header's top and bottom edges, without downward hanging or blocked controls. Settings open/close and 24 lights/two strands passed at 320px, 430px, short phone and desktop; no runtime errors.
 - [x] Replaced the shared winter header's icy rim with the same top-and-bottom light garland on login and Home; shared header background no longer carries the winter ice surface. Search and settings open/close passed on login and a public non-login header at 320px, 430px, short phone and desktop with no runtime errors; Home uses this same shared branch.
