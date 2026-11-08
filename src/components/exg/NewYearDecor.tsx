@@ -1,4 +1,4 @@
-import garland from "@/assets/xmas-garland.png";
+import garland from "@/assets/xmas-garland-straight.png";
 
 const COLORS = ["#ff3b3b", "#ffd23b", "#3bff6a", "#3bb4ff", "#ff4fd8", "#ff8a2b"];
 const BULBS = Array.from({ length: 12 }, (_, i) => ({

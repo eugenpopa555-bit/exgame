@@ -470,7 +470,7 @@
 .winter-app .winter-kw-controls input, .winter-app .winter-kw-controls textarea { border: 0; border-radius: 12px; background: url("./assets/winter-auth-smooth-rim.png") center / 100% 100% no-repeat, var(--winter-panel-surface); box-shadow: none; padding: 16px; }
 :where(.winter-app) .winter-kw-controls .grid-cols-2 { align-items: stretch; }
 :where(.winter-app) .winter-kw-controls .grid-cols-2 > button { display: flex; align-items: center; justify-content: center; }
-:where(.winter-app) .winter-header { isolation: isolate; padding-bottom: 22px; background: var(--background); box-shadow: none; }
+.winter-app .winter-header { isolation: isolate; padding-bottom: 40px; background: var(--background); box-shadow: none; }
 :where(.winter-app) .winter-header::after { content: none; }
 :where(.winter-app) .winter-settings .divide-y > :not(:last-child) { border-color: color-mix(in oklch, var(--winter-snow) 35%, transparent); }
 :where(.winter-app) .winter-telegram { border-color: var(--winter-ice); }
@@ -504,12 +504,12 @@ body:not(.winter-app) .lucky-start { background: var(--primary); color: var(--pr
 :where(.winter-app) .kw-request-card { padding: 24px; }
 .kw-request-card details + details { margin-top: 12px; }
 
-/* New Year decor: light-wrapped edges replace the winter header's icy rim. */
-.ny-garland { position:absolute; inset:auto 0 -8px; height:24px; pointer-events:none; z-index:2; }
-.ny-strand { position:absolute; left:-3px; display:block; width:calc(100% + 6px); height:20px; object-fit:fill; filter:drop-shadow(0 2px 3px rgb(0 0 0 / .55)); }
+/* New Year decor: a thick, straight pine garland below the header controls. */
+.ny-garland { position:absolute; inset:auto 0 0; height:36px; overflow:hidden; pointer-events:none; z-index:2; }
+.ny-strand { position:absolute; left:0; display:block; width:100%; height:36px; object-fit:cover; object-position:center; filter:drop-shadow(0 2px 3px rgb(0 0 0 / .55)); }
 .ny-strand-bottom { bottom:0; }
-.ny-bulb { position:absolute; width:6px; height:6px; margin:-3px 0 0 -3px; border-radius:50%; background:var(--c); box-shadow:0 0 5px 1px var(--c), 0 0 11px 3px var(--c); mix-blend-mode:screen; animation:ny-twinkle 2.4s ease-in-out infinite; }
-.ny-bulb-bottom { bottom:1px; }
+.ny-bulb { position:absolute; width:5px; height:5px; margin:-2.5px 0 0 -2.5px; border-radius:50%; background:var(--c); box-shadow:0 0 5px 1px var(--c), 0 0 11px 3px var(--c); mix-blend-mode:screen; animation:ny-twinkle 2.4s ease-in-out infinite; }
+.ny-bulb-bottom { bottom:15px; }
 @keyframes ny-twinkle { 0%,100%{opacity:.25; transform:scale(.7)} 45%{opacity:1; transform:scale(1.15)} 70%{opacity:.6} }
 @media (prefers-reduced-motion: reduce) { .ny-bulb { animation:none; opacity:.8; } }
 
