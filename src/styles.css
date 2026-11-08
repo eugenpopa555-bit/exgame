@@ -449,7 +449,10 @@
 :where(.winter-app) .winter-feature::after { inset: 0; border: 0; background: url("./assets/winter-package-frame.png") center / 100% 100% no-repeat; }
 :where(.winter-app) .winter-feature { border: 0; background: transparent; box-shadow: none; }
 :where(.winter-app) .winter-feature > img, :where(.winter-app) .winter-feature > img + div { clip-path: inset(2% 2% round 4px); }
-.winter-app .own-clan-bar { min-height: 116px; padding: 24px 24px; }
+.winter-app .own-clan-dock { bottom: calc(1rem + env(safe-area-inset-bottom)); }
+.winter-app .own-clan-bar { min-height: 0; padding: 16px 18px; overflow: visible; }
+.winter-app .own-clan-bar::before { inset: 0; border-image: url("./assets/winter-package-frame.png") 160 / 10px / 2px stretch; }
+.winter-app .own-clan-bar .leading-relaxed { line-height: 1.35; }
 :where(.winter-app) .winter-back { margin: 7px; color: var(--foreground); background: var(--background); }
 .profile-main > .ff-id-header { margin-inline: -1rem; width: calc(100% + 2rem); }
 .winter-app .winter-search-field { height: 56px; border: 0; border-radius: 12px; padding: 0 18px; background: url("./assets/winter-auth-smooth-rim.png") center / 100% 100% no-repeat, var(--winter-panel-surface); box-shadow: none; }
