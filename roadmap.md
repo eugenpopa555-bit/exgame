@@ -1,6 +1,6 @@
 # Tournament redesign
-## Login-only New Year decorations
-- [x] Santa hat and twinkling garland render only on /auth; Home and all other headers use the matching winter wordmark without either decoration. Phone browser verification passed on login and a public non-login header with no runtime errors; authenticated Home uses the same non-login branch and was not separately opened without a session.
+## New Year decorations
+- [x] Santa hat remains on the winter EX GAMING wordmark throughout the app, including Home; only the twinkling garland is restricted to /auth. Phone browser verification passed on login and a public non-login header with no runtime errors; authenticated Home uses the same shared wordmark and no-garland branch.
 ## App-wide winter appearance
 - [x] Added global Admin Iarnă/Normal switch with superadmin-verified writes and public-read site setting; all winter CSS scoped, seasonal images and snowfall/music unmounted in Normal, neutral shop/game/search/bell alternatives retain functions. Winter remains enabled. 32 rule/regression tests passed and both seasons verified with browser-local setting responses at 320/430/1280px.
 - [x] Enlarged KW request card padding to 24px and disclosure interiors to at least 64px with readable 24px arrows and wrapping header actions. Isolated populated KW disclosure and real shop selection, wheel and auth checked in both seasons; build OK.
