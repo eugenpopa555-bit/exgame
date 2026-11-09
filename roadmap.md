@@ -1,8 +1,9 @@
 # Finish photos and Telegram versus cards
-- [ ] Move the flag marshal beside the cars instead of covering them in DIAMOND and DEMO.
-- [ ] Capture the actual finishing car in a framed in-app photo; only the server-confirmed winner may attach it to the immutable race result.
-- [ ] Include the winner's car photo and all 2–6 participants in the Telegram-only result card after the room finishes; preserve private media and accepted-member delivery checks.
-- [ ] Verify the ceremony placement, finish capture/upload rules, 2/5-player result images, tests, typecheck and build; real Telegram delivery still requires linked accounts and a published finished race.
+- [x] Moved the flag marshal above and beside the cars in DIAMOND and DEMO; final 844×390 browser capture shows no overlap with any car.
+- [x] Capture the actual finishing car in a gold-framed in-app photo; only the database-confirmed winner can attach the bounded private JPEG to the immutable rematch result.
+- [x] Include the winner's real car photo, crown and all 2–6 participants in the Telegram-only result card after the room finishes; accepted-member delivery authorization and private storage remain enforced. Actual 1200×630 JPEGs with two and five pilots rendered and were visually checked.
+- [x] Database/bucket readback, temporary-row cleanup, real game finish capture, build and all 206 tests passed. Temporary public-result fixtures were removed; the private test upload contains only synthetic game imagery.
+- [ ] Verify real Telegram delivery after a finished 2–6-player race: requires publishing this version and linked Telegram accounts on a real race; no real bot message was sent during testing.
 
 # Racing start ceremony and DEMO readiness
 - [x] Added the supplied flag marshal to DIAMOND and DEMO, one aligned starting row, no starting gantry, readable overhead EX FINISH, per-car camera presentation and one marshal wave before controls/timer start. Browser screenshots at 844×390 verified all stages and the finish banner.

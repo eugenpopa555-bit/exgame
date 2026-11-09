@@ -9,6 +9,7 @@ vi.mock('@tanstack/react-router', () => ({
 }));
 vi.mock('@tanstack/react-start', () => ({ useServerFn: () => mocks.search }));
 vi.mock('@/lib/players.functions', () => ({ searchPlayers: () => {} }));
+vi.mock('@/lib/race-finish.functions', () => ({ uploadRaceFinishPhoto: () => {} }));
 vi.mock('@/lib/auth', () => ({ useAuth: () => ({ userId: 'host', ready: true, profile: null }) }));
 vi.mock('@/lib/i18n', () => ({ useI18n: () => ({ lang: 'ro' }) }));
 vi.mock('@/lib/season-provider', () => ({ useWinter: () => false }));
