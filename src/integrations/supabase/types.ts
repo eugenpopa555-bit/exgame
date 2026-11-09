@@ -731,6 +731,7 @@ export type Database = {
           friendship_id: string | null
           id: string
           image_path: string | null
+          race_room_id: string | null
           read: boolean
           request_id: string | null
           type: string
@@ -748,6 +749,7 @@ export type Database = {
           friendship_id?: string | null
           id?: string
           image_path?: string | null
+          race_room_id?: string | null
           read?: boolean
           request_id?: string | null
           type: string
@@ -765,6 +767,7 @@ export type Database = {
           friendship_id?: string | null
           id?: string
           image_path?: string | null
+          race_room_id?: string | null
           read?: boolean
           request_id?: string | null
           type?: string
@@ -791,6 +794,13 @@ export type Database = {
             columns: ["friendship_id"]
             isOneToOne: false
             referencedRelation: "friendships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_race_room_id_fkey"
+            columns: ["race_room_id"]
+            isOneToOne: false
+            referencedRelation: "race_rooms"
             referencedColumns: ["id"]
           },
           {
@@ -1050,6 +1060,95 @@ export type Database = {
           {
             foreignKeyName: "push_devices_user_id_fkey"
             columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      race_room_members: {
+        Row: {
+          avatar: string | null
+          created_at: string
+          finished_at: string | null
+          inviter_name: string | null
+          nickname: string | null
+          role: string
+          room_id: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          avatar?: string | null
+          created_at?: string
+          finished_at?: string | null
+          inviter_name?: string | null
+          nickname?: string | null
+          role: string
+          room_id: string
+          status: string
+          user_id: string
+        }
+        Update: {
+          avatar?: string | null
+          created_at?: string
+          finished_at?: string | null
+          inviter_name?: string | null
+          nickname?: string | null
+          role?: string
+          room_id?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "race_room_members_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "race_rooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "race_room_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      race_rooms: {
+        Row: {
+          created_at: string
+          host_id: string
+          id: string
+          starts_at: string | null
+          status: string
+          winner_id: string | null
+          winner_name: string | null
+        }
+        Insert: {
+          created_at?: string
+          host_id: string
+          id?: string
+          starts_at?: string | null
+          status?: string
+          winner_id?: string | null
+          winner_name?: string | null
+        }
+        Update: {
+          created_at?: string
+          host_id?: string
+          id?: string
+          starts_at?: string | null
+          status?: string
+          winner_id?: string | null
+          winner_name?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "race_rooms_host_id_fkey"
+            columns: ["host_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -1492,6 +1591,9 @@ export type Database = {
         Args: { _chat: number; _hash: string }
         Returns: boolean
       }
+      create_race_room: { Args: never; Returns: string }
+      end_race_room: { Args: { _room: string }; Returns: string }
+      finish_race_room: { Args: { _room: string }; Returns: string }
       game_is_open: { Args: { _game: string }; Returns: boolean }
       game_is_unlimited: { Args: { _game: string }; Returns: boolean }
       game_play_counts: {
@@ -1508,6 +1610,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      invite_race_player: {
+        Args: { _role: string; _room: string; _user: string }
+        Returns: string
+      }
       is_active_member: {
         Args: { _clan: string; _user: string }
         Returns: boolean
@@ -1516,7 +1622,16 @@ export type Database = {
         Args: { _clan: string; _user: string }
         Returns: boolean
       }
+      is_race_member: {
+        Args: { _room: string; _user: string }
+        Returns: boolean
+      }
+      leave_race_room: { Args: { _room: string }; Returns: string }
       lucky_wheel_status: { Args: never; Returns: Json }
+      move_race_seat: {
+        Args: { _role: string; _room: string }
+        Returns: string
+      }
       player_follow_state: {
         Args: { _uid?: string; _user?: string }
         Returns: {
@@ -1539,9 +1654,25 @@ export type Database = {
         Args: { _event: string; _ro: string; _ru: string }
         Returns: number
       }
+      race_invite_candidates: {
+        Args: { _room: string }
+        Returns: {
+          avatar: string
+          level: number
+          nickname: string
+          relation: string
+          role: string
+          status: string
+          user_id: string
+        }[]
+      }
       racing_status: { Args: never; Returns: Json }
       record_game_play: { Args: { _game: string }; Returns: boolean }
       register_push_device: { Args: { _token: string }; Returns: undefined }
+      respond_race_invite: {
+        Args: { _accept: boolean; _room: string }
+        Returns: string
+      }
       send_global_announcement: {
         Args: { _admin: string; _event: string; _ro: string; _ru: string }
         Returns: {
@@ -1575,6 +1706,7 @@ export type Database = {
         }[]
       }
       spin_lucky_wheel: { Args: never; Returns: Json }
+      start_race_room: { Args: { _room: string }; Returns: string }
       start_racing_attempt: { Args: never; Returns: Json }
       sync_verified_captain: {
         Args: { _captain: string; _clan: string }

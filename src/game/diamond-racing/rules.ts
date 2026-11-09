@@ -57,7 +57,12 @@ export interface Diamond {
   collected: boolean;
 }
 
+export type RaceMode = 'diamond' | 'versus';
+export const VERSUS_SECONDS = 150;
+
 export interface RaceState {
+  mode: RaceMode;
+  wallBounce: number;
   phase: RacePhase;
   timeLeft: number;
   progress: number;
@@ -168,11 +173,14 @@ export function createCourse() {
   return { obstacles, diamonds, powerUps };
 }
 
-export function createRaceState(): RaceState {
+export function createRaceState(mode: RaceMode = 'diamond'): RaceState {
   const course = createCourse();
+  const versus = mode === 'versus';
   return {
+    mode,
+    wallBounce: 0,
     phase: 'ready',
-    timeLeft: RACE_SECONDS,
+    timeLeft: versus ? VERSUS_SECONDS : RACE_SECONDS,
     progress: 0,
     lateral: 0,
     speed: 0,
@@ -180,12 +188,13 @@ export function createRaceState(): RaceState {
     steer: 0,
     collected: 0,
     collisionCooldown: 0,
-    diamonds: course.diamonds,
-    powerUps: course.powerUps,
+    // Versus: a pure race between real players with only lightning boosts on the road.
+    diamonds: versus ? [] : course.diamonds,
+    powerUps: versus ? course.powerUps.filter(power => power.kind === 'boost') : course.powerUps,
     boostTime: 0,
     magnetTime: 0,
-    obstacles: course.obstacles,
-    bots: Array.from({ length: BOT_COUNT }, (_, id) => ({
+    obstacles: versus ? [] : course.obstacles,
+    bots: versus ? [] : Array.from({ length: BOT_COUNT }, (_, id) => ({
       id,
       progress: 12 + id * 7,
       lateral: [-3.6, -1.8, 0, 1.8, 3.6, 0][id]!,
@@ -304,6 +313,21 @@ function collectDiamonds(state: RaceState, dt: number) {
   }
 }
 
+export const WALL_LIMIT = ROAD_HALF_WIDTH + 0.4;
+
+/** Rubber side walls: hitting one throws the car back toward the road instead of letting it stick. */
+export function bounceOffWalls(state: RaceState) {
+  if (Math.abs(state.lateral) <= WALL_LIMIT) return false;
+  const side = Math.sign(state.lateral);
+  state.lateral = side * (WALL_LIMIT - 0.25);
+  // Mirror the heading inward and hold it briefly so the steering cannot pin the car to the wall.
+  state.heading = -side * Math.max(Math.abs(state.heading) * 0.8, 0.22);
+  state.wallBounce = 0.45;
+  state.speed *= 0.95;
+  if (state.collisionCooldown <= 0) { state.events.push('collision'); state.collisionCooldown = 0.3; }
+  return true;
+}
+
 export function stepRace(state: RaceState, input: RaceInput, delta: number) {
   state.events = [];
   if (state.phase !== 'running') return state.events;
@@ -313,14 +337,15 @@ export function stepRace(state: RaceState, input: RaceInput, delta: number) {
   state.steer = approach(state.steer, clamp(input.steer, -1, 1), dt * 7);
   // The chase camera looks along +Z, so human-right steering follows negative track lateral.
   const targetHeading = -state.steer * CAR.maxHeading;
-  state.heading = approach(state.heading, targetHeading, CAR.steeringRate * dt * CAR.maxHeading);
+  state.wallBounce = Math.max(0, state.wallBounce - dt);
+  if (state.wallBounce <= 0) state.heading = approach(state.heading, targetHeading, CAR.steeringRate * dt * CAR.maxHeading);
 
   const throttle = clamp(input.throttle, 0, 1);
   const brake = clamp(input.brake, 0, 1);
   state.speed += throttle * CAR.acceleration * dt;
   state.speed -= brake * CAR.brake * dt;
   state.speed -= CAR.drag * state.speed * dt;
-  if (Math.abs(state.lateral) > ROAD_HALF_WIDTH - 1) state.speed -= CAR.offRoadDrag * state.speed * dt;
+  if (Math.abs(state.lateral) > ROAD_HALF_WIDTH) state.speed -= CAR.offRoadDrag * state.speed * dt;
   if (state.boostTime > 0) {
     state.boostTime = Math.max(0, state.boostTime - dt);
     state.speed += BOOST.acceleration * dt;
@@ -333,12 +358,9 @@ export function stepRace(state: RaceState, input: RaceInput, delta: number) {
 
   state.progress += Math.cos(state.heading) * state.speed * dt;
   state.lateral += Math.sin(state.heading) * state.speed * dt;
-  if (Math.abs(state.lateral) > ROAD_HALF_WIDTH + 1.1) {
-    state.lateral = clamp(state.lateral, -ROAD_HALF_WIDTH - 1.1, ROAD_HALF_WIDTH + 1.1);
-    collide(state, 0.72);
-  }
+  bounceOffWalls(state);
 
-  updateBots(state, dt);
+  if (state.mode !== 'versus') updateBots(state, dt);
   checkPlayerCollisions(state);
   takePowerUps(state);
   collectDiamonds(state, dt);

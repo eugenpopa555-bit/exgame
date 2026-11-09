@@ -1,5 +1,6 @@
 import { GameClosedNotice } from '@/components/exg/GameClosedNotice';
-import { createFileRoute, Link } from '@tanstack/react-router';
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+import { supabase } from '@/integrations/supabase/client';
 import '@/game/diamond-racing/racing.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Flag, Gauge, Gem, Pause, Play, RotateCcw, Settings, Trophy } from 'lucide-react';
@@ -195,6 +196,16 @@ function DiamondRacingPage() {
     setHud(previous => ({ ...previous, phase: 'running' }));
   };
 
+  const [demoBusy, setDemoBusy] = useState(false);
+  const navigate = useNavigate();
+  const openDemo = async () => {
+    setDemoBusy(true);
+    try {
+      const { data } = await supabase.rpc('create_race_room');
+      if (data) navigate({ to: '/gaming/race-room/$id', params: { id: data } });
+    } finally { setDemoBusy(false); }
+  };
+
   const restart = () => {
     game.current = createRaceState();
     input.current = { ...emptyInput };
@@ -258,7 +269,10 @@ function DiamondRacingPage() {
       <p className="race-demo-note">{L('Mod demonstrativ: diamantele colectate nu sunt livrate în Free Fire. Premiile reale rămân indisponibile până la activarea magazinului și a furnizorului.', 'Демо-режим: собранные алмазы не выдаются в Free Fire. Реальные призы недоступны до подключения магазина и поставщика.')}</p>
       {(hasSavedSteering === false || showSteeringSetup) && <SteeringPicker value={settings.current.steering} onChange={steering => updateSettings({ steering })} lang={lang} />}
       {hasSavedSteering === true && !showSteeringSetup && <button type="button" className="race-change-controls" onClick={() => setShowSteeringSetup(true)}><Settings />{L('Comenzi', 'Управление')}: <b>{settings.current.steering === 'arrows' ? L('Săgeți', 'Стрелки') : settings.current.steering === 'tilt' ? L('Telefon', 'Телефон') : L('Volan', 'Руль')}</b> · {L('Schimbă', 'Изменить')}</button>}
-      {!userId && ready ? <Button asChild className="race-start-button"><Link to="/auth" search={{ next: '/gaming/diamond-racing' }}>{L('AUTENTIFICĂ-TE', 'ВОЙТИ')}</Link></Button> : lockedMs > 0 ? <p className="race-start-copy">{L('Poți juca o dată pe zi. Următoarea cursă', 'Можно играть раз в день. Следующая гонка')}: {lockText}</p> : <Button className="race-start-button" disabled={!assetsReady || !ready || !limitChecked} onClick={() => void begin()}><Play />{assetsReady ? 'START' : L('SE ÎNCARCĂ 3D…', 'ЗАГРУЗКА 3D…')}</Button>}
+      {!userId && ready ? <Button asChild className="race-start-button"><Link to="/auth" search={{ next: '/gaming/diamond-racing' }}>{L('AUTENTIFICĂ-TE', 'ВОЙТИ')}</Link></Button> : <div className="race-mode-choice">
+        {lockedMs > 0 ? <p className="race-start-copy">{L('Diamond: o dată pe zi', 'Diamond: раз в день')} · {lockText}</p> : <Button className="race-start-button" disabled={!assetsReady || !ready || !limitChecked} onClick={() => void begin()}><Play />{assetsReady ? '💎 DIAMOND' : L('SE ÎNCARCĂ 3D…', 'ЗАГРУЗКА 3D…')}</Button>}
+        <Button className="race-start-button" variant="secondary" disabled={demoBusy} onClick={() => void openDemo()}><Flag />{L('DEMO · CU PRIETENII', 'ДЕМО · С ДРУЗЬЯМИ')}</Button>
+      </div>}
       <div className={`race-load-track ${assetsReady ? 'is-ready' : ''}`}><span /></div>
       <p className="race-control-hint"><Gauge />{L('Volan / A D · Gaz / W · Frână / S', 'Руль / A D · Газ / W · Тормоз / S')}</p>
     </section>}

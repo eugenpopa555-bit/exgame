@@ -16,8 +16,8 @@ describe('Gaming catalog', () => {
   it('opens the real 3D race from its Play action', () => {
     const racing = GAME_CATALOG.find(game => game.id === 'diamond-racing');
     expect(racing?.to).toBe('/gaming/diamond-racing');
-    expect(racing?.detailRo).toContain('100 diamante');
-    expect(racing?.detailRu).toContain('100 алмазов');
+    expect(racing?.detailRo).toContain('160 diamante');
+    expect(racing?.detailRu).toContain('160 алмазов');
   });
 
   it('uses unique destinations ready for additional games', () => {

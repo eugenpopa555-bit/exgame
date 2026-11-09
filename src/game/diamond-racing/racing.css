@@ -172,3 +172,17 @@
 .race-tilt { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .race-tilt-meter { position: relative; width: 150px; height: 10px; border-radius: 999px; background: hsl(205 60% 90% / 0.25); border: 1px solid hsl(200 90% 85% / 0.6); overflow: hidden; }
 .race-tilt-meter span { position: absolute; left: calc(50% - 9px); top: 0; width: 18px; height: 100%; border-radius: 999px; background: var(--winter-ice, hsl(195 90% 75%)); transition: transform 0.08s linear; }
+
+/* Versus demo room */
+.race-standings { position: absolute; z-index: 6; left: max(14px, env(safe-area-inset-left)); top: 70px; margin: 0; padding: 6px 8px; list-style: none; border-radius: 10px; background: color-mix(in oklab, var(--winter-deep) 60%, transparent); color: var(--winter-snow); font-size: 11px; pointer-events: none; min-width: 120px; }
+.race-standings li { display: flex; gap: 6px; padding: 1px 0; white-space: nowrap; }
+.race-standings li b { color: var(--winter-ice); width: 12px; }
+.race-standings li.is-me, .race-standings li.is-watched { color: var(--gold); font-weight: 700; }
+.race-watch-bar { position: absolute; z-index: 8; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 6px; max-width: 92vw; overflow-x: auto; }
+.race-watch-bar button { flex-shrink: 0; padding: 6px 12px; border: 1px solid var(--winter-ice); border-radius: 8px; background: color-mix(in oklab, var(--winter-deep) 70%, transparent); color: var(--winter-snow); font-size: 12px; }
+.race-watch-bar button.is-active { background: var(--winter-ice); color: var(--winter-deep); font-weight: 700; }
+.race-countdown { position: absolute; z-index: 20; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.race-countdown span { font-family: var(--font-display); font-size: 96px; color: var(--winter-snow); text-shadow: 0 0 24px var(--winter-ice); animation: race-count-pop .9s ease-out; }
+@keyframes race-count-pop { from { transform: scale(1.8); opacity: 0; } 40% { opacity: 1; } to { transform: scale(1); } }
+.race-winner-banner { position: absolute; z-index: 9; top: 50%; left: 50%; transform: translate(-50%, -160%); padding: 8px 18px; border-radius: 10px; background: color-mix(in oklab, var(--winter-deep) 80%, transparent); border: 1px solid var(--gold); color: var(--gold); font-family: var(--font-display); pointer-events: none; }
+.race-mode-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }

@@ -27,6 +27,7 @@ import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as KwIdRouteImport } from './routes/kw.$id'
 import { Route as KwroomIdRouteImport } from './routes/kwroom.$id'
 import { Route as PlayerUidRouteImport } from './routes/player.$uid'
+import { Route as GamingRaceRoomIdRouteImport } from './routes/gaming.race-room.$id'
 import { Route as ApiPublicJobsPhonePushRouteImport } from './routes/api/public/jobs/phone-push'
 import { Route as ApiPublicJobsTelegramAlertsRouteImport } from './routes/api/public/jobs/telegram-alerts'
 import { Route as ApiPublicProfileImageUidRouteImport } from './routes/api/public/profile-image.$uid'
@@ -122,6 +123,11 @@ const PlayerUidRoute = PlayerUidRouteImport.update({
   path: '/player/$uid',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GamingRaceRoomIdRoute = GamingRaceRoomIdRouteImport.update({
+  id: '/gaming/race-room/$id',
+  path: '/gaming/race-room/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicJobsPhonePushRoute = ApiPublicJobsPhonePushRouteImport.update({
   id: '/api/public/jobs/phone-push',
   path: '/api/public/jobs/phone-push',
@@ -165,6 +171,7 @@ export interface FileRoutesByFullPath {
   '/kwroom/$id': typeof KwroomIdRoute
   '/player/$uid': typeof PlayerUidRoute
   '/gaming/': typeof GamingIndexRoute
+  '/gaming/race-room/$id': typeof GamingRaceRoomIdRoute
   '/api/public/jobs/phone-push': typeof ApiPublicJobsPhonePushRoute
   '/api/public/jobs/telegram-alerts': typeof ApiPublicJobsTelegramAlertsRoute
   '/api/public/profile-image/$uid': typeof ApiPublicProfileImageUidRoute
@@ -189,6 +196,7 @@ export interface FileRoutesByTo {
   '/kwroom/$id': typeof KwroomIdRoute
   '/player/$uid': typeof PlayerUidRoute
   '/gaming': typeof GamingIndexRoute
+  '/gaming/race-room/$id': typeof GamingRaceRoomIdRoute
   '/api/public/jobs/phone-push': typeof ApiPublicJobsPhonePushRoute
   '/api/public/jobs/telegram-alerts': typeof ApiPublicJobsTelegramAlertsRoute
   '/api/public/profile-image/$uid': typeof ApiPublicProfileImageUidRoute
@@ -214,6 +222,7 @@ export interface FileRoutesById {
   '/kwroom/$id': typeof KwroomIdRoute
   '/player/$uid': typeof PlayerUidRoute
   '/gaming/': typeof GamingIndexRoute
+  '/gaming/race-room/$id': typeof GamingRaceRoomIdRoute
   '/api/public/jobs/phone-push': typeof ApiPublicJobsPhonePushRoute
   '/api/public/jobs/telegram-alerts': typeof ApiPublicJobsTelegramAlertsRoute
   '/api/public/profile-image/$uid': typeof ApiPublicProfileImageUidRoute
@@ -240,6 +249,7 @@ export interface FileRouteTypes {
     | '/kwroom/$id'
     | '/player/$uid'
     | '/gaming/'
+    | '/gaming/race-room/$id'
     | '/api/public/jobs/phone-push'
     | '/api/public/jobs/telegram-alerts'
     | '/api/public/profile-image/$uid'
@@ -264,6 +274,7 @@ export interface FileRouteTypes {
     | '/kwroom/$id'
     | '/player/$uid'
     | '/gaming'
+    | '/gaming/race-room/$id'
     | '/api/public/jobs/phone-push'
     | '/api/public/jobs/telegram-alerts'
     | '/api/public/profile-image/$uid'
@@ -288,6 +299,7 @@ export interface FileRouteTypes {
     | '/kwroom/$id'
     | '/player/$uid'
     | '/gaming/'
+    | '/gaming/race-room/$id'
     | '/api/public/jobs/phone-push'
     | '/api/public/jobs/telegram-alerts'
     | '/api/public/profile-image/$uid'
@@ -313,6 +325,7 @@ export interface RootRouteChildren {
   KwroomIdRoute: typeof KwroomIdRoute
   PlayerUidRoute: typeof PlayerUidRoute
   GamingIndexRoute: typeof GamingIndexRoute
+  GamingRaceRoomIdRoute: typeof GamingRaceRoomIdRoute
   ApiPublicJobsPhonePushRoute: typeof ApiPublicJobsPhonePushRoute
   ApiPublicJobsTelegramAlertsRoute: typeof ApiPublicJobsTelegramAlertsRoute
   ApiPublicProfileImageUidRoute: typeof ApiPublicProfileImageUidRoute
@@ -447,6 +460,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlayerUidRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/gaming/race-room/$id': {
+      id: '/gaming/race-room/$id'
+      path: '/gaming/race-room/$id'
+      fullPath: '/gaming/race-room/$id'
+      preLoaderRoute: typeof GamingRaceRoomIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/phone-push': {
       id: '/api/public/jobs/phone-push'
       path: '/api/public/jobs/phone-push'
@@ -497,6 +517,7 @@ const rootRouteChildren: RootRouteChildren = {
   KwroomIdRoute: KwroomIdRoute,
   PlayerUidRoute: PlayerUidRoute,
   GamingIndexRoute: GamingIndexRoute,
+  GamingRaceRoomIdRoute: GamingRaceRoomIdRoute,
   ApiPublicJobsPhonePushRoute: ApiPublicJobsPhonePushRoute,
   ApiPublicJobsTelegramAlertsRoute: ApiPublicJobsTelegramAlertsRoute,
   ApiPublicProfileImageUidRoute: ApiPublicProfileImageUidRoute,

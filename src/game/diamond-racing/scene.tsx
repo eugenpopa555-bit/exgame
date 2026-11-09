@@ -51,6 +51,8 @@ interface SceneProps {
   onHud: (hud: RaceHud) => void;
   onReady: () => void;
   wrapper: MutableRefObject<HTMLDivElement | null>;
+  /** Runs before each simulation step (versus: sync remote cars / spectator camera target). */
+  beforeStep?: MutableRefObject<((state: RaceState, dt: number) => void) | null>;
 }
 
 function makeAsphaltTexture() {
@@ -429,7 +431,10 @@ function BotInstanceBatch({ mesh, game }: { mesh: THREE.Mesh; game: MutableRefOb
       matrix.multiplyMatrices(base, mesh.matrixWorld);
       ref.current?.setMatrixAt(index, matrix);
     });
-    if (ref.current) ref.current.instanceMatrix.needsUpdate = true;
+    if (ref.current) {
+      ref.current.count = Math.min(BOT_COUNT, game.current.bots.length);
+      ref.current.instanceMatrix.needsUpdate = true;
+    }
   });
   // Six moving cars must never disappear while their simulation collisions remain active.
   return <instancedMesh ref={ref} args={[mesh.geometry, mesh.material, BOT_COUNT]} castShadow receiveShadow frustumCulled={false} />;
@@ -533,7 +538,7 @@ function Snow({ winter, quality }: { winter: boolean; quality: RaceSettings['qua
   </points>;
 }
 
-function Stepper({ game, input, keys, settings, audio, onHud, onReady, wrapper, player, snow }: SceneProps & {
+function Stepper({ game, input, keys, settings, audio, onHud, onReady, wrapper, player, snow, beforeStep }: SceneProps & {
   player: MutableRefObject<THREE.Group | null>;
   snow: MutableRefObject<THREE.Points | null>;
 }) {
@@ -545,6 +550,7 @@ function Stepper({ game, input, keys, settings, audio, onHud, onReady, wrapper, 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
     const state = game.current;
+    beforeStep?.current?.(state, dt);
     const merged = mergeRaceInput(keys.current, input.current, settings.current.sensitivity);
     const events = stepRace(state, merged, dt);
     for (const event of events) audio.current?.event(event);

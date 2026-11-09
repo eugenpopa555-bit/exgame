@@ -226,3 +226,25 @@ describe('EX Diamond Racing rules', () => {
     expect(tiltToSteer(1, 90)).toBe(0);
   });
 });
+
+describe('versus demo and rubber walls', () => {
+  it('versus mode has no diamonds, magnets, obstacles or bots, only lightning boosts', async () => {
+    const { createRaceState } = await import('@/game/diamond-racing/rules');
+    const s = createRaceState('versus');
+    expect(s.diamonds).toHaveLength(0);
+    expect(s.obstacles).toHaveLength(0);
+    expect(s.bots).toHaveLength(0);
+    expect(s.powerUps.length).toBeGreaterThan(0);
+    expect(s.powerUps.every(p => p.kind === 'boost')).toBe(true);
+  });
+  it('walls throw the car back toward the road instead of pinning it', async () => {
+    const { createRaceState, startRace, stepRace, WALL_LIMIT } = await import('@/game/diamond-racing/rules');
+    const s = createRaceState('versus');
+    startRace(s);
+    s.speed = 40;
+    let maxAbs = 0;
+    for (let i = 0; i < 240; i++) { stepRace(s, { throttle: 1, brake: 0, steer: -1 }, 1 / 60); maxAbs = Math.max(maxAbs, Math.abs(s.lateral)); }
+    expect(maxAbs).toBeLessThanOrEqual(WALL_LIMIT);
+    expect(s.speed).toBeGreaterThan(10);
+  });
+});

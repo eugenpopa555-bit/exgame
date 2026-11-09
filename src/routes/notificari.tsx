@@ -50,7 +50,7 @@ function NotificationsPage() {
 
   useEffect(() => {
     if (!userId || !unread) return;
-    const ids = (data ?? []).filter((n) => !n.read && n.type !== "kw_room_invite" && n.type !== "clan_invite" && n.type !== "kw_challenge" && n.type !== "kw_member_request" && n.type !== "friend_request").map((n) => n.id);
+    const ids = (data ?? []).filter((n) => !n.read && n.type !== "kw_room_invite" && n.type !== "race_invite" && n.type !== "clan_invite" && n.type !== "kw_challenge" && n.type !== "kw_member_request" && n.type !== "friend_request").map((n) => n.id);
     if (ids.length) supabase.from("notifications").update({ read: true }).in("id", ids).then(() => refetch());
   }, [userId, unread, data, refetch]);
 
@@ -95,6 +95,26 @@ function NotificationsPage() {
                   <p className="text-xs text-muted-foreground">{fmtDate(n.created_at, lang)}</p>
                 </li>
               );
+              if (n.type === 'race_invite' && n.race_room_id) {
+                const roomId = n.race_room_id;
+                return <li key={n.id} className="glass-card flex items-start gap-3 p-3 text-sm">
+                  <img src={racingCover} alt="" className="h-14 w-14 shrink-0 rounded object-cover" />
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <p className="break-words">{announcementBody(n, lang)}</p>
+                    {!n.read && <div className="flex gap-2">{[true, false].map(accept => <Button key={String(accept)} size="sm" variant={accept ? 'default' : 'outline'} disabled={busy === n.id} onClick={async () => {
+                      setBusy(n.id);
+                      try {
+                        const { data: r } = await supabase.rpc('respond_race_invite', { _room: roomId, _accept: accept });
+                        await supabase.from('notifications').update({ read: true }).eq('id', n.id);
+                        await refetch();
+                        if (r !== 'ok') toast.error(lang === 'ru' ? 'Гонка уже недоступна' : 'Cursa nu mai este disponibilă');
+                        else if (accept) window.location.assign(`/gaming/race-room/${roomId}`);
+                      } finally { setBusy(null); }
+                    }}>{accept ? t('accept') : t('reject')}</Button>)}</div>}
+                    <p className="text-xs text-muted-foreground">{fmtDate(n.created_at, lang)}</p>
+                  </div>
+                </li>;
+              }
               if (n.type === 'kw_room_invite' && n.war_id) {
                 const warId = n.war_id;
                 return <li key={n.id} className="glass-card space-y-2 p-4 text-sm">

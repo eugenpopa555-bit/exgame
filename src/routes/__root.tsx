@@ -19,6 +19,7 @@ import { AuthProvider } from "../lib/auth";
 import { ClanConfirmation } from "../components/exg/ClanConfirmation";
 import { Toaster } from "../components/ui/sonner";
 import { KwInvitePopup } from "../components/exg/KwInvitePopup";
+import { RaceInvitePopup } from "../components/exg/RaceInvitePopup";
 import { PhonePush } from "../components/exg/PhonePush";
 import { AppUpdate } from "../components/exg/AppUpdate";
 import { SeasonProvider } from '../lib/season-provider';
@@ -145,6 +146,7 @@ function RootComponent() {
           {!racing && <>
             <ClanConfirmation />
             <KwInvitePopup />
+            <RaceInvitePopup />
             <PhonePush />
             <AppUpdate />
           </>}
