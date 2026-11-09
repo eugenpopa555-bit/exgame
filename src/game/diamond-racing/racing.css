@@ -185,4 +185,12 @@
 .race-countdown span { font-family: var(--font-display); font-size: 96px; color: var(--winter-snow); text-shadow: 0 0 24px var(--winter-ice); animation: race-count-pop .9s ease-out; }
 @keyframes race-count-pop { from { transform: scale(1.8); opacity: 0; } 40% { opacity: 1; } to { transform: scale(1); } }
 .race-winner-banner { position: absolute; z-index: 9; top: 50%; left: 50%; transform: translate(-50%, -160%); padding: 8px 18px; border-radius: 10px; background: color-mix(in oklab, var(--winter-deep) 80%, transparent); border: 1px solid var(--gold); color: var(--gold); font-family: var(--font-display); pointer-events: none; }
-.race-mode-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+.race-mode-choice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; }
+.race-mode-choice .race-start-button { width: 100%; min-width: 0; height: auto; min-height: 48px; padding: 9px 10px; font-size: clamp(12px, 1.8vw, 16px); line-height: 1.2; white-space: normal; overflow-wrap: anywhere; }
+.race-mode-choice .race-start-button svg { flex: 0 0 auto; }
+@media (min-width: 700px) and (max-height: 500px) {
+  .race-start-panel { width: min(540px, calc(100vw - 32px)); }
+}
+@media (max-height: 450px) {
+  .race-mode-choice .race-start-button { min-height: 42px; padding-block: 7px; font-size: 14px; }
+}

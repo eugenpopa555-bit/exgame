@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { toast } from 'sonner';
-import { Eye, Flag, Search } from 'lucide-react';
+import { Eye, Search } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
@@ -23,6 +23,7 @@ import {
   createRaceState,
   normalizeRaceSettings,
   startRace,
+  versusGridPosition,
   type BotState,
   type RaceInput,
   type RaceSettings,
@@ -283,6 +284,9 @@ function RaceView({ room, members, userId, L }: { room: Room; members: Member[];
   const isHost = room.host_id === userId;
   const startsAt = room.starts_at ? Date.parse(room.starts_at) : Date.now();
   const game = useRef<RaceState>(createRaceState('versus'));
+  if (amPlayer && game.current.phase === 'ready') {
+    Object.assign(game.current, versusGridPosition(players.findIndex(player => player.user_id === userId)));
+  }
   const input = useRef<RaceInput>({ ...emptyInput });
   const keys = useRef(new Set<string>());
   const settings = useRef<RaceSettings>({ ...DEFAULT_RACE_SETTINGS });
@@ -394,7 +398,7 @@ function RaceView({ room, members, userId, L }: { room: Room; members: Member[];
         <div className="race-hud-item"><span><Eye className="inline h-3 w-3" /> {L('PRIVEȘTI', 'СМОТРИШЬ')}</span><strong>{watching ? names.get(watching) : '—'}</strong></div>
         <div className="race-hud-item"><span>{L('VITEZĂ', 'СКОРОСТЬ')}</span><strong>{speed}<small> km/h</small></strong></div>
       </>}
-      <div className="race-progress"><span style={{ width: `${Math.min(100, hud.progress / TRACK_LENGTH * 100)}%` }} /><Flag aria-hidden="true" /></div>
+      <div className="race-progress"><span style={{ width: `${Math.min(100, Math.max(0, hud.progress) / TRACK_LENGTH * 100)}%` }} /></div>
     </div>
 
     <ol className="race-standings">

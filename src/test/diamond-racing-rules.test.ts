@@ -228,6 +228,21 @@ describe('EX Diamond Racing rules', () => {
 });
 
 describe('versus demo and rubber walls', () => {
+  it('starts racers in separate grid slots so gas accelerates instead of spawning into a collision', async () => {
+    const { createRaceState, startRace, stepRace, versusGridPosition } = await import('@/game/diamond-racing/rules');
+    const grid = Array.from({ length: 6 }, (_, index) => versusGridPosition(index));
+    expect(new Set(grid.map(slot => `${slot.progress}:${slot.lateral}`)).size).toBe(6);
+    for (let a = 0; a < grid.length; a++) for (let b = a + 1; b < grid.length; b++) {
+      expect(Math.hypot(grid[a]!.progress - grid[b]!.progress, grid[a]!.lateral - grid[b]!.lateral)).toBeGreaterThan(3.5);
+    }
+    const s = createRaceState('versus');
+    Object.assign(s, grid[0]);
+    s.bots = [{ id: 1, ...grid[1]!, speed: 0, targetLateral: grid[1]!.lateral, pace: 0, decisionIn: 1 }];
+    startRace(s);
+    for (let i = 0; i < 180; i++) stepRace(s, { throttle: 1, brake: 0, steer: 0 }, 1 / 60);
+    expect(s.speed).toBeGreaterThan(25);
+    expect(s.progress).toBeGreaterThan(40);
+  });
   it('versus mode has no diamonds, magnets, obstacles or bots, only lightning boosts', async () => {
     const { createRaceState } = await import('@/game/diamond-racing/rules');
     const s = createRaceState('versus');

@@ -60,6 +60,12 @@ export interface Diamond {
 export type RaceMode = 'diamond' | 'versus';
 export const VERSUS_SECONDS = 150;
 
+/** Two-wide starting grid: real racers never spawn inside one another and stall the throttle. */
+export function versusGridPosition(index: number) {
+  const slot = Math.max(0, Math.floor(index));
+  return { progress: -Math.floor(slot / 2) * 6, lateral: slot % 2 === 0 ? -2.4 : 2.4 };
+}
+
 export interface RaceState {
   mode: RaceMode;
   wallBounce: number;

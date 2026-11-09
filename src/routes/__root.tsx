@@ -132,7 +132,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  const racing = useRouterState({ select: state => state.location.pathname === '/gaming/diamond-racing' });
+  const racing = useRouterState({ select: state => state.location.pathname === '/gaming/diamond-racing' || state.location.pathname.startsWith('/gaming/race-room/') });
 
   return (
     <QueryClientProvider client={queryClient}>

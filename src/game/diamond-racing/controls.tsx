@@ -76,7 +76,9 @@ export function Pedal({ input, kind, label }: ControlProps & { kind: 'throttle' 
     className={`race-pedal race-pedal-${kind} ${pressed ? 'is-pressed' : ''}`}
     aria-label={label}
     onContextMenu={event => event.preventDefault()}
+    aria-pressed={pressed}
     onPointerDown={event => {
+      event.preventDefault();
       if (active.current !== null) return;
       active.current = event.pointerId;
       event.currentTarget.setPointerCapture(event.pointerId);
@@ -85,6 +87,7 @@ export function Pedal({ input, kind, label }: ControlProps & { kind: 'throttle' 
     }}
     onPointerUp={release}
     onPointerCancel={release}
+    onLostPointerCapture={release}
   >{label}</button>;
 }
 
