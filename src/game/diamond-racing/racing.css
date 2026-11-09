@@ -40,6 +40,8 @@
 .race-steering { width: clamp(98px, 15vw, 142px); aspect-ratio: 1; }
 .race-wheel { position: relative; width: 100%; height: 100%; border: clamp(7px, 1vw, 11px) solid color-mix(in oklab, var(--winter-ice) 58%, var(--winter-deep)); border-radius: 50%; background: radial-gradient(circle, color-mix(in oklab, var(--winter-deep) 70%, transparent) 0 28%, transparent 29%); box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--winter-snow) 24%, transparent), 0 4px 20px color-mix(in oklab, var(--winter-deep) 50%, transparent); touch-action: none; cursor: grab; }
 .race-wheel:active { cursor: grabbing; }
+.race-wheel:has(.race-wheel-ice) { border: 0; background: none; box-shadow: none; }
+.race-wheel-ice { position: absolute; inset: -6%; width: 112%; height: 112%; object-fit: contain; pointer-events: none; user-select: none; -webkit-user-drag: none; filter: drop-shadow(0 0 10px color-mix(in oklab, var(--winter-ice) 55%, transparent)); }
 .race-wheel.is-centered { transition: transform .22s ease-out; }
 .race-wheel-spoke { position: absolute; left: 50%; top: 50%; width: 42%; height: 8px; transform-origin: left center; border-radius: 5px; background: color-mix(in oklab, var(--winter-ice) 50%, var(--winter-deep)); }
 .race-wheel-spoke.left { transform: rotate(150deg); }

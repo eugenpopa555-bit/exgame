@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { RaceInput } from './rules';
 import { clamp } from './rules';
+import iceSnowflakeWheel from '@/assets/racing-ice-snowflake-wheel.png';
 
 interface ControlProps {
   input: React.MutableRefObject<RaceInput>;
@@ -56,10 +57,7 @@ export function SteeringWheel({ input }: ControlProps) {
       onPointerUp={release}
       onPointerCancel={release}
     >
-      <span className="race-wheel-spoke left" />
-      <span className="race-wheel-spoke right" />
-      <span className="race-wheel-spoke bottom" />
-      <span className="race-wheel-hub">EX</span>
+      <img className="race-wheel-ice" src={iceSnowflakeWheel} alt="" draggable={false} width={816} height={816} />
     </div>
   </div>;
 }
