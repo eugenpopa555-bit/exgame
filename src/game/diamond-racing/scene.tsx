@@ -8,15 +8,18 @@ import playerCarUrl from '@/assets/models/diamond-player-future.glb.asset.json';
 import rivalCarUrl from '@/assets/models/diamond-rival-car.glb.asset.json';
 import barrierUrl from '@/assets/models/diamond-barrier.glb.asset.json';
 import pineUrl from '@/assets/models/diamond-pine.glb.asset.json';
-import buildingUrl from '@/assets/models/diamond-building.glb.asset.json';
 import gantryUrl from '@/assets/models/diamond-gantry.glb.asset.json';
 import realisticFirUrl from '@/assets/models/diamond-realistic-fir.glb.asset.json';
 import cabinUrl from '@/assets/models/diamond-snowy-cabin.glb.asset.json';
+import citySkyscraperAUrl from '@/assets/models/diamond-city-skyscraper-a.glb.asset.json';
+import citySkyscraperBUrl from '@/assets/models/diamond-city-skyscraper-b.glb.asset.json';
+import citySkyscraperCUrl from '@/assets/models/diamond-city-skyscraper-c.glb.asset.json';
 import {
   BOT_COUNT,
   DIAMOND_COUNT,
   ROAD_HALF_WIDTH,
   TRACK_LENGTH,
+  createCityLayout,
   mergeRaceInput,
   stepRace,
   trackPosition,
@@ -184,6 +187,24 @@ interface InstanceTransform {
   turn?: number;
 }
 
+const CITY_MODEL_URLS = [citySkyscraperAUrl.url, citySkyscraperBUrl.url, citySkyscraperCUrl.url];
+
+function CityDistricts({ quality }: { quality: RaceSettings['quality'] }) {
+  const districts = useMemo(() => {
+    const layout = createCityLayout(quality);
+    const lastDistrict = Math.max(...layout.map(building => building.district));
+    return Array.from({ length: lastDistrict + 1 }, (_, district) => ({
+      district,
+      models: CITY_MODEL_URLS.map((_, model) => layout.filter(building => building.district === district && building.model === model)),
+    }));
+  }, [quality]);
+  return <group>{districts.map(district => <group key={district.district}>
+    {district.models.map((transforms, model) => transforms.length > 0
+      ? <ModelInstances key={CITY_MODEL_URLS[model]} url={CITY_MODEL_URLS[model]!} transforms={transforms} shadows={false} />
+      : null)}
+  </group>)}</group>;
+}
+
 function ModelInstances({ url, transforms, shadows = false, snow = false }: { url: string; transforms: InstanceTransform[]; shadows?: boolean; snow?: boolean }) {
   const { scene } = useGLTF(url);
   const meshes = useMemo(() => {
@@ -233,7 +254,10 @@ function InstanceBatch({ mesh, transforms, shadows, snow }: { mesh: THREE.Mesh; 
       matrix.multiplyMatrices(base, mesh.matrixWorld);
       ref.current?.setMatrixAt(index, matrix);
     });
-    if (ref.current) ref.current.instanceMatrix.needsUpdate = true;
+    if (ref.current) {
+      ref.current.instanceMatrix.needsUpdate = true;
+      ref.current.computeBoundingSphere();
+    }
   }, [mesh, transforms]);
   return <instancedMesh ref={ref} args={[mesh.geometry, material, transforms.length]} castShadow={shadows} receiveShadow />;
 }
@@ -287,12 +311,6 @@ function Scenery({ winter, quality }: { winter: boolean; quality: RaceSettings['
       };
     });
   }, [quality]);
-  const buildings = useMemo<InstanceTransform[]>(() => Array.from({ length: quality === 'high' ? 8 : 6 }, (_, index) => ({
-    progress: 120 + index * 225,
-    lateral: (index % 2 ? 1 : -1) * 36,
-    scale: 1.35,
-    turn: index % 2 ? Math.PI : 0,
-  })), [quality]);
   const tunnel = useMemo<InstanceTransform[]>(() => Array.from({ length: 8 }, (_, index) => ({ progress: 714 + index * 9, lateral: 0, scale: 1 })), []);
   const { scene: barrierScene } = useGLTF(barrierUrl.url);
   const { scene: gameStateScene } = useGLTF(gantryUrl.url);
@@ -304,7 +322,7 @@ function Scenery({ winter, quality }: { winter: boolean; quality: RaceSettings['
     <ModelInstances url={realisticFirUrl.url} transforms={detailedTrees} shadows={quality === 'high'} />
     <MountainRange winter={winter} />
     <ModelInstances url={cabinUrl.url} transforms={cabins} shadows={quality === 'high'} />
-    <ModelInstances url={buildingUrl.url} transforms={buildings} shadows={false} />
+    <CityDistricts quality={quality} />
     <ModelInstances url={barrierUrl.url} transforms={[]} />
     <group>
       {tunnel.map((transform, index) => {
@@ -411,7 +429,8 @@ function BotInstanceBatch({ mesh, game }: { mesh: THREE.Mesh; game: MutableRefOb
     });
     if (ref.current) ref.current.instanceMatrix.needsUpdate = true;
   });
-  return <instancedMesh ref={ref} args={[mesh.geometry, mesh.material, BOT_COUNT]} castShadow receiveShadow />;
+  // Six moving cars must never disappear while their simulation collisions remain active.
+  return <instancedMesh ref={ref} args={[mesh.geometry, mesh.material, BOT_COUNT]} castShadow receiveShadow frustumCulled={false} />;
 }
 
 function Diamonds({ game }: { game: MutableRefObject<RaceState> }) {
@@ -563,7 +582,9 @@ useGLTF.preload(playerCarUrl.url);
 useGLTF.preload(rivalCarUrl.url);
 useGLTF.preload(barrierUrl.url);
 useGLTF.preload(pineUrl.url);
-useGLTF.preload(buildingUrl.url);
 useGLTF.preload(gantryUrl.url);
 useGLTF.preload(realisticFirUrl.url);
 useGLTF.preload(cabinUrl.url);
+useGLTF.preload(citySkyscraperAUrl.url);
+useGLTF.preload(citySkyscraperBUrl.url);
+useGLTF.preload(citySkyscraperCUrl.url);

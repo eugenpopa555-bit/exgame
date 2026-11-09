@@ -5,6 +5,7 @@ import {
   DIAMOND_COUNT,
   RACE_SECONDS,
   TRACK_LENGTH,
+  createCityLayout,
   createRaceState,
   finishPrize,
   mergeRaceInput,
@@ -136,7 +137,7 @@ describe('EX Diamond Racing rules', () => {
     for (let i = 0; i < RACE_SECONDS * 60 && state.phase === 'running'; i++) {
       const hazard = state.obstacles.find(obstacle => obstacle.progress > state.progress && obstacle.progress - state.progress < 35 && Math.abs(obstacle.lateral - state.lateral) < 2);
       const target = hazard ? (hazard.lateral > 0 ? -3.8 : 3.8) : 0;
-      step(state, { throttle: 1, brake: 0, steer: Math.max(-1, Math.min(1, (target - state.lateral) * 0.22 - state.heading * 1.5)) });
+      step(state, { throttle: 1, brake: 0, steer: -Math.max(-1, Math.min(1, (target - state.lateral) * 0.22 - state.heading * 1.5)) });
     }
     expect(state.phase).toBe('won');
     expect(state.timeLeft).toBeGreaterThan(0);
@@ -149,6 +150,33 @@ describe('EX Diamond Racing rules', () => {
     expect(input.steer).toBe(0.5);
     expect(mergeRaceInput(new Set(['KeyA']), idle).steer).toBe(-1);
     expect(mergeRaceInput(new Set(['KeyD']), idle).steer).toBe(1);
+  });
+
+  it('steers keyboard-right and clockwise touch right on screen, and left on screen', () => {
+    const drive = (input: ReturnType<typeof mergeRaceInput>) => {
+      const state = createRaceState();
+      state.obstacles = [];
+      state.bots = [];
+      state.speed = 24;
+      startRace(state);
+      for (let index = 0; index < 18; index++) step(state, input);
+      return state.lateral;
+    };
+    expect(drive(mergeRaceInput(new Set(['KeyD']), idle))).toBeLessThan(0);
+    expect(drive(mergeRaceInput(new Set(), { ...idle, steer: 0.8 }))).toBeLessThan(0);
+    expect(drive(mergeRaceInput(new Set(['KeyA']), idle))).toBeGreaterThan(0);
+  });
+
+  it('keeps city buildings on both sides from the start through beyond the finish', () => {
+    const buildings = createCityLayout('medium');
+    for (let start = 0; start < TRACK_LENGTH; start += 240) {
+      for (const side of [-1, 1]) {
+        expect(buildings.some(building => building.progress >= start && building.progress < start + 280 && Math.sign(building.lateral) === side)).toBe(true);
+      }
+    }
+    expect(buildings.some(building => building.progress > TRACK_LENGTH && building.lateral < 0)).toBe(true);
+    expect(buildings.some(building => building.progress > TRACK_LENGTH && building.lateral > 0)).toBe(true);
+    expect(buildings.every(building => Math.abs(building.lateral) >= 18 && building.model >= 0 && building.model < 3)).toBe(true);
   });
 
   it('keeps steering on the selected side and validates saved settings', () => {

@@ -68,6 +68,37 @@ export interface RaceSettings {
   quality: 'low' | 'medium' | 'high';
 }
 
+export interface CityBuilding {
+  progress: number;
+  lateral: number;
+  scale: number;
+  turn: number;
+  model: number;
+  district: number;
+}
+
+/** Paired commercial buildings cover the whole course; districts enable useful frustum culling. */
+export function createCityLayout(quality: RaceSettings['quality']): CityBuilding[] {
+  const spacing = quality === 'low' ? 116 : quality === 'high' ? 68 : 84;
+  const buildings: CityBuilding[] = [];
+  let index = 0;
+  for (let progress = 28; progress <= TRACK_LENGTH + 112; progress += spacing) {
+    for (const side of [-1, 1]) {
+      const staggeredProgress = progress + (side > 0 ? spacing * 0.38 : 0);
+      buildings.push({
+        progress: staggeredProgress,
+        lateral: side * (18 + index % 3 * 2.1),
+        scale: 4.25 + index % 4 * 0.32,
+        turn: side < 0 ? Math.PI / 2 : -Math.PI / 2,
+        model: index % 3,
+        district: Math.floor(staggeredProgress / 240),
+      });
+      index += 1;
+    }
+  }
+  return buildings;
+}
+
 export const DEFAULT_RACE_SETTINGS: RaceSettings = {
   controls: 'left',
   sensitivity: 1,
@@ -231,7 +262,8 @@ export function stepRace(state: RaceState, input: RaceInput, delta: number) {
   state.timeLeft = Math.max(0, state.timeLeft - dt);
   state.collisionCooldown = Math.max(0, state.collisionCooldown - dt);
   state.steer = approach(state.steer, clamp(input.steer, -1, 1), dt * 7);
-  const targetHeading = state.steer * CAR.maxHeading;
+  // The chase camera looks along +Z, so human-right steering follows negative track lateral.
+  const targetHeading = -state.steer * CAR.maxHeading;
   state.heading = approach(state.heading, targetHeading, CAR.steeringRate * dt * CAR.maxHeading);
 
   const throttle = clamp(input.throttle, 0, 1);
