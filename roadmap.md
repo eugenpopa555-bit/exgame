@@ -1,3 +1,9 @@
+# Finish photos and Telegram versus cards
+- [ ] Move the flag marshal beside the cars instead of covering them in DIAMOND and DEMO.
+- [ ] Capture the actual finishing car in a framed in-app photo; only the server-confirmed winner may attach it to the immutable race result.
+- [ ] Include the winner's car photo and all 2–6 participants in the Telegram-only result card after the room finishes; preserve private media and accepted-member delivery checks.
+- [ ] Verify the ceremony placement, finish capture/upload rules, 2/5-player result images, tests, typecheck and build; real Telegram delivery still requires linked accounts and a published finished race.
+
 # Racing start ceremony and DEMO readiness
 - [x] Added the supplied flag marshal to DIAMOND and DEMO, one aligned starting row, no starting gantry, readable overhead EX FINISH, per-car camera presentation and one marshal wave before controls/timer start. Browser screenshots at 844×390 verified all stages and the finish banner.
 - [x] Require every accepted DEMO pilot, including the host, to confirm ready before START; roster/seat/departure/rematch changes clear confirmations and the caller-bound database function rejects unconfirmed starts. Shared server timestamps include every car plus the marshal.

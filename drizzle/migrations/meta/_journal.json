@@ -288,6 +288,13 @@
       "when": 1794256007232,
       "tag": "0040_race_ready_and_ceremony",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1794257370260,
+      "tag": "0041_race_finish_photos",
+      "breakpoints": true
     }
   ]
 }

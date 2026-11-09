@@ -684,7 +684,7 @@ export const DiamondScene = memo(function DiamondScene(props: SceneProps) {
     shadows={props.quality === 'high' ? 'percentage' : false}
     dpr={props.quality === 'high' ? [1, 1.6] : 1}
     camera={{ position: [0, 5.2, -10.5], fov: 64, near: 0.1, far: 480 }}
-    gl={{ antialias: props.quality !== 'low', powerPreference: 'high-performance' }}
+    gl={{ antialias: props.quality !== 'low', powerPreference: 'high-performance', preserveDrawingBuffer: true }}
     onPointerMissed={event => event.preventDefault()}
   >
     <Suspense fallback={null}>

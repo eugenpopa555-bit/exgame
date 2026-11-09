@@ -16,6 +16,7 @@ import { useWinter } from '@/lib/season-provider';
 import { searchPlayers } from '@/lib/players.functions';
 import { StoredAvatar } from '@/components/exg/Img';
 import { NewYearGarland } from '@/components/exg/NewYearDecor';
+import { uploadRaceFinishPhoto } from '@/lib/race-finish.functions';
 import { DiamondScene, type RaceHud } from '@/game/diamond-racing/scene';
 import { RaceStartCeremony } from '@/game/diamond-racing/ceremony';
 import { Pedal, SteeringArrows, SteeringWheel, TiltSteering } from '@/game/diamond-racing/controls';
@@ -370,10 +371,15 @@ function RaceView({ room, members, userId, L, onBack }: { room: Room; members: M
   const remotes = useRef(new Map<string, Remote>());
   const watch = useRef<string | null>(null);
   const finished = useRef(false);
+  const finishRequest = useRef<Promise<{ data: unknown }> | null>(null);
+  const captureStarted = useRef(false);
+  const finishPhotoUrl = useRef<string | null>(null);
   const beforeStep = useRef<((state: RaceState, dt: number) => void) | null>(null);
   const [hud, setHud] = useState<RaceHud>(initialHud);
   const [quality, setQuality] = useState<RaceSettings['quality']>('medium');
   const [watching, setWatching] = useState<string | null>(null);
+  const [finishPhoto, setFinishPhoto] = useState<string | null>(null);
+  const uploadFinishPhoto = useServerFn(uploadRaceFinishPhoto);
   const others = useMemo(() => players.filter(p => p.user_id !== userId), [players, userId]);
   const names = useMemo(() => new Map(players.map(p => [p.user_id, p.nickname ?? '—'])), [players]);
 
@@ -388,6 +394,32 @@ function RaceView({ room, members, userId, L, onBack }: { room: Room; members: M
   useEffect(() => {
     if (!amPlayer && !watch.current && players[0]) { watch.current = players[0].user_id; setWatching(players[0].user_id); }
   }, [amPlayer, players]);
+
+  useEffect(() => () => { if (finishPhotoUrl.current) URL.revokeObjectURL(finishPhotoUrl.current); }, []);
+
+  useEffect(() => {
+    if (!amPlayer || hud.phase !== 'won' || captureStarted.current) return;
+    captureStarted.current = true;
+    const canvas = wrapper.current?.querySelector('canvas');
+    if (!(canvas instanceof HTMLCanvasElement)) return;
+    canvas.toBlob(blob => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      finishPhotoUrl.current = url;
+      setFinishPhoto(url);
+      void (async () => {
+        const finishedResult = await finishRequest.current;
+        if (finishedResult?.data !== 'ok') return;
+        const { data: latestRoom } = await supabase.from('race_rooms').select('winner_id').eq('id', room.id).single();
+        if (latestRoom?.winner_id !== userId || !room.starts_at) return;
+        const form = new FormData();
+        form.set('roomId', room.id);
+        form.set('startsAt', room.starts_at);
+        form.set('photo', blob, 'ex-finish.jpg');
+        await uploadFinishPhoto({ data: form });
+      })().catch(error => console.error('Race finish photo upload failed', error));
+    }, 'image/jpeg', 0.9);
+  }, [amPlayer, hud.phase, room.id, room.starts_at, uploadFinishPhoto, userId]);
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => keys.current.add(e.code);
@@ -430,7 +462,7 @@ function RaceView({ room, members, userId, L, onBack }: { room: Room; members: M
         });
         if (state.phase === 'won' && !finished.current) {
           finished.current = true;
-          void supabase.rpc('finish_race_room', { _room: room.id });
+          finishRequest.current = Promise.resolve(supabase.rpc('finish_race_room', { _room: room.id }));
         }
       } else {
         const target = watch.current ? remotes.current.get(watch.current) : undefined;
@@ -500,6 +532,10 @@ function RaceView({ room, members, userId, L, onBack }: { room: Room; members: M
     {amPlayer && (hud.phase === 'won' || hud.phase === 'lost') && <section className="race-modal-backdrop">
       <div className="race-result" role="dialog" aria-modal="true">
         <h2>{room.winner_id === userId ? L('AI CÂȘTIGAT!', 'ТЫ ПОБЕДИЛ!') : hud.phase === 'won' ? L('FINIȘ!', 'ФИНИШ!') : L('TIMP EXPIRAT!', 'ВРЕМЯ ВЫШЛО!')}</h2>
+        {finishPhoto && <figure className="race-finish-photo">
+          <img src={finishPhoto} alt={L('Fotografia mașinii tale la finiș', 'Фото твоей машины на финише')} />
+          <figcaption>{room.winner_id === userId ? `👑 ${L('FOTO FINIȘ · CÂȘTIGĂTOR', 'ФОТО ФИНИША · ПОБЕДИТЕЛЬ')}` : `🏁 ${L('FOTO FINIȘ', 'ФОТО ФИНИША')}`}</figcaption>
+        </figure>}
         <p>{room.winner_name ? `🏆 ${room.winner_name}` : L('Așteptăm ceilalți piloți…', 'Ждём остальных пилотов…')}</p>
         <span>{L('Cursă DEMO gratuită — fără diamante și fără premii.', 'Бесплатная ДЕМО-гонка — без алмазов и призов.')}</span>
         <div><button className="kw-room-start !text-base" onClick={() => { if (isHost) void supabase.rpc('end_race_room', { _room: room.id }); onBack(); }}>{L('ÎNAPOI ÎN CAMERĂ', 'В КОМНАТУ')}</button></div>

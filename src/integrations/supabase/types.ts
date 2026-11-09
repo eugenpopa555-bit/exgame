@@ -1137,6 +1137,7 @@ export type Database = {
       race_results: {
         Row: {
           created_at: string
+          finish_image_path: string | null
           id: string
           players: Json
           room_id: string
@@ -1146,6 +1147,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          finish_image_path?: string | null
           id?: string
           players: Json
           room_id: string
@@ -1155,6 +1157,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          finish_image_path?: string | null
           id?: string
           players?: Json
           room_id?: string
