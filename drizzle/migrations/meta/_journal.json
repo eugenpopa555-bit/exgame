@@ -232,6 +232,13 @@
       "when": 1794231593458,
       "tag": "0032_game_play_broadcasts",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1794238220229,
+      "tag": "0033_racing_daily_limit",
+      "breakpoints": true
     }
   ]
 }

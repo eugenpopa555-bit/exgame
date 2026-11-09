@@ -10,6 +10,7 @@ import { useI18n } from '@/lib/i18n';
 import { useWinter } from '@/lib/season-provider';
 import { DiamondScene, type RaceHud } from '@/game/diamond-racing/scene';
 import { Pedal, SteeringArrows, SteeringWheel, TiltSteering, requestTiltPermission } from '@/game/diamond-racing/controls';
+import { getRacingStatus, startRacingAttempt } from '@/lib/racing-limit.functions';
 import { createRaceAudio, type RaceAudio } from '@/game/diamond-racing/audio';
 import {
   DEFAULT_RACE_SETTINGS,
@@ -80,6 +81,18 @@ function DiamondRacingPage() {
   const [controlSide, setControlSide] = useState<'left' | 'right'>('left');
   const [, setSettingsRevision] = useState(0);
   const landscape = useLandscape();
+  const [nextAt, setNextAt] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const [limitChecked, setLimitChecked] = useState(false);
+  useEffect(() => {
+    if (!userId) return;
+    let alive = true;
+    getRacingStatus().then(r => { if (!alive) return; setNextAt(r.nextAt ? Date.now() + Date.parse(r.nextAt) - Date.parse(r.serverNow) : null); setLimitChecked(true); }).catch(() => setLimitChecked(true));
+    return () => { alive = false; };
+  }, [userId]);
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+  const lockedMs = nextAt ? Math.max(0, nextAt - now) : 0;
+  const lockText = `${String(Math.floor(lockedMs / 3600000)).padStart(2, '0')}:${String(Math.floor(lockedMs / 60000) % 60).padStart(2, '0')}:${String(Math.floor(lockedMs / 1000) % 60).padStart(2, '0')}`;
 
   const onHud = useCallback((next: RaceHud) => setHud(next), []);
   const onReady = useCallback(() => setAssetsReady(true), []);
@@ -152,7 +165,12 @@ function DiamondRacingPage() {
   };
 
   const begin = async () => {
-    if (!assetsReady || !landscape || !userId) return;
+    if (!assetsReady || !landscape || !userId || lockedMs > 0) return;
+    try {
+      const attempt = await startRacingAttempt();
+      if (attempt.nextAt) setNextAt(Date.now() + Date.parse(attempt.nextAt) - Date.parse(attempt.serverNow));
+      if (!attempt.allowed) return;
+    } catch { return; }
     if (!audio.current) audio.current = createRaceAudio(settings.current.engineVolume, settings.current.effectsVolume);
     try { await audio.current.update(game.current.speed, 0); } catch { /* audio remains optional */ }
     try {
@@ -224,7 +242,7 @@ function DiamondRacingPage() {
       <h1>EX DIAMOND<br /><span>RACING</span></h1>
       <p className="race-start-copy">{L('60 secunde. 160 diamante, fulgere ⚡ și magneți 🧲 pe traseu. Ajungi la finiș sau pierzi tot.', '60 секунд. 160 алмазов, молнии ⚡ и магниты 🧲 на трассе. Финишируй вовремя или потеряешь всё.')}</p>
       <p className="race-demo-note">{L('Mod demonstrativ: diamantele colectate nu sunt livrate în Free Fire. Premiile reale rămân indisponibile până la activarea magazinului și a furnizorului.', 'Демо-режим: собранные алмазы не выдаются в Free Fire. Реальные призы недоступны до подключения магазина и поставщика.')}</p>
-      {!userId && ready ? <Button asChild className="race-start-button"><Link to="/auth" search={{ next: '/gaming/diamond-racing' }}>{L('AUTENTIFICĂ-TE', 'ВОЙТИ')}</Link></Button> : <Button className="race-start-button" disabled={!assetsReady || !ready} onClick={() => void begin()}><Play />{assetsReady ? 'START' : L('SE ÎNCARCĂ 3D…', 'ЗАГРУЗКА 3D…')}</Button>}
+      {!userId && ready ? <Button asChild className="race-start-button"><Link to="/auth" search={{ next: '/gaming/diamond-racing' }}>{L('AUTENTIFICĂ-TE', 'ВОЙТИ')}</Link></Button> : lockedMs > 0 ? <p className="race-start-copy">{L('Poți juca o dată pe zi. Următoarea cursă', 'Можно играть раз в день. Следующая гонка')}: {lockText}</p> : <Button className="race-start-button" disabled={!assetsReady || !ready || !limitChecked} onClick={() => void begin()}><Play />{assetsReady ? 'START' : L('SE ÎNCARCĂ 3D…', 'ЗАГРУЗКА 3D…')}</Button>}
       <div className={`race-load-track ${assetsReady ? 'is-ready' : ''}`}><span /></div>
       <p className="race-control-hint"><Gauge />{L('Volan / A D · Gaz / W · Frână / S', 'Руль / A D · Газ / W · Тормоз / S')}</p>
     </section>}
@@ -255,7 +273,7 @@ function DiamondRacingPage() {
         <h2>{hud.phase === 'won' ? L('FELICITĂRI!', 'ПОЗДРАВЛЯЕМ!') : L('TIMP EXPIRAT!', 'ВРЕМЯ ВЫШЛО!')}</h2>
         <p>{hud.phase === 'won' ? `${L('REZULTAT DEMO', 'ДЕМО-РЕЗУЛЬТАТ')}: ${finishPrize(game.current)} 💎` : `${L('PREMIU DEMO', 'ДЕМО-ПРИЗ')}: 0 💎`}</p>
         <span>{L('Niciun diamant real nu a fost acordat sau trimis în Free Fire.', 'Реальные алмазы не начислены и не отправлены в Free Fire.')}</span>
-        <div><Button className="race-resume" onClick={restart}><RotateCcw />{L('CURSĂ NOUĂ', 'НОВАЯ ГОНКА')}</Button><Button asChild variant="ghost"><Link to="/gaming">{L('JOCURI', 'ИГРЫ')}</Link></Button></div>
+        <div><Button className="race-resume" onClick={restart}><RotateCcw />{lockedMs > 0 ? L('ÎNAPOI', 'НАЗАД') : L('CURSĂ NOUĂ', 'НОВАЯ ГОНКА')}</Button><Button asChild variant="ghost"><Link to="/gaming">{L('JOCURI', 'ИГРЫ')}</Link></Button></div>
       </div>
     </section>}
   </main>;

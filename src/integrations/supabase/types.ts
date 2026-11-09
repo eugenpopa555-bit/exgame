@@ -1023,6 +1023,21 @@ export type Database = {
           },
         ]
       }
+      racing_attempts: {
+        Row: {
+          last_started_at: string
+          user_id: string
+        }
+        Insert: {
+          last_started_at?: string
+          user_id: string
+        }
+        Update: {
+          last_started_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       rounds: {
         Row: {
           created_at: string
@@ -1489,6 +1504,7 @@ export type Database = {
         Args: { _event: string; _ro: string; _ru: string }
         Returns: number
       }
+      racing_status: { Args: never; Returns: Json }
       record_game_play: { Args: { _game: string }; Returns: boolean }
       register_push_device: { Args: { _token: string }; Returns: undefined }
       send_global_announcement: {
@@ -1524,6 +1540,7 @@ export type Database = {
         }[]
       }
       spin_lucky_wheel: { Args: never; Returns: Json }
+      start_racing_attempt: { Args: never; Returns: Json }
       sync_verified_captain: {
         Args: { _captain: string; _clan: string }
         Returns: boolean
