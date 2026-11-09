@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 import { useAuth } from '@/lib/auth';
-import { nextRaceUnread, shouldShowRace } from '@/lib/race-room';
+import { nextRaceUnread, raceReadyStatus, shouldShowRace } from '@/lib/race-room';
 import { useFfProfile } from '@/components/exg/FfProfile';
 import { useI18n } from '@/lib/i18n';
 import { useWinter } from '@/lib/season-provider';
@@ -17,6 +17,7 @@ import { searchPlayers } from '@/lib/players.functions';
 import { StoredAvatar } from '@/components/exg/Img';
 import { NewYearGarland } from '@/components/exg/NewYearDecor';
 import { DiamondScene, type RaceHud } from '@/game/diamond-racing/scene';
+import { RaceStartCeremony } from '@/game/diamond-racing/ceremony';
 import { Pedal, SteeringArrows, SteeringWheel, TiltSteering } from '@/game/diamond-racing/controls';
 import { createRaceAudio, type RaceAudio } from '@/game/diamond-racing/audio';
 import racingCover from '@/assets/diamond-racing-cover.jpg';
@@ -26,9 +27,11 @@ import {
   VERSUS_SECONDS,
   createRaceState,
   normalizeRaceSettings,
+  raceIntroMilliseconds,
   startRace,
   versusGridPosition,
   type BotState,
+  type RaceCinematic,
   type RaceInput,
   type RaceSettings,
   type RaceState,
@@ -47,7 +50,7 @@ export const Route = createFileRoute('/gaming/race-room/$id')({
   component: RaceRoomPage,
 });
 
-type Member = { room_id: string; user_id: string; role: string; status: string; nickname: string | null; avatar: string | null; finished_at: string | null };
+type Member = { room_id: string; user_id: string; role: string; status: string; nickname: string | null; avatar: string | null; finished_at: string | null; ready_at: string | null };
 type Room = { id: string; host_id: string; status: string; starts_at: string | null; winner_id: string | null; winner_name: string | null };
 type Remote = { p: number; l: number; h: number; s: number; at: number };
 type RaceMsg = Database['public']['Tables']['race_messages']['Row'];
@@ -81,7 +84,7 @@ function RaceRoomPage() {
     queryFn: async () => {
       const [{ data: room }, { data: members }] = await Promise.all([
         supabase.from('race_rooms').select('id, host_id, status, starts_at, winner_id, winner_name').eq('id', id).maybeSingle(),
-        supabase.from('race_room_members').select('room_id, user_id, role, status, nickname, avatar, finished_at').eq('room_id', id).order('created_at'),
+        supabase.from('race_room_members').select('room_id, user_id, role, status, nickname, avatar, finished_at, ready_at').eq('room_id', id).order('created_at'),
       ]);
       return { room: room as Room | null, members: (members ?? []) as Member[] };
     },
@@ -122,6 +125,7 @@ type LFn = (ro: string, ru: string) => string;
 
 function Lobby({ room, members, all, userId, L, onResume }: { room: Room; members: Member[]; all: Member[]; userId: string; L: LFn; onResume: () => void }) {
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const { profile } = useAuth();
   const ffp = useFfProfile({ landscape: true });
   const [invite, setInvite] = useState(false);
@@ -134,6 +138,9 @@ function Lobby({ room, members, all, userId, L, onResume }: { room: Room; member
   const players = members.filter(m => m.role === 'player');
   const spectators = members.filter(m => m.role === 'spectator');
   const mine = members.find(m => m.user_id === userId)!;
+  const readiness = raceReadyStatus(players);
+  const readyCount = readiness.confirmed;
+  const allReady = readiness.allReady;
   const invited = all.filter(m => m.status === 'invited').length;
   const openProfile = (p: { user_id: string; nickname: string | null; avatar: string | null }) => ffp.open({ userId: p.user_id, nickname: p.nickname, avatar: p.avatar });
 
@@ -154,7 +161,9 @@ function Lobby({ room, members, all, userId, L, onResume }: { room: Room; member
       const { data } = await fn();
       if (data === 'full') toast.error(L('Locurile sunt ocupate', 'Мест нет'));
       else if (data === 'need_players') toast.error(L('Sunt necesari cel puțin 2 piloți', 'Нужно минимум 2 пилота'));
+      else if (data === 'not_ready') toast.error(L('Toți piloții trebuie să confirme că sunt gata', 'Все пилоты должны подтвердить готовность'));
       else if (data !== 'ok') toast.error(L('Nu s-a putut', 'Не удалось'));
+      if (data === 'ok') await qc.invalidateQueries({ queryKey: ['raceroom', room.id] });
     } finally { setBusy(false); }
   };
   const leave = async () => {
@@ -206,6 +215,7 @@ function Lobby({ room, members, all, userId, L, onResume }: { room: Room; member
                 <div className="kw-room-num !w-6 !text-sm">{i + 1}</div>
                 {p ? <div className={`kw-room-slot kw-room-slot-filled flex-1 ${p.user_id === userId ? 'kw-room-slot-mine' : ''}`}>
                   <button type="button" onClick={() => openProfile(p)} className="min-w-0 flex-1 truncate text-left" aria-label={L(`Profilul lui ${p.nickname ?? 'jucător'}`, `Профиль ${p.nickname ?? 'игрока'}`)}>{p.nickname ?? '—'}{p.user_id === room.host_id ? ' ★' : ''}</button>
+                  <span className={`kw-room-ready-state ${p.ready_at ? 'is-ready' : ''}`} aria-label={p.ready_at ? L(`${p.nickname ?? 'Pilot'} este gata`, `${p.nickname ?? 'Пилот'} готов`) : L(`${p.nickname ?? 'Pilot'} nu este gata`, `${p.nickname ?? 'Пилот'} не готов`)}>{p.ready_at ? '✓' : '…'}</span>
                   {p.user_id === userId && !racing && <button disabled={busy} onClick={() => void run(() => supabase.rpc('move_race_seat', { _room: room.id, _role: 'spectator' }))} aria-label={L('Mută-te la spectatori', 'К зрителям')} className="ml-auto shrink-0 rounded-sm bg-background/40 px-1 text-[10px]">👁</button>}
                 </div> : mine.role === 'spectator' && !racing ? <button disabled={busy} onClick={() => void run(() => supabase.rpc('move_race_seat', { _room: room.id, _role: 'player' }))} className="kw-room-slot kw-room-slot-free flex-1">+ {L('Ia locul', 'Занять место')}</button> : <div className="kw-room-slot flex-1" />}
               </div>;
@@ -224,13 +234,16 @@ function Lobby({ room, members, all, userId, L, onResume }: { room: Room; member
             <svg viewBox="0 0 24 24" aria-hidden className="h-5 w-5 shrink-0"><path d="M5 2v20" stroke="currentColor" strokeWidth="2.2" /><path d="M6 3c4-2 7 2 13 0l-3 5 4 5c-6 2-9-2-14 0z" fill="currentColor" /><path d="M2 18h6M5 15v6" stroke="currentColor" strokeWidth="2.4" /></svg>
             {L('INVITĂ PRIETENI', 'ПРИГЛАСИТЬ ДРУЗЕЙ')}
           </button>}
+          {!racing && mine.role === 'player' && <button disabled={busy} onClick={() => void run(() => supabase.rpc('set_race_ready', { _room: room.id, _ready: !mine.ready_at }))} className={`kw-room-ready ${mine.ready_at ? 'is-ready' : ''}`} aria-pressed={!!mine.ready_at}>
+            {mine.ready_at ? `✓ ${L('SUNT GATA', 'Я ГОТОВ')}` : L('SUNT GATA', 'Я ГОТОВ')}
+          </button>}
           {racing
             ? isHost
               ? <button disabled={busy} onClick={() => void run(() => supabase.rpc('end_race_room', { _room: room.id }))} className="kw-room-start !text-base">{L('ÎNCHEIE CURSA', 'ЗАВЕРШИТЬ ГОНКУ')}</button>
               : <button onClick={onResume} className="kw-room-start !text-base">{L('ÎNAPOI LA CURSĂ', 'НАЗАД К ГОНКЕ')}</button>
             : isHost
-              ? <button disabled={busy || players.length < 2} onClick={() => void run(() => supabase.rpc('start_race_room', { _room: room.id }))} className="kw-room-start">{players.length < 2 ? L('Așteptăm piloții', 'Ждём пилотов') : 'START'}</button>
-              : <p className="kw-room-start text-center !text-base">{L('Așteaptă START-ul gazdei', 'Ждём старта хоста')}</p>}
+              ? <button disabled={busy || !allReady} onClick={() => void run(() => supabase.rpc('start_race_room', { _room: room.id }))} className="kw-room-start">{players.length < 2 ? L('Așteptăm piloții', 'Ждём пилотов') : allReady ? 'START' : L(`GATA ${readyCount}/${players.length}`, `ГОТОВЫ ${readyCount}/${players.length}`)}</button>
+              : <p className="kw-room-start text-center !text-base">{allReady ? L('Așteaptă START-ul gazdei', 'Ждём старта хоста') : L(`Confirmări ${readyCount}/${players.length}`, `Готовы ${readyCount}/${players.length}`)}</p>}
         </div>
       </section>
     </div>
@@ -331,13 +344,23 @@ const initialHud: RaceHud = { phase: 'ready', speed: 0, timeLeft: VERSUS_SECONDS
 
 function RaceView({ room, members, userId, L, onBack }: { room: Room; members: Member[]; userId: string; L: LFn; onBack: () => void }) {
   const winter = useWinter();
+  const { lang } = useI18n();
   const players = useMemo(() => members.filter(m => m.role === 'player'), [members]);
   const amPlayer = players.some(p => p.user_id === userId);
   const isHost = room.host_id === userId;
   const startsAt = room.starts_at ? Date.parse(room.starts_at) : Date.now();
   const game = useRef<RaceState>(createRaceState('versus'));
-  if (amPlayer && game.current.phase === 'ready') {
-    Object.assign(game.current, versusGridPosition(players.findIndex(player => player.user_id === userId)));
+  const grid = useMemo(() => players.map((_, index) => versusGridPosition(index, players.length)), [players]);
+  const myGridIndex = players.findIndex(player => player.user_id === userId);
+  if (amPlayer && game.current.phase === 'ready') Object.assign(game.current, grid[myGridIndex] ?? versusGridPosition(0, players.length));
+  const intro = useRef<RaceCinematic | null>(null);
+  const [introActive, setIntroActive] = useState(() => Date.now() < startsAt);
+  if (introActive && !intro.current) {
+    const total = raceIntroMilliseconds(players.length);
+    intro.current = {
+      startedAt: performance.now() - (Date.now() - (startsAt - total)),
+      racers: players.map((player, index) => ({ id: player.user_id, name: player.nickname ?? '—', progress: grid[index]!.progress, lateral: grid[index]!.lateral })),
+    };
   }
   const input = useRef<RaceInput>({ ...emptyInput });
   const keys = useRef(new Set<string>());
@@ -351,17 +374,15 @@ function RaceView({ room, members, userId, L, onBack }: { room: Room; members: M
   const [hud, setHud] = useState<RaceHud>(initialHud);
   const [quality, setQuality] = useState<RaceSettings['quality']>('medium');
   const [watching, setWatching] = useState<string | null>(null);
-  const [now, setNow] = useState(Date.now());
   const others = useMemo(() => players.filter(p => p.user_id !== userId), [players, userId]);
   const names = useMemo(() => new Map(players.map(p => [p.user_id, p.nickname ?? '—'])), [players]);
 
   useEffect(() => {
     try { settings.current = normalizeRaceSettings(JSON.parse(localStorage.getItem('exg-racing-settings-v1') ?? 'null')); } catch { /* defaults */ }
     setQuality(settings.current.quality);
-    const t = setInterval(() => setNow(Date.now()), 250);
     const gesture = () => { if (!audio.current && amPlayer) audio.current = createRaceAudio(settings.current.engineVolume, settings.current.effectsVolume); };
     window.addEventListener('pointerdown', gesture);
-    return () => { clearInterval(t); window.removeEventListener('pointerdown', gesture); audio.current?.dispose(); audio.current = null; };
+    return () => { window.removeEventListener('pointerdown', gesture); audio.current?.dispose(); audio.current = null; };
   }, [amPlayer]);
 
   useEffect(() => {
@@ -400,8 +421,13 @@ function RaceView({ room, members, userId, L, onBack }: { room: Room; members: M
     };
     beforeStep.current = (state, dt) => {
       if (amPlayer) {
-        if (state.phase === 'ready' && Date.now() >= startsAt) startRace(state);
-        state.bots = others.map((o, i) => { const r = remotes.current.get(o.user_id); return r ? toBot(i, r, dt) : null; }).filter((b): b is BotState => !!b);
+        if (state.phase === 'ready' && !intro.current && Date.now() >= startsAt) startRace(state);
+        state.bots = others.map((o, i) => {
+          const r = remotes.current.get(o.user_id);
+          if (r) return toBot(i, r, dt);
+          const start = grid[players.findIndex(player => player.user_id === o.user_id)] ?? versusGridPosition(i, players.length);
+          return { id: i, ...start, speed: 0, targetLateral: start.lateral, pace: 0, decisionIn: 1 };
+        });
         if (state.phase === 'won' && !finished.current) {
           finished.current = true;
           void supabase.rpc('finish_race_room', { _room: room.id });
@@ -412,15 +438,19 @@ function RaceView({ room, members, userId, L, onBack }: { room: Room; members: M
           const b = toBot(0, target, dt);
           state.progress = b.progress; state.lateral = b.lateral; state.heading = target.h; state.speed = target.s;
         }
-        state.bots = players.filter(p => p.user_id !== watch.current).map((o, i) => { const r = remotes.current.get(o.user_id); return r ? toBot(i, r, dt) : null; }).filter((b): b is BotState => !!b);
+        state.bots = players.filter(p => p.user_id !== watch.current).map((o, i) => {
+          const r = remotes.current.get(o.user_id);
+          if (r) return toBot(i, r, dt);
+          const start = grid[players.findIndex(player => player.user_id === o.user_id)] ?? versusGridPosition(i, players.length);
+          return { id: i, ...start, speed: 0, targetLateral: start.lateral, pace: 0, decisionIn: 1 };
+        });
       }
     };
     return () => { beforeStep.current = null; };
-  }, [amPlayer, others, players, room.id, startsAt]);
+  }, [amPlayer, others, players, room.id, startsAt, grid]);
 
   const onHud = useCallback((next: RaceHud) => setHud(next), []);
   const noop = useCallback(() => undefined, []);
-  const countdown = Math.ceil((startsAt - now) / 1000);
   const place = 1 + others.filter(o => (remotes.current.get(o.user_id)?.p ?? 0) > hud.progress).length;
   const speed = Math.round(hud.speed * 3.6);
   const secs = Math.max(0, Math.ceil(hud.timeLeft));
@@ -434,7 +464,8 @@ function RaceView({ room, members, userId, L, onBack }: { room: Room; members: M
   const order = [...players].sort((a, b) => (b.user_id === userId ? hud.progress : remotes.current.get(b.user_id)?.p ?? 0) - (a.user_id === userId ? hud.progress : remotes.current.get(a.user_id)?.p ?? 0));
 
   return <main ref={wrapper} className={`racing-game ${winter ? 'is-winter' : ''}`} data-scene-ready="false">
-    <DiamondScene game={game} input={input} keys={keys} settings={settings} audio={audio} quality={quality} winter={winter} onHud={onHud} onReady={noop} wrapper={wrapper} beforeStep={beforeStep} />
+    <DiamondScene game={game} input={input} keys={keys} settings={settings} audio={audio} quality={quality} winter={winter} onHud={onHud} onReady={noop} wrapper={wrapper} beforeStep={beforeStep} intro={intro} onIntroDone={() => setIntroActive(false)} />
+    {introActive && intro.current && <RaceStartCeremony intro={intro.current} lang={lang} />}
     <div className="race-topbar">
       <div className="race-top-left"><span className="race-brand">EX <b>VERSUS</b> DEMO</span></div>
       <div className="ml-auto flex gap-2">
@@ -464,9 +495,6 @@ function RaceView({ room, members, userId, L, onBack }: { room: Room; members: M
     {!amPlayer && <div className="race-watch-bar" role="group" aria-label={L('Alege pe cine privești', 'Выбери, за кем смотреть')}>
       {players.map(p => <button key={p.user_id} type="button" aria-pressed={watching === p.user_id} className={watching === p.user_id ? 'is-active' : ''} onClick={() => { watch.current = p.user_id; setWatching(p.user_id); }}>👁 {p.nickname ?? '—'}</button>)}
     </div>}
-
-    {countdown > 0 && <div className="race-countdown" aria-live="assertive"><span key={countdown}>{countdown}</span></div>}
-    {countdown <= 0 && countdown > -1 && <div className="race-countdown"><span>GO!</span></div>}
 
     {room.winner_name && <div className="race-winner-banner">🏆 {room.winner_name} {L('a ajuns primul!', 'финишировал первым!')}</div>}
     {amPlayer && (hud.phase === 'won' || hud.phase === 'lost') && <section className="race-modal-backdrop">

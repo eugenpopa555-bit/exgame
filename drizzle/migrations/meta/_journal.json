@@ -281,6 +281,13 @@
       "when": 1794253186040,
       "tag": "0039_app_online_race_candidates",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1794256007232,
+      "tag": "0040_race_ready_and_ceremony",
+      "breakpoints": true
     }
   ]
 }

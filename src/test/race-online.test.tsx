@@ -65,3 +65,11 @@ it('does not present a loading failure as no online players', async () => {
   await screen.findByRole('alert');
   expect(screen.queryByText('Niciun alt jucător online acum.')).not.toBeInTheDocument();
 });
+it('lets the host pilot confirm ready through the caller-bound room function', async () => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={qc}><Page /></QueryClientProvider>);
+  const ready = await screen.findByRole('button', { name: 'SUNT GATA' });
+  fireEvent.click(ready);
+  await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith('set_race_ready', { _room: 'room', _ready: true }));
+  expect(screen.getByRole('button', { name: 'Așteptăm piloții' })).toBeDisabled();
+});

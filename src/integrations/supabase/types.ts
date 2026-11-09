@@ -1186,6 +1186,7 @@ export type Database = {
           finished_at: string | null
           inviter_name: string | null
           nickname: string | null
+          ready_at: string | null
           role: string
           room_id: string
           status: string
@@ -1197,6 +1198,7 @@ export type Database = {
           finished_at?: string | null
           inviter_name?: string | null
           nickname?: string | null
+          ready_at?: string | null
           role: string
           room_id: string
           status: string
@@ -1208,6 +1210,7 @@ export type Database = {
           finished_at?: string | null
           inviter_name?: string | null
           nickname?: string | null
+          ready_at?: string | null
           role?: string
           room_id?: string
           status?: string
@@ -1834,6 +1837,10 @@ export type Database = {
       }
       send_race_message: {
         Args: { _body: string; _room: string }
+        Returns: string
+      }
+      set_race_ready: {
+        Args: { _ready: boolean; _room: string }
         Returns: string
       }
       shared_player_profile: {

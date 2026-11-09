@@ -8,7 +8,6 @@ import playerCarUrl from '@/assets/models/diamond-player-future.glb.asset.json';
 import rivalCarUrl from '@/assets/models/diamond-rival-car.glb.asset.json';
 import barrierUrl from '@/assets/models/diamond-barrier.glb.asset.json';
 import pineUrl from '@/assets/models/diamond-pine.glb.asset.json';
-import gantryUrl from '@/assets/models/diamond-gantry.glb.asset.json';
 import realisticFirUrl from '@/assets/models/diamond-realistic-fir.glb.asset.json';
 import cabinUrl from '@/assets/models/diamond-snowy-cabin.glb.asset.json';
 import citySkyscraperAUrl from '@/assets/models/diamond-city-skyscraper-a.glb.asset.json';
@@ -21,8 +20,11 @@ import {
   TRACK_LENGTH,
   createCityLayout,
   mergeRaceInput,
+  raceIntroStage,
+  startRace,
   stepRace,
   trackPosition,
+  type RaceCinematic,
   type RaceInput,
   type RaceSettings,
   type RaceState,
@@ -53,6 +55,8 @@ interface SceneProps {
   wrapper: MutableRefObject<HTMLDivElement | null>;
   /** Runs before each simulation step (versus: sync remote cars / spectator camera target). */
   beforeStep?: MutableRefObject<((state: RaceState, dt: number) => void) | null>;
+  intro?: MutableRefObject<RaceCinematic | null>;
+  onIntroDone?: () => void;
 }
 
 function makeAsphaltTexture() {
@@ -286,6 +290,51 @@ function MountainRange({ winter }: { winter: boolean }) {
   </instancedMesh>;
 }
 
+function makeFinishTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1536;
+  canvas.height = 320;
+  const context = canvas.getContext('2d')!;
+  context.fillStyle = '#101a29';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  const size = 64;
+  for (let y = 0; y < canvas.height; y += size) {
+    for (let x = 0; x < canvas.width; x += size) {
+      if (x >= 256 && x < canvas.width - 256) continue;
+      context.fillStyle = (x / size + y / size) % 2 === 0 ? '#f4fbff' : '#17202c';
+      context.fillRect(x, y, size, size);
+    }
+  }
+  context.strokeStyle = '#8ddfff';
+  context.lineWidth = 12;
+  context.strokeRect(6, 6, canvas.width - 12, canvas.height - 12);
+  context.fillStyle = '#f4fbff';
+  context.font = '900 154px Arial, sans-serif';
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.shadowColor = '#43bde9';
+  context.shadowBlur = 24;
+  context.fillText('EX FINISH', canvas.width / 2, canvas.height / 2 + 8);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+function FinishFlag() {
+  const texture = useMemo(makeFinishTexture, []);
+  const point = trackPosition(TRACK_LENGTH);
+  return <group position={[point.x, 0, point.z]} rotation-y={point.yaw}>
+    <mesh position={[-7.5, 4.25, 0]} castShadow><cylinderGeometry args={[0.13, 0.18, 8.5, 12]} /><meshStandardMaterial color="#9bcfe2" metalness={0.75} roughness={0.28} /></mesh>
+    <mesh position={[7.5, 4.25, 0]} castShadow><cylinderGeometry args={[0.13, 0.18, 8.5, 12]} /><meshStandardMaterial color="#9bcfe2" metalness={0.75} roughness={0.28} /></mesh>
+    <mesh position={[0, 8.35, 0]} castShadow><boxGeometry args={[15.3, 0.18, 0.18]} /><meshStandardMaterial color="#c4ecfa" metalness={0.7} roughness={0.3} /></mesh>
+    <mesh position={[0, 6.8, 0]} rotation-y={Math.PI}>
+      <planeGeometry args={[15, 3.1]} />
+      <meshBasicMaterial map={texture} side={THREE.DoubleSide} />
+    </mesh>
+  </group>;
+}
+
 function Scenery({ winter, quality }: { winter: boolean; quality: RaceSettings['quality'] }) {
   const treeCount = quality === 'low' ? 32 : quality === 'high' ? 56 : 44;
   const trees = useMemo<InstanceTransform[]>(() => Array.from({ length: treeCount }, (_, index) => ({
@@ -317,9 +366,7 @@ function Scenery({ winter, quality }: { winter: boolean; quality: RaceSettings['
   }, [quality]);
   const tunnel = useMemo<InstanceTransform[]>(() => Array.from({ length: 8 }, (_, index) => ({ progress: 714 + index * 9, lateral: 0, scale: 1 })), []);
   const { scene: barrierScene } = useGLTF(barrierUrl.url);
-  const { scene: gameStateScene } = useGLTF(gantryUrl.url);
   void barrierScene;
-  void gameStateScene;
 
   return <group>
     <ModelInstances url={pineUrl.url} transforms={trees} shadows={false} snow={winter} />
@@ -339,16 +386,7 @@ function Scenery({ winter, quality }: { winter: boolean; quality: RaceSettings['
         </group>;
       })}
     </group>
-    {[0, TRACK_LENGTH].map((progress, index) => {
-      const point = trackPosition(progress);
-      return <group key={progress} position={[point.x, 0, point.z]} rotation-y={point.yaw}>
-        <primitive object={index === 0 ? gameStateScene : gameStateScene.clone()} scale={2.25} />
-        <mesh position={[0, 0.035, index === 0 ? 2 : 0]} rotation-x={-Math.PI / 2}>
-          <planeGeometry args={[12.5, 1.3]} />
-          <meshBasicMaterial color={index === 0 ? '#d9f3ff' : '#f1d27c'} />
-        </mesh>
-      </group>;
-    })}
+    <FinishFlag />
   </group>;
 }
 
@@ -538,7 +576,7 @@ function Snow({ winter, quality }: { winter: boolean; quality: RaceSettings['qua
   </points>;
 }
 
-function Stepper({ game, input, keys, settings, audio, onHud, onReady, wrapper, player, snow, beforeStep }: SceneProps & {
+function Stepper({ game, input, keys, settings, audio, onHud, onReady, wrapper, player, snow, beforeStep, intro, onIntroDone }: SceneProps & {
   player: MutableRefObject<THREE.Group | null>;
   snow: MutableRefObject<THREE.Points | null>;
 }) {
@@ -551,6 +589,13 @@ function Stepper({ game, input, keys, settings, audio, onHud, onReady, wrapper, 
     const dt = Math.min(delta, 0.05);
     const state = game.current;
     beforeStep?.current?.(state, dt);
+    const cinematic = intro?.current ?? null;
+    const introStage = cinematic ? raceIntroStage(performance.now() - cinematic.startedAt, cinematic.racers.length) : null;
+    if (cinematic && introStage?.stage === 'done') {
+      if (intro) intro.current = null;
+      if (state.phase === 'ready') startRace(state);
+      onIntroDone?.();
+    }
     const merged = mergeRaceInput(keys.current, input.current, settings.current.sensitivity);
     const events = stepRace(state, merged, dt);
     for (const event of events) audio.current?.event(event);
@@ -572,9 +617,23 @@ function Stepper({ game, input, keys, settings, audio, onHud, onReady, wrapper, 
 
     const point = trackPosition(state.progress, state.lateral);
     const yaw = point.yaw + state.heading;
-    desiredCamera.set(point.x - Math.sin(yaw) * 10.5, 5.2, point.z - Math.cos(yaw) * 10.5);
-    camera.position.lerp(desiredCamera, 1 - Math.exp(-5 * dt));
-    lookAt.set(point.x + Math.sin(yaw) * 9, 1.2, point.z + Math.cos(yaw) * 9);
+    const featuredIndex = cinematic && introStage?.stage === 'cars' ? introStage.index : -1;
+    const featured = cinematic && featuredIndex >= 0 ? cinematic.racers[featuredIndex] : null;
+    if (featured) {
+      const view = trackPosition(featured.progress, featured.lateral);
+      const side = featuredIndex % 2 === 0 ? 1 : -1;
+      desiredCamera.set(
+        view.x + Math.cos(view.yaw) * side * 4 + Math.sin(view.yaw) * 6.8,
+        2.8,
+        view.z - Math.sin(view.yaw) * side * 4 + Math.cos(view.yaw) * 6.8,
+      );
+      camera.position.lerp(desiredCamera, 1 - Math.exp(-12 * dt));
+      lookAt.set(view.x, 0.85, view.z);
+    } else {
+      desiredCamera.set(point.x - Math.sin(yaw) * 10.5, 5.2, point.z - Math.cos(yaw) * 10.5);
+      camera.position.lerp(desiredCamera, 1 - Math.exp(-5 * dt));
+      lookAt.set(point.x + Math.sin(yaw) * 9, 1.2, point.z + Math.cos(yaw) * 9);
+    }
     camera.lookAt(lookAt);
     if (snow.current) snow.current.position.set(point.x, 0, point.z);
 
@@ -638,7 +697,6 @@ useGLTF.preload(playerCarUrl.url);
 useGLTF.preload(rivalCarUrl.url);
 useGLTF.preload(barrierUrl.url);
 useGLTF.preload(pineUrl.url);
-useGLTF.preload(gantryUrl.url);
 useGLTF.preload(realisticFirUrl.url);
 useGLTF.preload(cabinUrl.url);
 useGLTF.preload(citySkyscraperAUrl.url);

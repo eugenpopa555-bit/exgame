@@ -60,10 +60,28 @@ export interface Diamond {
 export type RaceMode = 'diamond' | 'versus';
 export const VERSUS_SECONDS = 150;
 
-/** Two-wide starting grid: real racers never spawn inside one another and stall the throttle. */
-export function versusGridPosition(index: number) {
+/** Every racer starts on the same straight line, with enough lateral space to accelerate cleanly. */
+export function versusGridPosition(index: number, total = 6) {
   const slot = Math.max(0, Math.floor(index));
-  return { progress: -Math.floor(slot / 2) * 6, lateral: slot % 2 === 0 ? -2.4 : 2.4 };
+  const count = Math.max(1, Math.floor(total));
+  return { progress: 0, lateral: (slot - (count - 1) / 2) * 1.92 };
+}
+
+export const INTRO_CAR_MS = 700;
+export const INTRO_MARSHAL_MS = 1800;
+export interface RaceCinematicRacer { id: string; name: string; progress: number; lateral: number }
+export interface RaceCinematic { startedAt: number; racers: RaceCinematicRacer[] }
+export type RaceIntroStage = { stage: 'cars' | 'marshal' | 'done'; index: number };
+
+export function raceIntroMilliseconds(racerCount: number) {
+  return Math.max(1, Math.floor(racerCount)) * INTRO_CAR_MS + INTRO_MARSHAL_MS;
+}
+
+export function raceIntroStage(elapsedMs: number, racerCount: number): RaceIntroStage {
+  const count = Math.max(1, Math.floor(racerCount));
+  if (elapsedMs >= raceIntroMilliseconds(count)) return { stage: 'done', index: count - 1 };
+  if (elapsedMs >= count * INTRO_CAR_MS) return { stage: 'marshal', index: count - 1 };
+  return { stage: 'cars', index: Math.max(0, Math.min(count - 1, Math.floor(Math.max(0, elapsedMs) / INTRO_CAR_MS))) };
 }
 
 export interface RaceState {
@@ -182,13 +200,16 @@ export function createCourse() {
 export function createRaceState(mode: RaceMode = 'diamond'): RaceState {
   const course = createCourse();
   const versus = mode === 'versus';
+  const startingGrid = Array.from({ length: 7 }, (_, index) => versusGridPosition(index, 7));
+  const playerStart = startingGrid[3]!;
+  const botStarts = startingGrid.filter((_, index) => index !== 3);
   return {
     mode,
     wallBounce: 0,
     phase: 'ready',
     timeLeft: versus ? VERSUS_SECONDS : RACE_SECONDS,
-    progress: 0,
-    lateral: 0,
+    progress: playerStart.progress,
+    lateral: playerStart.lateral,
     speed: 0,
     heading: 0,
     steer: 0,
@@ -202,10 +223,10 @@ export function createRaceState(mode: RaceMode = 'diamond'): RaceState {
     obstacles: versus ? [] : course.obstacles,
     bots: versus ? [] : Array.from({ length: BOT_COUNT }, (_, id) => ({
       id,
-      progress: 12 + id * 7,
-      lateral: [-3.6, -1.8, 0, 1.8, 3.6, 0][id]!,
+      progress: botStarts[id]!.progress,
+      lateral: botStarts[id]!.lateral,
       speed: 0,
-      targetLateral: [-3.6, -1.8, 0, 1.8, 3.6, 0][id]!,
+      targetLateral: botStarts[id]!.lateral,
       pace: [35, 38, 32, 40, 34, 37][id]!,
       decisionIn: 0.3 + id * 0.17,
     })),

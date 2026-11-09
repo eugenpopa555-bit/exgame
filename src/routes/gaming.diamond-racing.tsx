@@ -11,6 +11,7 @@ import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { useWinter } from '@/lib/season-provider';
 import { DiamondScene, type RaceHud } from '@/game/diamond-racing/scene';
+import { RaceStartCeremony } from '@/game/diamond-racing/ceremony';
 import { Pedal, SteeringArrows, SteeringWheel, TiltSteering, requestTiltPermission } from '@/game/diamond-racing/controls';
 import { getRacingStatus, startRacingAttempt } from '@/lib/racing-limit.functions';
 import { createRaceAudio, type RaceAudio } from '@/game/diamond-racing/audio';
@@ -29,6 +30,7 @@ import {
   startRace,
   stepRace,
   trackPosition,
+  type RaceCinematic,
   type RaceInput,
   type RaceSettings,
   type RaceState,
@@ -70,9 +72,11 @@ function useLandscape() {
 function DiamondRacingPage() {
   const winter = useWinter();
   const { lang } = useI18n();
-  const { userId, ready } = useAuth();
+  const { userId, ready, profile } = useAuth();
   const L = (ro: string, ru: string) => lang === 'ru' ? ru : ro;
   const game = useRef<RaceState>(createRaceState());
+  const intro = useRef<RaceCinematic | null>(null);
+  const [introActive, setIntroActive] = useState(false);
   const input = useRef<RaceInput>({ ...emptyInput });
   const keys = useRef(new Set<string>());
   const settings = useRef<RaceSettings>({ ...DEFAULT_RACE_SETTINGS });
@@ -102,6 +106,17 @@ function DiamondRacingPage() {
 
   const onHud = useCallback((next: RaceHud) => setHud(next), []);
   const onReady = useCallback(() => setAssetsReady(true), []);
+  const launchIntro = useCallback(() => {
+    const state = game.current;
+    intro.current = {
+      startedAt: performance.now(),
+      racers: [
+        { id: 'player', name: profile?.ff_nickname ?? 'TU', progress: state.progress, lateral: state.lateral },
+        ...state.bots.map((bot, index) => ({ id: `bot-${bot.id}`, name: `RIVAL ${index + 1}`, progress: bot.progress, lateral: bot.lateral })),
+      ],
+    };
+    setIntroActive(true);
+  }, [profile?.ff_nickname]);
 
   useEffect(() => {
     try {
@@ -151,7 +166,17 @@ function DiamondRacingPage() {
     debug.__game = {
       get state() { return { ...game.current, diamonds: undefined, obstacles: undefined }; },
       get input() { return { ...input.current }; },
-      start: () => startRace(game.current),
+      start: () => { intro.current = null; setIntroActive(false); startRace(game.current); },
+      ceremony: launchIntro,
+      inspectFinish: () => {
+        intro.current = null;
+        setIntroActive(false);
+        game.current.progress = TRACK_LENGTH - 22;
+        game.current.lateral = 0;
+        game.current.bots = [];
+        game.current.obstacles = [];
+        startRace(game.current);
+      },
       pause: () => pauseRace(game.current),
       resume: () => resumeRace(game.current),
       restart: () => { game.current = createRaceState(); },
@@ -164,7 +189,7 @@ function DiamondRacingPage() {
       audio: { available: () => !!audio.current },
     };
     return () => { delete debug.__game; };
-  }, []);
+  }, [launchIntro]);
 
   const updateSettings = (patch: Partial<RaceSettings>) => {
     if (patch.steering === 'tilt') void requestTiltPermission();
@@ -192,8 +217,7 @@ function DiamondRacingPage() {
     } catch { /* browsers without orientation locking use the rotation gate */ }
     if (settings.current.steering === 'tilt') await requestTiltPermission();
     input.current = { ...emptyInput };
-    startRace(game.current);
-    setHud(previous => ({ ...previous, phase: 'running' }));
+    launchIntro();
   };
 
   const [demoBusy, setDemoBusy] = useState(false);
@@ -208,6 +232,8 @@ function DiamondRacingPage() {
 
   const restart = () => {
     game.current = createRaceState();
+    intro.current = null;
+    setIntroActive(false);
     input.current = { ...emptyInput };
     setHud({ ...initialHud, bots: game.current.bots.map(bot => ({ progress: bot.progress, lateral: bot.lateral })) });
     setShowSteeringSetup(!hasSavedSteering);
@@ -240,7 +266,8 @@ function DiamondRacingPage() {
   </div>;
 
   return <main ref={wrapper} className={`racing-game ${winter ? 'is-winter' : ''}`} data-scene-ready="false">
-    <DiamondScene game={game} input={input} keys={keys} settings={settings} audio={audio} quality={quality} winter={winter} onHud={onHud} onReady={onReady} wrapper={wrapper} />
+    <DiamondScene game={game} input={input} keys={keys} settings={settings} audio={audio} quality={quality} winter={winter} onHud={onHud} onReady={onReady} wrapper={wrapper} intro={intro} onIntroDone={() => setIntroActive(false)} />
+    {introActive && intro.current && <RaceStartCeremony intro={intro.current} lang={lang} />}
 
     <div className="race-topbar">
       <div className="race-top-left"><BackButton to="/gaming" /><span className="race-brand">EX <b>DIAMOND</b> RACING</span></div>
@@ -262,7 +289,7 @@ function DiamondRacingPage() {
       <div className="race-demo-chip">{L('MOD DEMO · FĂRĂ PREMII REALE', 'ДЕМО · БЕЗ РЕАЛЬНЫХ ПРИЗОВ')}</div>
     </>}
 
-    {hud.phase === 'ready' && landscape && <section className="race-start-panel">
+    {hud.phase === 'ready' && landscape && !introActive && <section className="race-start-panel">
       <p className="race-kicker">EX GAMING · WINTERLANDS</p>
       <h1>EX DIAMOND<br /><span>RACING</span></h1>
       <p className="race-start-copy">{L(`60 secunde. Colectează minimum ${MIN_PRIZE_DIAMONDS} din ${DIAMOND_COUNT} de diamante și ajunge la finiș. Sub 100 primești 0.`, `60 секунд. Собери минимум ${MIN_PRIZE_DIAMONDS} из ${DIAMOND_COUNT} алмазов и финишируй. Меньше 100 — приз 0.`)}</p>

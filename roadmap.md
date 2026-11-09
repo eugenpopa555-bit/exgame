@@ -1,3 +1,9 @@
+# Racing start ceremony and DEMO readiness
+- [x] Added the supplied flag marshal to DIAMOND and DEMO, one aligned starting row, no starting gantry, readable overhead EX FINISH, per-car camera presentation and one marshal wave before controls/timer start. Browser screenshots at 844×390 verified all stages and the finish banner.
+- [x] Require every accepted DEMO pilot, including the host, to confirm ready before START; roster/seat/departure/rematch changes clear confirmations and the caller-bound database function rejects unconfirmed starts. Shared server timestamps include every car plus the marshal.
+- [x] Verified locked controls during the ceremony and running controls afterward, aligned grids, migration readback, typecheck, build and all 201 tests.
+- [ ] Verify DEMO readiness/start synchronization between two real phones: blocked because no requesting-user session can be minted and no two connected devices are available; sign in on both devices and confirm both pilots before START.
+
 # Tournament redesign
 - [x] Restore automatic online players in race invitations → Global without searching, refresh every 15 seconds, preserve name/UID search and pilot/spectator invites. Per-tab caller-bound leases renew while visible and expire after 90 seconds; database grants and host-only projection verified. Seventeen regression tests and build passed; public sign-in renders without runtime errors.
 - [ ] Verify Global online → invitation between two real connected players: blocked because requesting-user session minting found no matching account; UI flow verified with populated automated fixtures only.

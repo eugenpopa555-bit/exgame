@@ -228,12 +228,13 @@ describe('EX Diamond Racing rules', () => {
 });
 
 describe('versus demo and rubber walls', () => {
-  it('starts racers in separate grid slots so gas accelerates instead of spawning into a collision', async () => {
+  it('starts every racer on one row with separate lanes so gas accelerates cleanly', async () => {
     const { createRaceState, startRace, stepRace, versusGridPosition } = await import('@/game/diamond-racing/rules');
     const grid = Array.from({ length: 6 }, (_, index) => versusGridPosition(index));
-    expect(new Set(grid.map(slot => `${slot.progress}:${slot.lateral}`)).size).toBe(6);
+    expect(new Set(grid.map(slot => slot.lateral)).size).toBe(6);
+    expect(grid.every(slot => slot.progress === 0)).toBe(true);
     for (let a = 0; a < grid.length; a++) for (let b = a + 1; b < grid.length; b++) {
-      expect(Math.hypot(grid[a]!.progress - grid[b]!.progress, grid[a]!.lateral - grid[b]!.lateral)).toBeGreaterThan(3.5);
+      expect(Math.abs(grid[a]!.lateral - grid[b]!.lateral)).toBeGreaterThanOrEqual(1.9);
     }
     const s = createRaceState('versus');
     Object.assign(s, grid[0]);
@@ -242,6 +243,24 @@ describe('versus demo and rubber walls', () => {
     for (let i = 0; i < 180; i++) stepRace(s, { throttle: 1, brake: 0, steer: 0 }, 1 / 60);
     expect(s.speed).toBeGreaterThan(25);
     expect(s.progress).toBeGreaterThan(40);
+  });
+  it('aligns the DIAMOND player and all six rivals on the same starting row', async () => {
+    const { createRaceState } = await import('@/game/diamond-racing/rules');
+    const state = createRaceState('diamond');
+    expect(state.progress).toBe(0);
+    expect(state.bots.every(bot => bot.progress === 0)).toBe(true);
+    const lanes = [state.lateral, ...state.bots.map(bot => bot.lateral)];
+    expect(new Set(lanes).size).toBe(7);
+    expect(Math.max(...lanes) - Math.min(...lanes)).toBeCloseTo(11.52);
+  });
+  it('presents every car before one marshal wave and releases only at the end', async () => {
+    const { INTRO_CAR_MS, INTRO_MARSHAL_MS, raceIntroMilliseconds, raceIntroStage } = await import('@/game/diamond-racing/rules');
+    expect(raceIntroMilliseconds(2)).toBe(2 * INTRO_CAR_MS + INTRO_MARSHAL_MS);
+    expect(raceIntroStage(0, 2)).toEqual({ stage: 'cars', index: 0 });
+    expect(raceIntroStage(INTRO_CAR_MS, 2)).toEqual({ stage: 'cars', index: 1 });
+    expect(raceIntroStage(2 * INTRO_CAR_MS, 2)).toEqual({ stage: 'marshal', index: 1 });
+    expect(raceIntroStage(raceIntroMilliseconds(2) - 1, 2).stage).toBe('marshal');
+    expect(raceIntroStage(raceIntroMilliseconds(2), 2).stage).toBe('done');
   });
   it('versus mode has no diamonds, magnets, obstacles or bots, only lightning boosts', async () => {
     const { createRaceState } = await import('@/game/diamond-racing/rules');
