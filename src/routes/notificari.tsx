@@ -1,3 +1,5 @@
+import racingCover from '@/assets/diamond-racing-cover.jpg';
+import wheelCover from '@/assets/lucky-wheel-game-cover.png.asset.json';
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -75,6 +77,16 @@ function NotificationsPage() {
         ) : (
           <ul className="space-y-2">
             {data.map((n) => {
+              if (n.type === 'game_playing') return (
+                <li key={n.id} className="glass-card flex items-center gap-3 p-3 text-sm">
+                  <img src={n.image_path?.includes('racing') ? racingCover : wheelCover.url} alt="" className="h-14 w-14 shrink-0 rounded object-cover" />
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <p className="break-words">{announcementBody(n, lang)}</p>
+                    <Link to={n.image_path?.includes('racing') ? '/gaming/diamond-racing' : '/gaming/roata-norocului'} className="text-primary">{lang === 'ru' ? 'Играть тоже' : 'Joacă și tu'} ›</Link>
+                    <p className="text-xs text-muted-foreground">{fmtDate(n.created_at, lang)}</p>
+                  </div>
+                </li>
+              );
               if (n.type === 'global_announcement') return (
                 <li key={n.id} className="glass-card space-y-2 p-4 text-sm">
                   <p className="font-semibold text-primary">EX GAMING · {lang === 'ru' ? 'Объявление' : 'Anunț'}</p>

@@ -2,6 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import '@/game/diamond-racing/racing.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Flag, Gauge, Gem, Pause, Play, RotateCcw, Settings, Trophy } from 'lucide-react';
+import { GamePlayTracker } from '@/components/exg/GamePlayTracker';
 import { BackButton } from '@/components/exg/BackButton';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth';
@@ -36,9 +37,9 @@ export const Route = createFileRoute('/gaming/diamond-racing')({
     { property: 'og:title', content: 'EX Diamond Racing 3D | EX GAMING' },
     { property: 'og:description', content: 'Condu pe traseul de cristal, colectează diamante și ajunge la finiș înainte de expirarea timpului.' },
     { property: 'og:type', content: 'website' },
-    { name: 'twitter:card', content: 'summary_large_image' },
+    { name: 'twitter:card', content: 'summary_large_image' }, { property: 'og:image', content: 'https://exgame.app/__l5e/assets-v1/f9ce9220-1f4b-4ab9-bf6c-58037c928944/diamond-racing-cover.jpg' }, { name: 'twitter:image', content: 'https://exgame.app/__l5e/assets-v1/f9ce9220-1f4b-4ab9-bf6c-58037c928944/diamond-racing-cover.jpg' },
   ] }),
-  component: DiamondRacingPage,
+  component: TrackedGame,
 });
 
 const emptyInput: RaceInput = { throttle: 0, brake: 0, steer: 0 };
@@ -272,4 +273,8 @@ function RaceMinimap({ progress, lateral, bots }: { progress: number; lateral: n
     <circle cx={50 + point.x * 1.3} cy={126 - ratio * 116} r="3.4" className="race-map-player" />
     <Flag x="43" y="2" width="14" height="14" />
   </svg>;
+}
+
+function TrackedGame() {
+  return <><GamePlayTracker game="diamond-racing" /><DiamondRacingPage /></>;
 }

@@ -9,6 +9,13 @@ import { useI18n } from '@/lib/i18n';
 import { useWinter } from '@/lib/season-provider';
 import wheelCover from '@/assets/lucky-wheel-game-cover.png.asset.json';
 import racingCover from '@/assets/diamond-racing-cover.jpg';
+import racingCdn from '@/assets/diamond-racing-cover.jpg.asset.json';
+import { useQuery } from '@tanstack/react-query';
+import { useServerFn } from '@tanstack/react-start';
+import { Users } from 'lucide-react';
+import { GameShare } from '@/components/exg/GameShare';
+import { getGamePlayCounts } from '@/lib/game-plays.functions';
+import { useAuth } from '@/lib/auth';
 import snowCap from '@/assets/winter-snow-cap.png';
 
 export const Route = createFileRoute('/gaming/')({
@@ -27,6 +34,9 @@ function GamingCatalog() {
   const winter = useWinter();
   const { lang } = useI18n();
   const L = (ro: string, ru: string) => lang === 'ru' ? ru : ro;
+  const { userId } = useAuth();
+  const fetchCounts = useServerFn(getGamePlayCounts);
+  const { data: counts } = useQuery({ queryKey: ['game-play-counts'], queryFn: () => fetchCounts(), enabled: !!userId, staleTime: 60_000 });
 
   return <main className="winter-shop relative isolate min-h-dvh px-4 pb-28 pt-3">
     {winter && <WinterSnow />}
@@ -42,7 +52,8 @@ function GamingCatalog() {
         <h2 className="mt-2 font-display text-2xl">{L('ALEGE JOCUL', 'ВЫБЕРИ ИГРУ')}</h2>
       </div>
       <div className="game-catalog" aria-label={L('Jocuri disponibile', 'Доступные игры')}>
-        {GAME_CATALOG.map(game => <article key={game.id} className="game-card winter-panel">
+        {GAME_CATALOG.map(game => <article key={game.id} className="game-card winter-panel relative">
+          <GameShare path={game.to} title={lang === 'ru' ? game.titleRu : game.titleRo} image={game.id === 'lucky-wheel' ? wheelCover.url : racingCdn.url} />
           <Link to={game.to} className="game-card-cover" aria-label={L(`Deschide ${game.titleRo}`, `Открыть ${game.titleRu}`)}>
             {game.id === 'lucky-wheel' && winter
               ? <img src={wheelCover.url} alt={L('Roata norocului cu cristal și zăpadă', 'Колесо удачи с кристаллами и снегом')} width={820} height={820} />
@@ -52,6 +63,7 @@ function GamingCatalog() {
           </Link>
           <h3 className="game-card-title">{lang === 'ru' ? game.titleRu : game.titleRo}</h3>
           <p className="game-card-detail">{lang === 'ru' ? game.detailRu : game.detailRo}</p>
+          <p className="flex items-center justify-center gap-1 text-xs font-semibold text-secondary"><Users className="h-3.5 w-3.5" aria-hidden />{counts ? `${counts[game.id] ?? 0} ${L('jucători au jucat', 'игроков играли')}` : '—'}</p>
           <Button asChild className="game-play">
             <Link to={game.to}>
               {winter && <img src={snowCap} alt="" width={1536} height={512} aria-hidden="true" />}

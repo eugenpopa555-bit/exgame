@@ -378,6 +378,35 @@ export type Database = {
           },
         ]
       }
+      game_plays: {
+        Row: {
+          first_played_at: string
+          game_id: string
+          last_broadcast_at: string | null
+          user_id: string
+        }
+        Insert: {
+          first_played_at?: string
+          game_id: string
+          last_broadcast_at?: string | null
+          user_id: string
+        }
+        Update: {
+          first_played_at?: string
+          game_id?: string
+          last_broadcast_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_plays_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       guild_join_intents: {
         Row: {
           clan_id: string | null
@@ -1415,6 +1444,13 @@ export type Database = {
         Args: { _chat: number; _hash: string }
         Returns: boolean
       }
+      game_play_counts: {
+        Args: never
+        Returns: {
+          game_id: string
+          players: number
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1453,6 +1489,7 @@ export type Database = {
         Args: { _event: string; _ro: string; _ru: string }
         Returns: number
       }
+      record_game_play: { Args: { _game: string }; Returns: boolean }
       register_push_device: { Args: { _token: string }; Returns: undefined }
       send_global_announcement: {
         Args: { _admin: string; _event: string; _ro: string; _ru: string }

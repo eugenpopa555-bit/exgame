@@ -225,6 +225,13 @@
       "when": 1794099717561,
       "tag": "0031_global_announcement_images",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1794231593458,
+      "tag": "0032_game_play_broadcasts",
+      "breakpoints": true
     }
   ]
 }

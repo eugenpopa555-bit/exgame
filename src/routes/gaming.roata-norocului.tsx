@@ -6,6 +6,7 @@ import { Snowflake, RotateCcw, Clock } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { useAuth } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
+import { GamePlayTracker } from '@/components/exg/GamePlayTracker';
 import { BackButton } from '@/components/exg/BackButton';
 import { WinterSnow } from '@/components/exg/WinterShop';
 import { getWheelStatus, spinWheel } from '@/lib/lucky-wheel.functions';
@@ -22,9 +23,9 @@ export const Route = createFileRoute('/gaming/roata-norocului')({
     { name: 'description', content: 'Roata de iarnă EX GAMING: o rotire demonstrativă gratuită la 24 de ore. Premiile nu sunt încă disponibile.' },
     { property: 'og:title', content: 'Gaming — Roata norocului | EX GAMING' },
     { property: 'og:description', content: 'Roată de cristal, fulgi de zăpadă și rotiri demonstrative gratuite în EX GAMING.' },
-    { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' },
+    { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' }, { property: 'og:image', content: 'https://exgame.app/__l5e/assets-v1/99910617-ab40-424b-84e4-6f2ffdfc8d93/lucky-wheel-game-cover.png' }, { name: 'twitter:image', content: 'https://exgame.app/__l5e/assets-v1/99910617-ab40-424b-84e4-6f2ffdfc8d93/lucky-wheel-game-cover.png' },
   ] }),
-  component: Gaming,
+  component: TrackedGame,
 });
 
 function Gaming() {
@@ -100,4 +101,7 @@ function Gaming() {
       </div>
     </div>
   </main>;
+}
+function TrackedGame() {
+  return <><GamePlayTracker game="lucky-wheel" /><Gaming /></>;
 }
