@@ -23,6 +23,7 @@ import { RaceInvitePopup } from "../components/exg/RaceInvitePopup";
 import { PhonePush } from "../components/exg/PhonePush";
 import { AppUpdate } from "../components/exg/AppUpdate";
 import { SeasonProvider } from '../lib/season-provider';
+import { isModuleLoadError, recoverModuleLoad } from '../lib/module-recovery';
 
 function NotFoundComponent() {
   return (
@@ -51,6 +52,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
+    recoverModuleLoad(error);
   }, [error]);
 
   return (
@@ -65,6 +67,10 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => {
+              if (isModuleLoadError(error)) {
+                window.location.reload();
+                return;
+              }
               router.invalidate();
               reset();
             }}
