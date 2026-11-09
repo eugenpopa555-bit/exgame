@@ -62,6 +62,7 @@ export interface RaceState {
 
 export interface RaceSettings {
   controls: 'left' | 'right';
+  steering: 'wheel' | 'arrows';
   sensitivity: number;
   engineVolume: number;
   effectsVolume: number;
@@ -101,6 +102,7 @@ export function createCityLayout(quality: RaceSettings['quality']): CityBuilding
 
 export const DEFAULT_RACE_SETTINGS: RaceSettings = {
   controls: 'left',
+  steering: 'wheel',
   sensitivity: 1,
   engineVolume: 0.45,
   effectsVolume: 0.65,
@@ -301,6 +303,7 @@ export function stepRace(state: RaceState, input: RaceInput, delta: number) {
 export function normalizeRaceSettings(value: Partial<RaceSettings> | null | undefined): RaceSettings {
   return {
     controls: value?.controls === 'right' ? 'right' : 'left',
+    steering: value?.steering === 'arrows' ? 'arrows' : 'wheel',
     sensitivity: clamp(Number(value?.sensitivity) || 1, 0.55, 1.6),
     engineVolume: clamp(Number.isFinite(value?.engineVolume) ? Number(value?.engineVolume) : 0.45, 0, 1),
     effectsVolume: clamp(Number.isFinite(value?.effectsVolume) ? Number(value?.effectsVolume) : 0.65, 0, 1),

@@ -9,7 +9,7 @@ import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { useWinter } from '@/lib/season-provider';
 import { DiamondScene, type RaceHud } from '@/game/diamond-racing/scene';
-import { Pedal, SteeringWheel } from '@/game/diamond-racing/controls';
+import { Pedal, SteeringArrows, SteeringWheel } from '@/game/diamond-racing/controls';
 import { createRaceAudio, type RaceAudio } from '@/game/diamond-racing/audio';
 import {
   DEFAULT_RACE_SETTINGS,
@@ -187,7 +187,7 @@ function DiamondRacingPage() {
   const progress = Math.min(100, hud.progress / TRACK_LENGTH * 100);
   const racing = hud.phase === 'running';
   const controls = <div className={`race-controls ${controlSide === 'right' ? 'is-swapped' : ''}`}>
-    <div className="race-control-steer"><SteeringWheel input={input} /></div>
+    <div className="race-control-steer">{settings.current.steering === 'arrows' ? <SteeringArrows input={input} /> : <SteeringWheel input={input} />}</div>
     <div className="race-control-pedals">
       <Pedal input={input} kind="brake" label={L('FRÂNĂ', 'ТОРМОЗ')} />
       <Pedal input={input} kind="throttle" label={L('GAZ', 'ГАЗ')} />
@@ -236,6 +236,7 @@ function DiamondRacingPage() {
       <div className="race-settings" role="dialog" aria-modal="true" aria-label={L('Setări cursă', 'Настройки гонки')}>
         <div className="race-settings-heading"><Pause /><h2>{L('PAUZĂ', 'ПАУЗА')}</h2><span>{time}</span></div>
         <label>{L('Poziția volanului', 'Положение руля')}<select value={settings.current.controls} onChange={event => updateSettings({ controls: event.target.value as 'left' | 'right' })}><option value="left">{L('Stânga', 'Слева')}</option><option value="right">{L('Dreapta', 'Справа')}</option></select></label>
+        <label>{L('Tip volan', 'Тип руля')}<select value={settings.current.steering} onChange={event => updateSettings({ steering: event.target.value as RaceSettings['steering'] })}><option value="wheel">{L('Volan', 'Руль')}</option><option value="arrows">{L('Săgeți ‹ ›', 'Стрелки ‹ ›')}</option></select></label>
         <RangeSetting label={L('Sensibilitate volan', 'Чувствительность руля')} value={settings.current.sensitivity} min={0.55} max={1.6} step={0.05} onChange={value => updateSettings({ sensitivity: value })} />
         <RangeSetting label={L('Volum motor', 'Громкость мотора')} value={settings.current.engineVolume} min={0} max={1} step={0.05} onChange={value => updateSettings({ engineVolume: value })} />
         <RangeSetting label={L('Volum efecte', 'Громкость эффектов')} value={settings.current.effectsVolume} min={0} max={1} step={0.05} onChange={value => updateSettings({ effectsVolume: value })} />

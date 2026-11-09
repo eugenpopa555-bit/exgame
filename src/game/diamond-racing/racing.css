@@ -111,3 +111,7 @@
   .race-phone, .race-load-track span { animation: none; }
   .race-wheel.is-centered, .race-progress > span { transition: none; }
 }
+
+.race-arrows { display: flex; gap: 14px; align-items: flex-end; }
+.race-arrow { width: 74px; height: 74px; border-radius: 18px; border: 2px solid color-mix(in oklab, var(--secondary) 70%, transparent); background: color-mix(in oklab, var(--card) 55%, transparent); color: var(--foreground); font-size: 54px; line-height: 1; font-weight: 700; display: grid; place-items: center; padding-bottom: 6px; touch-action: none; user-select: none; -webkit-user-select: none; backdrop-filter: blur(6px); box-shadow: 0 0 18px color-mix(in oklab, var(--secondary) 35%, transparent); transition: transform .08s, background .08s; }
+.race-arrow.is-held { transform: scale(.92); background: color-mix(in oklab, var(--secondary) 45%, transparent); }

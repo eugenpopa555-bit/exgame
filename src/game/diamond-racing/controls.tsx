@@ -89,3 +89,25 @@ export function Pedal({ input, kind, label }: ControlProps & { kind: 'throttle' 
     onPointerCancel={release}
   >{label}</button>;
 }
+
+/** Two hold-to-steer arrow buttons: left arrow steers left, right arrow steers right. */
+export function SteeringArrows({ input }: ControlProps) {
+  const [held, setHeld] = useState<-1 | 0 | 1>(0);
+  const press = (dir: -1 | 1) => (event: ReactPointerEvent<HTMLButtonElement>) => {
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setHeld(dir);
+    input.current.steer = dir;
+  };
+  const release = () => { setHeld(0); input.current.steer = 0; };
+  const arrow = (dir: -1 | 1, label: string) => <button
+    type="button"
+    aria-label={label}
+    className={`race-arrow ${held === dir ? 'is-held' : ''}`}
+    onPointerDown={press(dir)}
+    onPointerUp={release}
+    onPointerCancel={release}
+    onLostPointerCapture={release}
+    onContextMenu={event => event.preventDefault()}
+  >{dir < 0 ? '‹' : '›'}</button>;
+  return <div className="race-arrows">{arrow(-1, 'Stânga')}{arrow(1, 'Dreapta')}</div>;
+}
