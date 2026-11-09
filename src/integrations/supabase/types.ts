@@ -1066,6 +1066,48 @@ export type Database = {
           },
         ]
       }
+      race_messages: {
+        Row: {
+          author_name: string | null
+          body: string
+          created_at: string
+          id: string
+          room_id: string
+          user_id: string
+        }
+        Insert: {
+          author_name?: string | null
+          body: string
+          created_at?: string
+          id?: string
+          room_id: string
+          user_id: string
+        }
+        Update: {
+          author_name?: string | null
+          body?: string
+          created_at?: string
+          id?: string
+          room_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "race_messages_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "race_rooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "race_messages_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       race_room_members: {
         Row: {
           avatar: string | null
@@ -1548,6 +1590,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_chat_race: {
+        Args: { _room: string; _user: string }
+        Returns: boolean
+      }
       can_enter_kw: { Args: { _user: string; _war: string }; Returns: boolean }
       can_see_profile: {
         Args: { _target: string; _viewer: string }
@@ -1692,6 +1738,10 @@ export type Database = {
           queued: number
           recipients: number
         }[]
+      }
+      send_race_message: {
+        Args: { _body: string; _room: string }
+        Returns: string
       }
       shared_player_profile: {
         Args: { _uid: string }

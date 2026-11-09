@@ -1,12 +1,15 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import '@/game/diamond-racing/racing.css';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { toast } from 'sonner';
 import { Eye, Search } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import type { Database } from '@/integrations/supabase/types';
 import { useAuth } from '@/lib/auth';
+import { nextRaceUnread, shouldShowRace } from '@/lib/race-room';
+import { useFfProfile } from '@/components/exg/FfProfile';
 import { useI18n } from '@/lib/i18n';
 import { useWinter } from '@/lib/season-provider';
 import { searchPlayers } from '@/lib/players.functions';
@@ -46,6 +49,7 @@ export const Route = createFileRoute('/gaming/race-room/$id')({
 type Member = { room_id: string; user_id: string; role: string; status: string; nickname: string | null; avatar: string | null; finished_at: string | null };
 type Room = { id: string; host_id: string; status: string; starts_at: string | null; winner_id: string | null; winner_name: string | null };
 type Remote = { p: number; l: number; h: number; s: number; at: number };
+type RaceMsg = Database['public']['Tables']['race_messages']['Row'];
 const MAX_PLAYERS = 6;
 const MAX_SPECTATORS = 30;
 
@@ -68,6 +72,7 @@ function RaceRoomPage() {
   const land = useLandscape();
   const { userId, ready } = useAuth();
   const qc = useQueryClient();
+  const [returnedToLobby, setReturnedToLobby] = useState(false);
 
   const data = useQuery({
     queryKey: ['raceroom', id],
@@ -80,6 +85,8 @@ function RaceRoomPage() {
       return { room: room as Room | null, members: (members ?? []) as Member[] };
     },
   });
+  const raceStartedAt = data.data?.room?.starts_at ?? null;
+  useEffect(() => { setReturnedToLobby(false); }, [raceStartedAt]);
   useEffect(() => {
     const ch = supabase
       .channel(`raceroom-${id}-${Math.random().toString(36).slice(2)}`)
@@ -106,23 +113,39 @@ function RaceRoomPage() {
     <p className="text-sm text-muted-foreground">{L('Intră doar dacă ai fost chemat și ai acceptat.', 'Вход только по приглашению.')}</p>
     <Link to="/gaming" className="text-primary">‹ {L('Jocuri', 'Игры')}</Link>
   </div>;
-  if (room.status === 'racing') return <RaceView key={room.starts_at ?? 'x'} room={room} members={members} userId={userId} L={L} />;
-  return <Lobby room={room} members={members} all={data.data?.members ?? []} userId={userId} L={L} />;
+  if (shouldShowRace(room.status, returnedToLobby)) return <RaceView key={room.starts_at ?? 'x'} room={room} members={members} userId={userId} L={L} onBack={() => setReturnedToLobby(true)} />;
+  return <Lobby key={room.starts_at ?? 'lobby'} room={room} members={members} all={data.data?.members ?? []} userId={userId} L={L} onResume={() => setReturnedToLobby(false)} />;
 }
 
 type LFn = (ro: string, ru: string) => string;
 
-function Lobby({ room, members, all, userId, L }: { room: Room; members: Member[]; all: Member[]; userId: string; L: LFn }) {
+function Lobby({ room, members, all, userId, L, onResume }: { room: Room; members: Member[]; all: Member[]; userId: string; L: LFn; onResume: () => void }) {
   const navigate = useNavigate();
   const { profile } = useAuth();
+  const ffp = useFfProfile({ landscape: true });
   const [invite, setInvite] = useState(false);
+  const [chat, setChat] = useState(false);
+  const [unread, setUnread] = useState(0);
   const [specOpen, setSpecOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const isHost = room.host_id === userId;
+  const racing = room.status === 'racing';
   const players = members.filter(m => m.role === 'player');
   const spectators = members.filter(m => m.role === 'spectator');
   const mine = members.find(m => m.user_id === userId)!;
   const invited = all.filter(m => m.status === 'invited').length;
+  const openProfile = (p: { user_id: string; nickname: string | null; avatar: string | null }) => ffp.open({ userId: p.user_id, nickname: p.nickname, avatar: p.avatar });
+
+  useEffect(() => {
+    const ch = supabase.channel(`race-unread-${room.id}-${Math.random().toString(36).slice(2)}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'race_messages', filter: `room_id=eq.${room.id}` }, payload => {
+        const message = payload.new as RaceMsg;
+        setUnread(count => nextRaceUnread(count, message.user_id === userId, chat));
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [room.id, userId, chat]);
+  useEffect(() => { if (chat) setUnread(0); }, [chat]);
 
   const run = async (fn: () => PromiseLike<{ data: unknown }>) => {
     setBusy(true);
@@ -162,13 +185,18 @@ function Lobby({ room, members, all, userId, L }: { room: Room; members: Member[
           <p className="no-scrollbar mt-1 min-h-0 flex-1 overflow-y-auto text-xs text-muted-foreground">{L('Gratis, fără diamante și fără premii. Primul care ajunge la finiș câștigă. Pe drum sunt doar fulgere ⚡ de viteză. Pereții de pe margine sunt din cauciuc și te aruncă înapoi pe drum.', 'Бесплатно, без алмазов и призов. Кто первым финиширует — побеждает. На дороге только молнии ⚡ ускорения. Резиновые стены отбрасывают обратно на дорогу.')}</p>
         </div>
         {room.winner_name && <div className="kw-room-panel shrink-0 px-3 py-2 text-xs">🏆 {L('Ultimul câștigător', 'Последний победитель')}: <b className="text-gold">{room.winner_name}</b></div>}
+        <button onClick={() => setChat(true)} className="kw-room-panel relative flex shrink-0 items-center gap-3 px-3 py-2 text-left text-xs" aria-label={L('Deschide chatul cursei', 'Открыть чат гонки')}>
+          <span className="text-lg">💬</span>
+          <span className="truncate text-muted-foreground">{L('Răspunde în chat', 'Ответить в чате')}</span>
+          {unread > 0 && <span className="absolute -right-2 -top-2 grid h-5 min-w-5 place-items-center rounded-full border-2 border-background bg-destructive px-1 text-[10px] font-bold text-destructive-foreground" aria-label={L(`${unread} mesaje noi`, `${unread} новых сообщений`)}>{unread > 99 ? '99+' : unread}</span>}
+        </button>
       </aside>
 
       <section className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="kw-room-panel flex min-h-0 flex-1 flex-col p-2.5">
           <div className="mb-2 flex items-center gap-3 border-b border-border/60 pb-1.5 text-xs">
             <span className="font-semibold">👥 {players.length}/{MAX_PLAYERS}</span>
-            <span className="truncate text-muted-foreground">{players.length < 2 ? L('Așteptăm piloții', 'Ждём пилотов') : isHost ? L('Poți porni cursa', 'Можно начинать') : L('Gazda pornește cursa', 'Хост запускает гонку')}{invited ? ` · ${invited} ${L('invitați', 'приглашены')}` : ''}</span>
+            <span className="truncate text-muted-foreground">{racing ? L('Cursa este în desfășurare', 'Гонка продолжается') : players.length < 2 ? L('Așteptăm piloții', 'Ждём пилотов') : isHost ? L('Poți porni cursa', 'Можно начинать') : L('Gazda pornește cursa', 'Хост запускает гонку')}{invited ? ` · ${invited} ${L('invitați', 'приглашены')}` : ''}</span>
           </div>
           <div className="grid shrink-0 grid-cols-2 gap-1">
             {Array.from({ length: MAX_PLAYERS }).map((_, i) => {
@@ -176,38 +204,44 @@ function Lobby({ room, members, all, userId, L }: { room: Room; members: Member[
               return <div key={i} className="flex gap-1">
                 <div className="kw-room-num !w-6 !text-sm">{i + 1}</div>
                 {p ? <div className={`kw-room-slot kw-room-slot-filled flex-1 ${p.user_id === userId ? 'kw-room-slot-mine' : ''}`}>
-                  <span className="truncate">{p.nickname ?? '—'}{p.user_id === room.host_id ? ' ★' : ''}</span>
-                  {p.user_id === userId && <button disabled={busy} onClick={() => void run(() => supabase.rpc('move_race_seat', { _room: room.id, _role: 'spectator' }))} aria-label={L('Mută-te la spectatori', 'К зрителям')} className="ml-auto shrink-0 rounded-sm bg-background/40 px-1 text-[10px]">👁</button>}
-                </div> : mine.role === 'spectator' ? <button disabled={busy} onClick={() => void run(() => supabase.rpc('move_race_seat', { _room: room.id, _role: 'player' }))} className="kw-room-slot kw-room-slot-free flex-1">+ {L('Ia locul', 'Занять место')}</button> : <div className="kw-room-slot flex-1" />}
+                  <button type="button" onClick={() => openProfile(p)} className="min-w-0 flex-1 truncate text-left" aria-label={L(`Profilul lui ${p.nickname ?? 'jucător'}`, `Профиль ${p.nickname ?? 'игрока'}`)}>{p.nickname ?? '—'}{p.user_id === room.host_id ? ' ★' : ''}</button>
+                  {p.user_id === userId && !racing && <button disabled={busy} onClick={() => void run(() => supabase.rpc('move_race_seat', { _room: room.id, _role: 'spectator' }))} aria-label={L('Mută-te la spectatori', 'К зрителям')} className="ml-auto shrink-0 rounded-sm bg-background/40 px-1 text-[10px]">👁</button>}
+                </div> : mine.role === 'spectator' && !racing ? <button disabled={busy} onClick={() => void run(() => supabase.rpc('move_race_seat', { _room: room.id, _role: 'player' }))} className="kw-room-slot kw-room-slot-free flex-1">+ {L('Ia locul', 'Занять место')}</button> : <div className="kw-room-slot flex-1" />}
               </div>;
             })}
           </div>
           <div className="relative mt-2 min-h-0 flex-1">
             <button onClick={() => setSpecOpen(v => !v)} className="kw-room-spec-tab">{L('LISTA SPECTATORILOR', 'СПИСОК ЗРИТЕЛЕЙ')} <span className="ml-2">({spectators.length}/{MAX_SPECTATORS})</span> <span className="ml-1">{specOpen ? '▼' : '▲'}</span></button>
             {specOpen && <div className="no-scrollbar mt-1 grid max-h-full grid-cols-3 gap-1 overflow-y-auto">
-              {spectators.map(s => <div key={s.user_id} className={`kw-room-slot kw-room-slot-filled ${s.user_id === userId ? 'kw-room-slot-mine' : ''}`}><span className="truncate">{s.nickname ?? '—'}</span></div>)}
-              {mine.role === 'player' && <button disabled={busy} onClick={() => void run(() => supabase.rpc('move_race_seat', { _room: room.id, _role: 'spectator' }))} className="kw-room-slot kw-room-slot-free">👁 {L('La spectatori', 'К зрителям')}</button>}
+              {spectators.map(s => <button type="button" onClick={() => openProfile(s)} key={s.user_id} className={`kw-room-slot kw-room-slot-filled ${s.user_id === userId ? 'kw-room-slot-mine' : ''}`}><span className="truncate">{s.nickname ?? '—'}</span></button>)}
+              {mine.role === 'player' && !racing && <button disabled={busy} onClick={() => void run(() => supabase.rpc('move_race_seat', { _room: room.id, _role: 'spectator' }))} className="kw-room-slot kw-room-slot-free">👁 {L('La spectatori', 'К зрителям')}</button>}
             </div>}
           </div>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1.5">
-          {isHost && <button onClick={() => setInvite(true)} className="kw-room-invite">
+          {isHost && !racing && <button onClick={() => setInvite(true)} className="kw-room-invite">
             <svg viewBox="0 0 24 24" aria-hidden className="h-5 w-5 shrink-0"><path d="M5 2v20" stroke="currentColor" strokeWidth="2.2" /><path d="M6 3c4-2 7 2 13 0l-3 5 4 5c-6 2-9-2-14 0z" fill="currentColor" /><path d="M2 18h6M5 15v6" stroke="currentColor" strokeWidth="2.4" /></svg>
             {L('INVITĂ PRIETENI', 'ПРИГЛАСИТЬ ДРУЗЕЙ')}
           </button>}
-          {isHost
-            ? <button disabled={busy || players.length < 2} onClick={() => void run(() => supabase.rpc('start_race_room', { _room: room.id }))} className="kw-room-start">{players.length < 2 ? L('Așteptăm piloții', 'Ждём пилотов') : 'START'}</button>
-            : <p className="kw-room-start text-center !text-base">{L('Așteaptă START-ul gazdei', 'Ждём старта хоста')}</p>}
+          {racing
+            ? isHost
+              ? <button disabled={busy} onClick={() => void run(() => supabase.rpc('end_race_room', { _room: room.id }))} className="kw-room-start !text-base">{L('ÎNCHEIE CURSA', 'ЗАВЕРШИТЬ ГОНКУ')}</button>
+              : <button onClick={onResume} className="kw-room-start !text-base">{L('ÎNAPOI LA CURSĂ', 'НАЗАД К ГОНКЕ')}</button>
+            : isHost
+              ? <button disabled={busy || players.length < 2} onClick={() => void run(() => supabase.rpc('start_race_room', { _room: room.id }))} className="kw-room-start">{players.length < 2 ? L('Așteptăm piloții', 'Ждём пилотов') : 'START'}</button>
+              : <p className="kw-room-start text-center !text-base">{L('Așteaptă START-ul gazdei', 'Ждём старта хоста')}</p>}
         </div>
       </section>
     </div>
-    {invite && <InvitePanel roomId={room.id} onClose={() => setInvite(false)} L={L} />}
+    {invite && <InvitePanel roomId={room.id} onClose={() => setInvite(false)} onProfile={openProfile} L={L} />}
+    {chat && <ChatDrawer roomId={room.id} userId={userId} onClose={() => setChat(false)} onProfile={openProfile} L={L} />}
+    {ffp.node}
   </div>;
 }
 
 type Candidate = { user_id: string; nickname: string | null; level: number | null; avatar: string | null; relation: string; status: string | null; role: string | null };
 
-function InvitePanel({ roomId, onClose, L }: { roomId: string; onClose: () => void; L: LFn }) {
+function InvitePanel({ roomId, onClose, onProfile, L }: { roomId: string; onClose: () => void; onProfile: (p: { user_id: string; nickname: string | null; avatar: string | null }) => void; L: LFn }) {
   const search = useServerFn(searchPlayers);
   const [tab, setTab] = useState<'clan' | 'global'>('clan');
   const [q, setQ] = useState('');
@@ -257,13 +291,13 @@ function InvitePanel({ roomId, onClose, L }: { roomId: string; onClose: () => vo
           const state = inRoom ? (p.role === 'player' ? L('Pilot în cameră', 'Пилот в комнате') : L('Spectator', 'Зритель')) : p.status === 'invited' ? L('Invitat', 'Приглашён') : p.relation === 'global' ? 'EX GAMING' : rel(p.relation);
           const locked = inRoom || busy === p.user_id;
           return <div key={p.user_id} className="flex items-center gap-2">
-            <div className="kw-room-friend flex min-w-0 flex-1 items-center gap-2">
+            <button type="button" onClick={() => onProfile(p)} className="kw-room-friend flex min-w-0 flex-1 items-center gap-2 text-left">
               <StoredAvatar bucket="avatars" path={p.avatar} fallback={p.nickname ?? 'EX'} className="h-10 w-10 shrink-0 rounded-sm" />
               <div className="min-w-0 leading-tight">
                 <p className="truncate text-sm font-semibold">{p.nickname ?? '—'}</p>
                 <p className={`truncate text-[11px] ${p.status === 'invited' ? 'text-gold' : 'text-secondary'}`}>{state}{p.level ? ` · Lv.${p.level}` : ''}</p>
               </div>
-            </div>
+            </button>
             <button disabled={locked} onClick={() => void send(p.user_id, 'player')} aria-label={L('Invită ca pilot', 'Пригласить пилотом')} className="kw-room-iconbtn disabled:opacity-40">＋</button>
             <button disabled={locked} onClick={() => void send(p.user_id, 'spectator')} aria-label={L('Invită ca spectator', 'Пригласить зрителем')} className="kw-room-iconbtn disabled:opacity-40">👁</button>
           </div>;
@@ -277,7 +311,7 @@ function InvitePanel({ roomId, onClose, L }: { roomId: string; onClose: () => vo
 const emptyInput: RaceInput = { throttle: 0, brake: 0, steer: 0 };
 const initialHud: RaceHud = { phase: 'ready', speed: 0, timeLeft: VERSUS_SECONDS, progress: 0, collected: 0, boostTime: 0, magnetTime: 0, bots: [] };
 
-function RaceView({ room, members, userId, L }: { room: Room; members: Member[]; userId: string; L: LFn }) {
+function RaceView({ room, members, userId, L, onBack }: { room: Room; members: Member[]; userId: string; L: LFn; onBack: () => void }) {
   const winter = useWinter();
   const players = useMemo(() => members.filter(m => m.role === 'player'), [members]);
   const amPlayer = players.some(p => p.user_id === userId);
@@ -385,7 +419,10 @@ function RaceView({ room, members, userId, L }: { room: Room; members: Member[];
     <DiamondScene game={game} input={input} keys={keys} settings={settings} audio={audio} quality={quality} winter={winter} onHud={onHud} onReady={noop} wrapper={wrapper} beforeStep={beforeStep} />
     <div className="race-topbar">
       <div className="race-top-left"><span className="race-brand">EX <b>VERSUS</b> DEMO</span></div>
-      {isHost && <button className="race-icon-button" onClick={() => void supabase.rpc('end_race_room', { _room: room.id })} aria-label={L('Oprește cursa', 'Остановить гонку')}>✕</button>}
+      <div className="ml-auto flex gap-2">
+        <button className="race-icon-button" onClick={onBack} aria-label={L('Înapoi în cameră', 'Назад в комнату')}>⌂</button>
+        {isHost && <button className="race-icon-button" onClick={() => void supabase.rpc('end_race_room', { _room: room.id })} aria-label={L('Oprește cursa', 'Остановить гонку')}>✕</button>}
+      </div>
     </div>
 
     <div className="race-hud" aria-live="polite">
@@ -419,8 +456,67 @@ function RaceView({ room, members, userId, L }: { room: Room; members: Member[];
         <h2>{room.winner_id === userId ? L('AI CÂȘTIGAT!', 'ТЫ ПОБЕДИЛ!') : hud.phase === 'won' ? L('FINIȘ!', 'ФИНИШ!') : L('TIMP EXPIRAT!', 'ВРЕМЯ ВЫШЛО!')}</h2>
         <p>{room.winner_name ? `🏆 ${room.winner_name}` : L('Așteptăm ceilalți piloți…', 'Ждём остальных пилотов…')}</p>
         <span>{L('Cursă DEMO gratuită — fără diamante și fără premii.', 'Бесплатная ДЕМО-гонка — без алмазов и призов.')}</span>
-        {isHost && <div><button className="kw-room-start !text-base" onClick={() => void supabase.rpc('end_race_room', { _room: room.id })}>{L('ÎNAPOI ÎN CAMERĂ', 'В КОМНАТУ')}</button></div>}
+        <div><button className="kw-room-start !text-base" onClick={() => { if (isHost) void supabase.rpc('end_race_room', { _room: room.id }); onBack(); }}>{L('ÎNAPOI ÎN CAMERĂ', 'В КОМНАТУ')}</button></div>
       </div>
     </section>}
   </main>;
+}
+
+function ChatDrawer({ roomId, userId, onClose, onProfile, L }: { roomId: string; userId: string; onClose: () => void; onProfile: (p: { user_id: string; nickname: string | null; avatar: string | null }) => void; L: LFn }) {
+  const [msgs, setMsgs] = useState<RaceMsg[]>([]);
+  const [text, setText] = useState('');
+  const [sending, setSending] = useState(false);
+  const scroller = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let alive = true;
+    supabase.from('race_messages').select('*').eq('room_id', roomId).order('created_at').limit(300).then(({ data }) => { if (alive) setMsgs(data ?? []); });
+    const live = supabase.channel(`race-chat-${roomId}-${Math.random().toString(36).slice(2)}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'race_messages', filter: `room_id=eq.${roomId}` }, payload => {
+        const message = payload.new as RaceMsg;
+        setMsgs(current => current.some(item => item.id === message.id) ? current : [...current, message]);
+      })
+      .subscribe();
+    return () => { alive = false; supabase.removeChannel(live); };
+  }, [roomId]);
+  useLayoutEffect(() => {
+    if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
+  }, [msgs]);
+
+  return <>
+    <div className="absolute inset-0 z-10 bg-background/40" onClick={onClose} />
+    <div className="kw-room-chat absolute inset-y-0 left-0 z-20 flex w-[47%] flex-col pl-[env(safe-area-inset-left)]">
+      <div className="flex shrink-0 items-center border-b border-gold/40 px-3 py-2">
+        <span className="rounded-sm bg-foreground px-3 py-1 font-display text-sm text-background">EX VERSUS DEMO</span>
+        <span className="ml-3 truncate text-xs text-muted-foreground">{L('Chatul camerei', 'Чат комнаты')}</span>
+        <button onClick={onClose} aria-label={L('Închide', 'Закрыть')} className="ml-auto text-gold">‹</button>
+      </div>
+      <div ref={scroller} className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 py-2">
+        {msgs.length === 0 && <p className="pt-4 text-center text-xs text-muted-foreground">{L('Niciun mesaj încă. Scrie primul!', 'Сообщений пока нет. Напиши первым!')}</p>}
+        {msgs.map(message => {
+          const mine = message.user_id === userId;
+          return <div key={message.id} className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
+            <button type="button" onClick={() => onProfile({ user_id: message.user_id, nickname: message.author_name, avatar: null })} className={`text-[10px] ${mine ? 'text-gold' : 'text-secondary'}`}>
+              {message.author_name ?? '—'} · {new Date(message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            </button>
+            <p className={`max-w-[85%] whitespace-pre-wrap break-words px-2.5 py-1.5 text-xs ${mine ? 'border-l-2 border-gold bg-gold/20' : 'bg-card'}`}>{message.body}</p>
+          </div>;
+        })}
+      </div>
+      <form className="flex shrink-0 items-center gap-2 border-t border-border bg-background/80 px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]" onSubmit={async event => {
+        event.preventDefault();
+        const body = text.trim();
+        if (!body || sending) return;
+        setSending(true);
+        try {
+          const { data, error } = await supabase.rpc('send_race_message', { _room: roomId, _body: body });
+          if (error || data !== 'ok') toast.error(L('Mesajul nu a fost trimis', 'Сообщение не отправлено'));
+          else setText('');
+        } finally { setSending(false); }
+      }}>
+        <input value={text} onChange={event => setText(event.target.value)} maxLength={1000} placeholder={L('Scrie un mesaj…', 'Напиши сообщение…')} aria-label={L('Mesaj pentru cameră', 'Сообщение в комнату')} className="min-w-0 flex-1 rounded-sm border border-border bg-card px-2.5 py-1.5 text-xs outline-none focus:border-gold" />
+        <button disabled={sending} className="kw-room-send">{L('TRIMITE', 'ОТПРАВИТЬ')}</button>
+      </form>
+    </div>
+  </>;
 }

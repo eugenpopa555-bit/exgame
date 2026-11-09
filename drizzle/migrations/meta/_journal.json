@@ -253,6 +253,20 @@
       "when": 1794249128168,
       "tag": "0035_race_versus_rooms",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1794250988810,
+      "tag": "0036_race_room_chat",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1794251369870,
+      "tag": "0037_lock_race_message_privileges",
+      "breakpoints": true
     }
   ]
 }
