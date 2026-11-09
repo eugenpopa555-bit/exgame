@@ -5,6 +5,7 @@ import {
   CAR,
   DEFAULT_RACE_SETTINGS,
   DIAMOND_COUNT,
+  MIN_PRIZE_DIAMONDS,
   RACE_SECONDS,
   TRACK_LENGTH,
   createCityLayout,
@@ -65,15 +66,19 @@ describe('EX Diamond Racing rules', () => {
     expect(state.diamonds.every(diamond => diamond.collected)).toBe(true);
   });
 
-  it('awards collected diamonds only after reaching the finish', () => {
+  it('awards exactly 100 collected diamonds after reaching the finish', () => {
     const state = createRaceState();
     startRace(state);
-    state.collected = 73;
+    state.collected = MIN_PRIZE_DIAMONDS;
     state.progress = TRACK_LENGTH - 0.01;
     state.speed = 30;
     step(state, gas);
     expect(state.phase).toBe('won');
-    expect(finishPrize(state)).toBe(73);
+    expect(finishPrize(state)).toBe(100);
+  });
+
+  it('awards zero at the finish with only 89 diamonds', () => {
+    expect(finishPrize({ phase: 'won', collected: 89 })).toBe(0);
   });
 
   it('caps a finished result at 160 diamonds', () => {

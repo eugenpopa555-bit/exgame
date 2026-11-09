@@ -78,26 +78,32 @@
 .race-settings-actions [data-slot="button"][data-variant="ghost"] { font-size: 10px; }
 .race-steering-setup { margin: 9px 0 12px; }
 .race-steering-setup > p { margin: 0 0 7px; color: var(--winter-ice); font-family: var(--font-display); font-size: 10px; letter-spacing: .12em; }
-.race-steering-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.race-steering-choice { position: relative; display: flex; min-width: 0; height: 100px; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 6px 10px; border: 1px solid color-mix(in oklab, var(--winter-ice) 40%, transparent); border-radius: 10px; background: color-mix(in oklab, var(--winter-deep) 58%, transparent); color: var(--muted-foreground); box-shadow: inset 0 0 18px color-mix(in oklab, var(--winter-ice) 7%, transparent); }
+.race-steering-picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.race-steering-choice { position: relative; display: flex; min-width: 0; height: 104px; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 5px; border: 1px solid color-mix(in oklab, var(--winter-ice) 40%, transparent); border-radius: 10px; background: color-mix(in oklab, var(--winter-deep) 58%, transparent); color: var(--muted-foreground); box-shadow: inset 0 0 18px color-mix(in oklab, var(--winter-ice) 7%, transparent); }
 .race-steering-choice.is-selected { border-color: var(--winter-ice); background: color-mix(in oklab, var(--secondary) 22%, var(--winter-deep)); color: var(--winter-snow); box-shadow: inset 0 0 20px color-mix(in oklab, var(--winter-ice) 15%, transparent), 0 0 14px color-mix(in oklab, var(--winter-ice) 16%, transparent); }
-.race-steering-name { font-family: var(--font-display); font-size: 10px; line-height: 1; }
+.race-steering-name { display: flex; align-items: center; justify-content: center; min-height: 20px; font-family: var(--font-display); font-size: 9px; line-height: 1.1; text-align: center; }
 .race-steering-dot { display: block; width: 10px; height: 10px; flex: 0 0 auto; border: 2px solid color-mix(in oklab, var(--winter-ice) 60%, transparent); border-radius: 50%; background: transparent; }
-.is-selected > .race-steering-dot, .race-tilt-choice.is-selected .race-steering-dot { border-color: var(--winter-snow); background: var(--winter-ice); box-shadow: 0 0 8px var(--winter-ice); }
-.race-arrows-preview { display: flex; align-items: center; justify-content: center; gap: 9px; height: 53px; }
-.race-arrows-preview b { display: grid; place-items: center; width: 38px; height: 42px; padding-bottom: 5px; border: 2px solid color-mix(in oklab, var(--winter-ice) 70%, transparent); border-radius: 9px; background: linear-gradient(145deg, color-mix(in oklab, var(--winter-ice) 20%, transparent), color-mix(in oklab, var(--winter-deep) 75%, transparent)); color: var(--winter-snow); font-family: var(--font-sans); font-size: 35px; line-height: 1; box-shadow: inset 0 0 8px color-mix(in oklab, var(--winter-ice) 15%, transparent), 0 3px 8px color-mix(in oklab, var(--winter-deep) 60%, transparent); }
-.race-wheel-preview { position: relative; display: block; width: 53px; height: 53px; border: 6px solid color-mix(in oklab, var(--winter-ice) 62%, var(--winter-deep)); border-radius: 50%; background: radial-gradient(circle, var(--winter-deep) 0 26%, transparent 27%); box-shadow: inset 0 0 0 1px var(--winter-snow), 0 0 9px color-mix(in oklab, var(--winter-ice) 24%, transparent); }
-.race-wheel-preview::after { content: ""; position: absolute; inset: -5px; border-top: 2px solid color-mix(in oklab, var(--winter-snow) 72%, transparent); border-radius: 50%; transform: rotate(-35deg); }
-.race-wheel-preview .race-wheel-spoke { height: 5px; }
-.race-wheel-preview .race-wheel-hub { width: 38%; border-color: var(--winter-ice); font-size: 7px; font-style: normal; }
-.race-tilt-choice { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 26px; margin: 5px auto 0; padding: 2px 8px; border-radius: 6px; color: var(--muted-foreground); font-size: 10px; }
-.race-tilt-choice.is-selected { color: var(--winter-snow); background: color-mix(in oklab, var(--secondary) 20%, transparent); }
-.race-tilt-choice .race-steering-dot { width: 8px; height: 8px; border-width: 1px; }
+.is-selected > .race-steering-dot { border-color: var(--winter-snow); background: var(--winter-ice); box-shadow: 0 0 8px var(--winter-ice); }
+.race-arrows-preview { display: flex; align-items: center; justify-content: center; gap: 5px; height: 55px; }
+.race-arrows-preview b { display: grid; place-items: center; width: 34px; height: 42px; padding-bottom: 5px; border: 2px solid color-mix(in oklab, var(--winter-ice) 70%, transparent); border-radius: 9px; background: linear-gradient(145deg, color-mix(in oklab, var(--winter-ice) 20%, transparent), color-mix(in oklab, var(--winter-deep) 75%, transparent)); color: var(--winter-snow); font-family: var(--font-sans); font-size: 34px; line-height: 1; box-shadow: inset 0 0 8px color-mix(in oklab, var(--winter-ice) 15%, transparent), 0 3px 8px color-mix(in oklab, var(--winter-deep) 60%, transparent); }
+.race-wheel-preview { display: grid; place-items: center; width: 62px; height: 55px; }
+.race-wheel-art { display: block; width: 62px; height: 62px; object-fit: contain; filter: drop-shadow(0 0 7px color-mix(in oklab, var(--winter-ice) 48%, transparent)); }
+.race-tilt-preview { display: flex; align-items: center; justify-content: center; gap: 5px; height: 55px; perspective: 100px; }
+.race-tilt-preview > b { color: var(--winter-ice); font-family: var(--font-sans); font-size: 25px; line-height: 1; text-shadow: 0 0 8px color-mix(in oklab, var(--winter-ice) 45%, transparent); }
+.race-mini-phone { position: relative; display: block; width: 27px; height: 44px; border: 2px solid var(--winter-ice); border-radius: 6px; background: linear-gradient(145deg, color-mix(in oklab, var(--winter-ice) 25%, var(--winter-deep)), var(--winter-deep)); box-shadow: inset 0 0 8px color-mix(in oklab, var(--winter-ice) 25%, transparent), 0 0 9px color-mix(in oklab, var(--winter-ice) 30%, transparent); animation: race-tilt-preview 1.8s ease-in-out infinite; }
+.race-mini-phone::before { content: ""; position: absolute; top: -3px; left: 2px; right: 2px; height: 5px; border-radius: 50%; background: var(--winter-snow); box-shadow: 4px 1px 0 -1px var(--winter-snow); }
+.race-mini-phone i { display: block; width: 9px; height: 2px; margin: 5px auto; border-radius: 2px; background: var(--winter-snow); }
+@keyframes race-tilt-preview { 0%, 100% { transform: rotate(-18deg); } 50% { transform: rotate(18deg); } }
+.race-change-controls { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 30px; margin: 0 auto 9px; padding: 5px 12px; border: 1px solid color-mix(in oklab, var(--winter-ice) 45%, transparent); border-radius: 7px; background: color-mix(in oklab, var(--winter-deep) 58%, transparent); color: var(--winter-ice); font-size: 10px; }
+.race-change-controls svg { width: 13px; height: 13px; }
+.race-change-controls b { color: var(--winter-snow); }
+.race-gem-count.is-qualified { border-color: var(--gold); box-shadow: inset 0 0 16px color-mix(in oklab, var(--gold) 18%, transparent), 0 0 10px color-mix(in oklab, var(--gold) 20%, transparent); }
 .race-settings .race-steering-setup { padding: 5px 0 8px; }
 .race-result { text-align: center; }
 .race-result > svg { width: 42px; height: 42px; color: var(--gold); }
 .race-result h2 { margin: 8px 0; font-size: 25px; color: var(--winter-snow); }
 .race-result p { margin: 6px 0; font-family: var(--font-display); font-size: 18px; color: var(--gold); }
+.race-result p.is-zero { color: var(--winter-ice); }
 .race-result > span { display: block; margin-bottom: 15px; font-size: 11px; line-height: 1.4; color: var(--muted-foreground); }
 .race-result > div { display: flex; justify-content: center; gap: 8px; }
 .race-result .race-resume { min-width: 155px; height: 42px; font-size: 13px; }
@@ -116,16 +122,31 @@
   .race-demo-note { margin-bottom: 6px; font-size: 9px; }
   .race-start-panel .race-steering-setup { margin: 6px 0 8px; }
   .race-start-panel .race-steering-setup > p { margin-bottom: 5px; }
-  .race-steering-choice { height: 82px; }
-  .race-wheel-preview { width: 45px; height: 45px; border-width: 5px; }
-  .race-arrows-preview { height: 45px; }
-  .race-arrows-preview b { width: 34px; height: 37px; font-size: 31px; }
-  .race-tilt-choice { min-height: 22px; margin-top: 3px; }
+  .race-steering-choice { height: 80px; }
+  .race-steering-name { min-height: 17px; font-size: 8px; }
+  .race-wheel-preview { width: 48px; height: 43px; }
+  .race-wheel-art { width: 49px; height: 49px; }
+  .race-arrows-preview, .race-tilt-preview { height: 43px; }
+  .race-arrows-preview b { width: 29px; height: 35px; font-size: 29px; }
+  .race-mini-phone { width: 22px; height: 35px; }
+  .race-tilt-preview > b { font-size: 20px; }
+  .race-change-controls { margin-bottom: 6px; min-height: 26px; }
   .race-start-button { height: 39px; }
   .race-control-hint { display: none; }
   .race-minimap { top: 56px; width: 68px; height: 90px; }
   .race-settings { padding: 14px 21px; }
   .race-settings > label { padding: 4px 0; }
+}
+@media (max-height: 350px) {
+  .race-start-panel { padding: 8px 20px; transform: translate(-50%, -50%); }
+  .race-start-panel .race-kicker { display: none; }
+  .race-start-panel h1 { margin-bottom: 2px; font-size: 24px; }
+  .race-start-copy { margin: 5px auto 4px; font-size: 10px; }
+  .race-demo-note { margin-bottom: 4px; font-size: 8px; line-height: 1.25; }
+  .race-start-panel .race-steering-setup { margin: 4px 0 5px; }
+  .race-steering-choice { height: 72px; }
+  .race-start-button { height: 36px; }
+  .race-load-track { margin: 7px auto 4px; }
 }
 @media (max-width: 600px) and (orientation: landscape) {
   .race-brand { display: none; }
@@ -135,7 +156,7 @@
   .race-control-pedals { gap: 7px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .race-phone, .race-load-track span { animation: none; }
+  .race-phone, .race-mini-phone, .race-load-track span { animation: none; }
   .race-wheel.is-centered, .race-progress > span { transition: none; }
 }
 

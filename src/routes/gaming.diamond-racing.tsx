@@ -12,9 +12,11 @@ import { DiamondScene, type RaceHud } from '@/game/diamond-racing/scene';
 import { Pedal, SteeringArrows, SteeringWheel, TiltSteering, requestTiltPermission } from '@/game/diamond-racing/controls';
 import { getRacingStatus, startRacingAttempt } from '@/lib/racing-limit.functions';
 import { createRaceAudio, type RaceAudio } from '@/game/diamond-racing/audio';
+import iceSnowflakeWheel from '@/assets/racing-ice-snowflake-wheel.png';
 import {
   DEFAULT_RACE_SETTINGS,
   DIAMOND_COUNT,
+  MIN_PRIZE_DIAMONDS,
   RACE_SECONDS,
   TRACK_LENGTH,
   createRaceState,
@@ -34,7 +36,7 @@ export const Route = createFileRoute('/gaming/diamond-racing')({
   ssr: false,
   head: () => ({ meta: [
     { title: 'EX Diamond Racing 3D | EX GAMING' },
-    { name: 'description', content: 'Cursă 3D de iarnă de 60 de secunde, cu boți, obstacole și maximum 100 de diamante demonstrative.' },
+    { name: 'description', content: 'Cursă 3D de iarnă de 60 de secunde: colectează minimum 100 dintre cele 160 de diamante demonstrative și ajunge la finiș.' },
     { property: 'og:title', content: 'EX Diamond Racing 3D | EX GAMING' },
     { property: 'og:description', content: 'Condu pe traseul de cristal, colectează diamante și ajunge la finiș înainte de expirarea timpului.' },
     { property: 'og:type', content: 'website' },
@@ -77,6 +79,8 @@ function DiamondRacingPage() {
   const [hud, setHud] = useState<RaceHud>(initialHud);
   const [assetsReady, setAssetsReady] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [hasSavedSteering, setHasSavedSteering] = useState<boolean | null>(null);
+  const [showSteeringSetup, setShowSteeringSetup] = useState(false);
   const [quality, setQuality] = useState<RaceSettings['quality']>('medium');
   const [controlSide, setControlSide] = useState<'left' | 'right'>('left');
   const [, setSettingsRevision] = useState(0);
@@ -101,9 +105,15 @@ function DiamondRacingPage() {
     try {
       const saved = JSON.parse(localStorage.getItem('exg-racing-settings-v1') ?? 'null') as Partial<RaceSettings> | null;
       settings.current = normalizeRaceSettings(saved);
+      const savedSteering = saved?.steering === 'wheel' || saved?.steering === 'arrows' || saved?.steering === 'tilt';
+      setHasSavedSteering(savedSteering);
+      setShowSteeringSetup(!savedSteering);
       setQuality(settings.current.quality);
       setControlSide(settings.current.controls);
-    } catch { /* defaults remain */ }
+    } catch {
+      setHasSavedSteering(false);
+      setShowSteeringSetup(true);
+    }
     return () => { audio.current?.dispose(); audio.current = null; };
   }, []);
 
@@ -162,6 +172,7 @@ function DiamondRacingPage() {
     setSettingsRevision(value => value + 1);
     audio.current?.volumes(settings.current.engineVolume, settings.current.effectsVolume);
     localStorage.setItem('exg-racing-settings-v1', JSON.stringify(settings.current));
+    if (patch.steering) setHasSavedSteering(true);
   };
 
   const begin = async () => {
@@ -187,6 +198,7 @@ function DiamondRacingPage() {
     game.current = createRaceState();
     input.current = { ...emptyInput };
     setHud({ ...initialHud, bots: game.current.bots.map(bot => ({ progress: bot.progress, lateral: bot.lateral })) });
+    setShowSteeringSetup(!hasSavedSteering);
     setSettingsOpen(false);
   };
 
@@ -202,6 +214,7 @@ function DiamondRacingPage() {
   };
 
   const seconds = Math.max(0, Math.ceil(hud.timeLeft));
+  const demoPrize = finishPrize(game.current);
   const time = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
   const speed = Math.round(hud.speed * 3.6);
   const progress = Math.min(100, hud.progress / TRACK_LENGTH * 100);
@@ -227,7 +240,7 @@ function DiamondRacingPage() {
       <div className="race-hud-item"><span>{L('VITEZĂ', 'СКОРОСТЬ')}</span><strong>{speed}<small> km/h</small></strong></div>
       {hud.boostTime > 0 && <div className="race-hud-item race-power is-boost">⚡ {hud.boostTime.toFixed(1)}s</div>}
       {hud.magnetTime > 0 && <div className="race-hud-item race-power is-magnet">🧲 {hud.magnetTime.toFixed(1)}s</div>}
-      <div className="race-hud-item race-gem-count"><Gem /><strong>{hud.collected}<small> / {DIAMOND_COUNT}</small></strong></div>
+      <div className={`race-hud-item race-gem-count ${hud.collected >= MIN_PRIZE_DIAMONDS ? 'is-qualified' : ''}`}><Gem /><strong>{hud.collected}<small> / {MIN_PRIZE_DIAMONDS}</small></strong></div>
       <div className="race-progress"><span style={{ width: `${progress}%` }} /><Flag aria-hidden="true" /></div>
     </div>}
 
@@ -240,9 +253,10 @@ function DiamondRacingPage() {
     {hud.phase === 'ready' && landscape && <section className="race-start-panel">
       <p className="race-kicker">EX GAMING · WINTERLANDS</p>
       <h1>EX DIAMOND<br /><span>RACING</span></h1>
-      <p className="race-start-copy">{L('60 secunde. 160 diamante, fulgere ⚡ și magneți 🧲 pe traseu. Ajungi la finiș sau pierzi tot.', '60 секунд. 160 алмазов, молнии ⚡ и магниты 🧲 на трассе. Финишируй вовремя или потеряешь всё.')}</p>
+      <p className="race-start-copy">{L(`60 secunde. Colectează minimum ${MIN_PRIZE_DIAMONDS} din ${DIAMOND_COUNT} de diamante și ajunge la finiș. Sub 100 primești 0.`, `60 секунд. Собери минимум ${MIN_PRIZE_DIAMONDS} из ${DIAMOND_COUNT} алмазов и финишируй. Меньше 100 — приз 0.`)}</p>
       <p className="race-demo-note">{L('Mod demonstrativ: diamantele colectate nu sunt livrate în Free Fire. Premiile reale rămân indisponibile până la activarea magazinului și a furnizorului.', 'Демо-режим: собранные алмазы не выдаются в Free Fire. Реальные призы недоступны до подключения магазина и поставщика.')}</p>
-      <SteeringPicker value={settings.current.steering} onChange={steering => updateSettings({ steering })} lang={lang} />
+      {(hasSavedSteering === false || showSteeringSetup) && <SteeringPicker value={settings.current.steering} onChange={steering => updateSettings({ steering })} lang={lang} />}
+      {hasSavedSteering === true && !showSteeringSetup && <button type="button" className="race-change-controls" onClick={() => setShowSteeringSetup(true)}><Settings />{L('Comenzi', 'Управление')}: <b>{settings.current.steering === 'arrows' ? L('Săgeți', 'Стрелки') : settings.current.steering === 'tilt' ? L('Telefon', 'Телефон') : L('Volan', 'Руль')}</b> · {L('Schimbă', 'Изменить')}</button>}
       {!userId && ready ? <Button asChild className="race-start-button"><Link to="/auth" search={{ next: '/gaming/diamond-racing' }}>{L('AUTENTIFICĂ-TE', 'ВОЙТИ')}</Link></Button> : lockedMs > 0 ? <p className="race-start-copy">{L('Poți juca o dată pe zi. Următoarea cursă', 'Можно играть раз в день. Следующая гонка')}: {lockText}</p> : <Button className="race-start-button" disabled={!assetsReady || !ready || !limitChecked} onClick={() => void begin()}><Play />{assetsReady ? 'START' : L('SE ÎNCARCĂ 3D…', 'ЗАГРУЗКА 3D…')}</Button>}
       <div className={`race-load-track ${assetsReady ? 'is-ready' : ''}`}><span /></div>
       <p className="race-control-hint"><Gauge />{L('Volan / A D · Gaz / W · Frână / S', 'Руль / A D · Газ / W · Тормоз / S')}</p>
@@ -270,10 +284,10 @@ function DiamondRacingPage() {
 
     {(hud.phase === 'won' || hud.phase === 'lost') && <section className="race-modal-backdrop">
       <div className="race-result" role="dialog" aria-modal="true" aria-label={L('Rezultat cursă', 'Результат гонки')}>
-        {hud.phase === 'won' ? <Trophy /> : <RotateCcw />}
-        <h2>{hud.phase === 'won' ? L('FELICITĂRI!', 'ПОЗДРАВЛЯЕМ!') : L('TIMP EXPIRAT!', 'ВРЕМЯ ВЫШЛО!')}</h2>
-        <p>{hud.phase === 'won' ? `${L('REZULTAT DEMO', 'ДЕМО-РЕЗУЛЬТАТ')}: ${finishPrize(game.current)} 💎` : `${L('PREMIU DEMO', 'ДЕМО-ПРИЗ')}: 0 💎`}</p>
-        <span>{L('Niciun diamant real nu a fost acordat sau trimis în Free Fire.', 'Реальные алмазы не начислены и не отправлены в Free Fire.')}</span>
+        {hud.phase === 'won' && demoPrize > 0 ? <Trophy /> : <RotateCcw />}
+        <h2>{hud.phase === 'won' ? demoPrize > 0 ? L('FELICITĂRI!', 'ПОЗДРАВЛЯЕМ!') : L('FINIȘ FĂRĂ PREMIU', 'ФИНИШ БЕЗ ПРИЗА') : L('TIMP EXPIRAT!', 'ВРЕМЯ ВЫШЛО!')}</h2>
+        <p className={demoPrize === 0 ? 'is-zero' : ''}>{hud.phase === 'won' ? `${L('REZULTAT DEMO', 'ДЕМО-РЕЗУЛЬТАТ')}: ${demoPrize} 💎` : `${L('PREMIU DEMO', 'ДЕМО-ПРИЗ')}: 0 💎`}</p>
+        <span>{hud.phase === 'won' && demoPrize === 0 ? L(`MOD DEMO: Ai strâns doar ${game.current.collected} 💎. Sunt necesare minimum ${MIN_PRIZE_DIAMONDS} 💎, deci nu ai câștigat nimic și nu primești diamante reale.`, `ДЕМО: Ты собрал только ${game.current.collected} 💎. Нужно минимум ${MIN_PRIZE_DIAMONDS} 💎, поэтому ты ничего не выиграл и реальные алмазы не получаешь.`) : L('Niciun diamant real nu a fost acordat sau trimis în Free Fire.', 'Реальные алмазы не начислены и не отправлены в Free Fire.')}</span>
         <div><Button className="race-resume" onClick={restart}><RotateCcw />{lockedMs > 0 ? L('ÎNAPOI', 'НАЗАД') : L('CURSĂ NOUĂ', 'НОВАЯ ГОНКА')}</Button><Button asChild variant="ghost"><Link to="/gaming">{L('JOCURI', 'ИГРЫ')}</Link></Button></div>
       </div>
     </section>}
@@ -282,14 +296,14 @@ function DiamondRacingPage() {
 
 function SteeringPicker({ value, onChange, lang }: { value: RaceSettings['steering']; onChange: (value: RaceSettings['steering']) => void; lang: string }) {
   const L = (ro: string, ru: string) => lang === 'ru' ? ru : ro;
-  const choice = (kind: 'arrows' | 'wheel', label: string) => <button
+  const choice = (kind: RaceSettings['steering'], label: string) => <button
     type="button"
     className={`race-steering-choice ${value === kind ? 'is-selected' : ''}`}
     aria-label={label}
     aria-pressed={value === kind}
     onClick={() => onChange(kind)}
   >
-    {kind === 'arrows' ? <span className="race-arrows-preview" aria-hidden="true"><b>‹</b><b>›</b></span> : <span className="race-wheel-preview" aria-hidden="true"><i className="race-wheel-spoke left" /><i className="race-wheel-spoke right" /><i className="race-wheel-spoke bottom" /><i className="race-wheel-hub">EX</i></span>}
+    {kind === 'arrows' ? <span className="race-arrows-preview" aria-hidden="true"><b>‹</b><b>›</b></span> : kind === 'wheel' ? <span className="race-wheel-preview" aria-hidden="true"><img className="race-wheel-art" src={iceSnowflakeWheel} alt="" loading="lazy" width={816} height={816} /></span> : <span className="race-tilt-preview" aria-hidden="true"><b>‹</b><span className="race-mini-phone"><i /></span><b>›</b></span>}
     <span className="race-steering-name">{label}</span>
     <span className="race-steering-dot" aria-hidden="true" />
   </button>;
@@ -298,10 +312,8 @@ function SteeringPicker({ value, onChange, lang }: { value: RaceSettings['steeri
     <div className="race-steering-picker" role="group" aria-label={L('Tip comenzi', 'Тип управления')}>
       {choice('arrows', L('Săgeți', 'Стрелки'))}
       {choice('wheel', L('Volan', 'Руль'))}
+      {choice('tilt', L('Înclinare telefon', 'Наклон телефона'))}
     </div>
-    <button type="button" className={`race-tilt-choice ${value === 'tilt' ? 'is-selected' : ''}`} aria-pressed={value === 'tilt'} onClick={() => onChange('tilt')}>
-      <span aria-hidden="true">📱</span>{L('Înclinare telefon', 'Наклон телефона')}<span className="race-steering-dot" aria-hidden="true" />
-    </button>
   </div>;
 }
 

@@ -2,6 +2,7 @@ export const RACE_SECONDS = 60;
 export const TRACK_LENGTH = 1500;
 export const ROAD_HALF_WIDTH = 6.5;
 export const DIAMOND_COUNT = 160;
+export const MIN_PRIZE_DIAMONDS = 100;
 export const BOOST_SECONDS = 3;
 export const MAGNET_SECONDS = 2;
 export const BOOST = { topSpeed: 70, acceleration: 34 } as const;
@@ -210,7 +211,9 @@ export function resumeRace(state: RaceState) {
 }
 
 export function finishPrize(state: Pick<RaceState, 'phase' | 'collected'>) {
-  return state.phase === 'won' ? clamp(Math.floor(state.collected), 0, DIAMOND_COUNT) : 0;
+  return state.phase === 'won' && state.collected >= MIN_PRIZE_DIAMONDS
+    ? clamp(Math.floor(state.collected), 0, DIAMOND_COUNT)
+    : 0;
 }
 
 function collide(state: RaceState, speedFactor = 0.46) {
