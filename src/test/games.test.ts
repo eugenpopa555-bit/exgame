@@ -13,6 +13,13 @@ describe('Gaming catalog', () => {
     expect(wheel?.titleRu).toBe('КОЛЕСО УДАЧИ');
   });
 
+  it('opens the real 3D race from its Play action', () => {
+    const racing = GAME_CATALOG.find(game => game.id === 'diamond-racing');
+    expect(racing?.to).toBe('/gaming/diamond-racing');
+    expect(racing?.detailRo).toContain('100 diamante');
+    expect(racing?.detailRu).toContain('100 алмазов');
+  });
+
   it('uses unique destinations ready for additional games', () => {
     expect(new Set(GAME_CATALOG.map(game => game.to)).size).toBe(GAME_CATALOG.length);
   });

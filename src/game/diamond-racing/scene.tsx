@@ -1,0 +1,468 @@
+import { memo, Suspense, useLayoutEffect, useMemo, useRef } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Environment, Lightformer, useGLTF } from '@react-three/drei';
+import * as THREE from 'three';
+import { SkeletonUtils } from 'three-stdlib';
+import type { MutableRefObject } from 'react';
+import playerCarUrl from '@/assets/models/diamond-player-future.glb.asset.json';
+import rivalCarUrl from '@/assets/models/diamond-rival-car.glb.asset.json';
+import barrierUrl from '@/assets/models/diamond-barrier.glb.asset.json';
+import pineUrl from '@/assets/models/diamond-pine.glb.asset.json';
+import buildingUrl from '@/assets/models/diamond-building.glb.asset.json';
+import gantryUrl from '@/assets/models/diamond-gantry.glb.asset.json';
+import {
+  BOT_COUNT,
+  DIAMOND_COUNT,
+  ROAD_HALF_WIDTH,
+  TRACK_LENGTH,
+  mergeRaceInput,
+  stepRace,
+  trackPosition,
+  type RaceInput,
+  type RaceSettings,
+  type RaceState,
+} from './rules';
+import type { RaceAudio } from './audio';
+
+export interface RaceHud {
+  phase: RaceState['phase'];
+  speed: number;
+  timeLeft: number;
+  progress: number;
+  collected: number;
+  bots: { progress: number; lateral: number }[];
+}
+
+interface SceneProps {
+  game: MutableRefObject<RaceState>;
+  input: MutableRefObject<RaceInput>;
+  keys: MutableRefObject<Set<string>>;
+  settings: MutableRefObject<RaceSettings>;
+  audio: MutableRefObject<RaceAudio | null>;
+  quality: RaceSettings['quality'];
+  winter: boolean;
+  onHud: (hud: RaceHud) => void;
+  onReady: () => void;
+  wrapper: MutableRefObject<HTMLDivElement | null>;
+}
+
+function makeAsphaltTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  const context = canvas.getContext('2d')!;
+  context.fillStyle = '#424b58';
+  context.fillRect(0, 0, 128, 128);
+  for (let y = 0; y < 128; y += 2) {
+    for (let x = 0; x < 128; x += 2) {
+      const noise = ((x * 37 + y * 71 + x * y * 3) % 29) / 29;
+      context.fillStyle = `rgba(220,235,245,${noise * 0.12})`;
+      context.fillRect(x, y, 2, 2);
+    }
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(2, 85);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+function ribbonGeometry(halfWidth: number, height: number) {
+  const segments = 220;
+  const positions: number[] = [];
+  const uv: number[] = [];
+  const indices: number[] = [];
+  for (let index = 0; index <= segments; index++) {
+    const progress = index / segments * (TRACK_LENGTH + 70) - 25;
+    const left = trackPosition(progress, -halfWidth);
+    const right = trackPosition(progress, halfWidth);
+    positions.push(left.x, height, left.z, right.x, height, right.z);
+    uv.push(0, index / segments, 1, index / segments);
+    if (index < segments) {
+      const start = index * 2;
+      indices.push(start, start + 2, start + 1, start + 1, start + 2, start + 3);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function Road({ winter }: { winter: boolean }) {
+  const road = useMemo(() => ribbonGeometry(ROAD_HALF_WIDTH, 0), []);
+  const shoulder = useMemo(() => ribbonGeometry(ROAD_HALF_WIDTH + 2.2, -0.07), []);
+  const asphalt = useMemo(makeAsphaltTexture, []);
+  const markers = useRef<THREE.InstancedMesh>(null);
+  const rails = useRef<THREE.InstancedMesh>(null);
+  const markerCount = Math.floor(TRACK_LENGTH / 12) * 2;
+  const railCount = Math.floor(TRACK_LENGTH / 9) * 2;
+
+  useLayoutEffect(() => {
+    const matrix = new THREE.Matrix4();
+    const quaternion = new THREE.Quaternion();
+    const scale = new THREE.Vector3(1, 1, 1);
+    let index = 0;
+    for (let progress = 8; progress < TRACK_LENGTH; progress += 12) {
+      for (const lane of [-2.15, 2.15]) {
+        const point = trackPosition(progress, lane);
+        quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), point.yaw);
+        matrix.compose(new THREE.Vector3(point.x, 0.025, point.z), quaternion, scale);
+        markers.current?.setMatrixAt(index++, matrix);
+      }
+    }
+    if (markers.current) markers.current.instanceMatrix.needsUpdate = true;
+    index = 0;
+    for (let progress = 0; progress < TRACK_LENGTH; progress += 9) {
+      for (const side of [-1, 1]) {
+        const point = trackPosition(progress, side * (ROAD_HALF_WIDTH + 0.35));
+        quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), point.yaw);
+        matrix.compose(new THREE.Vector3(point.x, 0.42, point.z), quaternion, scale);
+        rails.current?.setMatrixAt(index++, matrix);
+      }
+    }
+    if (rails.current) rails.current.instanceMatrix.needsUpdate = true;
+  }, []);
+
+  return <group>
+    <mesh geometry={shoulder} receiveShadow>
+      <meshStandardMaterial color={winter ? '#c8e4ed' : '#65714d'} roughness={0.96} />
+    </mesh>
+    <mesh geometry={road} receiveShadow>
+      <meshStandardMaterial map={asphalt} color="#b8c0ca" roughness={0.88} metalness={0.06} />
+    </mesh>
+    <instancedMesh ref={markers} args={[undefined, undefined, markerCount]} receiveShadow>
+      <boxGeometry args={[0.13, 0.035, 4.8]} />
+      <meshStandardMaterial color="#e6eef2" roughness={0.7} />
+    </instancedMesh>
+    <instancedMesh ref={rails} args={[undefined, undefined, railCount]} castShadow receiveShadow>
+      <boxGeometry args={[0.16, 0.52, 8.7]} />
+      <meshStandardMaterial color={winter ? '#b9d8e5' : '#9099a4'} metalness={0.65} roughness={0.38} />
+    </instancedMesh>
+    <mesh rotation-x={-Math.PI / 2} position={[0, -0.18, TRACK_LENGTH / 2]} receiveShadow>
+      <planeGeometry args={[240, TRACK_LENGTH + 400]} />
+      <meshStandardMaterial color={winter ? '#dceef2' : '#506440'} roughness={1} />
+    </mesh>
+    <mesh rotation-x={-Math.PI / 2} position={[trackPosition(425).x, -0.1, 425]}>
+      <planeGeometry args={[65, 105]} />
+      <meshStandardMaterial color="#4e9bb4" metalness={0.35} roughness={0.22} />
+    </mesh>
+  </group>;
+}
+
+interface InstanceTransform {
+  progress: number;
+  lateral: number;
+  scale: number;
+  y?: number;
+  turn?: number;
+}
+
+function ModelInstances({ url, transforms, shadows = false, snow = false }: { url: string; transforms: InstanceTransform[]; shadows?: boolean; snow?: boolean }) {
+  const { scene } = useGLTF(url);
+  const meshes = useMemo(() => {
+    scene.updateMatrixWorld(true);
+    const found: THREE.Mesh[] = [];
+    scene.traverse(object => { if (object instanceof THREE.Mesh) found.push(object); });
+    return found;
+  }, [scene]);
+
+  return <group>
+    {meshes.map((mesh, meshIndex) => <InstanceBatch key={meshIndex} mesh={mesh} transforms={transforms} shadows={shadows} snow={snow} />)}
+  </group>;
+}
+
+function InstanceBatch({ mesh, transforms, shadows, snow }: { mesh: THREE.Mesh; transforms: InstanceTransform[]; shadows: boolean; snow: boolean }) {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  const material = useMemo(() => {
+    if (!snow || Array.isArray(mesh.material) || !mesh.material.name.includes('leaf')) return mesh.material;
+    const copy = mesh.material.clone();
+    if (copy instanceof THREE.MeshStandardMaterial) {
+      copy.color.set('#d7edf2');
+      copy.roughness = 0.9;
+    }
+    return copy;
+  }, [mesh.material, snow]);
+  useLayoutEffect(() => {
+    const matrix = new THREE.Matrix4();
+    const base = new THREE.Matrix4();
+    const quaternion = new THREE.Quaternion();
+    const position = new THREE.Vector3();
+    const scale = new THREE.Vector3();
+    transforms.forEach((transform, index) => {
+      const point = trackPosition(transform.progress, transform.lateral);
+      position.set(point.x, transform.y ?? 0, point.z);
+      quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), point.yaw + (transform.turn ?? 0));
+      scale.setScalar(transform.scale);
+      base.compose(position, quaternion, scale);
+      matrix.multiplyMatrices(base, mesh.matrixWorld);
+      ref.current?.setMatrixAt(index, matrix);
+    });
+    if (ref.current) ref.current.instanceMatrix.needsUpdate = true;
+  }, [mesh, transforms]);
+  return <instancedMesh ref={ref} args={[mesh.geometry, material, transforms.length]} castShadow={shadows} receiveShadow />;
+}
+
+function MountainRange({ winter }: { winter: boolean }) {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const matrix = new THREE.Matrix4();
+    const quaternion = new THREE.Quaternion();
+    for (let index = 0; index < 24; index++) {
+      const progress = -80 + index * 74;
+      const point = trackPosition(progress, (index % 2 ? 1 : -1) * (66 + index % 4 * 12));
+      const scale = new THREE.Vector3(1 + index % 3 * 0.28, 0.85 + index % 5 * 0.16, 1 + index % 3 * 0.28);
+      matrix.compose(new THREE.Vector3(point.x, 18, point.z), quaternion, scale);
+      ref.current?.setMatrixAt(index, matrix);
+    }
+    if (ref.current) ref.current.instanceMatrix.needsUpdate = true;
+  }, []);
+  return <instancedMesh ref={ref} args={[undefined, undefined, 24]} receiveShadow>
+    <coneGeometry args={[24, 52, 7]} />
+    <meshStandardMaterial color={winter ? '#c5dce5' : '#65756f'} roughness={0.98} flatShading />
+  </instancedMesh>;
+}
+
+function Scenery({ winter, quality }: { winter: boolean; quality: RaceSettings['quality'] }) {
+  const trees = useMemo<InstanceTransform[]>(() => Array.from({ length: quality === 'low' ? 44 : 82 }, (_, index) => ({
+    progress: 12 + index * (TRACK_LENGTH / (quality === 'low' ? 44 : 82)),
+    lateral: (index % 2 ? 1 : -1) * (12 + (index * 17 % 15)),
+    scale: 2.5 + (index % 4) * 0.28,
+    turn: index * 1.7,
+  })), [quality]);
+  const buildings = useMemo<InstanceTransform[]>(() => Array.from({ length: 9 }, (_, index) => ({
+    progress: 90 + index * 165,
+    lateral: (index % 2 ? 1 : -1) * 24,
+    scale: 1.35,
+    turn: index % 2 ? Math.PI : 0,
+  })), []);
+  const tunnel = useMemo<InstanceTransform[]>(() => Array.from({ length: 8 }, (_, index) => ({ progress: 714 + index * 9, lateral: 0, scale: 1 })), []);
+  const { scene: barrierScene } = useGLTF(barrierUrl.url);
+  const { scene: gameStateScene } = useGLTF(gantryUrl.url);
+  void barrierScene;
+  void gameStateScene;
+
+  return <group>
+    <ModelInstances url={pineUrl.url} transforms={trees} shadows={quality === 'high'} snow={winter} />
+    <MountainRange winter={winter} />
+    <ModelInstances url={buildingUrl.url} transforms={buildings} shadows={quality === 'high'} />
+    <ModelInstances url={barrierUrl.url} transforms={[]} />
+    <group>
+      {tunnel.map((transform, index) => {
+        const point = trackPosition(transform.progress);
+        return <group key={index} position={[point.x, 0, point.z]} rotation-y={point.yaw}>
+          <mesh position={[-7.1, 3.1, 0]} castShadow><boxGeometry args={[0.65, 6.2, 1]} /><meshStandardMaterial color="#648494" metalness={0.4} roughness={0.5} /></mesh>
+          <mesh position={[7.1, 3.1, 0]} castShadow><boxGeometry args={[0.65, 6.2, 1]} /><meshStandardMaterial color="#648494" metalness={0.4} roughness={0.5} /></mesh>
+          <mesh position={[0, 6.05, 0]} castShadow><boxGeometry args={[14.8, 0.6, 1]} /><meshStandardMaterial color={winter ? '#c9e5ee' : '#657786'} metalness={0.35} roughness={0.55} /></mesh>
+          <pointLight position={[0, 4.8, 0]} color="#8edcff" intensity={quality === 'low' ? 0 : 8} distance={13} />
+        </group>;
+      })}
+    </group>
+    {[0, TRACK_LENGTH].map((progress, index) => {
+      const point = trackPosition(progress);
+      return <group key={progress} position={[point.x, 0, point.z]} rotation-y={point.yaw}>
+        <primitive object={index === 0 ? gameStateScene : gameStateScene.clone()} scale={2.25} />
+        <mesh position={[0, 0.035, index === 0 ? 2 : 0]} rotation-x={-Math.PI / 2}>
+          <planeGeometry args={[12.5, 1.3]} />
+          <meshBasicMaterial color={index === 0 ? '#d9f3ff' : '#f1d27c'} />
+        </mesh>
+      </group>;
+    })}
+  </group>;
+}
+
+function Obstacles({ game }: { game: MutableRefObject<RaceState> }) {
+  const transforms = useMemo(() => game.current.obstacles.map(obstacle => ({ ...obstacle, scale: 1.65 })), [game]);
+  return <ModelInstances url={barrierUrl.url} transforms={transforms} shadows />;
+}
+
+function CarModel({ url, color, groupRef }: { url: string; color?: string; groupRef: MutableRefObject<THREE.Group | null> | ((node: THREE.Group | null) => void) }) {
+  const { scene } = useGLTF(url);
+  const clone = useMemo(() => SkeletonUtils.clone(scene), [scene]);
+  const visual = useRef<THREE.Group>(null);
+  const local = useRef<THREE.Group>(null);
+  useLayoutEffect(() => {
+    const wheels: THREE.Object3D[] = [];
+    clone.traverse(object => {
+      if (object.name.includes('wheel-')) wheels.push(object);
+      if (object instanceof THREE.Mesh) {
+        object.castShadow = true;
+        object.receiveShadow = true;
+        if (color && object.name === 'body') {
+          const tint = (material: THREE.Material) => {
+            const copy = material.clone();
+            if (copy instanceof THREE.MeshStandardMaterial) copy.color.set(color);
+            return copy;
+          };
+          object.material = Array.isArray(object.material) ? object.material.map(tint) : tint(object.material);
+        }
+      }
+    });
+    if (local.current) local.current.userData['wheels'] = wheels;
+    if (local.current) local.current.userData['visual'] = visual.current;
+  }, [clone, color]);
+  return <group ref={node => {
+    local.current = node;
+    if (typeof groupRef === 'function') groupRef(node);
+    else groupRef.current = node;
+  }}>
+    <group ref={visual} scale={1.55}>
+      <primitive object={clone} />
+      <mesh position={[-0.48, 0.43, 1.31]}><boxGeometry args={[0.26, 0.12, 0.035]} /><meshStandardMaterial color="#d9f5ff" emissive="#a4e7ff" emissiveIntensity={2} /></mesh>
+      <mesh position={[0.48, 0.43, 1.31]}><boxGeometry args={[0.26, 0.12, 0.035]} /><meshStandardMaterial color="#d9f5ff" emissive="#a4e7ff" emissiveIntensity={2} /></mesh>
+    </group>
+  </group>;
+}
+
+function Diamonds({ game }: { game: MutableRefObject<RaceState> }) {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  const matrix = useMemo(() => new THREE.Matrix4(), []);
+  const quaternion = useMemo(() => new THREE.Quaternion(), []);
+  const scale = useMemo(() => new THREE.Vector3(), []);
+  const position = useMemo(() => new THREE.Vector3(), []);
+  useFrame(({ clock }) => {
+    game.current.diamonds.forEach((diamond, index) => {
+      const point = trackPosition(diamond.progress, diamond.lateral);
+      position.set(point.x, 1.05 + Math.sin(clock.elapsedTime * 3 + index) * 0.16, point.z);
+      quaternion.setFromEuler(new THREE.Euler(0.18, clock.elapsedTime * 1.8 + index, 0.12));
+      scale.setScalar(diamond.collected ? 0 : 0.72);
+      matrix.compose(position, quaternion, scale);
+      ref.current?.setMatrixAt(index, matrix);
+    });
+    if (ref.current) ref.current.instanceMatrix.needsUpdate = true;
+  });
+  return <instancedMesh ref={ref} args={[undefined, undefined, DIAMOND_COUNT]} castShadow>
+    <octahedronGeometry args={[0.85, 0]} />
+    <meshStandardMaterial color="#5cd9ff" emissive="#158ac6" emissiveIntensity={1.25} metalness={0.25} roughness={0.16} />
+  </instancedMesh>;
+}
+
+function Snow({ winter, quality }: { winter: boolean; quality: RaceSettings['quality'] }) {
+  const points = useRef<THREE.Points>(null);
+  const count = quality === 'low' ? 120 : 330;
+  const positions = useMemo(() => {
+    const values = new Float32Array(count * 3);
+    for (let index = 0; index < count; index++) {
+      values[index * 3] = ((index * 47) % 100) - 50;
+      values[index * 3 + 1] = (index * 31) % 28;
+      values[index * 3 + 2] = ((index * 73) % 150) - 25;
+    }
+    return values;
+  }, [count]);
+  useFrame((_, delta) => {
+    if (!winter || !points.current) return;
+    const attribute = points.current.geometry.getAttribute('position') as THREE.BufferAttribute;
+    for (let index = 0; index < count; index++) {
+      attribute.array[index * 3 + 1] = Number(attribute.array[index * 3 + 1]) - delta * (2 + index % 4);
+      if (Number(attribute.array[index * 3 + 1]) < 0) attribute.array[index * 3 + 1] = 28;
+    }
+    attribute.needsUpdate = true;
+  });
+  if (!winter) return null;
+  return <points ref={points} frustumCulled={false}>
+    <bufferGeometry><bufferAttribute attach="attributes-position" args={[positions, 3]} /></bufferGeometry>
+    <pointsMaterial color="#f1fbff" size={0.13} transparent opacity={0.82} sizeAttenuation depthWrite={false} />
+  </points>;
+}
+
+function Stepper({ game, input, keys, settings, audio, onHud, onReady, wrapper, player, bots, snow }: SceneProps & {
+  player: MutableRefObject<THREE.Group | null>;
+  bots: MutableRefObject<(THREE.Group | null)[]>;
+  snow: MutableRefObject<THREE.Points | null>;
+}) {
+  const { camera } = useThree();
+  const hudIn = useRef(0);
+  const ready = useRef(false);
+  const desiredCamera = useMemo(() => new THREE.Vector3(), []);
+  const lookAt = useMemo(() => new THREE.Vector3(), []);
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
+    const state = game.current;
+    const merged = mergeRaceInput(keys.current, input.current, settings.current.sensitivity);
+    const events = stepRace(state, merged, dt);
+    for (const event of events) audio.current?.event(event);
+    audio.current?.update(state.speed, merged.throttle);
+
+    const updateCar = (group: THREE.Group | null, progress: number, lateral: number, heading: number, speed: number, time: number) => {
+      if (!group) return;
+      const point = trackPosition(progress, lateral);
+      group.position.set(point.x, 0.05, point.z);
+      group.rotation.y = point.yaw + heading;
+      for (const wheel of (group.userData['wheels'] ?? []) as THREE.Object3D[]) wheel.rotation.x -= speed * dt * 0.72;
+      const visual = group.userData['visual'] as THREE.Group | undefined;
+      if (visual) {
+        visual.position.y = Math.sin(time * 17) * Math.min(speed / 2500, 0.018);
+        visual.rotation.z = THREE.MathUtils.lerp(visual.rotation.z, -heading * 0.13, 1 - Math.exp(-7 * dt));
+      }
+    };
+    updateCar(player.current, state.progress, state.lateral, state.heading, state.speed, performance.now() / 1000);
+    state.bots.forEach((bot, index) => updateCar(bots.current[index] ?? null, bot.progress, bot.lateral, (bot.targetLateral - bot.lateral) * 0.05, bot.speed, index + performance.now() / 1000));
+
+    const point = trackPosition(state.progress, state.lateral);
+    const yaw = point.yaw + state.heading;
+    desiredCamera.set(point.x - Math.sin(yaw) * 10.5, 5.2, point.z - Math.cos(yaw) * 10.5);
+    camera.position.lerp(desiredCamera, 1 - Math.exp(-5 * dt));
+    lookAt.set(point.x + Math.sin(yaw) * 9, 1.2, point.z + Math.cos(yaw) * 9);
+    camera.lookAt(lookAt);
+    if (snow.current) snow.current.position.set(point.x, 0, point.z);
+
+    hudIn.current += dt;
+    if (hudIn.current >= 0.1 || events.length) {
+      hudIn.current = 0;
+      onHud({ phase: state.phase, speed: state.speed, timeLeft: state.timeLeft, progress: state.progress, collected: state.collected, bots: state.bots.map(bot => ({ progress: bot.progress, lateral: bot.lateral })) });
+    }
+    if (!ready.current) {
+      ready.current = true;
+      if (wrapper.current) wrapper.current.dataset['sceneReady'] = 'true';
+      onReady();
+    }
+  }, -1);
+  return null;
+}
+
+function World(props: SceneProps & { player: MutableRefObject<THREE.Group | null>; bots: MutableRefObject<(THREE.Group | null)[]> }) {
+  const snow = useRef<THREE.Points>(null);
+  return <>
+    <color attach="background" args={[props.winter ? '#a9c9db' : '#8aa6b8']} />
+    <fog attach="fog" args={[props.winter ? '#b5cfdb' : '#91a9b4', 55, props.quality === 'low' ? 165 : 245]} />
+    <hemisphereLight args={['#e5f5ff', '#526677', 1.65]} />
+    <directionalLight position={[35, 60, -20]} intensity={2.25} color="#fff4df" castShadow={props.quality !== 'low'} shadow-mapSize-width={props.quality === 'high' ? 1024 : 512} shadow-mapSize-height={props.quality === 'high' ? 1024 : 512} shadow-camera-left={-45} shadow-camera-right={45} shadow-camera-top={45} shadow-camera-bottom={-45} shadow-camera-far={180} />
+    <Environment>
+      <Lightformer intensity={1.8} position={[0, 8, 0]} scale={[14, 14, 1]} />
+      <Lightformer intensity={1.1} color="#b6e5ff" position={[-8, 3, -4]} rotation-y={Math.PI / 2} scale={[18, 3, 1]} />
+    </Environment>
+    <Road winter={props.winter} />
+    <Scenery winter={props.winter} quality={props.quality} />
+    <Obstacles game={props.game} />
+    <Diamonds game={props.game} />
+    <CarModel url={playerCarUrl.url} groupRef={props.player} />
+    {Array.from({ length: BOT_COUNT }, (_, index) => <CarModel key={index} url={rivalCarUrl.url} groupRef={node => { props.bots.current[index] = node; }} />)}
+    <Snow winter={props.winter} quality={props.quality} />
+    <Stepper {...props} snow={snow} />
+  </>;
+}
+
+export const DiamondScene = memo(function DiamondScene(props: SceneProps) {
+  const player = useRef<THREE.Group>(null);
+  const bots = useRef<(THREE.Group | null)[]>(Array.from({ length: BOT_COUNT }, () => null));
+  return <Canvas
+    shadows={props.quality !== 'low'}
+    dpr={props.quality === 'high' ? [1, 1.6] : 1}
+    camera={{ position: [0, 5.2, -10.5], fov: 64, near: 0.1, far: 480 }}
+    gl={{ antialias: props.quality !== 'low', powerPreference: 'high-performance' }}
+    onPointerMissed={event => event.preventDefault()}
+  >
+    <Suspense fallback={null}>
+      <World {...props} player={player} bots={bots} />
+    </Suspense>
+  </Canvas>;
+});
+
+useGLTF.preload(playerCarUrl.url);
+useGLTF.preload(rivalCarUrl.url);
+useGLTF.preload(barrierUrl.url);
+useGLTF.preload(pineUrl.url);
+useGLTF.preload(buildingUrl.url);
+useGLTF.preload(gantryUrl.url);

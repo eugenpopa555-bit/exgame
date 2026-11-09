@@ -1,0 +1,276 @@
+import { createFileRoute, Link } from '@tanstack/react-router';
+import '@/game/diamond-racing/racing.css';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Flag, Gauge, Gem, Pause, Play, RotateCcw, Settings, Trophy } from 'lucide-react';
+import { BackButton } from '@/components/exg/BackButton';
+import { Button } from '@/components/ui/button';
+import { useAuth } from '@/lib/auth';
+import { useI18n } from '@/lib/i18n';
+import { useWinter } from '@/lib/season-provider';
+import { DiamondScene, type RaceHud } from '@/game/diamond-racing/scene';
+import { Pedal, SteeringWheel } from '@/game/diamond-racing/controls';
+import { createRaceAudio, type RaceAudio } from '@/game/diamond-racing/audio';
+import {
+  DEFAULT_RACE_SETTINGS,
+  DIAMOND_COUNT,
+  RACE_SECONDS,
+  TRACK_LENGTH,
+  createRaceState,
+  finishPrize,
+  normalizeRaceSettings,
+  pauseRace,
+  resumeRace,
+  startRace,
+  stepRace,
+  trackPosition,
+  type RaceInput,
+  type RaceSettings,
+  type RaceState,
+} from '@/game/diamond-racing/rules';
+
+export const Route = createFileRoute('/gaming/diamond-racing')({
+  ssr: false,
+  head: () => ({ meta: [
+    { title: 'EX Diamond Racing 3D | EX GAMING' },
+    { name: 'description', content: 'Cursă 3D de iarnă de 60 de secunde, cu boți, obstacole și maximum 100 de diamante demonstrative.' },
+    { property: 'og:title', content: 'EX Diamond Racing 3D | EX GAMING' },
+    { property: 'og:description', content: 'Condu pe traseul de cristal, colectează diamante și ajunge la finiș înainte de expirarea timpului.' },
+    { property: 'og:type', content: 'website' },
+    { name: 'twitter:card', content: 'summary_large_image' },
+  ] }),
+  component: DiamondRacingPage,
+});
+
+const emptyInput: RaceInput = { throttle: 0, brake: 0, steer: 0 };
+const initialHud: RaceHud = { phase: 'ready', speed: 0, timeLeft: RACE_SECONDS, progress: 0, collected: 0, bots: [] };
+const miniPath = Array.from({ length: 35 }, (_, index) => {
+  const progress = index / 34 * TRACK_LENGTH;
+  const point = trackPosition(progress);
+  return `${index ? 'L' : 'M'} ${50 + point.x * 1.3} ${126 - index / 34 * 116}`;
+}).join(' ');
+
+function useLandscape() {
+  const [landscape, setLandscape] = useState(true);
+  useEffect(() => {
+    const query = window.matchMedia('(orientation: landscape)');
+    const update = () => setLandscape(query.matches);
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+  return landscape;
+}
+
+function DiamondRacingPage() {
+  const winter = useWinter();
+  const { lang } = useI18n();
+  const { userId, ready } = useAuth();
+  const L = (ro: string, ru: string) => lang === 'ru' ? ru : ro;
+  const game = useRef<RaceState>(createRaceState());
+  const input = useRef<RaceInput>({ ...emptyInput });
+  const keys = useRef(new Set<string>());
+  const settings = useRef<RaceSettings>({ ...DEFAULT_RACE_SETTINGS });
+  const audio = useRef<RaceAudio | null>(null);
+  const wrapper = useRef<HTMLDivElement>(null);
+  const [hud, setHud] = useState<RaceHud>(initialHud);
+  const [assetsReady, setAssetsReady] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [quality, setQuality] = useState<RaceSettings['quality']>('medium');
+  const [controlSide, setControlSide] = useState<'left' | 'right'>('left');
+  const [, setSettingsRevision] = useState(0);
+  const landscape = useLandscape();
+
+  const onHud = useCallback((next: RaceHud) => setHud(next), []);
+  const onReady = useCallback(() => setAssetsReady(true), []);
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('exg-racing-settings-v1') ?? 'null') as Partial<RaceSettings> | null;
+      settings.current = normalizeRaceSettings(saved);
+      setQuality(settings.current.quality);
+      setControlSide(settings.current.controls);
+    } catch { /* defaults remain */ }
+    return () => { audio.current?.dispose(); audio.current = null; };
+  }, []);
+
+  useEffect(() => {
+    const down = (event: KeyboardEvent) => {
+      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) return;
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(event.code)) event.preventDefault();
+      keys.current.add(event.code);
+      if (event.code === 'Escape' && game.current.phase === 'running') {
+        pauseRace(game.current);
+        setSettingsOpen(true);
+      }
+    };
+    const up = (event: KeyboardEvent) => keys.current.delete(event.code);
+    const hidden = () => { if (document.hidden) pauseRace(game.current); };
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    document.addEventListener('visibilitychange', hidden);
+    return () => {
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+      document.removeEventListener('visibilitychange', hidden);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!landscape) pauseRace(game.current);
+  }, [landscape]);
+
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    const debug = window as typeof window & { __game?: unknown };
+    debug.__game = {
+      get state() { return { ...game.current, diamonds: undefined, obstacles: undefined }; },
+      get input() { return { ...input.current }; },
+      start: () => startRace(game.current),
+      pause: () => pauseRace(game.current),
+      resume: () => resumeRace(game.current),
+      restart: () => { game.current = createRaceState(); },
+      setInput: (next: RaceInput) => { input.current = { ...next }; },
+      sim: (seconds: number, next: RaceInput = { throttle: 1, brake: 0, steer: 0 }) => {
+        const steps = Math.ceil(seconds * 60);
+        for (let index = 0; index < steps; index++) stepRace(game.current, next, 1 / 60);
+        return { phase: game.current.phase, timeLeft: game.current.timeLeft, progress: game.current.progress, collected: game.current.collected };
+      },
+      audio: { available: () => !!audio.current },
+    };
+    return () => { delete debug.__game; };
+  }, []);
+
+  const updateSettings = (patch: Partial<RaceSettings>) => {
+    settings.current = normalizeRaceSettings({ ...settings.current, ...patch });
+    setQuality(settings.current.quality);
+    setControlSide(settings.current.controls);
+    setSettingsRevision(value => value + 1);
+    audio.current?.volumes(settings.current.engineVolume, settings.current.effectsVolume);
+    localStorage.setItem('exg-racing-settings-v1', JSON.stringify(settings.current));
+  };
+
+  const begin = async () => {
+    if (!assetsReady || !landscape || !userId) return;
+    if (!audio.current) audio.current = createRaceAudio(settings.current.engineVolume, settings.current.effectsVolume);
+    try { await audio.current.update(game.current.speed, 0); } catch { /* audio remains optional */ }
+    try {
+      const orientation = screen.orientation as ScreenOrientation & { lock?: (orientation: string) => Promise<void> };
+      await orientation.lock?.('landscape');
+    } catch { /* browsers without orientation locking use the rotation gate */ }
+    input.current = { ...emptyInput };
+    startRace(game.current);
+    setHud(previous => ({ ...previous, phase: 'running' }));
+  };
+
+  const restart = () => {
+    game.current = createRaceState();
+    input.current = { ...emptyInput };
+    setHud({ ...initialHud, bots: game.current.bots.map(bot => ({ progress: bot.progress, lateral: bot.lateral })) });
+    setSettingsOpen(false);
+  };
+
+  const openSettings = () => {
+    pauseRace(game.current);
+    setSettingsOpen(true);
+    setHud(previous => ({ ...previous, phase: game.current.phase }));
+  };
+  const closeSettings = () => {
+    resumeRace(game.current);
+    setSettingsOpen(false);
+    setHud(previous => ({ ...previous, phase: game.current.phase }));
+  };
+
+  const seconds = Math.max(0, Math.ceil(hud.timeLeft));
+  const time = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+  const speed = Math.round(hud.speed * 3.6);
+  const progress = Math.min(100, hud.progress / TRACK_LENGTH * 100);
+  const racing = hud.phase === 'running';
+  const controls = <div className={`race-controls ${controlSide === 'right' ? 'is-swapped' : ''}`}>
+    <div className="race-control-steer"><SteeringWheel input={input} /></div>
+    <div className="race-control-pedals">
+      <Pedal input={input} kind="brake" label={L('FRÂNĂ', 'ТОРМОЗ')} />
+      <Pedal input={input} kind="throttle" label={L('GAZ', 'ГАЗ')} />
+    </div>
+  </div>;
+
+  return <main ref={wrapper} className={`racing-game ${winter ? 'is-winter' : ''}`} data-scene-ready="false">
+    <DiamondScene game={game} input={input} keys={keys} settings={settings} audio={audio} quality={quality} winter={winter} onHud={onHud} onReady={onReady} wrapper={wrapper} />
+
+    <div className="race-topbar">
+      <div className="race-top-left"><BackButton to="/gaming" /><span className="race-brand">EX <b>DIAMOND</b> RACING</span></div>
+      {(racing || hud.phase === 'paused') && <button className="race-icon-button" onClick={openSettings} aria-label={L('Setări și pauză', 'Настройки и пауза')}><Settings /></button>}
+    </div>
+
+    {hud.phase !== 'ready' && <div className="race-hud" aria-live="polite">
+      <div className="race-hud-item"><span>{L('TIMP', 'ВРЕМЯ')}</span><strong>{time}</strong></div>
+      <div className="race-hud-item"><span>{L('VITEZĂ', 'СКОРОСТЬ')}</span><strong>{speed}<small> km/h</small></strong></div>
+      <div className="race-hud-item race-gem-count"><Gem /><strong>{hud.collected}<small> / {DIAMOND_COUNT}</small></strong></div>
+      <div className="race-progress"><span style={{ width: `${progress}%` }} /><Flag aria-hidden="true" /></div>
+    </div>}
+
+    {racing && <>
+      {controls}
+      <RaceMinimap progress={hud.progress} lateral={game.current.lateral} bots={hud.bots} />
+      <div className="race-demo-chip">{L('MOD DEMO · FĂRĂ PREMII REALE', 'ДЕМО · БЕЗ РЕАЛЬНЫХ ПРИЗОВ')}</div>
+    </>}
+
+    {hud.phase === 'ready' && landscape && <section className="race-start-panel">
+      <p className="race-kicker">EX GAMING · WINTERLANDS</p>
+      <h1>EX DIAMOND<br /><span>RACING</span></h1>
+      <p className="race-start-copy">{L('60 secunde. 100 diamante pe traseu. Ajungi la finiș sau pierzi tot.', '60 секунд. 100 алмазов на трассе. Финишируй вовремя или потеряешь всё.')}</p>
+      <p className="race-demo-note">{L('Mod demonstrativ: diamantele colectate nu sunt livrate în Free Fire. Premiile reale rămân indisponibile până la activarea magazinului și a furnizorului.', 'Демо-режим: собранные алмазы не выдаются в Free Fire. Реальные призы недоступны до подключения магазина и поставщика.')}</p>
+      {!userId && ready ? <Button asChild className="race-start-button"><Link to="/auth" search={{ next: '/gaming/diamond-racing' }}>{L('AUTENTIFICĂ-TE', 'ВОЙТИ')}</Link></Button> : <Button className="race-start-button" disabled={!assetsReady || !ready} onClick={() => void begin()}><Play />{assetsReady ? 'START' : L('SE ÎNCARCĂ 3D…', 'ЗАГРУЗКА 3D…')}</Button>}
+      <div className={`race-load-track ${assetsReady ? 'is-ready' : ''}`}><span /></div>
+      <p className="race-control-hint"><Gauge />{L('Volan / A D · Gaz / W · Frână / S', 'Руль / A D · Газ / W · Тормоз / S')}</p>
+    </section>}
+
+    {!landscape && <section className="race-rotate-screen" role="alert">
+      <div className="race-phone"><span /></div>
+      <RotateCcw className="race-rotate-icon" />
+      <h1>{L('ÎNTOARCE TELEFONUL', 'ПОВЕРНИ ТЕЛЕФОН')}</h1>
+      <p>{L('Întoarce telefonul pe orizontală pentru a începe cursa!', 'Поверни телефон горизонтально, чтобы начать гонку!')}</p>
+      <Button asChild variant="ghost"><Link to="/gaming">{L('Înapoi la jocuri', 'Назад к играм')}</Link></Button>
+    </section>}
+
+    {settingsOpen && <section className="race-modal-backdrop">
+      <div className="race-settings" role="dialog" aria-modal="true" aria-label={L('Setări cursă', 'Настройки гонки')}>
+        <div className="race-settings-heading"><Pause /><h2>{L('PAUZĂ', 'ПАУЗА')}</h2><span>{time}</span></div>
+        <label>{L('Poziția volanului', 'Положение руля')}<select value={settings.current.controls} onChange={event => updateSettings({ controls: event.target.value as 'left' | 'right' })}><option value="left">{L('Stânga', 'Слева')}</option><option value="right">{L('Dreapta', 'Справа')}</option></select></label>
+        <RangeSetting label={L('Sensibilitate volan', 'Чувствительность руля')} value={settings.current.sensitivity} min={0.55} max={1.6} step={0.05} onChange={value => updateSettings({ sensitivity: value })} />
+        <RangeSetting label={L('Volum motor', 'Громкость мотора')} value={settings.current.engineVolume} min={0} max={1} step={0.05} onChange={value => updateSettings({ engineVolume: value })} />
+        <RangeSetting label={L('Volum efecte', 'Громкость эффектов')} value={settings.current.effectsVolume} min={0} max={1} step={0.05} onChange={value => updateSettings({ effectsVolume: value })} />
+        <label>{L('Calitate grafică', 'Качество графики')}<select value={settings.current.quality} onChange={event => updateSettings({ quality: event.target.value as RaceSettings['quality'] })}><option value="low">LOW</option><option value="medium">MEDIUM</option><option value="high">HIGH</option></select></label>
+        <div className="race-settings-actions"><Button className="race-resume" onClick={closeSettings}><Play />{L('CONTINUĂ', 'ПРОДОЛЖИТЬ')}</Button><Button asChild variant="ghost"><Link to="/gaming">{L('IEȘI DIN CURSĂ', 'ВЫЙТИ ИЗ ГОНКИ')}</Link></Button></div>
+      </div>
+    </section>}
+
+    {(hud.phase === 'won' || hud.phase === 'lost') && <section className="race-modal-backdrop">
+      <div className="race-result" role="dialog" aria-modal="true" aria-label={L('Rezultat cursă', 'Результат гонки')}>
+        {hud.phase === 'won' ? <Trophy /> : <RotateCcw />}
+        <h2>{hud.phase === 'won' ? L('FELICITĂRI!', 'ПОЗДРАВЛЯЕМ!') : L('TIMP EXPIRAT!', 'ВРЕМЯ ВЫШЛО!')}</h2>
+        <p>{hud.phase === 'won' ? `${L('REZULTAT DEMO', 'ДЕМО-РЕЗУЛЬТАТ')}: ${finishPrize(game.current)} 💎` : `${L('PREMIU DEMO', 'ДЕМО-ПРИЗ')}: 0 💎`}</p>
+        <span>{L('Niciun diamant real nu a fost acordat sau trimis în Free Fire.', 'Реальные алмазы не начислены и не отправлены в Free Fire.')}</span>
+        <div><Button className="race-resume" onClick={restart}><RotateCcw />{L('CURSĂ NOUĂ', 'НОВАЯ ГОНКА')}</Button><Button asChild variant="ghost"><Link to="/gaming">{L('JOCURI', 'ИГРЫ')}</Link></Button></div>
+      </div>
+    </section>}
+  </main>;
+}
+
+function RangeSetting({ label, value, min, max, step, onChange }: { label: string; value: number; min: number; max: number; step: number; onChange: (value: number) => void }) {
+  return <label>{label}<span className="race-range"><input type="range" value={value} min={min} max={max} step={step} onChange={event => onChange(Number(event.target.value))} /><b>{Math.round(value * 100)}%</b></span></label>;
+}
+
+function RaceMinimap({ progress, lateral, bots }: { progress: number; lateral: number; bots: RaceHud['bots'] }) {
+  const ratio = Math.min(1, progress / TRACK_LENGTH);
+  const point = trackPosition(progress, lateral);
+  return <svg className="race-minimap" viewBox="0 0 100 132" role="img" aria-label="Mini-hartă">
+    <path d={miniPath} fill="none" stroke="currentColor" strokeWidth="7" strokeLinecap="round" opacity={0.35} />
+    <path d={miniPath} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    {bots.map((bot, index) => {
+      const botPoint = trackPosition(bot.progress, bot.lateral);
+      return <circle key={index} cx={50 + botPoint.x * 1.3} cy={126 - Math.min(1, bot.progress / TRACK_LENGTH) * 116} r="1.8" className="race-map-bot" />;
+    })}
+    <circle cx={50 + point.x * 1.3} cy={126 - ratio * 116} r="3.4" className="race-map-player" />
+    <Flag x="43" y="2" width="14" height="14" />
+  </svg>;
+}

@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -130,6 +131,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const racing = useRouterState({ select: state => state.location.pathname === '/gaming/diamond-racing' });
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -140,10 +142,12 @@ function RootComponent() {
           <AppFrame>
             <Outlet />
           </AppFrame>
-          <ClanConfirmation />
-          <KwInvitePopup />
-          <PhonePush />
-          <AppUpdate />
+          {!racing && <>
+            <ClanConfirmation />
+            <KwInvitePopup />
+            <PhonePush />
+            <AppUpdate />
+          </>}
           <Toaster position="top-center" />
         </AuthProvider>
         </SeasonProvider>

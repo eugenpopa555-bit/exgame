@@ -21,6 +21,7 @@ import { Route as ShopRouteImport } from './routes/shop'
 import { Route as TurneuRouteImport } from './routes/turneu'
 import { Route as ClanIdRouteImport } from './routes/clan.$id'
 import { Route as GamingIndexRouteImport } from './routes/gaming.index'
+import { Route as GamingDiamondRacingRouteImport } from './routes/gaming.diamond-racing'
 import { Route as GamingRoataNoroculuiRouteImport } from './routes/gaming.roata-norocului'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as KwIdRouteImport } from './routes/kw.$id'
@@ -91,6 +92,11 @@ const GamingIndexRoute = GamingIndexRouteImport.update({
   path: '/gaming/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GamingDiamondRacingRoute = GamingDiamondRacingRouteImport.update({
+  id: '/gaming/diamond-racing',
+  path: '/gaming/diamond-racing',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GamingRoataNoroculuiRoute = GamingRoataNoroculuiRouteImport.update({
   id: '/gaming/roata-norocului',
   path: '/gaming/roata-norocului',
@@ -152,6 +158,7 @@ export interface FileRoutesByFullPath {
   '/shop': typeof ShopRoute
   '/turneu': typeof TurneuRoute
   '/clan/$id': typeof ClanIdRoute
+  '/gaming/diamond-racing': typeof GamingDiamondRacingRoute
   '/gaming/roata-norocului': typeof GamingRoataNoroculuiRoute
   '/invite/$token': typeof InviteTokenRoute
   '/kw/$id': typeof KwIdRoute
@@ -175,6 +182,7 @@ export interface FileRoutesByTo {
   '/shop': typeof ShopRoute
   '/turneu': typeof TurneuRoute
   '/clan/$id': typeof ClanIdRoute
+  '/gaming/diamond-racing': typeof GamingDiamondRacingRoute
   '/gaming/roata-norocului': typeof GamingRoataNoroculuiRoute
   '/invite/$token': typeof InviteTokenRoute
   '/kw/$id': typeof KwIdRoute
@@ -199,6 +207,7 @@ export interface FileRoutesById {
   '/shop': typeof ShopRoute
   '/turneu': typeof TurneuRoute
   '/clan/$id': typeof ClanIdRoute
+  '/gaming/diamond-racing': typeof GamingDiamondRacingRoute
   '/gaming/roata-norocului': typeof GamingRoataNoroculuiRoute
   '/invite/$token': typeof InviteTokenRoute
   '/kw/$id': typeof KwIdRoute
@@ -224,6 +233,7 @@ export interface FileRouteTypes {
     | '/shop'
     | '/turneu'
     | '/clan/$id'
+    | '/gaming/diamond-racing'
     | '/gaming/roata-norocului'
     | '/invite/$token'
     | '/kw/$id'
@@ -247,6 +257,7 @@ export interface FileRouteTypes {
     | '/shop'
     | '/turneu'
     | '/clan/$id'
+    | '/gaming/diamond-racing'
     | '/gaming/roata-norocului'
     | '/invite/$token'
     | '/kw/$id'
@@ -270,6 +281,7 @@ export interface FileRouteTypes {
     | '/shop'
     | '/turneu'
     | '/clan/$id'
+    | '/gaming/diamond-racing'
     | '/gaming/roata-norocului'
     | '/invite/$token'
     | '/kw/$id'
@@ -294,6 +306,7 @@ export interface RootRouteChildren {
   ShopRoute: typeof ShopRoute
   TurneuRoute: typeof TurneuRoute
   ClanIdRoute: typeof ClanIdRoute
+  GamingDiamondRacingRoute: typeof GamingDiamondRacingRoute
   GamingRoataNoroculuiRoute: typeof GamingRoataNoroculuiRoute
   InviteTokenRoute: typeof InviteTokenRoute
   KwIdRoute: typeof KwIdRoute
@@ -392,6 +405,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GamingIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/gaming/diamond-racing': {
+      id: '/gaming/diamond-racing'
+      path: '/gaming/diamond-racing'
+      fullPath: '/gaming/diamond-racing'
+      preLoaderRoute: typeof GamingDiamondRacingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/gaming/roata-norocului': {
       id: '/gaming/roata-norocului'
       path: '/gaming/roata-norocului'
@@ -470,6 +490,7 @@ const rootRouteChildren: RootRouteChildren = {
   ShopRoute: ShopRoute,
   TurneuRoute: TurneuRoute,
   ClanIdRoute: ClanIdRoute,
+  GamingDiamondRacingRoute: GamingDiamondRacingRoute,
   GamingRoataNoroculuiRoute: GamingRoataNoroculuiRoute,
   InviteTokenRoute: InviteTokenRoute,
   KwIdRoute: KwIdRoute,

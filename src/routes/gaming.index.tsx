@@ -8,6 +8,7 @@ import { GAME_CATALOG } from '@/lib/games';
 import { useI18n } from '@/lib/i18n';
 import { useWinter } from '@/lib/season-provider';
 import wheelCover from '@/assets/lucky-wheel-game-cover.png.asset.json';
+import racingCover from '@/assets/diamond-racing-cover.jpg';
 import snowCap from '@/assets/winter-snow-cap.png';
 
 export const Route = createFileRoute('/gaming/')({
@@ -45,7 +46,9 @@ function GamingCatalog() {
           <Link to={game.to} className="game-card-cover" aria-label={L(`Deschide ${game.titleRo}`, `Открыть ${game.titleRu}`)}>
             {game.id === 'lucky-wheel' && winter
               ? <img src={wheelCover.url} alt={L('Roata norocului cu cristal și zăpadă', 'Колесо удачи с кристаллами и снегом')} width={820} height={820} />
-              : <span className="game-card-neutral" aria-hidden="true"><RotateCcw /></span>}
+              : game.id === 'diamond-racing'
+                ? <img src={racingCover} alt={L('Mașină sport albastră și diamante pe un traseu de iarnă', 'Синий спортивный автомобиль и алмазы на зимней трассе')} width={1024} height={1024} loading="lazy" />
+                : <span className="game-card-neutral" aria-hidden="true"><RotateCcw /></span>}
           </Link>
           <h3 className="game-card-title">{lang === 'ru' ? game.titleRu : game.titleRo}</h3>
           <p className="game-card-detail">{lang === 'ru' ? game.detailRu : game.detailRo}</p>

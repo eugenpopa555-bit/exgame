@@ -21,6 +21,8 @@
 - [x] Extend package ice frames to the outer edges and add snowy crystalline plus artwork; package selection verified at 430px and 320px, prices and disabled checkout unchanged.
 - [x] Shrink Home controller inside the unchanged frame; artwork composition verified at 430px and 320px (authenticated Home remains unavailable without a requesting-user session).
 ## Winter Gaming
+- [x] Added EX Diamond Racing below the wheel: 60-second landscape 3D race, six bots, collisions, 100 demo diamonds, tactile controls, pause/settings, RO/RU and no real fulfillment. Thirteen rule tests plus browser driving/pause/expiry/catalog checks pass; CC0 assets load without errors.
+- [ ] Verify real signed-in START, physical multi-touch, frame rate, speakers and real-GPU appearance: blocked by no requesting-user session and no connected phone/GPU/speakers; browser fixture driving and software-WebGL rendering passed instead.
 - [x] Turned Gaming into an expandable game catalog with a centered square lucky-wheel card, an exact cover captured from the real wheel and a snowy JOACĂ/ИГРАТЬ action beneath it; the original wheel now has its own page, preserved sign-in destination and Back to catalog. Thirteen targeted tests passed; RO/RU navigation, square geometry, short-phone reachability and desktop layout passed without browser errors.
 - [x] Added a snow-covered crystalline wheel rim, snowy inner sectors and number/diamond prize labels; prize odds and daily rules unchanged.
 - [ ] Reset the requesting player's wheel: blocked because no requesting-user session is available and the requested Free Fire ID was not supplied; do not reset other players.

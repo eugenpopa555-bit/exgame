@@ -1,0 +1,288 @@
+export const RACE_SECONDS = 60;
+export const TRACK_LENGTH = 1500;
+export const ROAD_HALF_WIDTH = 6.5;
+export const DIAMOND_COUNT = 100;
+export const BOT_COUNT = 6;
+
+export const CAR = {
+  acceleration: 15,
+  brake: 29,
+  drag: 0.19,
+  topSpeed: 49,
+  steeringRate: 5.5,
+  maxHeading: 0.48,
+  offRoadDrag: 2.8,
+} as const;
+
+export type RacePhase = 'ready' | 'running' | 'paused' | 'won' | 'lost';
+export type RaceEvent = 'diamond' | 'collision' | 'win' | 'lose';
+
+export interface RaceInput {
+  throttle: number;
+  brake: number;
+  steer: number;
+}
+
+export interface BotState {
+  id: number;
+  progress: number;
+  lateral: number;
+  speed: number;
+  targetLateral: number;
+  pace: number;
+  decisionIn: number;
+}
+
+export interface Obstacle {
+  progress: number;
+  lateral: number;
+}
+
+export interface Diamond {
+  progress: number;
+  lateral: number;
+  collected: boolean;
+}
+
+export interface RaceState {
+  phase: RacePhase;
+  timeLeft: number;
+  progress: number;
+  lateral: number;
+  speed: number;
+  heading: number;
+  steer: number;
+  collected: number;
+  collisionCooldown: number;
+  diamonds: Diamond[];
+  obstacles: Obstacle[];
+  bots: BotState[];
+  events: RaceEvent[];
+}
+
+export interface RaceSettings {
+  controls: 'left' | 'right';
+  sensitivity: number;
+  engineVolume: number;
+  effectsVolume: number;
+  quality: 'low' | 'medium' | 'high';
+}
+
+export const DEFAULT_RACE_SETTINGS: RaceSettings = {
+  controls: 'left',
+  sensitivity: 1,
+  engineVolume: 0.45,
+  effectsVolume: 0.65,
+  quality: 'medium',
+};
+
+export const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
+export const approach = (value: number, target: number, amount: number) => value < target
+  ? Math.min(value + amount, target)
+  : Math.max(value - amount, target);
+
+/** Track-local coordinates: progress follows +Z, lateral follows the road's right vector. */
+export function trackX(progress: number) {
+  return Math.sin(progress / 118) * 13 + Math.sin(progress / 43) * 4.5;
+}
+
+export function trackYaw(progress: number) {
+  const slope = 13 / 118 * Math.cos(progress / 118) + 4.5 / 43 * Math.cos(progress / 43);
+  return Math.atan(slope);
+}
+
+export function trackPosition(progress: number, lateral = 0) {
+  const yaw = trackYaw(progress);
+  return {
+    x: trackX(progress) + Math.cos(yaw) * lateral,
+    y: 0,
+    z: progress - Math.sin(yaw) * lateral,
+    yaw,
+  };
+}
+
+export function createCourse() {
+  const obstacles: Obstacle[] = Array.from({ length: 13 }, (_, index) => ({
+    progress: 155 + index * 101,
+    lateral: [-3.6, 0, 3.6, -1.8, 1.8][index % 5]!,
+  }));
+  const diamonds: Diamond[] = Array.from({ length: DIAMOND_COUNT }, (_, index) => {
+    const progress = 62 + index * 13.9;
+    const lane = [-3.8, -1.9, 0, 1.9, 3.8][(index * 7 + Math.floor(index / 9)) % 5]!;
+    return { progress, lateral: lane, collected: false };
+  });
+  return { obstacles, diamonds };
+}
+
+export function createRaceState(): RaceState {
+  const course = createCourse();
+  return {
+    phase: 'ready',
+    timeLeft: RACE_SECONDS,
+    progress: 0,
+    lateral: 0,
+    speed: 0,
+    heading: 0,
+    steer: 0,
+    collected: 0,
+    collisionCooldown: 0,
+    diamonds: course.diamonds,
+    obstacles: course.obstacles,
+    bots: Array.from({ length: BOT_COUNT }, (_, id) => ({
+      id,
+      progress: 12 + id * 7,
+      lateral: [-3.6, -1.8, 0, 1.8, 3.6, 0][id]!,
+      speed: 0,
+      targetLateral: [-3.6, -1.8, 0, 1.8, 3.6, 0][id]!,
+      pace: [35, 38, 32, 40, 34, 37][id]!,
+      decisionIn: 0.3 + id * 0.17,
+    })),
+    events: [],
+  };
+}
+
+export function startRace(state: RaceState) {
+  if (state.phase === 'ready') state.phase = 'running';
+}
+
+export function pauseRace(state: RaceState) {
+  if (state.phase === 'running') state.phase = 'paused';
+}
+
+export function resumeRace(state: RaceState) {
+  if (state.phase === 'paused') state.phase = 'running';
+}
+
+export function finishPrize(state: Pick<RaceState, 'phase' | 'collected'>) {
+  return state.phase === 'won' ? clamp(Math.floor(state.collected), 0, DIAMOND_COUNT) : 0;
+}
+
+function collide(state: RaceState, speedFactor = 0.46) {
+  if (state.collisionCooldown > 0) return;
+  state.speed *= speedFactor;
+  state.collisionCooldown = 0.65;
+  state.events.push('collision');
+}
+
+function updateBots(state: RaceState, dt: number) {
+  for (const bot of state.bots) {
+    if (bot.progress >= TRACK_LENGTH) {
+      bot.speed = approach(bot.speed, 0, CAR.brake * dt);
+      continue;
+    }
+    bot.decisionIn -= dt;
+    if (bot.decisionIn <= 0) {
+      bot.decisionIn = 0.35 + (bot.id % 3) * 0.13;
+      const hazard = state.obstacles.find(obstacle => obstacle.progress > bot.progress && obstacle.progress - bot.progress < 34 && Math.abs(obstacle.lateral - bot.targetLateral) < 1.7);
+      if (hazard) {
+        const lanes = [-3.8, -1.9, 0, 1.9, 3.8];
+        bot.targetLateral = lanes[(lanes.indexOf(hazard.lateral) + 2 + bot.id) % lanes.length] ?? 0;
+      } else if (Math.abs(state.progress - bot.progress) < 18 && Math.abs(state.lateral - bot.targetLateral) < 1.7) {
+        bot.targetLateral = clamp(bot.targetLateral + (bot.id % 2 ? 2 : -2), -4.2, 4.2);
+      }
+    }
+    const nextHazard = state.obstacles.some(obstacle => obstacle.progress > bot.progress && obstacle.progress - bot.progress < 16 && Math.abs(obstacle.lateral - bot.lateral) < 1.4);
+    const desiredSpeed = nextHazard ? bot.pace * 0.58 : bot.pace;
+    bot.speed = approach(bot.speed, desiredSpeed, (desiredSpeed > bot.speed ? 9 : 18) * dt);
+    bot.lateral = approach(bot.lateral, bot.targetLateral, (2.2 + bot.id * 0.08) * dt);
+    bot.progress += bot.speed * dt;
+    for (const obstacle of state.obstacles) {
+      if (Math.abs(obstacle.progress - bot.progress) < 2.5 && Math.abs(obstacle.lateral - bot.lateral) < 1.55) {
+        bot.speed *= 0.55;
+        bot.progress -= 1.5;
+        bot.targetLateral = clamp(bot.targetLateral + (bot.id % 2 ? 2.5 : -2.5), -4.2, 4.2);
+      }
+    }
+  }
+}
+
+function checkPlayerCollisions(state: RaceState) {
+  for (const obstacle of state.obstacles) {
+    if (Math.abs(obstacle.progress - state.progress) < 2.7 && Math.abs(obstacle.lateral - state.lateral) < 1.7) {
+      collide(state, 0.4);
+      state.lateral += state.lateral <= obstacle.lateral ? -0.7 : 0.7;
+      state.progress = Math.max(0, state.progress - 1.5);
+    }
+  }
+  for (const bot of state.bots) {
+    if (Math.abs(bot.progress - state.progress) < 3.5 && Math.abs(bot.lateral - state.lateral) < 1.85) {
+      collide(state, 0.55);
+      bot.speed *= 0.82;
+      state.lateral += state.lateral <= bot.lateral ? -0.55 : 0.55;
+      bot.targetLateral = clamp(bot.targetLateral + (bot.id % 2 ? 1.5 : -1.5), -4.2, 4.2);
+    }
+  }
+}
+
+function collectDiamonds(state: RaceState) {
+  for (const diamond of state.diamonds) {
+    if (!diamond.collected && Math.abs(diamond.progress - state.progress) < 3 && Math.abs(diamond.lateral - state.lateral) < 1.45) {
+      diamond.collected = true;
+      state.collected += 1;
+      state.events.push('diamond');
+    }
+  }
+}
+
+export function stepRace(state: RaceState, input: RaceInput, delta: number) {
+  state.events = [];
+  if (state.phase !== 'running') return state.events;
+  const dt = clamp(delta, 0, 0.05);
+  state.timeLeft = Math.max(0, state.timeLeft - dt);
+  state.collisionCooldown = Math.max(0, state.collisionCooldown - dt);
+  state.steer = approach(state.steer, clamp(input.steer, -1, 1), dt * 7);
+  const targetHeading = state.steer * CAR.maxHeading;
+  state.heading = approach(state.heading, targetHeading, CAR.steeringRate * dt * CAR.maxHeading);
+
+  const throttle = clamp(input.throttle, 0, 1);
+  const brake = clamp(input.brake, 0, 1);
+  state.speed += throttle * CAR.acceleration * dt;
+  state.speed -= brake * CAR.brake * dt;
+  state.speed -= CAR.drag * state.speed * dt;
+  if (Math.abs(state.lateral) > ROAD_HALF_WIDTH - 1) state.speed -= CAR.offRoadDrag * state.speed * dt;
+  state.speed = clamp(state.speed, 0, CAR.topSpeed);
+
+  state.progress += Math.cos(state.heading) * state.speed * dt;
+  state.lateral += Math.sin(state.heading) * state.speed * dt;
+  if (Math.abs(state.lateral) > ROAD_HALF_WIDTH + 1.1) {
+    state.lateral = clamp(state.lateral, -ROAD_HALF_WIDTH - 1.1, ROAD_HALF_WIDTH + 1.1);
+    collide(state, 0.72);
+  }
+
+  updateBots(state, dt);
+  checkPlayerCollisions(state);
+  collectDiamonds(state);
+
+  if (state.progress >= TRACK_LENGTH) {
+    state.progress = TRACK_LENGTH;
+    state.phase = 'won';
+    state.speed = 0;
+    state.events.push('win');
+  } else if (state.timeLeft <= 0) {
+    state.phase = 'lost';
+    state.speed = 0;
+    state.events.push('lose');
+  }
+  return state.events;
+}
+
+export function normalizeRaceSettings(value: Partial<RaceSettings> | null | undefined): RaceSettings {
+  return {
+    controls: value?.controls === 'right' ? 'right' : 'left',
+    sensitivity: clamp(Number(value?.sensitivity) || 1, 0.55, 1.6),
+    engineVolume: clamp(Number.isFinite(value?.engineVolume) ? Number(value?.engineVolume) : 0.45, 0, 1),
+    effectsVolume: clamp(Number.isFinite(value?.effectsVolume) ? Number(value?.effectsVolume) : 0.65, 0, 1),
+    quality: value?.quality === 'low' || value?.quality === 'high' ? value.quality : 'medium',
+  };
+}
+
+export function mergeRaceInput(keys: ReadonlySet<string>, touch: RaceInput, sensitivity = 1): RaceInput {
+  const left = keys.has('ArrowLeft') || keys.has('KeyA');
+  const right = keys.has('ArrowRight') || keys.has('KeyD');
+  const keyboardSteer = (right ? 1 : 0) - (left ? 1 : 0);
+  return {
+    throttle: Math.max(keys.has('ArrowUp') || keys.has('KeyW') ? 1 : 0, touch.throttle),
+    brake: Math.max(keys.has('ArrowDown') || keys.has('KeyS') || keys.has('Space') ? 1 : 0, touch.brake),
+    steer: clamp(Math.abs(touch.steer) > 0.01 ? touch.steer * sensitivity : keyboardSteer * sensitivity, -1, 1),
+  };
+}
