@@ -16,7 +16,7 @@ import blueIcicle from '@/assets/lucky-blue-icicle.png';
 import { useWinter } from '@/lib/season-provider';
 import { NewYearGarland } from '@/components/exg/NewYearDecor';
 
-export const Route = createFileRoute('/gaming')({
+export const Route = createFileRoute('/gaming/roata-norocului')({
   head: () => ({ meta: [
     { title: 'Gaming — Roata norocului | EX GAMING' },
     { name: 'description', content: 'Roata de iarnă EX GAMING: o rotire demonstrativă gratuită la 24 de ore. Premiile nu sunt încă disponibile.' },
@@ -74,7 +74,7 @@ function Gaming() {
   return <main className="winter-shop lucky-page relative isolate min-h-dvh px-4 pb-28 pt-3">
     {winter && <WinterSnow />}
     <div className="relative z-10 mx-auto max-w-xl">
-      <header className="winter-garland-header relative flex items-center gap-3 py-2"><NewYearGarland /><BackButton /><h1 className="winter-heading flex-1 text-center text-2xl italic">{L('GAMING', 'ИГРЫ')}</h1>{winter && <Snowflake className="text-secondary" aria-hidden="true" />}</header>
+      <header className="winter-garland-header relative flex items-center gap-3 py-2"><NewYearGarland /><BackButton to="/gaming" /><h1 className="winter-heading flex-1 text-center text-2xl italic">{L('GAMING', 'ИГРЫ')}</h1>{winter && <Snowflake className="text-secondary" aria-hidden="true" />}</header>
       <div className="mt-5 text-center"><p className="text-xs text-secondary">{winter ? 'EX GAMING · WINTERLANDS' : 'EX GAMING'}</p><h2 className="mt-2 font-display text-2xl">{L('ROATA NOROCULUI', 'КОЛЕСО УДАЧИ')}</h2></div>
       <p role="note" className="mt-4 border-l-2 border-gold bg-gold/10 px-3 py-3 text-sm text-foreground">{L('Mod demonstrativ: premiile nu sunt disponibile până la activarea plăților și conectarea furnizorului. Rotirea nu livrează diamante.', 'Демонстрационный режим: призы недоступны до подключения оплаты и поставщика. Вращение не начисляет алмазы.')}</p>
       <div className="lucky-stage mt-8">
@@ -90,7 +90,7 @@ function Gaming() {
         </div>
       </div>
       <div className="mt-7 flex flex-col items-center gap-3">
-        {!userId && ready ? <Button asChild className="lucky-start"><Link to="/auth" search={{ next: '/gaming' }}>{L('Autentifică-te', 'Войти')}</Link></Button> : <Button className="lucky-start" disabled={busy || !status.data || remaining > 0 || !ready} onClick={start}>{winter && <img src={snowCap} alt="" width={1536} height={512} aria-hidden="true" />}{busy ? L('SE ÎNVÂRTE…', 'ВРАЩАЕТСЯ…') : 'START'}</Button>}
+        {!userId && ready ? <Button asChild className="lucky-start"><Link to="/auth" search={{ next: '/gaming/roata-norocului' }}>{L('Autentifică-te', 'Войти')}</Link></Button> : <Button className="lucky-start" disabled={busy || !status.data || remaining > 0 || !ready} onClick={start}>{winter && <img src={snowCap} alt="" width={1536} height={512} aria-hidden="true" />}{busy ? L('SE ÎNVÂRTE…', 'ВРАЩАЕТСЯ…') : 'START'}</Button>}
         <p className="flex items-center gap-2 text-sm text-secondary"><Clock className="h-4 w-4" />{remaining > 0 ? `${L('Următoarea rotire', 'Следующее вращение')}: ${time}` : L('1 rotire gratuită / 24 ore', '1 бесплатное вращение / 24 часа')}</p>
       </div>
       <div className="mt-5 min-h-20 text-center" aria-live="polite">

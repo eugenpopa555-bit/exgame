@@ -13,7 +13,6 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ClanuriRouteImport } from './routes/clanuri'
-import { Route as GamingRouteImport } from './routes/gaming'
 import { Route as MesajeRouteImport } from './routes/mesaje'
 import { Route as NotificariRouteImport } from './routes/notificari'
 import { Route as ProfilRouteImport } from './routes/profil'
@@ -21,6 +20,8 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ShopRouteImport } from './routes/shop'
 import { Route as TurneuRouteImport } from './routes/turneu'
 import { Route as ClanIdRouteImport } from './routes/clan.$id'
+import { Route as GamingIndexRouteImport } from './routes/gaming.index'
+import { Route as GamingRoataNoroculuiRouteImport } from './routes/gaming.roata-norocului'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as KwIdRouteImport } from './routes/kw.$id'
 import { Route as KwroomIdRouteImport } from './routes/kwroom.$id'
@@ -48,11 +49,6 @@ const AuthRoute = AuthRouteImport.update({
 const ClanuriRoute = ClanuriRouteImport.update({
   id: '/clanuri',
   path: '/clanuri',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const GamingRoute = GamingRouteImport.update({
-  id: '/gaming',
-  path: '/gaming',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MesajeRoute = MesajeRouteImport.update({
@@ -88,6 +84,16 @@ const TurneuRoute = TurneuRouteImport.update({
 const ClanIdRoute = ClanIdRouteImport.update({
   id: '/clan/$id',
   path: '/clan/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GamingIndexRoute = GamingIndexRouteImport.update({
+  id: '/gaming/',
+  path: '/gaming/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GamingRoataNoroculuiRoute = GamingRoataNoroculuiRouteImport.update({
+  id: '/gaming/roata-norocului',
+  path: '/gaming/roata-norocului',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InviteTokenRoute = InviteTokenRouteImport.update({
@@ -139,7 +145,6 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/clanuri': typeof ClanuriRoute
-  '/gaming': typeof GamingRoute
   '/mesaje': typeof MesajeRoute
   '/notificari': typeof NotificariRoute
   '/profil': typeof ProfilRoute
@@ -147,10 +152,12 @@ export interface FileRoutesByFullPath {
   '/shop': typeof ShopRoute
   '/turneu': typeof TurneuRoute
   '/clan/$id': typeof ClanIdRoute
+  '/gaming/roata-norocului': typeof GamingRoataNoroculuiRoute
   '/invite/$token': typeof InviteTokenRoute
   '/kw/$id': typeof KwIdRoute
   '/kwroom/$id': typeof KwroomIdRoute
   '/player/$uid': typeof PlayerUidRoute
+  '/gaming/': typeof GamingIndexRoute
   '/api/public/jobs/phone-push': typeof ApiPublicJobsPhonePushRoute
   '/api/public/jobs/telegram-alerts': typeof ApiPublicJobsTelegramAlertsRoute
   '/api/public/profile-image/$uid': typeof ApiPublicProfileImageUidRoute
@@ -161,7 +168,6 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/clanuri': typeof ClanuriRoute
-  '/gaming': typeof GamingRoute
   '/mesaje': typeof MesajeRoute
   '/notificari': typeof NotificariRoute
   '/profil': typeof ProfilRoute
@@ -169,10 +175,12 @@ export interface FileRoutesByTo {
   '/shop': typeof ShopRoute
   '/turneu': typeof TurneuRoute
   '/clan/$id': typeof ClanIdRoute
+  '/gaming/roata-norocului': typeof GamingRoataNoroculuiRoute
   '/invite/$token': typeof InviteTokenRoute
   '/kw/$id': typeof KwIdRoute
   '/kwroom/$id': typeof KwroomIdRoute
   '/player/$uid': typeof PlayerUidRoute
+  '/gaming': typeof GamingIndexRoute
   '/api/public/jobs/phone-push': typeof ApiPublicJobsPhonePushRoute
   '/api/public/jobs/telegram-alerts': typeof ApiPublicJobsTelegramAlertsRoute
   '/api/public/profile-image/$uid': typeof ApiPublicProfileImageUidRoute
@@ -184,7 +192,6 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/clanuri': typeof ClanuriRoute
-  '/gaming': typeof GamingRoute
   '/mesaje': typeof MesajeRoute
   '/notificari': typeof NotificariRoute
   '/profil': typeof ProfilRoute
@@ -192,10 +199,12 @@ export interface FileRoutesById {
   '/shop': typeof ShopRoute
   '/turneu': typeof TurneuRoute
   '/clan/$id': typeof ClanIdRoute
+  '/gaming/roata-norocului': typeof GamingRoataNoroculuiRoute
   '/invite/$token': typeof InviteTokenRoute
   '/kw/$id': typeof KwIdRoute
   '/kwroom/$id': typeof KwroomIdRoute
   '/player/$uid': typeof PlayerUidRoute
+  '/gaming/': typeof GamingIndexRoute
   '/api/public/jobs/phone-push': typeof ApiPublicJobsPhonePushRoute
   '/api/public/jobs/telegram-alerts': typeof ApiPublicJobsTelegramAlertsRoute
   '/api/public/profile-image/$uid': typeof ApiPublicProfileImageUidRoute
@@ -208,7 +217,6 @@ export interface FileRouteTypes {
     | '/admin'
     | '/auth'
     | '/clanuri'
-    | '/gaming'
     | '/mesaje'
     | '/notificari'
     | '/profil'
@@ -216,10 +224,12 @@ export interface FileRouteTypes {
     | '/shop'
     | '/turneu'
     | '/clan/$id'
+    | '/gaming/roata-norocului'
     | '/invite/$token'
     | '/kw/$id'
     | '/kwroom/$id'
     | '/player/$uid'
+    | '/gaming/'
     | '/api/public/jobs/phone-push'
     | '/api/public/jobs/telegram-alerts'
     | '/api/public/profile-image/$uid'
@@ -230,7 +240,6 @@ export interface FileRouteTypes {
     | '/admin'
     | '/auth'
     | '/clanuri'
-    | '/gaming'
     | '/mesaje'
     | '/notificari'
     | '/profil'
@@ -238,10 +247,12 @@ export interface FileRouteTypes {
     | '/shop'
     | '/turneu'
     | '/clan/$id'
+    | '/gaming/roata-norocului'
     | '/invite/$token'
     | '/kw/$id'
     | '/kwroom/$id'
     | '/player/$uid'
+    | '/gaming'
     | '/api/public/jobs/phone-push'
     | '/api/public/jobs/telegram-alerts'
     | '/api/public/profile-image/$uid'
@@ -252,7 +263,6 @@ export interface FileRouteTypes {
     | '/admin'
     | '/auth'
     | '/clanuri'
-    | '/gaming'
     | '/mesaje'
     | '/notificari'
     | '/profil'
@@ -260,10 +270,12 @@ export interface FileRouteTypes {
     | '/shop'
     | '/turneu'
     | '/clan/$id'
+    | '/gaming/roata-norocului'
     | '/invite/$token'
     | '/kw/$id'
     | '/kwroom/$id'
     | '/player/$uid'
+    | '/gaming/'
     | '/api/public/jobs/phone-push'
     | '/api/public/jobs/telegram-alerts'
     | '/api/public/profile-image/$uid'
@@ -275,7 +287,6 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   AuthRoute: typeof AuthRoute
   ClanuriRoute: typeof ClanuriRoute
-  GamingRoute: typeof GamingRoute
   MesajeRoute: typeof MesajeRoute
   NotificariRoute: typeof NotificariRoute
   ProfilRoute: typeof ProfilRoute
@@ -283,10 +294,12 @@ export interface RootRouteChildren {
   ShopRoute: typeof ShopRoute
   TurneuRoute: typeof TurneuRoute
   ClanIdRoute: typeof ClanIdRoute
+  GamingRoataNoroculuiRoute: typeof GamingRoataNoroculuiRoute
   InviteTokenRoute: typeof InviteTokenRoute
   KwIdRoute: typeof KwIdRoute
   KwroomIdRoute: typeof KwroomIdRoute
   PlayerUidRoute: typeof PlayerUidRoute
+  GamingIndexRoute: typeof GamingIndexRoute
   ApiPublicJobsPhonePushRoute: typeof ApiPublicJobsPhonePushRoute
   ApiPublicJobsTelegramAlertsRoute: typeof ApiPublicJobsTelegramAlertsRoute
   ApiPublicProfileImageUidRoute: typeof ApiPublicProfileImageUidRoute
@@ -321,13 +334,6 @@ declare module '@tanstack/react-router' {
       path: '/clanuri'
       fullPath: '/clanuri'
       preLoaderRoute: typeof ClanuriRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/gaming': {
-      id: '/gaming'
-      path: '/gaming'
-      fullPath: '/gaming'
-      preLoaderRoute: typeof GamingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mesaje': {
@@ -377,6 +383,20 @@ declare module '@tanstack/react-router' {
       path: '/clan/$id'
       fullPath: '/clan/$id'
       preLoaderRoute: typeof ClanIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/gaming/': {
+      id: '/gaming/'
+      path: '/gaming'
+      fullPath: '/gaming/'
+      preLoaderRoute: typeof GamingIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/gaming/roata-norocului': {
+      id: '/gaming/roata-norocului'
+      path: '/gaming/roata-norocului'
+      fullPath: '/gaming/roata-norocului'
+      preLoaderRoute: typeof GamingRoataNoroculuiRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/invite/$token': {
@@ -443,7 +463,6 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRoute,
   AuthRoute: AuthRoute,
   ClanuriRoute: ClanuriRoute,
-  GamingRoute: GamingRoute,
   MesajeRoute: MesajeRoute,
   NotificariRoute: NotificariRoute,
   ProfilRoute: ProfilRoute,
@@ -451,10 +470,12 @@ const rootRouteChildren: RootRouteChildren = {
   ShopRoute: ShopRoute,
   TurneuRoute: TurneuRoute,
   ClanIdRoute: ClanIdRoute,
+  GamingRoataNoroculuiRoute: GamingRoataNoroculuiRoute,
   InviteTokenRoute: InviteTokenRoute,
   KwIdRoute: KwIdRoute,
   KwroomIdRoute: KwroomIdRoute,
   PlayerUidRoute: PlayerUidRoute,
+  GamingIndexRoute: GamingIndexRoute,
   ApiPublicJobsPhonePushRoute: ApiPublicJobsPhonePushRoute,
   ApiPublicJobsTelegramAlertsRoute: ApiPublicJobsTelegramAlertsRoute,
   ApiPublicProfileImageUidRoute: ApiPublicProfileImageUidRoute,

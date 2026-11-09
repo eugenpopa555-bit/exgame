@@ -21,6 +21,7 @@
 - [x] Extend package ice frames to the outer edges and add snowy crystalline plus artwork; package selection verified at 430px and 320px, prices and disabled checkout unchanged.
 - [x] Shrink Home controller inside the unchanged frame; artwork composition verified at 430px and 320px (authenticated Home remains unavailable without a requesting-user session).
 ## Winter Gaming
+- [x] Turned Gaming into an expandable game catalog with a centered square lucky-wheel card, an exact cover captured from the real wheel and a snowy JOACĂ/ИГРАТЬ action beneath it; the original wheel now has its own page, preserved sign-in destination and Back to catalog. Thirteen targeted tests passed; RO/RU navigation, square geometry, short-phone reachability and desktop layout passed without browser errors.
 - [x] Added a snow-covered crystalline wheel rim, snowy inner sectors and number/diamond prize labels; prize odds and daily rules unchanged.
 - [ ] Reset the requesting player's wheel: blocked because no requesting-user session is available and the requested Free Fire ID was not supplied; do not reset other players.
 - [x] Added 2000-diamond demo sector between retries, with 0.01% chance; total potential win chance remains 1%, daily cooldown and no-fulfillment restriction unchanged.
