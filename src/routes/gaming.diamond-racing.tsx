@@ -225,8 +225,7 @@ function DiamondRacingPage() {
     </section>}
 
     {!landscape && <section className="race-rotate-screen" role="alert">
-      <div className="race-phone"><span /></div>
-      <RotateCcw className="race-rotate-icon" />
+      <div className="race-phone-stage" aria-hidden="true"><div className="race-phone"><span /></div></div>
       <h1>{L('ÎNTOARCE TELEFONUL', 'ПОВЕРНИ ТЕЛЕФОН')}</h1>
       <p>{L('Întoarce telefonul pe orizontală pentru a începe cursa!', 'Поверни телефон горизонтально, чтобы начать гонку!')}</p>
       <Button asChild variant="ghost"><Link to="/gaming">{L('Înapoi la jocuri', 'Назад к играм')}</Link></Button>
