@@ -18,16 +18,20 @@ export const Route = createFileRoute('/api/public/jobs/telegram-alerts')({
       try {
         const { data: media } = await db.from('telegram_deliveries').select('image_path').eq('id', item.id).eq('lease_id', item.lease_id).single();
         let photo: string | undefined;
+        const raceResult = !!media?.image_path && /^https:\/\/exgame\.app\/api\/public\/race-result-image\/[0-9a-f-]{36}$/i.test(media.image_path);
         if (media?.image_path) {
-          const { data: signed, error: signError } = await db.storage.from('site-media').createSignedUrl(media.image_path, 3600);
-          if (signError || !signed?.signedUrl) throw new Error('Image unavailable');
-          photo = signed.signedUrl;
+          if (raceResult) photo = media.image_path;
+          else {
+            const { data: signed, error: signError } = await db.storage.from('site-media').createSignedUrl(media.image_path, 3600);
+            if (signError || !signed?.signedUrl) throw new Error('Image unavailable');
+            photo = signed.signedUrl;
+          }
         }
         const text = item.lang === 'ru' ? item.body_ru : item.body_ro;
         const response = await fetch(`https://connector-gateway.lovable.dev/telegram/${photo ? 'sendPhoto' : 'sendMessage'}`, {
           method: 'POST', signal: AbortSignal.timeout(8000),
           headers: { Authorization: `Bearer ${appKey}`, 'X-Connection-Api-Key': key, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ chat_id: item.chat_id, ...(photo ? { photo, caption: text } : { text }), reply_markup: { inline_keyboard: [[{ text: 'EX GAMING', url: item.war_id ? `https://exgame.app/kw/${item.war_id}` : 'https://exgame.app/notificari' }]] } }),
+          body: JSON.stringify({ chat_id: item.chat_id, ...(photo ? { photo, caption: text } : { text }), ...(raceResult ? {} : { reply_markup: { inline_keyboard: [[{ text: 'EX GAMING', url: item.war_id ? `https://exgame.app/kw/${item.war_id}` : 'https://exgame.app/notificari' }]] } }) }),
         });
         const payload = await response.json() as { ok?: boolean; error_code?: number; description?: string; parameters?: { retry_after?: number } };
         if (response.ok && payload.ok) {

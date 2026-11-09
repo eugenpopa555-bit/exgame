@@ -1108,6 +1108,51 @@ export type Database = {
           },
         ]
       }
+      race_results: {
+        Row: {
+          created_at: string
+          id: string
+          players: Json
+          room_id: string
+          starts_at: string
+          winner_id: string
+          winner_name: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          players: Json
+          room_id: string
+          starts_at: string
+          winner_id: string
+          winner_name?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          players?: Json
+          room_id?: string
+          starts_at?: string
+          winner_id?: string
+          winner_name?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "race_results_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "race_rooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "race_results_winner_id_fkey"
+            columns: ["winner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       race_room_members: {
         Row: {
           avatar: string | null
@@ -1401,6 +1446,7 @@ export type Database = {
           image_path: string | null
           lease_id: string | null
           notification_id: string | null
+          race_result_id: string | null
           status: string
           user_id: string
           war_id: string | null
@@ -1417,6 +1463,7 @@ export type Database = {
           image_path?: string | null
           lease_id?: string | null
           notification_id?: string | null
+          race_result_id?: string | null
           status?: string
           user_id: string
           war_id?: string | null
@@ -1433,6 +1480,7 @@ export type Database = {
           image_path?: string | null
           lease_id?: string | null
           notification_id?: string | null
+          race_result_id?: string | null
           status?: string
           user_id?: string
           war_id?: string | null
@@ -1443,6 +1491,13 @@ export type Database = {
             columns: ["notification_id"]
             isOneToOne: false
             referencedRelation: "notifications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "telegram_deliveries_race_result_id_fkey"
+            columns: ["race_result_id"]
+            isOneToOne: false
+            referencedRelation: "race_results"
             referencedColumns: ["id"]
           },
           {

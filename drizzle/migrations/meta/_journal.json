@@ -267,6 +267,13 @@
       "when": 1794251369870,
       "tag": "0037_lock_race_message_privileges",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1794251713459,
+      "tag": "0038_telegram_race_result_cards",
+      "breakpoints": true
     }
   ]
 }
