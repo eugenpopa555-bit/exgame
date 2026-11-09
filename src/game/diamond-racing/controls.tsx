@@ -1,4 +1,4 @@
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { RaceInput } from './rules';
 import { clamp } from './rules';
 
@@ -110,4 +110,58 @@ export function SteeringArrows({ input }: ControlProps) {
     onContextMenu={event => event.preventDefault()}
   >{dir < 0 ? '‹' : '›'}</button>;
   return <div className="race-arrows">{arrow(-1, 'Stânga')}{arrow(1, 'Dreapta')}</div>;
+}
+
+type OrientationPermission = typeof DeviceOrientationEvent & { requestPermission?: () => Promise<'granted' | 'denied'> };
+
+/** iOS only grants motion sensors after a tap; other browsers resolve immediately. */
+export async function requestTiltPermission() {
+  try {
+    const request = (globalThis.DeviceOrientationEvent as OrientationPermission | undefined)?.requestPermission;
+    return request ? (await request()) === 'granted' : true;
+  } catch {
+    return false;
+  }
+}
+
+/** Converts a landscape phone tilt (in degrees) into steering: tilt the screen right to steer right. */
+export function tiltToSteer(beta: number, screenAngle: number, sensitivityDeg = 22) {
+  const sign = screenAngle === 270 || screenAngle === -90 ? -1 : 1;
+  const dead = 2.5;
+  const raw = beta * sign;
+  const value = Math.abs(raw) < dead ? 0 : (raw - Math.sign(raw) * dead) / sensitivityDeg;
+  return clamp(value, -1, 1);
+}
+
+/** Tilt steering; the on-screen arrows still work while the phone is held flat. */
+export function TiltSteering({ input }: ControlProps) {
+  const [tilt, setTilt] = useState(0);
+  const arrows = useRef(0);
+  useEffect(() => {
+    const handle = (event: DeviceOrientationEvent) => {
+      if (event.beta === null) return;
+      const angle = screen.orientation?.angle ?? (window as unknown as { orientation?: number }).orientation ?? 90;
+      const steer = tiltToSteer(event.beta, angle);
+      setTilt(steer);
+      if (arrows.current === 0) input.current.steer = steer;
+    };
+    window.addEventListener('deviceorientation', handle);
+    return () => { window.removeEventListener('deviceorientation', handle); input.current.steer = 0; };
+  }, [input]);
+  const hold = (dir: -1 | 0 | 1) => { arrows.current = dir; input.current.steer = dir; };
+  return <div className="race-tilt">
+    <div className="race-tilt-meter" aria-label="Înclinare"><span style={{ transform: `translateX(${tilt * 100}%)` }} /></div>
+    <div className="race-arrows">
+      {([-1, 1] as const).map(dir => <button
+        key={dir}
+        type="button"
+        aria-label={dir < 0 ? 'Stânga' : 'Dreapta'}
+        className="race-arrow"
+        onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); hold(dir); }}
+        onPointerUp={() => hold(0)}
+        onPointerCancel={() => hold(0)}
+        onContextMenu={event => event.preventDefault()}
+      >{dir < 0 ? '‹' : '›'}</button>)}
+    </div>
+  </div>;
 }

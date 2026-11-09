@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BOOST_SECONDS,
   BOT_COUNT,
+  CAR,
   DEFAULT_RACE_SETTINGS,
   DIAMOND_COUNT,
   RACE_SECONDS,
@@ -15,6 +17,7 @@ import {
   startRace,
   stepRace,
 } from '@/game/diamond-racing/rules';
+import { tiltToSteer } from '@/game/diamond-racing/controls';
 
 const idle = { throttle: 0, brake: 0, steer: 0 };
 const gas = { throttle: 1, brake: 0, steer: 0 };
@@ -30,14 +33,14 @@ describe('EX Diamond Racing rules', () => {
     expect(finishPrize(state)).toBe(0);
   });
 
-  it('places exactly 100 diamonds and six independent bots', () => {
+  it('places exactly 160 diamonds and six independent bots', () => {
     const state = createRaceState();
     expect(state.diamonds).toHaveLength(DIAMOND_COUNT);
     expect(state.bots).toHaveLength(BOT_COUNT);
     expect(new Set(state.bots.map(bot => bot.pace)).size).toBeGreaterThan(3);
   });
 
-  it('collects a road diamond once and never above 100', () => {
+  it('collects a road diamond once and never above the course total', () => {
     const state = createRaceState();
     startRace(state);
     const diamond = state.diamonds[0]!;
@@ -49,7 +52,7 @@ describe('EX Diamond Racing rules', () => {
     expect(state.diamonds[0]?.collected).toBe(true);
   });
 
-  it('allows all 100 road diamonds to be collected in one race', () => {
+  it('allows all 160 road diamonds to be collected in one race', () => {
     const state = createRaceState();
     startRace(state);
     for (const diamond of state.diamonds) {
@@ -58,7 +61,7 @@ describe('EX Diamond Racing rules', () => {
       state.collisionCooldown = 0;
       step(state);
     }
-    expect(state.collected).toBe(100);
+    expect(state.collected).toBe(160);
     expect(state.diamonds.every(diamond => diamond.collected)).toBe(true);
   });
 
@@ -73,11 +76,11 @@ describe('EX Diamond Racing rules', () => {
     expect(finishPrize(state)).toBe(73);
   });
 
-  it('caps a finished result at 100 diamonds', () => {
+  it('caps a finished result at 160 diamonds', () => {
     const state = createRaceState();
     state.phase = 'won';
-    state.collected = 140;
-    expect(finishPrize(state)).toBe(100);
+    state.collected = 200;
+    expect(finishPrize(state)).toBe(160);
   });
 
   it('pauses and resumes the exact timer, speed and progress', () => {
@@ -182,5 +185,39 @@ describe('EX Diamond Racing rules', () => {
   it('keeps steering on the selected side and validates saved settings', () => {
     expect(normalizeRaceSettings({ controls: 'right' }).controls).toBe('right');
     expect(normalizeRaceSettings({ sensitivity: 99, engineVolume: -2, quality: 'low' })).toEqual({ ...DEFAULT_RACE_SETTINGS, sensitivity: 1.6, engineVolume: 0, quality: 'low' });
+  });
+
+  it('lightning boost raises top speed above normal for 3 seconds', () => {
+    const state = createRaceState();
+    startRace(state);
+    const bolt = state.powerUps.find(power => power.kind === 'boost')!;
+    state.obstacles = []; state.bots = [];
+    state.progress = bolt.progress; state.lateral = bolt.lateral; state.speed = 49;
+    step(state, gas);
+    expect(state.boostTime).toBeCloseTo(BOOST_SECONDS, 1);
+    for (let i = 0; i < 120; i++) step(state, gas);
+    expect(state.speed).toBeGreaterThan(CAR.topSpeed);
+    for (let i = 0; i < 240; i++) step(state, gas);
+    expect(state.boostTime).toBe(0);
+  });
+
+  it('magnet pulls nearby diamonds from other lanes for 2 seconds', () => {
+    const state = createRaceState();
+    startRace(state);
+    state.obstacles = []; state.bots = [];
+    const magnet = state.powerUps.find(power => power.kind === 'magnet')!;
+    state.progress = magnet.progress; state.lateral = magnet.lateral;
+    step(state);
+    expect(state.magnetTime).toBeGreaterThan(1.9);
+    const before = state.collected;
+    for (let i = 0; i < 60; i++) step(state);
+    expect(state.collected - before).toBeGreaterThan(1);
+  });
+
+  it('accepts tilt steering and maps a right tilt to right steer', () => {
+    expect(normalizeRaceSettings({ steering: 'tilt' }).steering).toBe('tilt');
+    expect(tiltToSteer(20, 90)).toBeGreaterThan(0.5);
+    expect(tiltToSteer(20, 270)).toBeLessThan(-0.5);
+    expect(tiltToSteer(1, 90)).toBe(0);
   });
 });

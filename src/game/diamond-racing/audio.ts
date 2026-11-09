@@ -80,6 +80,11 @@ export function createRaceAudio(initialEngine = 0.45, initialEffects = 0.65): Ra
       } else if (event === 'win') {
         tone(440, 0.55, 'triangle', 0.13, 880);
         window.setTimeout(() => tone(660, 0.45, 'triangle', 0.1, 990), 130);
+      } else if (event === 'boost') {
+        tone(220, 0.5, 'sawtooth', 0.14, 1400);
+      } else if (event === 'magnet') {
+        tone(520, 0.35, 'square', 0.08, 260);
+        window.setTimeout(() => tone(260, 0.3, 'square', 0.07, 520), 120);
       } else if (event === 'lose') {
         tone(190, 0.6, 'triangle', 0.12, 75);
       }

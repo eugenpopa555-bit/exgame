@@ -115,3 +115,10 @@
 .race-arrows { display: flex; gap: 14px; align-items: flex-end; }
 .race-arrow { width: 74px; height: 74px; border-radius: 18px; border: 2px solid color-mix(in oklab, var(--secondary) 70%, transparent); background: color-mix(in oklab, var(--card) 55%, transparent); color: var(--foreground); font-size: 54px; line-height: 1; font-weight: 700; display: grid; place-items: center; padding-bottom: 6px; touch-action: none; user-select: none; -webkit-user-select: none; backdrop-filter: blur(6px); box-shadow: 0 0 18px color-mix(in oklab, var(--secondary) 35%, transparent); transition: transform .08s, background .08s; }
 .race-arrow.is-held { transform: scale(.92); background: color-mix(in oklab, var(--secondary) 45%, transparent); }
+.race-power { display: flex; align-items: center; gap: 4px; font-weight: 800; animation: race-power-pulse 0.6s ease-in-out infinite alternate; }
+.race-power.is-boost { color: var(--winter-gold, hsl(45 95% 60%)); }
+.race-power.is-magnet { color: hsl(352 90% 70%); }
+@keyframes race-power-pulse { from { transform: scale(1); } to { transform: scale(1.08); } }
+.race-tilt { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.race-tilt-meter { position: relative; width: 150px; height: 10px; border-radius: 999px; background: hsl(205 60% 90% / 0.25); border: 1px solid hsl(200 90% 85% / 0.6); overflow: hidden; }
+.race-tilt-meter span { position: absolute; left: calc(50% - 9px); top: 0; width: 18px; height: 100%; border-radius: 999px; background: var(--winter-ice, hsl(195 90% 75%)); transition: transform 0.08s linear; }

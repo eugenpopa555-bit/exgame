@@ -9,7 +9,7 @@ import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { useWinter } from '@/lib/season-provider';
 import { DiamondScene, type RaceHud } from '@/game/diamond-racing/scene';
-import { Pedal, SteeringArrows, SteeringWheel } from '@/game/diamond-racing/controls';
+import { Pedal, SteeringArrows, SteeringWheel, TiltSteering, requestTiltPermission } from '@/game/diamond-racing/controls';
 import { createRaceAudio, type RaceAudio } from '@/game/diamond-racing/audio';
 import {
   DEFAULT_RACE_SETTINGS,
@@ -43,7 +43,7 @@ export const Route = createFileRoute('/gaming/diamond-racing')({
 });
 
 const emptyInput: RaceInput = { throttle: 0, brake: 0, steer: 0 };
-const initialHud: RaceHud = { phase: 'ready', speed: 0, timeLeft: RACE_SECONDS, progress: 0, collected: 0, bots: [] };
+const initialHud: RaceHud = { phase: 'ready', speed: 0, timeLeft: RACE_SECONDS, progress: 0, collected: 0, boostTime: 0, magnetTime: 0, bots: [] };
 const miniPath = Array.from({ length: 35 }, (_, index) => {
   const progress = index / 34 * TRACK_LENGTH;
   const point = trackPosition(progress);
@@ -142,6 +142,7 @@ function DiamondRacingPage() {
   }, []);
 
   const updateSettings = (patch: Partial<RaceSettings>) => {
+    if (patch.steering === 'tilt') void requestTiltPermission();
     settings.current = normalizeRaceSettings({ ...settings.current, ...patch });
     setQuality(settings.current.quality);
     setControlSide(settings.current.controls);
@@ -158,6 +159,7 @@ function DiamondRacingPage() {
       const orientation = screen.orientation as ScreenOrientation & { lock?: (orientation: string) => Promise<void> };
       await orientation.lock?.('landscape');
     } catch { /* browsers without orientation locking use the rotation gate */ }
+    if (settings.current.steering === 'tilt') await requestTiltPermission();
     input.current = { ...emptyInput };
     startRace(game.current);
     setHud(previous => ({ ...previous, phase: 'running' }));
@@ -187,7 +189,7 @@ function DiamondRacingPage() {
   const progress = Math.min(100, hud.progress / TRACK_LENGTH * 100);
   const racing = hud.phase === 'running';
   const controls = <div className={`race-controls ${controlSide === 'right' ? 'is-swapped' : ''}`}>
-    <div className="race-control-steer">{settings.current.steering === 'arrows' ? <SteeringArrows input={input} /> : <SteeringWheel input={input} />}</div>
+    <div className="race-control-steer">{settings.current.steering === 'arrows' ? <SteeringArrows input={input} /> : settings.current.steering === 'tilt' ? <TiltSteering input={input} /> : <SteeringWheel input={input} />}</div>
     <div className="race-control-pedals">
       <Pedal input={input} kind="brake" label={L('FRÂNĂ', 'ТОРМОЗ')} />
       <Pedal input={input} kind="throttle" label={L('GAZ', 'ГАЗ')} />
@@ -205,6 +207,8 @@ function DiamondRacingPage() {
     {hud.phase !== 'ready' && <div className="race-hud" aria-live="polite">
       <div className="race-hud-item"><span>{L('TIMP', 'ВРЕМЯ')}</span><strong>{time}</strong></div>
       <div className="race-hud-item"><span>{L('VITEZĂ', 'СКОРОСТЬ')}</span><strong>{speed}<small> km/h</small></strong></div>
+      {hud.boostTime > 0 && <div className="race-hud-item race-power is-boost">⚡ {hud.boostTime.toFixed(1)}s</div>}
+      {hud.magnetTime > 0 && <div className="race-hud-item race-power is-magnet">🧲 {hud.magnetTime.toFixed(1)}s</div>}
       <div className="race-hud-item race-gem-count"><Gem /><strong>{hud.collected}<small> / {DIAMOND_COUNT}</small></strong></div>
       <div className="race-progress"><span style={{ width: `${progress}%` }} /><Flag aria-hidden="true" /></div>
     </div>}
@@ -218,7 +222,7 @@ function DiamondRacingPage() {
     {hud.phase === 'ready' && landscape && <section className="race-start-panel">
       <p className="race-kicker">EX GAMING · WINTERLANDS</p>
       <h1>EX DIAMOND<br /><span>RACING</span></h1>
-      <p className="race-start-copy">{L('60 secunde. 100 diamante pe traseu. Ajungi la finiș sau pierzi tot.', '60 секунд. 100 алмазов на трассе. Финишируй вовремя или потеряешь всё.')}</p>
+      <p className="race-start-copy">{L('60 secunde. 160 diamante, fulgere ⚡ și magneți 🧲 pe traseu. Ajungi la finiș sau pierzi tot.', '60 секунд. 160 алмазов, молнии ⚡ и магниты 🧲 на трассе. Финишируй вовремя или потеряешь всё.')}</p>
       <p className="race-demo-note">{L('Mod demonstrativ: diamantele colectate nu sunt livrate în Free Fire. Premiile reale rămân indisponibile până la activarea magazinului și a furnizorului.', 'Демо-режим: собранные алмазы не выдаются в Free Fire. Реальные призы недоступны до подключения магазина и поставщика.')}</p>
       {!userId && ready ? <Button asChild className="race-start-button"><Link to="/auth" search={{ next: '/gaming/diamond-racing' }}>{L('AUTENTIFICĂ-TE', 'ВОЙТИ')}</Link></Button> : <Button className="race-start-button" disabled={!assetsReady || !ready} onClick={() => void begin()}><Play />{assetsReady ? 'START' : L('SE ÎNCARCĂ 3D…', 'ЗАГРУЗКА 3D…')}</Button>}
       <div className={`race-load-track ${assetsReady ? 'is-ready' : ''}`}><span /></div>
@@ -236,7 +240,7 @@ function DiamondRacingPage() {
       <div className="race-settings" role="dialog" aria-modal="true" aria-label={L('Setări cursă', 'Настройки гонки')}>
         <div className="race-settings-heading"><Pause /><h2>{L('PAUZĂ', 'ПАУЗА')}</h2><span>{time}</span></div>
         <label>{L('Poziția volanului', 'Положение руля')}<select value={settings.current.controls} onChange={event => updateSettings({ controls: event.target.value as 'left' | 'right' })}><option value="left">{L('Stânga', 'Слева')}</option><option value="right">{L('Dreapta', 'Справа')}</option></select></label>
-        <label>{L('Tip volan', 'Тип руля')}<select value={settings.current.steering} onChange={event => updateSettings({ steering: event.target.value as RaceSettings['steering'] })}><option value="wheel">{L('Volan', 'Руль')}</option><option value="arrows">{L('Săgeți ‹ ›', 'Стрелки ‹ ›')}</option></select></label>
+        <label>{L('Tip volan', 'Тип руля')}<select value={settings.current.steering} onChange={event => updateSettings({ steering: event.target.value as RaceSettings['steering'] })}><option value="wheel">{L('Volan', 'Руль')}</option><option value="arrows">{L('Săgeți ‹ ›', 'Стрелки ‹ ›')}</option><option value="tilt">{L('Înclinare telefon', 'Наклон телефона')}</option></select></label>
         <RangeSetting label={L('Sensibilitate volan', 'Чувствительность руля')} value={settings.current.sensitivity} min={0.55} max={1.6} step={0.05} onChange={value => updateSettings({ sensitivity: value })} />
         <RangeSetting label={L('Volum motor', 'Громкость мотора')} value={settings.current.engineVolume} min={0} max={1} step={0.05} onChange={value => updateSettings({ engineVolume: value })} />
         <RangeSetting label={L('Volum efecte', 'Громкость эффектов')} value={settings.current.effectsVolume} min={0} max={1} step={0.05} onChange={value => updateSettings({ effectsVolume: value })} />

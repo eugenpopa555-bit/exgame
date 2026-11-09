@@ -35,6 +35,8 @@ export interface RaceHud {
   timeLeft: number;
   progress: number;
   collected: number;
+  boostTime: number;
+  magnetTime: number;
   bots: { progress: number; lateral: number }[];
 }
 
@@ -456,6 +458,53 @@ function Diamonds({ game }: { game: MutableRefObject<RaceState> }) {
   </instancedMesh>;
 }
 
+function makeIconTexture(emoji: string, glow: string) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  const context = canvas.getContext('2d')!;
+  const gradient = context.createRadialGradient(64, 64, 8, 64, 64, 62);
+  gradient.addColorStop(0, glow);
+  gradient.addColorStop(1, 'rgba(0,0,0,0)');
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, 128, 128);
+  context.font = '84px serif';
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.fillText(emoji, 64, 70);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+/** Lightning (boost) and magnet pickups drawn as floating billboards above a glowing floor ring. */
+function PowerUps({ game }: { game: MutableRefObject<RaceState> }) {
+  const boostTexture = useMemo(() => makeIconTexture('⚡', 'rgba(255,214,64,0.95)'), []);
+  const magnetTexture = useMemo(() => makeIconTexture('🧲', 'rgba(255,90,110,0.9)'), []);
+  const group = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    group.current?.children.forEach((child, index) => {
+      const power = game.current.powerUps[index];
+      if (!power) return;
+      child.visible = !power.taken;
+      const point = trackPosition(power.progress, power.lateral);
+      child.position.set(point.x, 0, point.z);
+      const icon = child.children[0];
+      if (icon) icon.position.y = 1.5 + Math.sin(clock.elapsedTime * 3 + index) * 0.2;
+    });
+  });
+  return <group ref={group}>
+    {game.current.powerUps.map((power, index) => <group key={index}>
+      <sprite scale={[2.2, 2.2, 1]}>
+        <spriteMaterial map={power.kind === 'boost' ? boostTexture : magnetTexture} transparent depthWrite={false} />
+      </sprite>
+      <mesh rotation-x={-Math.PI / 2} position-y={0.04}>
+        <ringGeometry args={[0.8, 1.35, 32]} />
+        <meshBasicMaterial color={power.kind === 'boost' ? '#ffd23f' : '#ff5a6e'} transparent opacity={0.85} />
+      </mesh>
+    </group>)}
+  </group>;
+}
+
 function Snow({ winter, quality }: { winter: boolean; quality: RaceSettings['quality'] }) {
   const points = useRef<THREE.Points>(null);
   const count = quality === 'low' ? 120 : 330;
@@ -526,7 +575,7 @@ function Stepper({ game, input, keys, settings, audio, onHud, onReady, wrapper, 
     hudIn.current += dt;
     if (hudIn.current >= 0.1 || events.length) {
       hudIn.current = 0;
-      onHud({ phase: state.phase, speed: state.speed, timeLeft: state.timeLeft, progress: state.progress, collected: state.collected, bots: state.bots.map(bot => ({ progress: bot.progress, lateral: bot.lateral })) });
+      onHud({ phase: state.phase, speed: state.speed, timeLeft: state.timeLeft, progress: state.progress, collected: state.collected, boostTime: state.boostTime, magnetTime: state.magnetTime, bots: state.bots.map(bot => ({ progress: bot.progress, lateral: bot.lateral })) });
       if (wrapper.current) {
         wrapper.current.dataset['drawCalls'] = String(gl.info.render.calls);
         wrapper.current.dataset['triangles'] = String(gl.info.render.triangles);
@@ -556,6 +605,7 @@ function World(props: SceneProps & { player: MutableRefObject<THREE.Group | null
     <Scenery winter={props.winter} quality={props.quality} />
     <Obstacles game={props.game} />
     <Diamonds game={props.game} />
+    <PowerUps game={props.game} />
     <CarModel url={playerCarUrl.url} color="#175f91" groupRef={props.player} />
     <BotFleet game={props.game} />
     <Snow winter={props.winter} quality={props.quality} />

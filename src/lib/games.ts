@@ -12,7 +12,7 @@ export const GAME_CATALOG = [
     to: '/gaming/diamond-racing',
     titleRo: 'EX DIAMOND RACING',
     titleRu: 'EX DIAMOND RACING',
-    detailRo: 'Câștig maxim demo: 100 diamante',
-    detailRu: 'Максимум в демо: 100 алмазов',
+    detailRo: 'Câștig maxim demo: 160 diamante',
+    detailRu: 'Максимум в демо: 160 алмазов',
   },
 ] as const;

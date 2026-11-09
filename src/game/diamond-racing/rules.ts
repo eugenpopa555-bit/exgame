@@ -1,7 +1,11 @@
 export const RACE_SECONDS = 60;
 export const TRACK_LENGTH = 1500;
 export const ROAD_HALF_WIDTH = 6.5;
-export const DIAMOND_COUNT = 100;
+export const DIAMOND_COUNT = 160;
+export const BOOST_SECONDS = 3;
+export const MAGNET_SECONDS = 2;
+export const BOOST = { topSpeed: 70, acceleration: 34 } as const;
+export const MAGNET = { reachAhead: 34, reachBehind: 6, pull: 46 } as const;
 export const BOT_COUNT = 6;
 
 export const CAR = {
@@ -15,7 +19,15 @@ export const CAR = {
 } as const;
 
 export type RacePhase = 'ready' | 'running' | 'paused' | 'won' | 'lost';
-export type RaceEvent = 'diamond' | 'collision' | 'win' | 'lose';
+export type RaceEvent = 'diamond' | 'collision' | 'win' | 'lose' | 'boost' | 'magnet';
+export type PowerKind = 'boost' | 'magnet';
+
+export interface PowerUp {
+  kind: PowerKind;
+  progress: number;
+  lateral: number;
+  taken: boolean;
+}
 
 export interface RaceInput {
   throttle: number;
@@ -55,6 +67,9 @@ export interface RaceState {
   collected: number;
   collisionCooldown: number;
   diamonds: Diamond[];
+  powerUps: PowerUp[];
+  boostTime: number;
+  magnetTime: number;
   obstacles: Obstacle[];
   bots: BotState[];
   events: RaceEvent[];
@@ -62,7 +77,7 @@ export interface RaceState {
 
 export interface RaceSettings {
   controls: 'left' | 'right';
-  steering: 'wheel' | 'arrows';
+  steering: 'wheel' | 'arrows' | 'tilt';
   sensitivity: number;
   engineVolume: number;
   effectsVolume: number;
@@ -139,12 +154,17 @@ export function createCourse() {
     progress: 155 + index * 101,
     lateral: [-3.6, 0, 3.6, -1.8, 1.8][index % 5]!,
   }));
+  // Zig-zag lines across all lanes: collecting everything needs constant precise steering.
+  const lanes = [-4.4, -2.2, 0, 2.2, 4.4];
   const diamonds: Diamond[] = Array.from({ length: DIAMOND_COUNT }, (_, index) => {
-    const progress = 62 + index * 13.9;
-    const lane = [-3.8, -1.9, 0, 1.9, 3.8][(index * 7 + Math.floor(index / 9)) % 5]!;
+    const progress = 50 + index * 8.85;
+    const lane = lanes[(index * 3 + Math.floor(index / 6) * 2) % 5]!;
     return { progress, lateral: lane, collected: false };
   });
-  return { obstacles, diamonds };
+  const powerUps: PowerUp[] = [];
+  for (let index = 0; index < 7; index++) powerUps.push({ kind: 'boost', progress: 120 + index * 200, lateral: [0, -3.2, 3.2, -1.6, 1.6, 0, -3.2][index]!, taken: false });
+  for (let index = 0; index < 5; index++) powerUps.push({ kind: 'magnet', progress: 215 + index * 270, lateral: [3, -3, 1.5, -1.5, 0][index]!, taken: false });
+  return { obstacles, diamonds, powerUps };
 }
 
 export function createRaceState(): RaceState {
@@ -160,6 +180,9 @@ export function createRaceState(): RaceState {
     collected: 0,
     collisionCooldown: 0,
     diamonds: course.diamonds,
+    powerUps: course.powerUps,
+    boostTime: 0,
+    magnetTime: 0,
     obstacles: course.obstacles,
     bots: Array.from({ length: BOT_COUNT }, (_, id) => ({
       id,
@@ -247,8 +270,29 @@ function checkPlayerCollisions(state: RaceState) {
   }
 }
 
-function collectDiamonds(state: RaceState) {
+function takePowerUps(state: RaceState) {
+  for (const power of state.powerUps) {
+    if (!power.taken && Math.abs(power.progress - state.progress) < 2.8 && Math.abs(power.lateral - state.lateral) < 1.6) {
+      power.taken = true;
+      if (power.kind === 'boost') state.boostTime = BOOST_SECONDS;
+      else state.magnetTime = MAGNET_SECONDS;
+      state.events.push(power.kind);
+    }
+  }
+}
+
+function collectDiamonds(state: RaceState, dt: number) {
   for (const diamond of state.diamonds) {
+    if (diamond.collected) continue;
+    const ahead = diamond.progress - state.progress;
+    if (state.magnetTime > 0 && ahead < MAGNET.reachAhead && ahead > -MAGNET.reachBehind) {
+      // Pull the diamond toward the car so the attraction is visible.
+      const dp = ahead, dl = diamond.lateral - state.lateral;
+      const dist = Math.hypot(dp, dl) || 1;
+      const move = Math.min(dist, (MAGNET.pull + state.speed) * dt);
+      diamond.progress -= dp / dist * move;
+      diamond.lateral -= dl / dist * move;
+    }
     if (!diamond.collected && Math.abs(diamond.progress - state.progress) < 3 && Math.abs(diamond.lateral - state.lateral) < 1.45) {
       diamond.collected = true;
       state.collected += 1;
@@ -274,7 +318,15 @@ export function stepRace(state: RaceState, input: RaceInput, delta: number) {
   state.speed -= brake * CAR.brake * dt;
   state.speed -= CAR.drag * state.speed * dt;
   if (Math.abs(state.lateral) > ROAD_HALF_WIDTH - 1) state.speed -= CAR.offRoadDrag * state.speed * dt;
-  state.speed = clamp(state.speed, 0, CAR.topSpeed);
+  if (state.boostTime > 0) {
+    state.boostTime = Math.max(0, state.boostTime - dt);
+    state.speed += BOOST.acceleration * dt;
+    state.speed = clamp(state.speed, 0, BOOST.topSpeed);
+  } else {
+    // After a boost the car eases back down instead of snapping to normal top speed.
+    state.speed = state.speed > CAR.topSpeed ? Math.max(CAR.topSpeed, state.speed - 18 * dt) : clamp(state.speed, 0, CAR.topSpeed);
+  }
+  state.magnetTime = Math.max(0, state.magnetTime - dt);
 
   state.progress += Math.cos(state.heading) * state.speed * dt;
   state.lateral += Math.sin(state.heading) * state.speed * dt;
@@ -285,7 +337,8 @@ export function stepRace(state: RaceState, input: RaceInput, delta: number) {
 
   updateBots(state, dt);
   checkPlayerCollisions(state);
-  collectDiamonds(state);
+  takePowerUps(state);
+  collectDiamonds(state, dt);
 
   if (state.progress >= TRACK_LENGTH) {
     state.progress = TRACK_LENGTH;
@@ -303,7 +356,7 @@ export function stepRace(state: RaceState, input: RaceInput, delta: number) {
 export function normalizeRaceSettings(value: Partial<RaceSettings> | null | undefined): RaceSettings {
   return {
     controls: value?.controls === 'right' ? 'right' : 'left',
-    steering: value?.steering === 'arrows' ? 'arrows' : 'wheel',
+    steering: value?.steering === 'arrows' || value?.steering === 'tilt' ? value.steering : 'wheel',
     sensitivity: clamp(Number(value?.sensitivity) || 1, 0.55, 1.6),
     engineVolume: clamp(Number.isFinite(value?.engineVolume) ? Number(value?.engineVolume) : 0.45, 0, 1),
     effectsVolume: clamp(Number.isFinite(value?.effectsVolume) ? Number(value?.effectsVolume) : 0.65, 0, 1),
