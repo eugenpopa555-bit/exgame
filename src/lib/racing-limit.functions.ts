@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 
-export type RacingLimit = { serverNow: string; nextAt: string | null; allowed?: boolean };
+export type RacingLimit = { serverNow: string; nextAt: string | null; allowed?: boolean | undefined };
 
 function parse(value: unknown): RacingLimit {
   const v = (value ?? {}) as Record<string, unknown>;
