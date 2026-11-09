@@ -1,3 +1,4 @@
+import { GameClosedNotice } from '@/components/exg/GameClosedNotice';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useServerFn } from '@tanstack/react-start';
@@ -103,5 +104,5 @@ function Gaming() {
   </main>;
 }
 function TrackedGame() {
-  return <><GamePlayTracker game="lucky-wheel" /><Gaming /></>;
+  return <><GamePlayTracker game="lucky-wheel" /><GameClosedNotice game="lucky-wheel" /><Gaming /></>;
 }

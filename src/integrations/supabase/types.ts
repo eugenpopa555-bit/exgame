@@ -407,6 +407,39 @@ export type Database = {
           },
         ]
       }
+      game_schedules: {
+        Row: {
+          always_open: boolean
+          days: number[]
+          enabled: boolean
+          game: string
+          mode: string
+          open_from: string
+          open_until: string
+          updated_at: string
+        }
+        Insert: {
+          always_open?: boolean
+          days?: number[]
+          enabled?: boolean
+          game: string
+          mode?: string
+          open_from?: string
+          open_until?: string
+          updated_at?: string
+        }
+        Update: {
+          always_open?: boolean
+          days?: number[]
+          enabled?: boolean
+          game?: string
+          mode?: string
+          open_from?: string
+          open_until?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       guild_join_intents: {
         Row: {
           clan_id: string | null
@@ -1459,6 +1492,8 @@ export type Database = {
         Args: { _chat: number; _hash: string }
         Returns: boolean
       }
+      game_is_open: { Args: { _game: string }; Returns: boolean }
+      game_is_unlimited: { Args: { _game: string }; Returns: boolean }
       game_play_counts: {
         Args: never
         Returns: {

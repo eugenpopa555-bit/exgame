@@ -1,3 +1,4 @@
+import { GameClosedNotice } from '@/components/exg/GameClosedNotice';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import '@/game/diamond-racing/racing.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -337,5 +338,5 @@ function RaceMinimap({ progress, lateral, bots }: { progress: number; lateral: n
 }
 
 function TrackedGame() {
-  return <><GamePlayTracker game="diamond-racing" /><DiamondRacingPage /></>;
+  return <><GamePlayTracker game="diamond-racing" /><GameClosedNotice game="diamond-racing" /><DiamondRacingPage /></>;
 }

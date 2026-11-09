@@ -150,6 +150,7 @@ export const extra = {
   admin_rules: { ro: "Reguli și anunțuri", ru: "Правила и объявления" },
   admin_logs: { ro: "API și jurnal", ru: "API и журнал" },
   admin_shop: { ro: "Magazin", ru: "Магазин" },
+  admin_games: { ro: "Jocuri", ru: "Игры" },
   shopButton: { ro: "Magazin diamante", ru: "Магазин алмазов" },
   notAdmin: { ro: "Acces doar pentru administrator.", ru: "Доступ только для администратора." },
   sync: { ro: "Sincronizează", ru: "Синхронизировать" },
