@@ -24,7 +24,7 @@ export function GameShare({ path, title, image }: { path: string; title: string;
     catch { toast.error(ru ? 'Скопируй ссылку ниже.' : 'Copiază linkul de mai jos.'); }
   };
   return <>
-    <Button type="button" size="icon" variant="secondary" className="game-share absolute right-2 top-2 z-20 h-9 w-9 rounded-full shadow-lg" aria-label={label} title={label} onClick={share}><Share2 aria-hidden /></Button>
+    <Button type="button" size="icon" variant="secondary" className="game-share" aria-label={label} title={label} onClick={share}><Share2 aria-hidden /></Button>
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="max-w-[320px]">
         <DialogHeader><DialogTitle>{label}</DialogTitle></DialogHeader>

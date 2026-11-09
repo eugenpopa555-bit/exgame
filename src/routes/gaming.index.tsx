@@ -53,7 +53,6 @@ function GamingCatalog() {
       </div>
       <div className="game-catalog" aria-label={L('Jocuri disponibile', 'Доступные игры')}>
         {GAME_CATALOG.map(game => <article key={game.id} className="game-card winter-panel relative">
-          <GameShare path={game.to} title={lang === 'ru' ? game.titleRu : game.titleRo} image={game.id === 'lucky-wheel' ? wheelCover.url : racingCdn.url} />
           <Link to={game.to} className="game-card-cover" aria-label={L(`Deschide ${game.titleRo}`, `Открыть ${game.titleRu}`)}>
             {game.id === 'lucky-wheel' && winter
               ? <img src={wheelCover.url} alt={L('Roata norocului cu cristal și zăpadă', 'Колесо удачи с кристаллами и снегом')} width={820} height={820} />
@@ -63,7 +62,10 @@ function GamingCatalog() {
           </Link>
           <h3 className="game-card-title">{lang === 'ru' ? game.titleRu : game.titleRo}</h3>
           <p className="game-card-detail">{lang === 'ru' ? game.detailRu : game.detailRo}</p>
-          <p className="flex items-center justify-center gap-1 text-xs font-semibold text-secondary"><Users className="h-3.5 w-3.5" aria-hidden />{counts ? `${counts[game.id] ?? 0} ${L('jucători au jucat', 'игроков играли')}` : '—'}</p>
+          <div className="game-card-community">
+            <p className="game-card-count"><Users className="h-4 w-4 shrink-0" aria-hidden /><span>{counts ? `${counts[game.id] ?? 0} ${L('jucători au jucat', 'игроков играли')}` : '—'}</span></p>
+            <GameShare path={game.to} title={lang === 'ru' ? game.titleRu : game.titleRo} image={game.id === 'lucky-wheel' ? wheelCover.url : racingCdn.url} />
+          </div>
           <Button asChild className="game-play">
             <Link to={game.to}>
               {winter && <img src={snowCap} alt="" width={1536} height={512} aria-hidden="true" />}
