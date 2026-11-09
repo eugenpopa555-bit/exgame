@@ -274,6 +274,13 @@
       "when": 1794251713459,
       "tag": "0038_telegram_race_result_cards",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1794253186040,
+      "tag": "0039_app_online_race_candidates",
+      "breakpoints": true
     }
   ]
 }

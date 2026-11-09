@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { toast } from 'sonner';
 import { Eye, Search } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 import { useAuth } from '@/lib/auth';
@@ -255,6 +256,17 @@ function InvitePanel({ roomId, onClose, onProfile, L }: { roomId: string; onClos
     enabled: tab === 'global' && q.trim().length >= 2,
     queryFn: () => search({ data: { q: q.trim() } }),
   });
+  const searching = q.trim().length >= 2;
+  const online = useQuery({
+    queryKey: ['race-online', roomId],
+    enabled: tab === 'global' && !searching,
+    refetchInterval: 15_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('race_online_candidates', { _room: roomId });
+      if (error) throw error;
+      return data as Candidate[];
+    },
+  });
   const send = async (target: string, role: 'player' | 'spectator') => {
     setBusy(target);
     try {
@@ -262,33 +274,39 @@ function InvitePanel({ roomId, onClose, onProfile, L }: { roomId: string; onClos
       if (data === 'ok') toast.success(L('Cerere trimisă', 'Приглашение отправлено'));
       else toast.error(data === 'full' ? L('Locurile sunt ocupate', 'Мест нет') : data === 'already' ? L('Este deja în cameră', 'Уже в комнате') : L('Nu s-a putut', 'Не удалось'));
       await list.refetch();
+      await online.refetch();
     } finally { setBusy(null); }
   };
   const rel = (r: string) => r === 'clan' ? L('În clan', 'В клане') : r === 'friend' ? L('Prieten', 'Друг') : L('Urmărit', 'Подписка');
   const rows: Candidate[] = tab === 'clan'
     ? (list.data ?? [])
-    : (found.data?.results ?? []).filter(p => p.id).map(p => {
+    : !searching ? (online.data ?? []) : (found.data?.results ?? []).flatMap(p => {
+      if (!p.id) return [];
       const known = list.data?.find(c => c.user_id === p.id);
-      return { user_id: p.id!, nickname: p.nickname, level: p.level, avatar: p.avatar, relation: 'global', status: known?.status ?? null, role: known?.role ?? null };
+      return [{ user_id: p.id, nickname: p.nickname, level: p.level, avatar: p.avatar, relation: 'global', status: known?.status ?? null, role: known?.role ?? null }];
     });
   return <>
     <div className="absolute inset-0 z-10 bg-background/40" onClick={onClose} />
     <div className="kw-room-invite-panel absolute inset-y-0 right-0 z-20 flex w-[min(46%,400px)] flex-col pr-[env(safe-area-inset-right)]">
       <div className="flex shrink-0 items-center gap-2 border-b border-gold/40 px-3 py-2">
-        <button onClick={() => setTab('clan')} className={`rounded-sm px-3 py-1 font-display text-sm ${tab === 'clan' ? 'bg-foreground text-background' : 'text-muted-foreground'}`}>👤 {L('Clan și prieteni', 'Клан и друзья')}</button>
-        <button onClick={() => setTab('global')} className={`rounded-sm px-3 py-1 font-display text-sm ${tab === 'global' ? 'bg-foreground text-background' : 'text-muted-foreground'}`}>🌍 Global</button>
+        <Button variant="ghost" size="sm" onClick={() => setTab('clan')} className={`h-auto whitespace-normal rounded-sm px-2 py-1 font-display text-sm ${tab === 'clan' ? 'bg-foreground text-background' : 'text-muted-foreground'}`}>👤 {L('Clan și prieteni', 'Клан и друзья')}</Button>
+        <Button variant="ghost" size="sm" onClick={() => setTab('global')} className={`h-auto rounded-sm px-2 py-1 font-display text-sm ${tab === 'global' ? 'bg-foreground text-background' : 'text-muted-foreground'}`}>🌍 Global</Button>
         <button onClick={onClose} aria-label={L('Închide', 'Закрыть')} className="ml-auto text-gold">›</button>
       </div>
       {tab === 'global' && <label className="mx-2 mt-2 flex shrink-0 items-center gap-2 rounded border border-border bg-background/60 px-2">
         <Search className="h-4 w-4 text-muted-foreground" />
         <input value={q} onChange={e => setQ(e.target.value)} placeholder={L('Nume sau ID Free Fire', 'Ник или ID Free Fire')} className="h-8 min-w-0 flex-1 bg-transparent text-sm outline-none" />
       </label>}
+      {tab === 'global' && !searching && <p className="mx-3 mt-2 text-xs text-secondary">● {L('Online acum', 'Сейчас в сети')}</p>}
       <div className="min-h-0 flex-1 space-y-1 overflow-y-auto p-2">
-        {(tab === 'clan' ? list.isLoading : found.isFetching) && <p className="pt-4 text-center text-xs text-muted-foreground">…</p>}
+        {(tab === 'clan' ? list.isLoading : searching ? found.isFetching : online.isLoading) && <p className="pt-4 text-center text-xs text-muted-foreground">…</p>}
+        {tab === 'global' && (searching ? found.isError : online.isError) && <p role="alert" className="pt-4 text-center text-xs text-destructive">{L('Lista nu poate fi încărcată momentan.', 'Список временно недоступен.')}</p>}
+        {tab === 'global' && !searching && !online.isLoading && !online.isError && rows.length === 0 && <p className="pt-4 text-center text-xs text-muted-foreground">{L('Niciun alt jucător online acum.', 'Других игроков сейчас нет в сети.')}</p>}
+        {tab === 'global' && searching && !found.isFetching && !found.isError && rows.length === 0 && <p className="pt-4 text-center text-xs text-muted-foreground">{L('Niciun jucător găsit.', 'Игроки не найдены.')}</p>}
         {tab === 'clan' && !list.isLoading && rows.length === 0 && <p className="pt-4 text-center text-xs text-muted-foreground">{L('Nu ai încă colegi de clan sau prieteni. Caută în Global.', 'Нет соклановцев или друзей. Ищи в Global.')}</p>}
         {rows.map(p => {
           const inRoom = p.status === 'accepted';
-          const state = inRoom ? (p.role === 'player' ? L('Pilot în cameră', 'Пилот в комнате') : L('Spectator', 'Зритель')) : p.status === 'invited' ? L('Invitat', 'Приглашён') : p.relation === 'global' ? 'EX GAMING' : rel(p.relation);
+          const state = inRoom ? (p.role === 'player' ? L('Pilot în cameră', 'Пилот в комнате') : L('Spectator', 'Зритель')) : p.status === 'invited' ? L('Invitat', 'Приглашён') : p.relation === 'online' ? L('● Online', '● В сети') : p.relation === 'global' ? 'EX GAMING' : rel(p.relation);
           const locked = inRoom || busy === p.user_id;
           return <div key={p.user_id} className="flex items-center gap-2">
             <button type="button" onClick={() => onProfile(p)} className="kw-room-friend flex min-w-0 flex-1 items-center gap-2 text-left">

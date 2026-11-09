@@ -18,6 +18,7 @@ import { TelegramConnect } from "./TelegramConnect";
 import { Button } from "@/components/ui/button";
 import { Bell } from 'lucide-react';
 import { useWinter } from '@/lib/season-provider';
+import { useAppOnline } from '@/lib/app-online';
 
 const tabs: { to: "/" | "/turneu" | "/mesaje" | "/clanuri" | "/profil"; key: Key }[] = [
   { to: "/", key: "home" },
@@ -89,6 +90,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const { userId } = useAuth();
   const path = useRouterState({ select: (s) => s.location.pathname });
+  useAppOnline(userId);
   const unread = useUnread(path.startsWith("/mesaje"));
   useLiveSiteData();
   if (path === "/auth" || (path === "/" && !userId)) return <div className="mx-auto min-h-dvh max-w-md pb-6">{children}</div>;

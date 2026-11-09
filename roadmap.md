@@ -1,4 +1,6 @@
 # Tournament redesign
+- [x] Restore automatic online players in race invitations → Global without searching, refresh every 15 seconds, preserve name/UID search and pilot/spectator invites. Per-tab caller-bound leases renew while visible and expire after 90 seconds; database grants and host-only projection verified. Seventeen regression tests and build passed; public sign-in renders without runtime errors.
+- [ ] Verify Global online → invitation between two real connected players: blocked because requesting-user session minting found no matching account; UI flow verified with populated automated fixtures only.
 ## New Year decorations
 - [x] Applied one straight thin 16px pine branch with twelve small twinkling lights, snow and icy glow across shared pages, login, Tournament, messages, shop, Gaming, KW room and Admin, plus the own-clan bar without an ice frame. Public pages passed geometry/control checks at 430px, short phone and desktop with no overflow or browser errors; authenticated KW-room visuals remain unverified without a session.
 - [x] Santa hat remains on the winter EX GAMING wordmark throughout the app, including Home; only the twinkling garland is restricted to /auth. Phone browser verification passed on login and a public non-login header with no runtime errors; authenticated Home uses the same shared wordmark and no-garland branch.

@@ -38,6 +38,32 @@ export type Database = {
         }
         Relationships: []
       }
+      app_online_sessions: {
+        Row: {
+          seen_at: string
+          session_id: string
+          user_id: string
+        }
+        Insert: {
+          seen_at?: string
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          seen_at?: string
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "app_online_sessions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_logs: {
         Row: {
           action: string
@@ -1767,6 +1793,18 @@ export type Database = {
           user_id: string
         }[]
       }
+      race_online_candidates: {
+        Args: { _room: string }
+        Returns: {
+          avatar: string
+          level: number
+          nickname: string
+          relation: string
+          role: string
+          status: string
+          user_id: string
+        }[]
+      }
       racing_status: { Args: never; Returns: Json }
       record_game_play: { Args: { _game: string }; Returns: boolean }
       register_push_device: { Args: { _token: string }; Returns: undefined }
@@ -1816,6 +1854,10 @@ export type Database = {
       sync_verified_captain: {
         Args: { _captain: string; _clan: string }
         Returns: boolean
+      }
+      touch_app_online: {
+        Args: { _active?: boolean; _session: string }
+        Returns: undefined
       }
       unregister_push_device: { Args: { _token: string }; Returns: undefined }
     }
