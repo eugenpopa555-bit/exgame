@@ -1,6 +1,6 @@
 import racingCover from '@/assets/diamond-racing-cover.jpg';
 import wheelCover from '@/assets/lucky-wheel-game-cover.png.asset.json';
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
@@ -40,7 +40,8 @@ export const Route = createFileRoute("/notificari")({
 function NotificationsPage() {
   const { t, lang } = useI18n();
   const { ready, userId, refresh } = useAuth();
-  const { data, refetch, unread } = useNotifications();
+  const { data, refetch, unread, markRead } = useNotifications();
+  const navigate = useNavigate();
   const respond = useServerFn(respondInvite);
   const respondFriend = useServerFn(respondFriendRequest);
   const approveKw = useServerFn(approveWarRequest);
@@ -71,7 +72,17 @@ function NotificationsPage() {
     <>
       <PageHeader />
       <main className="space-y-4 px-4">
-        <h1 className="text-2xl">{t("notificationsTitle")}</h1>
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-2xl">{t("notificationsTitle")}</h1>
+          {unread > 0 && <Button size="sm" variant="outline" disabled={busy === 'all'} onClick={async () => {
+            setBusy('all');
+            try {
+              const ok = await markRead();
+              if (ok) toast.success(lang === 'ru' ? 'Все уведомления прочитаны' : 'Toate notificările au fost citite');
+              else toast.error(t('error'));
+            } finally { setBusy(null); }
+          }}>{lang === 'ru' ? 'Прочитать все' : 'Citește tot'}</Button>}
+        </div>
         {!data?.length ? (
           <EmptyState title={t("noNotifications")} />
         ) : (
@@ -105,10 +116,9 @@ function NotificationsPage() {
                       setBusy(n.id);
                       try {
                         const { data: r } = await supabase.rpc('respond_race_invite', { _room: roomId, _accept: accept });
-                        await supabase.from('notifications').update({ read: true }).eq('id', n.id);
-                        await refetch();
+                        await markRead([n.id]);
                         if (r !== 'ok') toast.error(lang === 'ru' ? 'Гонка уже недоступна' : 'Cursa nu mai este disponibilă');
-                        else if (accept) window.location.assign(`/gaming/race-room/${roomId}`);
+                        else if (accept) navigate({ to: '/gaming/race-room/$id', params: { id: roomId } });
                       } finally { setBusy(null); }
                     }}>{accept ? t('accept') : t('reject')}</Button>)}</div>}
                     <p className="text-xs text-muted-foreground">{fmtDate(n.created_at, lang)}</p>
@@ -124,8 +134,7 @@ function NotificationsPage() {
                     try {
                       const result = await respondRoom({ data: { warId, accept } });
                       if (!result.ok) { toast.error(t('error')); return; }
-                      await supabase.from('notifications').update({ read: true }).eq('id', n.id);
-                      await refetch();
+                      await markRead([n.id]);
                     } finally { setBusy(null); }
                   }}>{accept ? t('accept') : t('reject')}</Button>)}</div>}
                   <Link to="/kwroom/$id" params={{ id: warId }} className="text-primary">{t('kwOpenChat')} ›</Link>

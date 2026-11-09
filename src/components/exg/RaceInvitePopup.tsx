@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { markRaceInvitationRead } from "@/lib/notifications";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 
@@ -14,6 +16,7 @@ export function RaceInvitePopup() {
   const { lang } = useI18n();
   const L = (ro: string, ru: string) => (lang === "ru" ? ru : ro);
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const [inv, setInv] = useState<Invite | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -43,7 +46,10 @@ export function RaceInvitePopup() {
     try {
       const { data } = await supabase.rpc("respond_race_invite", { _room: inv.room_id, _accept: accept });
       if (data !== "ok") toast.error(L("Cursa nu mai este disponibilă", "Гонка уже недоступна"));
-      else if (accept) navigate({ to: "/gaming/race-room/$id", params: { id: inv.room_id } });
+      else {
+        await markRaceInvitationRead(qc, userId!, inv.room_id);
+        if (accept) navigate({ to: "/gaming/race-room/$id", params: { id: inv.room_id } });
+      }
       setInv(null);
     } finally {
       setBusy(false);
