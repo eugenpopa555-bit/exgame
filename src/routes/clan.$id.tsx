@@ -11,8 +11,9 @@ import { createInvite, findPlayer, inviteByUid, revokeInvite, setMemberStatus } 
 import { prepareImage, uploadImage } from "@/lib/storage";
 import { EmptyState, PageHeader } from "@/components/exg/AppFrame";
 import { PencilBadge, StoredAvatar } from "@/components/exg/Img";
-import { RoleBadge, type ClanRank } from "@/components/exg/RoleBadge";
-import { useFfProfile } from "@/components/exg/FfProfile";
+import { ClanMembers } from "@/components/exg/ClanMembers";
+import { Button } from "@/components/ui/button";
+import { useQueryClient } from "@tanstack/react-query";
 import { btnGhost, btnSm, field } from "@/components/exg/ui";
 
 function AddMember({ clanId }: { clanId: string; onChange: () => void }) {
@@ -73,7 +74,8 @@ function AddMember({ clanId }: { clanId: string; onChange: () => void }) {
               onClick={async () => {
                 setBusy(true);
                 try {
-                  const r = await invite({ data: { clanId, userId: res.player!.id } });
+                  if (!res.player) return;
+                  const r = await invite({ data: { clanId, userId: res.player.id } });
                   if (r.ok) { toast.success(t("inviteSent")); setRes(null); setUid(""); }
                   else toast.error(r.error === "already_invited" ? t("alreadyInvited") : r.error === "already_in_clan" ? t("inOtherClan") : t("error"));
                 } finally {
@@ -128,12 +130,12 @@ export const Route = createFileRoute("/clan/$id")({
 function ClanPage() {
   const { id } = Route.useParams();
   const { t, lang } = useI18n();
-  const { userId, isAdmin, refresh } = useAuth();
+  const { userId, isAdmin, refresh, membership } = useAuth();
   const logoRef = useRef<HTMLInputElement>(null);
   const mkInvite = useServerFn(createInvite);
   const rmInvite = useServerFn(revokeInvite);
   const setStatus = useServerFn(setMemberStatus);
-  const profile = useFfProfile();
+  const qc = useQueryClient();
 
   const clanQ = useQuery({
     queryKey: ["clan", id, userId],
@@ -171,7 +173,6 @@ function ClanPage() {
       </>
     );
 
-  const visible = (membersQ.data ?? []).filter((m) => m.status === "active");
   const pending = (membersQ.data ?? []).filter((m) => m.status === "pending");
   const inviteUrl = (token: string) => `${window.location.origin}/invite/${token}`;
 
@@ -306,43 +307,17 @@ function ClanPage() {
           </section>
         )}
 
-        {userId && visible.length > 0 && (
-          <section className="glass-card space-y-2 p-5">
-            <h2 className="text-base">
-              {t("members")} ({visible.length})
-            </h2>
-            {visible.map((m) => {
-              const rank: ClanRank = m.user_id === clan.leader_id ? "leader" : m.role === "coleader" ? "coleader" : m.role === "officer" ? "officer" : "member";
-              return (
-                <div key={m.user_id} className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    className="flex min-w-0 flex-1 items-center gap-2 text-left"
-                    onClick={() => profile.open({ userId: m.user_id, nickname: m.p?.ff_nickname ?? null, avatar: m.p?.avatar_url ?? null, clanName: clan?.name ?? null, registered: true })}
-                  >
-                    <StoredAvatar bucket="avatars" path={m.p?.avatar_url} fallback={m.p?.ff_nickname ?? "?"} className="h-9 w-9" />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm">{m.p?.ff_nickname ?? "—"}</p>
-                      <RoleBadge rank={rank} />
-                    </div>
-                  </button>
-                  {canManage && rank !== "leader" && (
-                    <>
-                      <button className={btnGhost} onClick={() => setStatus({ data: { clanId: id, userId: m.user_id, status: "removed" } }).then(() => membersQ.refetch())}>
-                        {t("remove")}
-                      </button>
-                    </>
-                  )}
-                </div>
-              );
-            })}
-            <Link to="/mesaje" className="block pt-2 text-sm text-secondary">
-              {t("openChat")} ›
-            </Link>
-          </section>
-        )}
+        <section className="py-3">
+          <ClanMembers clanId={id} clanName={clan.name} action={canManage ? (memberId) => memberId !== clan.leader_id && <Button variant="ghost" size="sm" onClick={async () => {
+            const r = await setStatus({ data: { clanId: id, userId: memberId, status: "removed" } });
+            if (!r.ok) { toast.error(t("error")); return; }
+            await membersQ.refetch();
+            await qc.invalidateQueries({ queryKey: ["clan-players", id] });
+            await qc.invalidateQueries({ queryKey: ["clan-counts"] });
+          }}>{t("remove")}</Button> : undefined} />
+          {membership?.clan_id === id && membership.status === "active" && <Link to="/mesaje" className="block pt-2 text-sm text-secondary">{t("openChat")} ›</Link>}
+        </section>
       </main>
-      {profile.node}
     </>
   );
 }

@@ -17,6 +17,8 @@ import { useFfProfile } from "@/components/exg/FfProfile";
 import { ClanProfileDialog } from "@/components/exg/ClanProfileDialog";
 import { Button } from "@/components/ui/button";
 import { OwnClan } from "@/components/exg/OwnClan";
+import { ClanMembers } from "@/components/exg/ClanMembers";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 
 export const Route = createFileRoute("/clanuri")({
@@ -91,6 +93,7 @@ function Clans() {
   const ru = lang === "ru";
   const [tab, setTab] = useState<"clans" | "players">("clans");
   const [selectedGuild, setSelectedGuild] = useState<string | null>(null);
+  const [membersClan, setMembersClan] = useState<{ id: string; name: string | null } | null>(null);
   return (
     <>
       <PageHeader />
@@ -129,7 +132,7 @@ function Clans() {
                 </div>
                 <div className="ff-search-extras">
                   <span className="ff-search-mutual">👥 {counts.data?.get(c.id) ?? 0} {ru ? "в EX GAMING" : "în EX GAMING"}</span>
-                  <span className="ff-search-online">{ru ? "Открыть ›" : "Deschide ›"}</span>
+                  <Button variant="ghost" className="ff-search-online h-auto rounded-none px-1 py-1 text-xs" aria-label={`${ru ? "Участники" : "Membrii"} ${c.name ?? c.guild_id}`} onClick={() => setMembersClan(c)}>{ru ? "Открыть ›" : "Deschide ›"}</Button>
                 </div>
               </li>
             ))}
@@ -139,6 +142,12 @@ function Clans() {
         </>}
       </main>
       {selectedGuild && <ClanProfileDialog key={selectedGuild} guildId={selectedGuild} onClose={() => setSelectedGuild(null)} />}
+      <Dialog modal={false} open={!!membersClan} onOpenChange={(open) => { if (!open) setMembersClan(null); }}>
+        <DialogContent aria-describedby={undefined} onInteractOutside={(e) => { if (e.target instanceof Element && e.target.closest(".ff-player-overlay")) e.preventDefault(); }} className="max-h-[85dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto">
+          <DialogTitle className="break-words pr-6 text-gold">{membersClan?.name ?? t("unnamed")}</DialogTitle>
+          {membersClan && <ClanMembers key={membersClan.id} clanId={membersClan.id} clanName={membersClan.name} />}
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
@@ -173,7 +182,7 @@ function ExPlayers() {
       <ul className="space-y-2">
         {players.map((p) => (
           <PlayerGameRow key={p.id} p={p} meta={p.id ? meta[p.id] : undefined}
-            onMeta={(m) => setMeta((cur) => ({ ...cur, [p.id!]: m }))}
+            onMeta={(m) => { const id = p.id; if (id) setMeta((cur) => ({ ...cur, [id]: m })); }}
             onOpen={(x) => profile.open({ uid: x.uid, userId: x.id, region: x.region, nickname: x.nickname, level: x.level, avatar: x.avatar, clanName: x.clanName, registered: true })} />
         ))}
       </ul>

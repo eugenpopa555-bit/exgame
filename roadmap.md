@@ -1,3 +1,6 @@
+# Clan browsing
+- [x] Separate clan details from the Deschide member list and share square game-style member rows with the clan page; 23 tests passed for cross-clan projection, restricted data and shared profile opening. Real signed-in verification blocked because the requesting-user session could not be minted.
+
 # Finish photos and Telegram versus cards
 - [x] Fixed a first-won-HUD/next-frame race that skipped uploads: confirmation now starts before the capture effect. Telegram preparation and JPEG rendering require the actual private capture, with retry and no avatar fallback/cache. Nineteen tests passed; live local result endpoint returned 503/no-store for a real missing capture. Real two-phone upload/delivery remains blocked by unavailable requesting-user session and requires publishing; prior unsaved screenshots cannot be recovered.
 - [x] Moved the flag marshal above and beside the cars in DIAMOND and DEMO; final 844×390 browser capture shows no overlap with any car.

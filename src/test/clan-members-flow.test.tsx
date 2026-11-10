@@ -1,0 +1,21 @@
+import React from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+const mocks = vi.hoisted(() => ({ load: vi.fn(), open: vi.fn() }));
+vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
+vi.mock("@tanstack/react-router", () => ({ Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a> }));
+vi.mock("@/lib/players.functions", () => ({ listClanPlayers: mocks.load }));
+vi.mock("@/lib/auth", () => ({ useAuth: () => ({ userId: "outsider" }) }));
+vi.mock("@/lib/i18n", () => ({ useI18n: () => ({ lang: "ro", t: (v: string) => v }) }));
+vi.mock("@/components/exg/FfProfile", () => ({ useFfProfile: () => ({ open: mocks.open, node: null }) }));
+vi.mock("@/components/exg/Img", () => ({ StoredAvatar: () => null }));
+import { ClanMembers } from "@/components/exg/ClanMembers";
+afterEach(cleanup);
+it("loads the selected other clan and opens the clicked member's full shared profile", async () => {
+  mocks.load.mockResolvedValue({ leaderId: "other", players: [{ id: "player", uid: "12345678", nickname: "Pilot", level: 72, region: "CIS", avatar: null }] });
+  render(<QueryClientProvider client={new QueryClient()}><ClanMembers clanId="other-clan" clanName="Other Clan" /></QueryClientProvider>);
+  fireEvent.click(await screen.findByRole("button", { name: "Pilot" }));
+  expect(mocks.load).toHaveBeenCalledWith({ data: { clanId: "other-clan" } });
+  expect(mocks.open).toHaveBeenCalledWith({ userId: "player", uid: "12345678", nickname: "Pilot", level: 72, region: "CIS", avatar: null, clanName: "Other Clan", registered: true });
+});

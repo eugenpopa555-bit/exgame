@@ -194,6 +194,24 @@ export const listExPlayers = createServerFn({ method: "POST" })
     return { players: [...map.values()] };
   });
 
+/** Active EX members of a caller-visible clan; private profile rows stay closed. */
+export const listClanPlayers = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { clanId: string }) => ({ clanId: uuid(d.clanId) }))
+  .handler(async ({ data, context }) => {
+    const { data: clan, error: clanError } = await context.supabase.from("clans")
+      .select("id, name, leader_id").eq("id", data.clanId).maybeSingle();
+    if (clanError) throw clanError;
+    if (!clan) throw new Error("Clan unavailable");
+    const db = await admin();
+    const { data: members, error } = await db.from("clan_members")
+      .select("user_id").eq("clan_id", clan.id).eq("status", "active")
+      .order("created_at", { ascending: true });
+    if (error) throw error;
+    const players = await publicRows((members ?? []).map((m) => m.user_id));
+    return { players: [...players.values()], leaderId: clan.leader_id };
+  });
+
 async function friendIdsOf(db: any, userId: string) {
   const { data } = await db.from("friendships").select("requester_id, addressee_id").eq("status", "accepted").or(`requester_id.eq.${userId},addressee_id.eq.${userId}`).limit(1000);
   return new Set<string>((data ?? []).map((f: any) => (f.requester_id === userId ? f.addressee_id : f.requester_id)));
