@@ -6,7 +6,9 @@ import { useServerFn } from "@tanstack/react-start";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { getPlayer, searchPlayers, sendFriendRequest, respondFriendRequest, playerSearchMeta, mutualFriends, type PublicPlayer, type SearchMeta } from "@/lib/players.functions";
-import { ChevronRight, UserPlus, UserCheck, Clock } from "lucide-react";
+import { ChevronRight, UserPlus, UserCheck } from "lucide-react";
+import { setPlayerFollow } from "@/lib/following.functions";
+import { useQueryClient } from "@tanstack/react-query";
 import { StoredAvatar } from "./Img";
 import { PrimeBadge } from "./PrimeBadge";
 import { FfProfileDialog } from "./FfProfile";
@@ -49,17 +51,21 @@ export function GlobalSearch() {
     setMutualOf(p); setMutualList(null);
     try { setMutualList((await fetchMutual({ data: { id: p.id! } })).players); } catch { setMutualList([]); }
   };
-  const quickAdd = async (p: PublicPlayer) => {
+  const follow = useServerFn(setPlayerFollow);
+  const qc = useQueryClient();
+  const quickFollow = async (p: PublicPlayer) => {
     const m = meta[p.id!];
-    if (m?.friendship === "incoming" && m.friendshipId) {
-      await respond({ data: { friendshipId: m.friendshipId, accept: true } });
-      toast.success(L("Acum sunteți prieteni", "Теперь вы друзья"));
-    } else {
-      const r = await addFriend({ data: { id: p.id! } });
-      if (r.ok) toast.success(L("Cerere trimisă", "Заявка отправлена"));
-      else toast.error(r.error === "already_sent" ? L("Cerere deja trimisă", "Заявка уже отправлена") : L("Nu s-a putut trimite", "Не удалось отправить"));
+    if (!m) return;
+    const next = !m.following;
+    setMeta((cur) => ({ ...cur, [p.id!]: { ...m, following: next } }));
+    try {
+      await follow({ data: { userId: p.id!, follow: next } });
+      toast.success(next ? L("Îl urmărești acum", "Ты подписался") : L("Nu mai urmărești", "Подписка отменена"));
+      qc.invalidateQueries({ queryKey: ["player-follow"] });
+    } catch {
+      setMeta((cur) => ({ ...cur, [p.id!]: m }));
+      toast.error(L("Nu s-a putut", "Не удалось"));
     }
-    loadMeta(res?.results ?? []);
   };
   const input = useRef<HTMLInputElement>(null);
 
@@ -180,9 +186,7 @@ export function GlobalSearch() {
                           </button>
                         )}
                         {m && !m.self && (
-                          m.friendship === "accepted" ? <span className="flex w-11 shrink-0 items-center justify-center text-primary" aria-label={L("Prieteni", "Друзья")}><UserCheck className="h-6 w-6" /></span>
-                          : m.friendship === "sent" ? <span className="flex w-11 shrink-0 items-center justify-center text-muted-foreground" aria-label={L("Cerere trimisă", "Заявка отправлена")}><Clock className="h-5 w-5" /></span>
-                          : <button onClick={() => quickAdd(p)} className="flex w-11 shrink-0 items-center justify-center text-gold" aria-label={m.friendship === "incoming" ? L("Acceptă prietenia", "Принять дружбу") : L("Adaugă prieten", "Добавить в друзья")}><UserPlus className="h-6 w-6" /></button>
+                          <button onClick={() => quickFollow(p)} className={`flex w-11 shrink-0 items-center justify-center ${m.following ? "text-primary" : "text-gold"}`} aria-pressed={m.following} aria-label={m.following ? L("Urmărești", "Подписан") : L("Urmărește", "Подписаться")}>{m.following ? <UserCheck className="h-6 w-6" /> : <UserPlus className="h-6 w-6" />}</button>
                         )}
                       </li>
                     ); })}

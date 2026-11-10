@@ -199,7 +199,7 @@ async function friendIdsOf(db: any, userId: string) {
   return new Set<string>((data ?? []).map((f: any) => (f.requester_id === userId ? f.addressee_id : f.requester_id)));
 }
 
-export type SearchMeta = { mutual: number; online: boolean; friendship: "none" | "accepted" | "sent" | "incoming"; friendshipId: string | null; self: boolean };
+export type SearchMeta = { mutual: number; online: boolean; friendship: "none" | "accepted" | "sent" | "incoming"; friendshipId: string | null; self: boolean; following: boolean };
 
 /** Search-row extras for registered players: mutual friends count, online flag and friendship state with the caller. */
 export const playerSearchMeta = createServerFn({ method: "POST" })
@@ -217,13 +217,15 @@ export const playerSearchMeta = createServerFn({ method: "POST" })
       db.from("friendships").select("id, requester_id, addressee_id, status").or(`requester_id.eq.${me},addressee_id.eq.${me}`).in("status", ["pending", "accepted"]),
     ]);
     const on = new Set((online ?? []).map((o: any) => o.user_id));
+    const { data: fol } = await db.from("player_follows").select("followed_id").eq("follower_id", me).in("followed_id", data.ids);
+    const followed = new Set((fol ?? []).map((r: any) => r.followed_id));
     for (const id of data.ids) {
       const theirs = await friendIdsOf(db, id);
       let mutual = 0;
       for (const x of theirs) if (x !== me && mine.has(x)) mutual++;
       const f = (fs ?? []).find((r: any) => (r.requester_id === id || r.addressee_id === id) && id !== me);
       out[id] = {
-        mutual, online: on.has(id), self: id === me, friendshipId: f?.id ?? null,
+        mutual, online: on.has(id), following: followed.has(id), self: id === me, friendshipId: f?.id ?? null,
         friendship: !f ? "none" : f.status === "accepted" ? "accepted" : f.requester_id === me ? "sent" : "incoming",
       };
     }
