@@ -6,7 +6,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { getPlayer, searchPlayers, sendFriendRequest, respondFriendRequest, playerSearchMeta, mutualFriends, type PublicPlayer, type SearchMeta } from "@/lib/players.functions";
-import { ChevronRight, Star, UserPlus, UserCheck } from "lucide-react";
+import { ChevronRight, Star, UserPlus, UserCheck, History, Trash2, X } from "lucide-react";
+import { readRecentPlayerIds, rememberPlayerId, saveRecentPlayerIds } from "@/lib/recent-player-search";
 import { setPlayerFollow } from "@/lib/following.functions";
 import { useQueryClient } from "@tanstack/react-query";
 import { StoredAvatar } from "./Img";
@@ -32,6 +33,7 @@ export function GlobalSearch() {
   const respond = useServerFn(respondFriendRequest);
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
+  const [recentIds, setRecentIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<{ results: PublicPlayer[]; ffDown: boolean } | null>(null);
   const [sel, setSel] = useState<PublicPlayer | null>(null);
@@ -70,6 +72,15 @@ export function GlobalSearch() {
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    setRecentIds(userId ? readRecentPlayerIds(userId) : []);
+  }, [userId, open]);
+
+  const updateRecentIds = (ids: string[]) => {
+    setRecentIds(ids);
+    if (userId) saveRecentPlayerIds(userId, ids);
+  };
+
+  useEffect(() => {
     if (!open) return;
     input.current?.focus();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
@@ -77,12 +88,15 @@ export function GlobalSearch() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  const run = async () => {
-    if (q.trim().length < 2) return;
+  const run = async (query = q) => {
+    const term = query.trim();
+    if (term.length < 2 || busy) return;
+    setQ(term);
+    updateRecentIds(rememberPlayerId(recentIds, term));
     setBusy(true);
     setSel(null);
     try {
-      const r = await search({ data: { q } });
+      const r = await search({ data: { q: term } });
       setRes(r);
       loadMeta(r.results);
     } catch {
@@ -159,6 +173,22 @@ export function GlobalSearch() {
                   <Button type="submit" variant="ghost" size="icon" className="winter-search-action" aria-label={L("Caută", "Поиск")} disabled={busy}>{busy ? <span>…</span> : winter ? <img src={searchIce} alt="" width={40} height={40} className="h-10 w-10 object-contain" /> : <Search className="h-5 w-5" />}</Button>
                 </form>
                 <p className="mt-2 text-xs text-muted-foreground">{L("Nickname: doar jucători EX GAMING. UID: orice jucător Free Fire.", "Ник: только игроки EX GAMING. UID: любой игрок Free Fire.")}</p>
+                {recentIds.length > 0 && (
+                  <section className="mt-4 border-t border-border pt-3" aria-label={L("ID-uri căutate recent", "Недавно найденные ID")}>
+                    <div className="mb-1 flex items-center justify-between gap-2">
+                      <h3 className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground"><History className="h-4 w-4 shrink-0" aria-hidden />{L("ID-uri căutate recent", "Недавно найденные ID")}</h3>
+                      <Button type="button" variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => updateRecentIds([])} aria-label={L("Șterge istoricul", "Очистить историю")} title={L("Șterge istoricul", "Очистить историю")}><Trash2 className="h-4 w-4" /></Button>
+                    </div>
+                    <ul className="divide-y divide-border">
+                      {recentIds.map((id) => (
+                        <li key={id} className="flex min-w-0 items-center gap-1">
+                          <Button type="button" variant="ghost" disabled={busy} className="h-10 min-w-0 flex-1 justify-start gap-2 px-1 text-sm" onClick={() => run(id)} aria-label={`${L("Caută ID", "Найти ID")} ${id}`}><span className="shrink-0 text-xs text-muted-foreground">ID</span><span className="truncate font-mono">{id}</span><ChevronRight className="ml-auto h-4 w-4 shrink-0 text-muted-foreground" /></Button>
+                          <Button type="button" variant="ghost" size="icon" className="h-9 w-9 shrink-0 text-muted-foreground" onClick={() => updateRecentIds(recentIds.filter((entry) => entry !== id))} aria-label={`${L("Șterge ID", "Удалить ID")} ${id}`} title={L("Șterge din istoric", "Удалить из истории")}><X className="h-4 w-4" /></Button>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
                 {res && (
                   <ul className="mt-3 space-y-2">
                     {res.ffDown && <li className="text-xs text-destructive">{L("Datele Free Fire nu sunt disponibile momentan.", "Данные Free Fire сейчас недоступны.")}</li>}
