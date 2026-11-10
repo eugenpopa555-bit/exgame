@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { useI18n } from "@/lib/i18n";
@@ -11,7 +11,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { EmptyState, PageHeader } from "@/components/exg/AppFrame";
 import { StoredAvatar } from "@/components/exg/Img";
 import { btn, field } from "@/components/exg/ui";
-import { listExPlayers } from "@/lib/players.functions";
+import { listExPlayers, playerSearchMeta, type SearchMeta } from "@/lib/players.functions";
+import { PlayerGameRow } from "@/components/exg/PlayerGameRow";
 import { useFfProfile } from "@/components/exg/FfProfile";
 import { ClanProfileDialog } from "@/components/exg/ClanProfileDialog";
 import { Button } from "@/components/ui/button";
@@ -108,25 +109,28 @@ function Clans() {
         ) : !clans?.length ? (
           <EmptyState title={t("noClans")} />
         ) : (
-          <ul className="glass-card divide-y divide-border">
+          <ul className="space-y-2">
             {clans.map((c) => (
-              <li key={c.id}>
-                <Button variant="ghost" aria-haspopup="dialog" className="flex h-auto w-full justify-start gap-3 whitespace-normal rounded-none px-4 py-3 text-left" onClick={() => setSelectedGuild(c.guild_id)}>
-                  <StoredAvatar bucket="clan-logos" path={c.logo_url} fallback={c.name ?? "CL"} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{c.name ?? t("unnamed")}</p>
-                    {c.slogan && <p className="truncate text-xs italic text-muted-foreground">“{c.slogan}”</p>}
-                    <p className="text-xs text-muted-foreground">
-                      ID {c.guild_id} · {c.region}
-                    </p>
-                  </div>
-                  <span className="rounded-full border border-primary/50 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
-                    👥 {counts.data?.get(c.id) ?? 0}
-                  </span>
-                  <div className="hidden">
-                  </div>
-                  <span className="text-muted-foreground">›</span>
-                </Button>
+              <li key={c.id} className="ff-search-result">
+                <div className="ff-search-game-row">
+                  <button aria-haspopup="dialog" className="ff-search-profile" onClick={() => setSelectedGuild(c.guild_id)}>
+                    <span className="ff-search-avatar">
+                      <StoredAvatar bucket="clan-logos" path={c.logo_url} fallback={(c.name ?? "CL").slice(0, 2).toUpperCase()} className="ff-search-avatar-image" />
+                    </span>
+                    <span className="ff-search-copy">
+                      <b className="ff-search-name">{c.name ?? t("unnamed")}</b>
+                      {c.slogan && <span className="truncate text-xs italic text-muted-foreground">“{c.slogan}”</span>}
+                      <span className="ff-search-details">
+                        <span className="ff-search-clan">ID {c.guild_id}</span>
+                        <span className="ff-search-level">{c.region}</span>
+                      </span>
+                    </span>
+                  </button>
+                </div>
+                <div className="ff-search-extras">
+                  <span className="ff-search-mutual">👥 {counts.data?.get(c.id) ?? 0} {ru ? "в EX GAMING" : "în EX GAMING"}</span>
+                  <span className="ff-search-online">{ru ? "Открыть ›" : "Deschide ›"}</span>
+                </div>
               </li>
             ))}
           </ul>
@@ -146,27 +150,31 @@ function ExPlayers() {
   const load = useServerFn(listExPlayers);
   const profile = useFfProfile();
   const q = useQuery({ queryKey: ["ex-players"], enabled: !!userId, queryFn: () => load(), staleTime: 60_000 });
+  const fetchMeta = useServerFn(playerSearchMeta);
+  const [meta, setMeta] = useState<Record<string, SearchMeta>>({});
+  const ids = (q.data?.players ?? []).map((p) => p.id).filter(Boolean).join(",");
+  useEffect(() => {
+    if (!ids) return;
+    let live = true;
+    (async () => {
+      const all = ids.split(",");
+      for (let i = 0; i < all.length && live; i += 10) {
+        try { const r = await fetchMeta({ data: { ids: all.slice(i, i + 10) } }); if (live) setMeta((cur) => ({ ...cur, ...r.meta })); } catch { /* optional extras */ }
+      }
+    })();
+    return () => { live = false; };
+  }, [ids]);
   if (!userId) return <Link to="/auth" search={{ next: "/clanuri" }} className={`${btn} block text-center`}>{t("signInFirst")}</Link>;
   if (q.isLoading) return <p className="text-sm text-muted-foreground">{t("loading")}</p>;
   const players = q.data?.players ?? [];
   if (!players.length) return <EmptyState title={ru ? "Пока нет игроков" : "Încă nu sunt jucători"} />;
   return (
     <>
-      <ul className="glass-card divide-y divide-border">
+      <ul className="space-y-2">
         {players.map((p) => (
-          <li key={p.id}>
-            <button className="flex w-full items-center gap-3 px-4 py-3 text-left"
-              onClick={() => profile.open({ uid: p.uid, userId: p.id, region: p.region, nickname: p.nickname, level: p.level, avatar: p.avatar, clanName: p.clanName, registered: true })}>
-              <StoredAvatar bucket="avatars" path={p.avatar} fallback={p.nickname ?? "EX"} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{p.nickname ?? "—"}</p>
-                <p className="truncate text-xs text-muted-foreground">
-                  {ru ? "Ур." : "Nv."} {p.level ?? "—"} · {p.clanName ?? (ru ? "Без клана" : "Fără clan")}
-                </p>
-              </div>
-              <span className="text-muted-foreground">›</span>
-            </button>
-          </li>
+          <PlayerGameRow key={p.id} p={p} meta={p.id ? meta[p.id] : undefined}
+            onMeta={(m) => setMeta((cur) => ({ ...cur, [p.id!]: m }))}
+            onOpen={(x) => profile.open({ uid: x.uid, userId: x.id, region: x.region, nickname: x.nickname, level: x.level, avatar: x.avatar, clanName: x.clanName, registered: true })} />
         ))}
       </ul>
       {profile.node}
