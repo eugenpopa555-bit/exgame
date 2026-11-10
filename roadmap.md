@@ -1,4 +1,6 @@
 # Phone alert vibration and delivery speed
+- [x] Add the uploaded notification sound amplified by 4 dB (measured peak -1 dB, no clipping), a new custom-sound vibrating channel and integrity-checked Android resource preparation for both local and release builds; real CDN download verified and 12 notification tests passed, build OK. Generated native WAV is created during APK preparation rather than committed.
+- [ ] Hear the custom sound and vibration on a real phone: requires an updated APK containing the audio resource, published sending changes and notifications enabled; no connected Android device is available.
 - [x] Configure a shared high-importance Android alert channel, default sound/vibration and bounded parallel sending without changing recipient checks; 12 tests passed, build OK, live processor returned 200/sent:0 and unauthenticated access returned 401. Four real registered devices and 40 sent entries read back; no test alerts sent to users.
 - [ ] Verify phone vibration and actual delivery latency on a real Android device; no connected phone is available. Existing phone and Telegram schedules both run once per minute, so a scheduling wait of up to about 60 seconds remains.
 

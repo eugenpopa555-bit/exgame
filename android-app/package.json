@@ -1,6 +1,6 @@
 {
   "name": "ex-gaming-android", "version": "1.0.0", "private": true,
-  "scripts": { "sync": "cap sync android", "open": "cap open android" },
+  "scripts": { "prepare:sound": "node scripts/prepare-notification-sound.mjs", "sync": "npm run prepare:sound && cap sync android", "open": "cap open android" },
   "dependencies": { "@capacitor/core": "7.4.3", "@capacitor/android": "7.4.3", "@capacitor/push-notifications": "7.0.3" },
   "devDependencies": { "@capacitor/cli": "7.4.3" }
 }

@@ -52,7 +52,7 @@ jobs:
 
       - name: Sync Capacitor Android project
         working-directory: android-app
-        run: npx cap sync android
+        run: npm run sync
 
       - name: Compute next versionCode
         id: version

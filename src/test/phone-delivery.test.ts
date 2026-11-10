@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { deliverPhoneBatch, phoneMessage, PHONE_ALERT_CHANNEL_OPTIONS } from '../lib/phone-delivery';
+import { deliverPhoneBatch, phoneMessage, PHONE_ALERT_CHANNEL_OPTIONS, PHONE_ALERT_SOUND } from '../lib/phone-delivery';
 
 describe('Android alert delivery', () => {
   it('enables vibration on the same high-importance channel used by FCM', () => {
@@ -9,11 +9,14 @@ describe('Android alert delivery', () => {
     expect(payload.message.android.notification.channel_id).toBe(PHONE_ALERT_CHANNEL_OPTIONS.id);
     expect(payload.message.android.notification.default_vibrate_timings).toBe(true);
   });
-  it('requests immediate high-priority delivery and default sound', () => {
+  it('plays the supplied sound with vibration and high-priority delivery', () => {
     const payload = phoneMessage({ token: 'test-device', kind: 'clan_message', lang: 'ru' });
     expect(payload.message.android.priority).toBe('HIGH');
     expect(payload.message.android.notification.notification_priority).toBe('PRIORITY_HIGH');
-    expect(payload.message.android.notification.default_sound).toBe(true);
+    expect(payload.message.android.notification.sound).toBe('exgame_notification.wav');
+    expect(PHONE_ALERT_CHANNEL_OPTIONS.sound).toBe(PHONE_ALERT_SOUND);
+    expect(payload.message.android.notification.default_vibrate_timings).toBe(true);
+    expect(payload.message.android.notification).not.toHaveProperty('default_sound');
     expect(payload.message.data.path).toBe('/mesaje');
   });
   it('retains global photos', () => {

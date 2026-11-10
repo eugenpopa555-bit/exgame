@@ -1,10 +1,12 @@
 import { pushCopy, pushPath, type PushKind } from './push-policy';
 
 // A new channel avoids inheriting the old fallback channel's silent defaults.
-export const PHONE_ALERT_CHANNEL = 'exgame_alerts_v2';
+export const PHONE_ALERT_CHANNEL = 'exgame_alerts_v3';
+export const PHONE_ALERT_SOUND = 'exgame_notification.wav';
 export const PHONE_ALERT_CHANNEL_OPTIONS = {
   id: PHONE_ALERT_CHANNEL,
   name: 'EX GAMING',
+  sound: PHONE_ALERT_SOUND,
   importance: 4 as const,
   visibility: 0 as const,
   vibration: true,
@@ -26,8 +28,7 @@ export function phoneMessage(item: {
         notification: {
           channel_id: PHONE_ALERT_CHANNEL,
           notification_priority: 'PRIORITY_HIGH',
-          sound: 'default',
-          default_sound: true,
+          sound: PHONE_ALERT_SOUND,
           default_vibrate_timings: true,
           ...(image ? { image } : {}),
         },
