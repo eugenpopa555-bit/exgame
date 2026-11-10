@@ -72,7 +72,7 @@ async function call(path: string, params: Record<string, string>): Promise<unkno
 }
 
 // rawBasic carries the untouched provider fields (ranks, season, region) for callers that need them.
-export type FfAccountFull = FfAccount & { serverRegion: string | null; queriedRegion: string; clan: (FfGuild & { id: string }) | null; rawBasic: any };
+export type FfAccountFull = FfAccount & { serverRegion: string | null; queriedRegion: string; clan: (FfGuild & { id: string }) | null; rawBasic: any; prime: number | null };
 
 function parseGuild(g: any): FfGuild | null {
   const name = str(g?.clanName ?? g?.GuildName);
@@ -111,8 +111,20 @@ export async function lookupAccount(region: string, uid: string): Promise<{ stat
       queriedRegion,
       clan: cid && g ? { ...g, id: cid } : null,
       rawBasic: b,
+      prime: parsePrime(j),
     },
   };
+}
+
+/** Prime level (1-8) only when the provider actually reports it; never guessed. */
+export function parsePrime(j: any): number | null {
+  const b = j?.basicInfo ?? j?.AccountInfo ?? {};
+  const cands = [b?.primeLevel?.primeLevel, b?.primeLevel?.level, b?.primeLevel, b?.primeInfo?.primeLevel, b?.primeInfo?.level, j?.primeLevel?.primeLevel, j?.primeLevel, j?.primeInfo?.primeLevel, j?.primeInfo?.level, b?.prime, b?.vipLevel];
+  for (const c of cands) {
+    const n = typeof c === "string" ? Number(c) : c;
+    if (typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= 8) return n;
+  }
+  return null;
 }
 
 export type GuildResult = { status: FfStatus; data: (FfGuild & { weeklyPoints: number | null }) | null; source: "guild" | "captain" | null; guildApi: "ok" | "offline" };

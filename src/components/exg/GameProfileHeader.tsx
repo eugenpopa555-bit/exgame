@@ -5,6 +5,7 @@ import { ClanProfileDialog } from "./ClanProfileDialog";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { StoredAvatar } from "./Img";
+import { PrimeBadge } from "./PrimeBadge";
 import { useI18n } from "@/lib/i18n";
 import { PlayerFollowing } from "./PlayerFollowing";
 import { PlayerSocial } from "./PlayerSocial";
@@ -32,9 +33,10 @@ type Props = {
   banner?: string | null | undefined;
   onBanner?: () => void;
   rank?: number | null | undefined;
+  prime?: number | null | undefined;
 };
 
-export function GameProfileHeader({ nickname, uid, userId, clanName, region, level, likes, avatar, registered, clanId, guildId, memberCount, capacity, onClose, onPhoto, onView, statisticsOpen, banner, onBanner, rank }: Props) {
+export function GameProfileHeader({ nickname, uid, userId, clanName, region, level, likes, avatar, registered, clanId, guildId, memberCount, capacity, onClose, onPhoto, onView, statisticsOpen, banner, onBanner, rank, prime }: Props) {
   const bannerUrl = catalogBannerUrl(banner);
   const { lang, t } = useI18n();
   const ru = lang === "ru";
@@ -70,7 +72,8 @@ export function GameProfileHeader({ nickname, uid, userId, clanName, region, lev
       </div>
       {clanOpen && guildId && <ClanProfileDialog guildId={guildId} onClose={() => setClanOpen(false)} />}
       <div className="ff-id-body">
-        <div className="ff-id-portrait">
+        <div className="ff-id-portrait relative">
+          <PrimeBadge level={prime} size={30} className="absolute -right-2 -top-2 z-10 drop-shadow" />
           {onPhoto ? <Button variant="ghost" className="h-auto rounded-none p-0" aria-label={t("changePhoto")} onClick={onPhoto}>{photo}</Button> : photo}
           <span className="ff-id-level">{ru ? "Ур." : "Nv."}{level ?? "—"}</span>
           {onView && <Button variant="ghost" className="ff-id-view" aria-label={ru ? "Просмотр статистики" : "Vezi statisticile"} aria-haspopup={statisticsOpen === undefined ? "dialog" : undefined} aria-expanded={statisticsOpen} aria-controls={statisticsOpen === undefined ? undefined : "own-ff-statistics"} onClick={onView}><span>{ru ? "ПРОСМОТР" : "VEZI"}</span><ChevronDown className={statisticsOpen ? "rotate-180" : undefined} aria-hidden /></Button>}

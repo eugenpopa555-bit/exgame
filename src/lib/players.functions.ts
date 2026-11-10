@@ -23,6 +23,7 @@ export type PublicPlayer = {
   clanId: string | null;
   clanName: string | null;
   registered: boolean;
+  prime?: number | null;
 };
 
 /** Public-safe projection only: never returns banned flags, sign-in data or private fields. */
@@ -71,6 +72,7 @@ export const searchPlayers = createServerFn({ method: "POST" })
           clanId: reg?.clanId ?? null,
           clanName: reg?.clanName ?? ff.data?.clan?.name ?? null,
           registered: !!reg,
+          prime: ff.data?.prime ?? null,
         }],
       };
     }

@@ -13,9 +13,9 @@ export function StoredAvatar({
 }) {
   const url = useSignedUrl(bucket, path);
   return url ? (
-    <img src={url} alt="" className={`${className} shrink-0 rounded-full object-cover`} />
+    <img src={url} alt="" className={`${className} shrink-0 rounded-md object-cover`} />
   ) : (
-    <span className={`${className} grid shrink-0 place-items-center rounded-full border border-border bg-muted font-display text-xs`}>
+    <span className={`${className} grid shrink-0 place-items-center rounded-md border border-border bg-muted font-display text-xs`}>
       {fallback.slice(0, 2).toUpperCase()}
     </span>
   );

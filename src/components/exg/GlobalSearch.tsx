@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth";
 import { getPlayer, searchPlayers, sendFriendRequest, respondFriendRequest, playerSearchMeta, mutualFriends, type PublicPlayer, type SearchMeta } from "@/lib/players.functions";
 import { ChevronRight, UserPlus, UserCheck, Clock } from "lucide-react";
 import { StoredAvatar } from "./Img";
+import { PrimeBadge } from "./PrimeBadge";
 import { FfProfileDialog } from "./FfProfile";
 import { btn, btnGhost, btnSm, field } from "./ui";
 import { Button } from "@/components/ui/button";
@@ -161,10 +162,14 @@ export function GlobalSearch() {
                       return (
                       <li key={p.id ?? p.uid} className="flex items-stretch overflow-hidden rounded-xl border border-border bg-card/60 hover:border-primary">
                         <button onClick={() => openPlayer(p)} className="flex min-w-0 flex-1 items-center gap-2 p-2 text-left" aria-label={p.nickname ?? "—"}>
-                          <StoredAvatar bucket="avatars" path={p.avatar} fallback={(p.nickname ?? "EX").slice(0, 2).toUpperCase()} className="h-12 w-12 shrink-0 rounded-md border-2 border-foreground/80" />
+                          <span className="relative shrink-0">
+                            <StoredAvatar bucket="avatars" path={p.avatar} fallback={(p.nickname ?? "EX").slice(0, 2).toUpperCase()} className="h-12 w-12 rounded-sm border-2 border-foreground/80" />
+                            <PrimeBadge level={p.prime} size={22} className="absolute -right-2 -top-2 drop-shadow" />
+                          </span>
                           <span className="min-w-0 flex-1">
                             <b className="block truncate text-sm">{p.nickname ?? "—"}</b>
-                            <span className="block truncate text-[11px] text-muted-foreground">⭐ {p.level ?? "—"} · {p.uid ?? "—"}</span>
+                            <span className="block truncate text-[12px] font-semibold text-gold">{p.clanName ?? L("Fără clan", "Без клана")}</span>
+                            <span className="block truncate text-[11px] text-muted-foreground">{L("Nv.", "Ур.")}{p.level ?? "—"} · {p.uid ?? "—"}</span>
                             {!p.registered && <span className="block text-[11px] text-muted-foreground">{L("Nu e în EX GAMING", "Не в EX GAMING")}</span>}
                             {m && !m.self && <span className={`block text-[11px] font-semibold ${m.online ? "text-gold" : "text-muted-foreground"}`}>{m.online ? L("Online", "Онлайн") : L("Offline", "Оффлайн")}</span>}
                           </span>
