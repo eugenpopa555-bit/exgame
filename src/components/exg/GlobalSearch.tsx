@@ -5,7 +5,8 @@ import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
-import { getPlayer, searchPlayers, sendFriendRequest, respondFriendRequest, type PublicPlayer } from "@/lib/players.functions";
+import { getPlayer, searchPlayers, sendFriendRequest, respondFriendRequest, playerSearchMeta, mutualFriends, type PublicPlayer, type SearchMeta } from "@/lib/players.functions";
+import { ChevronRight, UserPlus, UserCheck, Clock } from "lucide-react";
 import { StoredAvatar } from "./Img";
 import { FfProfileDialog } from "./FfProfile";
 import { btn, btnGhost, btnSm, field } from "./ui";
@@ -33,6 +34,32 @@ export function GlobalSearch() {
   const [sel, setSel] = useState<PublicPlayer | null>(null);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [showProfile, setShowProfile] = useState(false);
+  const [meta, setMeta] = useState<Record<string, SearchMeta>>({});
+  const [mutualOf, setMutualOf] = useState<PublicPlayer | null>(null);
+  const [mutualList, setMutualList] = useState<PublicPlayer[] | null>(null);
+  const fetchMeta = useServerFn(playerSearchMeta);
+  const fetchMutual = useServerFn(mutualFriends);
+  const loadMeta = async (results: PublicPlayer[]) => {
+    const ids = results.map((r) => r.id).filter(Boolean) as string[];
+    if (!ids.length) return setMeta({});
+    try { setMeta((await fetchMeta({ data: { ids } })).meta); } catch { /* row extras are optional */ }
+  };
+  const showMutual = async (p: PublicPlayer) => {
+    setMutualOf(p); setMutualList(null);
+    try { setMutualList((await fetchMutual({ data: { id: p.id! } })).players); } catch { setMutualList([]); }
+  };
+  const quickAdd = async (p: PublicPlayer) => {
+    const m = meta[p.id!];
+    if (m?.friendship === "incoming" && m.friendshipId) {
+      await respond({ data: { friendshipId: m.friendshipId, accept: true } });
+      toast.success(L("Acum sunteți prieteni", "Теперь вы друзья"));
+    } else {
+      const r = await addFriend({ data: { id: p.id! } });
+      if (r.ok) toast.success(L("Cerere trimisă", "Заявка отправлена"));
+      else toast.error(r.error === "already_sent" ? L("Cerere deja trimisă", "Заявка уже отправлена") : L("Nu s-a putut trimite", "Не удалось отправить"));
+    }
+    loadMeta(res?.results ?? []);
+  };
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -48,7 +75,9 @@ export function GlobalSearch() {
     setBusy(true);
     setSel(null);
     try {
-      setRes(await search({ data: { q } }));
+      const r = await search({ data: { q } });
+      setRes(r);
+      loadMeta(r.results);
     } catch {
       toast.error(L("Eroare la căutare", "Ошибка поиска"));
     } finally {
@@ -96,6 +125,24 @@ export function GlobalSearch() {
               <h2 className="text-lg">{sel ? L("Profil jucător", "Профиль игрока") : L("Caută jucători", "Найти игроков")}</h2>
               <button aria-label="×" onClick={() => (sel ? setSel(null) : setOpen(false))} className="text-2xl leading-none text-muted-foreground">{sel ? "‹" : "×"}</button>
             </div>
+            {mutualOf && (
+              <div className="mb-3 rounded-xl border border-primary/50 bg-card/80 p-3">
+                <div className="mb-2 flex items-center justify-between text-sm">
+                  <b>{L("Prieteni comuni cu", "Общие друзья с")} {mutualOf.nickname}</b>
+                  <button aria-label="×" className="text-xl leading-none text-muted-foreground" onClick={() => setMutualOf(null)}>×</button>
+                </div>
+                {!mutualList ? <p className="text-xs text-muted-foreground">…</p> : !mutualList.length ? <p className="text-xs text-muted-foreground">{L("Nu aveți prieteni comuni în EX GAMING.", "Нет общих друзей в EX GAMING.")}</p> : (
+                  <ul className="space-y-1.5">
+                    {mutualList.map((x) => (
+                      <li key={x.id}><button className="flex w-full items-center gap-2 text-left text-sm" onClick={() => { setMutualOf(null); openPlayer(x); }}>
+                        <StoredAvatar bucket="avatars" path={x.avatar} fallback={(x.nickname ?? "EX").slice(0, 2).toUpperCase()} className="h-8 w-8" />
+                        <span className="truncate">{x.nickname ?? "—"}</span><span className="text-xs text-muted-foreground">⭐ {x.level ?? "—"}</span>
+                      </button></li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
             {!userId ? (
               <Link to="/auth" search={{ next: "/" }} className={`${btn} block text-center`} onClick={() => setOpen(false)}>{L("Intră în cont pentru a căuta", "Войдите, чтобы искать")}</Link>
             ) : !sel ? (
@@ -109,18 +156,31 @@ export function GlobalSearch() {
                   <ul className="mt-3 space-y-2">
                     {res.ffDown && <li className="text-xs text-destructive">{L("Datele Free Fire nu sunt disponibile momentan.", "Данные Free Fire сейчас недоступны.")}</li>}
                     {!res.results.length && <li className="text-sm text-muted-foreground">{L("Niciun jucător găsit.", "Игрок не найден.")}</li>}
-                    {res.results.map((p) => (
-                      <li key={p.id ?? p.uid}>
-                        <button onClick={() => openPlayer(p)} className="flex w-full items-center gap-3 rounded-xl border border-border bg-card/60 p-3 text-left text-sm hover:border-primary">
-                          <StoredAvatar bucket="avatars" path={p.avatar} fallback={(p.nickname ?? "EX").slice(0, 2).toUpperCase()} className="h-10 w-10" />
+                    {res.results.map((p) => {
+                      const m = p.id ? meta[p.id] : undefined;
+                      return (
+                      <li key={p.id ?? p.uid} className="flex items-stretch overflow-hidden rounded-xl border border-border bg-card/60 hover:border-primary">
+                        <button onClick={() => openPlayer(p)} className="flex min-w-0 flex-1 items-center gap-2 p-2 text-left" aria-label={p.nickname ?? "—"}>
+                          <StoredAvatar bucket="avatars" path={p.avatar} fallback={(p.nickname ?? "EX").slice(0, 2).toUpperCase()} className="h-12 w-12 shrink-0 rounded-md border-2 border-foreground/80" />
                           <span className="min-w-0 flex-1">
-                            <b className="block truncate">🎮 {p.nickname ?? "—"}</b>
-                            <span className="block text-xs text-muted-foreground">🆔 {p.uid ?? "—"} · ⭐ {p.level ?? "—"} · 🌍 {p.region ?? "—"}</span>
-                            <span className="block text-xs">{p.registered ? `✅ ${L("Înregistrat în EX GAMING", "Зарегистрирован в EX GAMING")}` : `❌ ${L("Neînregistrat în EX GAMING", "Не зарегистрирован в EX GAMING")}`}</span>
+                            <b className="block truncate text-sm">{p.nickname ?? "—"}</b>
+                            <span className="block truncate text-[11px] text-muted-foreground">⭐ {p.level ?? "—"} · {p.uid ?? "—"}</span>
+                            {!p.registered && <span className="block text-[11px] text-muted-foreground">{L("Nu e în EX GAMING", "Не в EX GAMING")}</span>}
+                            {m && !m.self && <span className={`block text-[11px] font-semibold ${m.online ? "text-gold" : "text-muted-foreground"}`}>{m.online ? L("Online", "Онлайн") : L("Offline", "Оффлайн")}</span>}
                           </span>
                         </button>
+                        {m && !m.self && (
+                          <button onClick={() => showMutual(p)} className="flex shrink-0 items-center gap-0.5 px-1.5 font-display text-[11px] uppercase">
+                            {m.mutual} {L("prieteni comuni", "общие друзья")} <ChevronRight className="h-4 w-4 text-gold" />
+                          </button>
+                        )}
+                        {m && !m.self && (
+                          m.friendship === "accepted" ? <span className="flex w-11 shrink-0 items-center justify-center text-primary" aria-label={L("Prieteni", "Друзья")}><UserCheck className="h-6 w-6" /></span>
+                          : m.friendship === "sent" ? <span className="flex w-11 shrink-0 items-center justify-center text-muted-foreground" aria-label={L("Cerere trimisă", "Заявка отправлена")}><Clock className="h-5 w-5" /></span>
+                          : <button onClick={() => quickAdd(p)} className="flex w-11 shrink-0 items-center justify-center text-gold" aria-label={m.friendship === "incoming" ? L("Acceptă prietenia", "Принять дружбу") : L("Adaugă prieten", "Добавить в друзья")}><UserPlus className="h-6 w-6" /></button>
+                        )}
                       </li>
-                    ))}
+                    ); })}
                   </ul>
                 )}
               </>

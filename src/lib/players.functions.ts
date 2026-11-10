@@ -191,3 +191,51 @@ export const listExPlayers = createServerFn({ method: "POST" })
     const map = await publicRows((ps ?? []).map((p) => p.id));
     return { players: [...map.values()] };
   });
+
+async function friendIdsOf(db: any, userId: string) {
+  const { data } = await db.from("friendships").select("requester_id, addressee_id").eq("status", "accepted").or(`requester_id.eq.${userId},addressee_id.eq.${userId}`).limit(1000);
+  return new Set<string>((data ?? []).map((f: any) => (f.requester_id === userId ? f.addressee_id : f.requester_id)));
+}
+
+export type SearchMeta = { mutual: number; online: boolean; friendship: "none" | "accepted" | "sent" | "incoming"; friendshipId: string | null; self: boolean };
+
+/** Search-row extras for registered players: mutual friends count, online flag and friendship state with the caller. */
+export const playerSearchMeta = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { ids: string[] }) => ({ ids: (Array.isArray(d.ids) ? d.ids : []).slice(0, 10).map(uuid) }))
+  .handler(async ({ data, context }) => {
+    const db = await admin();
+    const me = context.userId;
+    const out: Record<string, SearchMeta> = {};
+    if (!data.ids.length) return { meta: out };
+    const mine = await friendIdsOf(db, me);
+    const since = new Date(Date.now() - 90_000).toISOString();
+    const [{ data: online }, { data: fs }] = await Promise.all([
+      db.from("app_online_sessions").select("user_id").in("user_id", data.ids).gt("seen_at", since),
+      db.from("friendships").select("id, requester_id, addressee_id, status").or(`requester_id.eq.${me},addressee_id.eq.${me}`).in("status", ["pending", "accepted"]),
+    ]);
+    const on = new Set((online ?? []).map((o: any) => o.user_id));
+    for (const id of data.ids) {
+      const theirs = await friendIdsOf(db, id);
+      let mutual = 0;
+      for (const x of theirs) if (x !== me && mine.has(x)) mutual++;
+      const f = (fs ?? []).find((r: any) => (r.requester_id === id || r.addressee_id === id) && id !== me);
+      out[id] = {
+        mutual, online: on.has(id), self: id === me, friendshipId: f?.id ?? null,
+        friendship: !f ? "none" : f.status === "accepted" ? "accepted" : f.requester_id === me ? "sent" : "incoming",
+      };
+    }
+    return { meta: out };
+  });
+
+/** Players who are friends with both the caller and the target (public projection only). */
+export const mutualFriends = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string }) => ({ id: uuid(d.id) }))
+  .handler(async ({ data, context }) => {
+    const db = await admin();
+    const [mine, theirs] = await Promise.all([friendIdsOf(db, context.userId), friendIdsOf(db, data.id)]);
+    const ids = [...theirs].filter((x) => x !== context.userId && mine.has(x)).slice(0, 100);
+    const map = await publicRows(ids);
+    return { players: [...map.values()] };
+  });
