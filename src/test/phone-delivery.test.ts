@@ -1,0 +1,49 @@
+import { describe, expect, it, vi } from 'vitest';
+import { deliverPhoneBatch, phoneMessage, PHONE_ALERT_CHANNEL_OPTIONS } from '../lib/phone-delivery';
+
+describe('Android alert delivery', () => {
+  it('enables vibration on the same high-importance channel used by FCM', () => {
+    const payload = phoneMessage({ token: 'test-device', kind: 'kw', lang: 'ro' });
+    expect(PHONE_ALERT_CHANNEL_OPTIONS.vibration).toBe(true);
+    expect(PHONE_ALERT_CHANNEL_OPTIONS.importance).toBe(4);
+    expect(payload.message.android.notification.channel_id).toBe(PHONE_ALERT_CHANNEL_OPTIONS.id);
+    expect(payload.message.android.notification.default_vibrate_timings).toBe(true);
+  });
+  it('requests immediate high-priority delivery and default sound', () => {
+    const payload = phoneMessage({ token: 'test-device', kind: 'clan_message', lang: 'ru' });
+    expect(payload.message.android.priority).toBe('HIGH');
+    expect(payload.message.android.notification.notification_priority).toBe('PRIORITY_HIGH');
+    expect(payload.message.android.notification.default_sound).toBe(true);
+    expect(payload.message.data.path).toBe('/mesaje');
+  });
+  it('retains global photos', () => {
+    const payload = phoneMessage({ token: 'test-device', kind: 'global', lang: 'ro', body_ro: 'Test' }, 'https://example.com/photo.jpg');
+    expect(payload.message.notification.image).toBe('https://example.com/photo.jpg');
+    expect(payload.message.android.notification.image).toBe('https://example.com/photo.jpg');
+  });
+  it('sends other recipients without waiting for one slow device, at most ten at once', async () => {
+    let active = 0;
+    let peak = 0;
+    const completed: number[] = [];
+    let release: (() => void) | undefined;
+    const slow = new Promise<void>(resolve => { release = resolve; });
+    const work = deliverPhoneBatch(Array.from({ length: 25 }, (_, i) => i), async i => {
+      active++;
+      peak = Math.max(peak, active);
+      if (i === 0) await slow;
+      else await Promise.resolve();
+      completed.push(i);
+      active--;
+    });
+    await vi.waitFor(() => expect(completed).toHaveLength(24));
+    expect(peak).toBe(10);
+    release?.();
+    await work;
+    expect(new Set(completed).size).toBe(25);
+  });
+  it('does not send when the authorized queue is empty', async () => {
+    const send = vi.fn();
+    await deliverPhoneBatch([], send);
+    expect(send).not.toHaveBeenCalled();
+  });
+});

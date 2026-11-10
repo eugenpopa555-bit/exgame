@@ -1,3 +1,7 @@
+# Phone alert vibration and delivery speed
+- [x] Configure a shared high-importance Android alert channel, default sound/vibration and bounded parallel sending without changing recipient checks; 12 tests passed, build OK, live processor returned 200/sent:0 and unauthenticated access returned 401. Four real registered devices and 40 sent entries read back; no test alerts sent to users.
+- [ ] Verify phone vibration and actual delivery latency on a real Android device; no connected phone is available. Existing phone and Telegram schedules both run once per minute, so a scheduling wait of up to about 60 seconds remains.
+
 # Clan browsing
 - [x] Separate clan details from the Deschide member list and share square game-style member rows with the clan page; 23 tests passed for cross-clan projection, restricted data and shared profile opening. Real signed-in verification blocked because the requesting-user session could not be minted.
 

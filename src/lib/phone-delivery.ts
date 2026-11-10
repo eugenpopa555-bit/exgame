@@ -1,0 +1,47 @@
+import { pushCopy, pushPath, type PushKind } from './push-policy';
+
+// A new channel avoids inheriting the old fallback channel's silent defaults.
+export const PHONE_ALERT_CHANNEL = 'exgame_alerts_v2';
+export const PHONE_ALERT_CHANNEL_OPTIONS = {
+  id: PHONE_ALERT_CHANNEL,
+  name: 'EX GAMING',
+  importance: 4 as const,
+  visibility: 0 as const,
+  vibration: true,
+  lights: true,
+};
+
+export function phoneMessage(item: {
+  token: string; kind: PushKind; lang: string;
+  body_ro?: string | null; body_ru?: string | null; war_id?: string | null;
+}, image?: string) {
+  return {
+    message: {
+      token: item.token,
+      notification: { ...pushCopy(item.kind, item.lang, item.body_ro, item.body_ru), ...(image ? { image } : {}) },
+      data: { path: pushPath(item.kind, item.war_id) },
+      android: {
+        priority: 'HIGH',
+        ttl: '3600s',
+        notification: {
+          channel_id: PHONE_ALERT_CHANNEL,
+          notification_priority: 'PRIORITY_HIGH',
+          sound: 'default',
+          default_sound: true,
+          default_vibrate_timings: true,
+          ...(image ? { image } : {}),
+        },
+      },
+    },
+  };
+}
+
+export async function deliverPhoneBatch<T>(items: readonly T[], deliver: (item: T) => Promise<void>) {
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(10, items.length) }, async () => {
+    while (next < items.length) {
+      const item = items[next++];
+      if (item !== undefined) await deliver(item);
+    }
+  }));
+}

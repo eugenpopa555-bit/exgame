@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { registerPhone } from '@/lib/push.functions';
-import { hasAndroidPush, PushNotifications, rememberPhoneToken } from '@/lib/native-push';
+import { hasAndroidPush, PushNotifications, rememberPhoneToken, preparePhoneAlerts } from '@/lib/native-push';
 import { safePushDestination } from '@/lib/push-policy';
 
 export function PhonePush() {
@@ -18,6 +18,7 @@ export function PhonePush() {
     let live = true;
     const handles: Array<{ remove: () => Promise<void> }> = [];
     async function setup() {
+      await preparePhoneAlerts();
       const tokenListener = await PushNotifications.addListener('registration', ({ value }) => {
         if (!live) return;
         rememberPhoneToken(value);
@@ -55,6 +56,7 @@ export function PhonePushControl() {
   return <Button variant="ghost" disabled={busy} className="w-full justify-start gap-2 px-5" onClick={async () => {
     setBusy(true);
     try {
+      await preparePhoneAlerts();
       const permission = await PushNotifications.requestPermissions();
       if (permission.receive !== 'granted') {
         toast.error(lang === 'ru' ? 'Разрешите уведомления в настройках телефона.' : 'Permite notificările din setările telefonului.');
