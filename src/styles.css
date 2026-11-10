@@ -111,6 +111,10 @@
   --kw-player-band: oklch(0.4 0.07 65);
   --kw-player-edge: oklch(0.12 0.008 285);
   --kw-player-text-shadow: 0 1px 2px var(--kw-player-edge);
+  --game-search-row: linear-gradient(100deg, oklch(0.4 0.025 155 / 82%), oklch(0.34 0.025 155 / 72%));
+  --game-search-edge: oklch(0.83 0.025 180 / 55%);
+  --game-search-ink: oklch(0.96 0.015 100);
+  --game-search-shadow: oklch(0.12 0.025 285 / 90%);
   --ranking-surface: linear-gradient(180deg, oklch(0.19 0.035 260 / 96%), var(--background));
   --ranking-shade: linear-gradient(180deg, var(--background) 0%, transparent 25%, oklch(0.14 0.03 285 / 35%) 65%, var(--background) 100%);
   --ranking-dock: linear-gradient(120deg, var(--secondary), var(--primary));
@@ -426,6 +430,36 @@
 .lucky-start img { position: absolute; top: -16px; left: -6px; width: calc(100% + 12px); max-width: none; height: 43px; pointer-events: none; }
 .lucky-start:disabled { opacity: .6; }
 @media (prefers-reduced-motion: reduce) { .lucky-wheel { transition: none; } .lucky-wheel::before { animation: none; } }
+
+/* Free Fire-style search result: square portrait, Prime crest and a long rectangular band. */
+.ff-search-result { min-width: 0; }
+.ff-search-game-row { display: flex; align-items: stretch; min-height: 92px; overflow: visible; border: 1px solid var(--game-search-edge); border-bottom: 3px solid var(--game-search-edge); border-radius: 0; background: var(--game-search-row); box-shadow: inset 0 1px 0 color-mix(in oklch, var(--game-search-ink) 16%, transparent); }
+.ff-search-profile { display: flex; flex: 1; align-items: center; min-width: 0; gap: 12px; padding: 4px 8px 4px 4px; text-align: left; }
+.ff-search-avatar { position: relative; flex: 0 0 82px; width: 82px; height: 82px; }
+.ff-search-avatar-image, .ff-search-avatar > img, .ff-search-avatar > span:not(.ff-search-prime) { width: 82px; height: 82px; border: 3px solid var(--game-search-ink); border-radius: 0; object-fit: cover; background: var(--muted); color: var(--foreground); }
+.ff-search-star { position: absolute; z-index: 3; top: -10px; left: -9px; width: 32px; height: 32px; color: var(--gold); filter: drop-shadow(0 1px 1px var(--game-search-shadow)) drop-shadow(0 0 4px var(--gold)); transform: rotate(-8deg); }
+.ff-search-prime { position: absolute; z-index: 2; top: -8px; right: -12px; filter: drop-shadow(0 1px 2px var(--game-search-shadow)); }
+.ff-search-copy { display: flex; flex: 1; flex-direction: column; align-self: stretch; justify-content: center; min-width: 0; padding-block: 8px; }
+.ff-search-name { display: block; overflow: hidden; color: var(--gold); font-family: var(--font-display); font-size: 19px; font-weight: 400; line-height: 1.35; text-overflow: ellipsis; text-shadow: 0 2px 1px var(--game-search-shadow); white-space: nowrap; }
+.ff-search-details { display: flex; align-items: center; justify-content: space-between; min-width: 0; gap: 10px; margin-top: 7px; color: var(--game-search-ink); font-family: var(--font-display); font-size: 14px; line-height: 1.25; text-shadow: 0 2px 1px var(--game-search-shadow); }
+.ff-search-clan { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ff-search-level { flex-shrink: 0; white-space: nowrap; }
+.ff-search-follow { display: grid; flex: 0 0 42px; align-self: center; width: 38px; height: 38px; margin-right: 8px; place-items: center; border: 1px solid var(--game-search-edge); border-radius: 0; background: color-mix(in oklch, var(--background) 45%, transparent); color: var(--gold); }
+.ff-search-follow[aria-pressed="true"] { border-color: var(--gold); background: color-mix(in oklch, var(--gold) 15%, var(--background)); }
+.ff-search-follow svg { width: 23px; height: 23px; }
+.ff-search-extras { display: flex; align-items: center; justify-content: space-between; min-height: 27px; gap: 8px; padding: 3px 7px; border-right: 1px solid var(--game-search-edge); border-bottom: 1px solid var(--game-search-edge); border-left: 1px solid var(--game-search-edge); background: color-mix(in oklch, var(--background) 80%, transparent); font-size: 10px; }
+.ff-search-mutual { display: flex; align-items: center; min-width: 0; gap: 2px; overflow: hidden; color: var(--foreground); font-family: var(--font-display); text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+.ff-search-mutual svg { flex-shrink: 0; width: 14px; height: 14px; color: var(--gold); }
+.ff-search-online { flex-shrink: 0; color: var(--gold); font-weight: 700; }
+.ff-search-offline { flex-shrink: 0; color: var(--muted-foreground); }
+@media (max-width: 380px) {
+  .ff-search-game-row { min-height: 80px; }
+  .ff-search-avatar, .ff-search-avatar-image, .ff-search-avatar > img, .ff-search-avatar > span:not(.ff-search-prime) { width: 70px; height: 70px; flex-basis: 70px; }
+  .ff-search-profile { gap: 9px; }
+  .ff-search-name { font-size: 16px; }
+  .ff-search-details { gap: 6px; font-size: 12px; }
+  .ff-search-follow { flex-basis: 36px; width: 34px; height: 34px; margin-right: 5px; }
+}
 
 /* Shared winter skin: pointer-inert ornaments preserve existing controls. */
 .winter-app {

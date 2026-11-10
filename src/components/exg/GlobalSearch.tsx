@@ -6,7 +6,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { getPlayer, searchPlayers, sendFriendRequest, respondFriendRequest, playerSearchMeta, mutualFriends, type PublicPlayer, type SearchMeta } from "@/lib/players.functions";
-import { ChevronRight, UserPlus, UserCheck } from "lucide-react";
+import { ChevronRight, Star, UserPlus, UserCheck } from "lucide-react";
 import { setPlayerFollow } from "@/lib/following.functions";
 import { useQueryClient } from "@tanstack/react-query";
 import { StoredAvatar } from "./Img";
@@ -166,27 +166,37 @@ export function GlobalSearch() {
                     {res.results.map((p) => {
                       const m = p.id ? meta[p.id] : undefined;
                       return (
-                      <li key={p.id ?? p.uid} className="flex items-stretch overflow-hidden rounded-xl border border-border bg-card/60 hover:border-primary">
-                        <button onClick={() => openPlayer(p)} className="flex min-w-0 flex-1 items-center gap-2 p-2 text-left" aria-label={p.nickname ?? "—"}>
-                          <span className="relative shrink-0">
-                            <StoredAvatar bucket="avatars" path={p.avatar} fallback={(p.nickname ?? "EX").slice(0, 2).toUpperCase()} className="h-12 w-12 rounded-sm border-2 border-foreground/80" />
-                            <PrimeBadge level={p.prime} size={22} className="absolute -right-2 -top-2 drop-shadow" />
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <b className="block truncate text-sm">{p.nickname ?? "—"}</b>
-                            <span className="block truncate text-[12px] font-semibold text-gold">{p.clanName ?? L("Fără clan", "Без клана")}</span>
-                            <span className="block truncate text-[11px] text-muted-foreground">{L("Nv.", "Ур.")}{p.level ?? "—"} · {p.uid ?? "—"}</span>
-                            {!p.registered && <span className="block text-[11px] text-muted-foreground">{L("Nu e în EX GAMING", "Не в EX GAMING")}</span>}
-                            {m && !m.self && <span className={`block text-[11px] font-semibold ${m.online ? "text-gold" : "text-muted-foreground"}`}>{m.online ? L("Online", "Онлайн") : L("Offline", "Оффлайн")}</span>}
-                          </span>
-                        </button>
-                        {m && !m.self && (
-                          <button onClick={() => showMutual(p)} className="flex shrink-0 items-center gap-0.5 px-1.5 font-display text-[11px] uppercase">
-                            {m.mutual} {L("prieteni comuni", "общие друзья")} <ChevronRight className="h-4 w-4 text-gold" />
+                      <li key={p.id ?? p.uid} className="ff-search-result">
+                        <div className="ff-search-game-row">
+                          <button onClick={() => openPlayer(p)} className="ff-search-profile" aria-label={p.nickname ?? "—"}>
+                            <span className="ff-search-avatar">
+                              <StoredAvatar bucket="avatars" path={p.avatar} fallback={(p.nickname ?? "EX").slice(0, 2).toUpperCase()} className="ff-search-avatar-image" />
+                              {m?.following && <Star className="ff-search-star" fill="currentColor" strokeWidth={1.5} aria-hidden />}
+                              <PrimeBadge level={p.prime} size={32} className="ff-search-prime" />
+                            </span>
+                            <span className="ff-search-copy">
+                              <b className="ff-search-name">{p.nickname ?? "—"}</b>
+                              <span className="ff-search-details">
+                                <span className="ff-search-clan">{p.clanName ?? L("Fără clan", "Без клана")}</span>
+                                <span className="ff-search-level">{L("Nv.", "Ур.")}{p.level ?? "—"}</span>
+                              </span>
+                            </span>
                           </button>
-                        )}
-                        {m && !m.self && (
-                          <button onClick={() => quickFollow(p)} className={`flex w-11 shrink-0 items-center justify-center ${m.following ? "text-primary" : "text-gold"}`} aria-pressed={m.following} aria-label={m.following ? L("Urmărești", "Подписан") : L("Urmărește", "Подписаться")}>{m.following ? <UserCheck className="h-6 w-6" /> : <UserPlus className="h-6 w-6" />}</button>
+                          {m && !m.self && (
+                            <button onClick={() => quickFollow(p)} className="ff-search-follow" aria-pressed={m.following} aria-label={m.following ? L("Urmărești", "Подписан") : L("Urmărește", "Подписаться")}>
+                              {m.following ? <UserCheck aria-hidden /> : <UserPlus aria-hidden />}
+                            </button>
+                          )}
+                        </div>
+                        {(m && !m.self || !p.registered) && (
+                          <div className="ff-search-extras">
+                            {m && !m.self && <button onClick={() => showMutual(p)} className="ff-search-mutual">
+                              {m.mutual} {L("prieteni comuni", "общие друзья")} <ChevronRight aria-hidden />
+                            </button>}
+                            <span className={m?.online ? "ff-search-online" : "ff-search-offline"}>
+                              {!p.registered ? L("Nu e în EX GAMING", "Не в EX GAMING") : m?.online ? L("Online", "Онлайн") : L("Offline", "Оффлайн")}
+                            </span>
+                          </div>
                         )}
                       </li>
                     ); })}
