@@ -17,6 +17,7 @@ import { searchPlayers } from '@/lib/players.functions';
 import { StoredAvatar } from '@/components/exg/Img';
 import { NewYearGarland } from '@/components/exg/NewYearDecor';
 import { uploadRaceFinishPhoto } from '@/lib/race-finish.functions';
+import { createRaceFinishConfirmation } from '@/lib/race-finish-flow';
 import { DiamondScene, type RaceHud } from '@/game/diamond-racing/scene';
 import { RaceStartCeremony } from '@/game/diamond-racing/ceremony';
 import { Pedal, SteeringArrows, SteeringWheel, TiltSteering } from '@/game/diamond-racing/controls';
@@ -370,8 +371,8 @@ function RaceView({ room, members, userId, L, onBack }: { room: Room; members: M
   const wrapper = useRef<HTMLDivElement>(null);
   const remotes = useRef(new Map<string, Remote>());
   const watch = useRef<string | null>(null);
-  const finished = useRef(false);
   const finishRequest = useRef<Promise<{ data: unknown }> | null>(null);
+  const confirmFinish = useMemo(() => createRaceFinishConfirmation(() => Promise.resolve(supabase.rpc('finish_race_room', { _room: room.id }))), [room.id]);
   const captureStarted = useRef(false);
   const finishPhotoUrl = useRef<string | null>(null);
   const beforeStep = useRef<((state: RaceState, dt: number) => void) | null>(null);
@@ -460,10 +461,6 @@ function RaceView({ room, members, userId, L, onBack }: { room: Room; members: M
           const start = grid[players.findIndex(player => player.user_id === o.user_id)] ?? versusGridPosition(i, players.length);
           return { id: i, ...start, speed: 0, targetLateral: start.lateral, pace: 0, decisionIn: 1 };
         });
-        if (state.phase === 'won' && !finished.current) {
-          finished.current = true;
-          finishRequest.current = Promise.resolve(supabase.rpc('finish_race_room', { _room: room.id }));
-        }
       } else {
         const target = watch.current ? remotes.current.get(watch.current) : undefined;
         if (target) {
@@ -481,7 +478,10 @@ function RaceView({ room, members, userId, L, onBack }: { room: Room; members: M
     return () => { beforeStep.current = null; };
   }, [amPlayer, others, players, room.id, startsAt, grid]);
 
-  const onHud = useCallback((next: RaceHud) => setHud(next), []);
+  const onHud = useCallback((next: RaceHud) => {
+    if (amPlayer) finishRequest.current = confirmFinish(next.phase);
+    setHud(next);
+  }, [amPlayer, confirmFinish]);
   const noop = useCallback(() => undefined, []);
   const place = 1 + others.filter(o => (remotes.current.get(o.user_id)?.p ?? 0) > hud.progress).length;
   const speed = Math.round(hud.speed * 3.6);

@@ -39,7 +39,8 @@ describe('Telegram DEMO race results', () => {
   it('uses the immutable result JPEG and omits the in-app notification button', () => {
     expect(sql).toContain("'https://exgame.app/api/public/race-result-image/'||rid::text");
     expect(job).toContain("photo ? 'sendPhoto' : 'sendMessage'");
-    expect(job).toContain('if (raceResult) photo = media.image_path');
+    expect(job).toContain('photo = media.image_path');
+    expect(job).toContain("db.storage.from('race-results').download");
     expect(job).toContain("...(raceResult ? {} : { reply_markup:");
   });
 

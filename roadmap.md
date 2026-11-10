@@ -1,4 +1,5 @@
 # Finish photos and Telegram versus cards
+- [x] Fixed a first-won-HUD/next-frame race that skipped uploads: confirmation now starts before the capture effect. Telegram preparation and JPEG rendering require the actual private capture, with retry and no avatar fallback/cache. Nineteen tests passed; live local result endpoint returned 503/no-store for a real missing capture. Real two-phone upload/delivery remains blocked by unavailable requesting-user session and requires publishing; prior unsaved screenshots cannot be recovered.
 - [x] Moved the flag marshal above and beside the cars in DIAMOND and DEMO; final 844×390 browser capture shows no overlap with any car.
 - [x] Capture the actual finishing car in a gold-framed in-app photo; only the database-confirmed winner can attach the bounded private JPEG to the immutable rematch result.
 - [x] Include the winner's real car photo, crown and all 2–6 participants in the Telegram-only result card after the room finishes; accepted-member delivery authorization and private storage remain enforced. Actual 1200×630 JPEGs with two and five pilots rendered and were visually checked.

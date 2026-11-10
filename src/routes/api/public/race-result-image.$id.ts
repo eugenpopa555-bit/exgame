@@ -10,7 +10,12 @@ export const Route = createFileRoute('/api/public/race-result-image/$id')({
     const players = raceResultPlayers(data?.players);
     if (!data || !players.some(player => player.user_id === data.winner_id)) return new Response('Not found', { status: 404 });
     const { renderRaceResultImage } = await import('@/lib/race-result-image.server');
-    const bytes = await renderRaceResultImage({ winnerId: data.winner_id, players, finishImagePath: data.finish_image_path });
-    return new Response(bytes, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=60', 'X-Content-Type-Options': 'nosniff' } });
+    try {
+      const bytes = await renderRaceResultImage({ winnerId: data.winner_id, players, finishImagePath: data.finish_image_path });
+      return new Response(bytes, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
+    } catch (error) {
+      console.error('Race result photo unavailable', error);
+      return new Response('Photo not yet available', { status: 503, headers: { 'Cache-Control': 'no-store', 'Retry-After': '120' } });
+    }
   } } },
 });

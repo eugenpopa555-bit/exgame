@@ -70,15 +70,14 @@ export async function renderRaceResultImage({ winnerId, players, finishImagePath
     for (const item of data ?? []) if (item.path && item.signedUrl) signed.set(item.path, item.signedUrl);
   }
   const urls = players.map(player => player.avatar ? defaultAvatarUrl(player.avatar) ?? signed.get(player.avatar) ?? null : null);
-  let finishUrl: string | null = null;
+  let finishPhoto: Bitmap | null = null;
   if (finishImagePath && /^[0-9a-f-]{36}\/[0-9]+\/[0-9a-f-]{36}\.jpg$/i.test(finishImagePath)) {
-    const { data } = await supabaseAdmin.storage.from('race-results').createSignedUrl(finishImagePath, 3600);
-    finishUrl = data?.signedUrl ?? null;
+    const { data, error } = await supabaseAdmin.storage.from('race-results').download(finishImagePath);
+    if (error || !data) throw new Error('Finish photo not yet available');
+    finishPhoto = await P.decodeJPEGFromStream(Readable.from([new Uint8Array(await data.arrayBuffer())]));
   }
-  const [photos, finishPhoto] = await Promise.all([
-    Promise.all(urls.map(url => url ? bitmap(url).catch(() => null) : null)),
-    finishUrl ? bitmap(finishUrl).catch(() => null) : null,
-  ]);
+  if (!finishPhoto) throw new Error('Finish photo not yet available');
+  const photos = await Promise.all(urls.map(url => url ? bitmap(url).catch(() => null) : null));
   const ordered = players.map((player, index) => ({ player, photo: photos[index] })).sort((a, b) => Number(b.player.user_id === winnerId) - Number(a.player.user_id === winnerId));
   const winner = ordered.find(entry => entry.player.user_id === winnerId) ?? ordered[0];
 
@@ -91,15 +90,11 @@ export async function renderRaceResultImage({ winnerId, players, finishImagePath
   ctx.fillStyle = '#8fd9ff'; ctx.font = '18px EXRaceNames'; ctx.fillText('FOTO FINIȘ · REZULTATUL CURSEI', 54, 94);
   ctx.fillStyle = '#f5d329'; ctx.font = '24px EXRaceDisplay'; ctx.fillText('exgame.app', 1000, 72);
 
-  // Framed winner photograph on the left; the avatar is a safe fallback while an upload is unavailable.
+  // Never replace the actual finish capture with an avatar or a placeholder.
   ctx.fillStyle = '#f5d329'; ctx.fillRect(30, 134, 500, 422);
   ctx.fillStyle = '#18324a'; ctx.fillRect(36, 140, 488, 410);
   ctx.fillStyle = '#0b1b2a'; ctx.fillRect(40, 144, 480, 320);
-  if (finishPhoto) drawCover(ctx, finishPhoto, 40, 144, 480, 320);
-  else if (winner?.photo) drawCover(ctx, winner.photo, 170, 164, 220, 220);
-  else {
-    ctx.fillStyle = '#8fd9ff'; ctx.font = '82px EXRaceDisplay'; centered(ctx, 'EX', 40, 480, 330);
-  }
+  drawCover(ctx, finishPhoto, 40, 144, 480, 320);
   crown(ctx, 280, 121, 38);
   ctx.fillStyle = '#f5d329'; ctx.font = '21px EXRaceDisplay'; centered(ctx, 'CÂȘTIGĂTOR', 40, 480, 501);
   const winnerName = raceImageName(winner?.player.nickname ?? '') || 'Jucător';

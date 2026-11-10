@@ -20,7 +20,14 @@ export const Route = createFileRoute('/api/public/jobs/telegram-alerts')({
         let photo: string | undefined;
         const raceResult = !!media?.image_path && /^https:\/\/exgame\.app\/api\/public\/race-result-image\/[0-9a-f-]{36}$/i.test(media.image_path);
         if (media?.image_path) {
-          if (raceResult) photo = media.image_path;
+          if (raceResult) {
+            const resultId = media.image_path.split('/').pop();
+            const { data: result, error: resultError } = await db.from('race_results').select('finish_image_path').eq('id', resultId ?? '').maybeSingle();
+            if (resultError || !result?.finish_image_path) throw new Error('Finish photo not yet available');
+            const { data: capture, error: captureError } = await db.storage.from('race-results').download(result.finish_image_path);
+            if (captureError || !capture) throw new Error('Finish photo not yet available');
+            photo = media.image_path;
+          }
           else {
             const { data: signed, error: signError } = await db.storage.from('site-media').createSignedUrl(media.image_path, 3600);
             if (signError || !signed?.signedUrl) throw new Error('Image unavailable');
@@ -44,7 +51,10 @@ export const Route = createFileRoute('/api/public/jobs/telegram-alerts')({
           if (code === 403) await db.from('telegram_links').delete().eq('chat_id', item.chat_id);
           await save((code === 429 || code >= 500) && item.attempts < 5 ? 'pending' : 'failed', Math.max(120, payload.parameters?.retry_after ?? 0));
         }
-      } catch { await save(item.attempts < 5 ? 'pending' : 'failed'); }
+      } catch (error) {
+        console.error('Telegram delivery preparation failed', error);
+        await save(item.attempts < 5 ? 'pending' : 'failed');
+      }
     }
     return Response.json({ sent }, { headers: { 'Cache-Control': 'no-store' } });
   } } },
