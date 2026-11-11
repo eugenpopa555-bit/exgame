@@ -15,3 +15,19 @@ describe("App opening", () => {
     expect(appEntryState(false, "player-id")).toBe("loading");
   });
 });
+describe("Visitor sign-in setting", () => {
+  it("lets signed-out visitors browse when the admin turns it OFF", () => {
+    expect(appEntryState(true, null, false)).toBe("guest");
+  });
+  it("requires sign-in when ON", () => {
+    expect(appEntryState(true, null, true)).toBe("login");
+  });
+  it("waits for the setting before deciding for signed-out visitors", () => {
+    expect(appEntryState(true, null, null)).toBe("loading");
+  });
+  it("fails closed when the setting is missing", async () => {
+    const { visitorAuthRequired } = await import("@/lib/app-entry");
+    expect(visitorAuthRequired(null)).toBe(true);
+    expect(visitorAuthRequired({ visitor_auth_required: false })).toBe(false);
+  });
+});

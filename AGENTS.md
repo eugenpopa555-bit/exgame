@@ -24,7 +24,7 @@
 - Information entries use category FK (restrict delete); shared HTTPS links handle names/URLs safely.
 - Clan registration and leadership use verified Free Fire captain UID and guild identity; captain transfers run atomically through a service-only database function, and deferred member requests are delivered by a clan trigger; why: old leaders must lose control and absent leaders must not lose applications.
 - In-game officer/co-leader roles require documented provider fields; manual role assignment is not presented as a Free Fire role; why: the current provider exposes captain identity but no verified member ranks.
-- App entry waits for restored auth state, sends signed-out home visitors to the existing /auth screen, and returns authenticated players home; why: sign-in appears first without flashing home or interrupting valid sessions and public invitation/recovery links.
+- App entry waits for restored auth state and the superadmin-controlled `visitor_auth_required` setting (missing = required); when off, signed-out visitors browse public pages while admin, private data and sensitive server functions keep their own auth checks; why: guest browsing never widens data access.
 - Home prize promotion uses a separate display-only prize schedule; why: animation changes must not overwrite stored rounds or winner payouts.
 - Tournament and Messages share the BackButton control; why: their navigation-free screens need a consistent, always-visible return action.
 - Tournament uses bounded verified-score pages and an independent count/nearest-predecessor query for own-clan standing, ordered by points descending then ID ascending; why: ranks and progress stay correct beyond the loaded page and ties remain stable without editable scores.

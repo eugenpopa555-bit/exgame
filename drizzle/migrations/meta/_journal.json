@@ -295,6 +295,13 @@
       "when": 1794257370260,
       "tag": "0041_race_finish_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1794405010835,
+      "tag": "0042_visitor_auth_setting",
+      "breakpoints": true
     }
   ]
 }

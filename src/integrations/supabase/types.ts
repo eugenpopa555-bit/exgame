@@ -1384,6 +1384,7 @@ export type Database = {
           rules_ro: string
           rules_ru: string
           updated_at: string
+          visitor_auth_required: boolean
           winter_enabled: boolean
         }
         Insert: {
@@ -1396,6 +1397,7 @@ export type Database = {
           rules_ro?: string
           rules_ru?: string
           updated_at?: string
+          visitor_auth_required?: boolean
           winter_enabled?: boolean
         }
         Update: {
@@ -1408,6 +1410,7 @@ export type Database = {
           rules_ro?: string
           rules_ru?: string
           updated_at?: string
+          visitor_auth_required?: boolean
           winter_enabled?: boolean
         }
         Relationships: []

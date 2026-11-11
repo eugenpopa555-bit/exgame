@@ -418,6 +418,18 @@ export const adminSetSeason = createServerFn({ method: 'POST' })
     return saved;
   });
 
+export const adminSetVisitorAuth = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(seasonInput)
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context);
+    const db = await admin();
+    const { data: saved, error } = await db.from('site_settings').update({ visitor_auth_required: data.enabled, updated_at: new Date().toISOString() }).eq('id', 1).select('visitor_auth_required').single();
+    if (error || !saved) throw new Error('Setting could not be saved');
+    await audit(context.userId, 'visitor_auth_update', null, { visitor_auth_required: saved.visitor_auth_required });
+    return saved;
+  });
+
 export const adminSaveSettings = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { rules_ro: string; rules_ru: string; announcement_ro: string; announcement_ru: string }) => ({

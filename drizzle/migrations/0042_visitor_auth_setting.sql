@@ -1,0 +1,2 @@
+ALTER TABLE public.site_settings ADD COLUMN visitor_auth_required boolean NOT NULL DEFAULT true;
+COMMENT ON COLUMN public.site_settings.visitor_auth_required IS 'When false, signed-out visitors may browse public pages; writes require verified superadmin through the app server function. Never grants access to private data.';
