@@ -16,7 +16,7 @@ import {
   adminConfirmWinner,
   adminSaveRound,
   adminSaveSettings,
-  adminSetSeason, adminSetVisitorAuth,
+  adminSetSeason,
   adminSetHero,
   adminSetClanStatus,
   adminSetWinnerStatus,
@@ -77,7 +77,6 @@ function Admin() {
         <>
           <h1 className="mb-3 text-2xl">{t("adminPanel")}</h1>
           <SeasonControl />
-          <VisitorAuthControl />
           <nav className="mb-4 flex gap-2 overflow-x-auto pb-1">
             {TABS.map((k) => (
               <button key={k} onClick={() => setTab(k)} className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${tab === k ? "bg-primary text-primary-foreground" : "border border-border"}`}>
@@ -102,35 +101,6 @@ function Admin() {
       )}
     </div>
   );
-}
-
-function VisitorAuthControl() {
-  const { lang } = useI18n();
-  const ru = lang === 'ru';
-  const { data, isLoading } = useSettings();
-  const save = useServerFn(adminSetVisitorAuth);
-  const client = useQueryClient();
-  const [busy, setBusy] = useState(false);
-  const required = data?.visitor_auth_required !== false;
-  return <section className="mb-6 space-y-3 border-b border-border pb-5">
-    <h2 className="text-xl">{ru ? 'Настройки входа' : 'Setări autentificare'}</h2>
-    <div className="flex items-center justify-between gap-4">
-      <label htmlFor="visitor-auth" className="font-semibold">{ru ? 'Обязательный вход для посетителей' : 'Autentificare obligatorie pentru vizitatori'} <span className="text-sm text-muted-foreground">· {required ? 'ON' : 'OFF'}</span></label>
-      <Switch id="visitor-auth" checked={required} disabled={busy || isLoading || !data} onCheckedChange={async enabled => {
-        setBusy(true);
-        try {
-          const saved = await save({ data: { enabled } });
-          client.setQueryData(['settings'], { ...data, ...saved });
-          await client.invalidateQueries({ queryKey: ['settings'] });
-          toast.success(ru ? 'Сохранено для всех' : 'Salvat pentru toți');
-        } catch { toast.error(ru ? 'Не удалось сохранить' : 'Nu s-a putut salva'); }
-        finally { setBusy(false); }
-      }} />
-    </div>
-    <p className="text-sm text-muted-foreground">{ru
-      ? 'OFF: посетители без входа видят публичные страницы, магазин, цены и информацию. ON: сначала вход. Админ-панель, личные данные и платные действия всегда требуют входа.'
-      : 'OFF: vizitatorii fără cont văd paginile publice, magazinul, prețurile și informațiile. ON: se cere autentificarea. Panoul admin, datele private și operațiunile sensibile cer mereu autentificare.'}</p>
-  </section>;
 }
 
 function SeasonControl() {

@@ -7,7 +7,7 @@ import { Countdown } from "@/components/exg/Countdown";
 import { KwSection } from "@/components/exg/KwSection";
 import { HOME_PRIZE_PLACES } from "@/lib/prize-display";
 import { useAuth } from "@/lib/auth";
-import { appEntryState, visitorAuthRequired } from "@/lib/app-entry";
+import { appEntryState } from "@/lib/app-entry";
 import heroSide from "@/assets/hero-side.jpg";
 import { WinterGameEntry } from "@/components/exg/WinterGameEntry";
 
@@ -28,8 +28,7 @@ export const Route = createFileRoute("/")({
 function HomeEntry() {
   const { ready, userId } = useAuth();
   const { t } = useI18n();
-  const { data: settings, isLoading } = useSettings();
-  const state = appEntryState(ready, userId, isLoading ? null : visitorAuthRequired(settings));
+  const state = appEntryState(ready, userId);
   if (state === "loading") return (
     <div role="status" aria-label={t("loading")} className="grid min-h-dvh place-items-center">
       <span className="h-7 w-7 animate-spin rounded-full border-2 border-border border-t-primary motion-reduce:animate-none" />
