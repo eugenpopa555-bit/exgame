@@ -16,6 +16,7 @@ import { Users } from 'lucide-react';
 import { GameShare } from '@/components/exg/GameShare';
 import { getGamePlayCounts } from '@/lib/game-plays.functions';
 import { useAuth } from '@/lib/auth';
+import { WheelWinners } from '@/components/exg/WheelWinners';
 import snowCap from '@/assets/winter-snow-cap.png';
 
 export const Route = createFileRoute('/gaming/')({
@@ -45,7 +46,7 @@ function GamingCatalog() {
         <NewYearGarland />
         <BackButton />
         <h1 className="winter-heading flex-1 text-center text-2xl italic">{L('GAMING', 'ИГРЫ')}</h1>
-        {winter ? <Snowflake className="text-secondary" aria-hidden="true" /> : <Gamepad2 className="text-primary" aria-hidden="true" />}
+        {userId ? <WheelWinners /> : winter ? <Snowflake className="text-secondary" aria-hidden="true" /> : <Gamepad2 className="text-primary" aria-hidden="true" />}
       </header>
       <div className="mb-6 mt-5 text-center">
         <p className="text-xs text-secondary">{winter ? 'EX GAMING · WINTERLANDS' : 'EX GAMING'}</p>
