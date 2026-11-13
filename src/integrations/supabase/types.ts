@@ -433,6 +433,110 @@ export type Database = {
           },
         ]
       }
+      game_reward_controls: {
+        Row: {
+          daily_limit_usd: number
+          diamond_enabled: boolean
+          diamond_prize: number
+          id: boolean
+          updated_at: string
+          wheel_enabled: boolean
+        }
+        Insert: {
+          daily_limit_usd?: number
+          diamond_enabled?: boolean
+          diamond_prize?: number
+          id?: boolean
+          updated_at?: string
+          wheel_enabled?: boolean
+        }
+        Update: {
+          daily_limit_usd?: number
+          diamond_enabled?: boolean
+          diamond_prize?: number
+          id?: boolean
+          updated_at?: string
+          wheel_enabled?: boolean
+        }
+        Relationships: []
+      }
+      game_reward_orders: {
+        Row: {
+          budget_day: string | null
+          created_at: string
+          diamonds: number
+          ff_region: string
+          ff_uid: string
+          game: string
+          id: string
+          lease_id: string | null
+          max_price_usd: number | null
+          product_id: string | null
+          source_id: string
+          status: string
+          supplier_order_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          budget_day?: string | null
+          created_at?: string
+          diamonds: number
+          ff_region: string
+          ff_uid: string
+          game: string
+          id?: string
+          lease_id?: string | null
+          max_price_usd?: number | null
+          product_id?: string | null
+          source_id: string
+          status?: string
+          supplier_order_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          budget_day?: string | null
+          created_at?: string
+          diamonds?: number
+          ff_region?: string
+          ff_uid?: string
+          game?: string
+          id?: string
+          lease_id?: string | null
+          max_price_usd?: number | null
+          product_id?: string | null
+          source_id?: string
+          status?: string
+          supplier_order_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_reward_orders_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      game_reward_spending: {
+        Row: {
+          day: string
+          reserved_usd: number
+        }
+        Insert: {
+          day: string
+          reserved_usd?: number
+        }
+        Update: {
+          day?: string
+          reserved_usd?: number
+        }
+        Relationships: []
+      }
       game_schedules: {
         Row: {
           always_open: boolean
@@ -744,6 +848,21 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      nexus_request_slots: {
+        Row: {
+          minute: string
+          requests: number
+        }
+        Insert: {
+          minute: string
+          requests: number
+        }
+        Update: {
+          minute?: string
+          requests?: number
+        }
+        Relationships: []
       }
       notifications: {
         Row: {
@@ -1768,6 +1887,7 @@ export type Database = {
         Args: { _role: string; _room: string }
         Returns: string
       }
+      nexus_take_request_slot: { Args: never; Returns: boolean }
       player_follow_state: {
         Args: { _uid?: string; _user?: string }
         Returns: {
@@ -1817,6 +1937,10 @@ export type Database = {
       racing_status: { Args: never; Returns: Json }
       record_game_play: { Args: { _game: string }; Returns: boolean }
       register_push_device: { Args: { _token: string }; Returns: undefined }
+      reserve_game_reward: {
+        Args: { _id: string; _price: number; _product: string }
+        Returns: string
+      }
       respond_race_invite: {
         Args: { _accept: boolean; _room: string }
         Returns: string

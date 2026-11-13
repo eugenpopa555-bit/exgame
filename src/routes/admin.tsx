@@ -27,6 +27,7 @@ import { btnGhost, btnSm, field } from "@/components/exg/ui";
 import { SponsorsAdmin } from "@/components/exg/SponsorsAdmin";
 import { ShopAdmin } from "@/components/exg/ShopAdmin";
 import { GameScheduleAdmin } from "@/components/exg/GameScheduleAdmin";
+import { GameRewardAdmin } from '@/components/exg/GameRewardAdmin';
 import { prepareImage, uploadImage, useSignedUrl } from "@/lib/storage";
 import { sendGlobalPhoneNotification } from "@/lib/push.functions";
 import { Button } from "@/components/ui/button";
@@ -96,7 +97,7 @@ function Admin() {
           {tab === "admin_logs" && <LogsTab />}
           {tab === "admin_sponsors" && <SponsorsAdmin />}
           {tab === "admin_shop" && <ShopAdmin />}
-          {tab === "admin_games" && <GameScheduleAdmin />}
+          {tab === "admin_games" && <><GameRewardAdmin /><GameScheduleAdmin /></>}
         </>
       )}
     </div>

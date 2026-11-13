@@ -302,6 +302,13 @@
       "when": 1794405010835,
       "tag": "0042_visitor_auth_setting",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1794576312855,
+      "tag": "0043_owner_funded_game_reward_controls",
+      "breakpoints": true
     }
   ]
 }
