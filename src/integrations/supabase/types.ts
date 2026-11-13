@@ -573,6 +573,32 @@ export type Database = {
         }
         Relationships: []
       }
+      gaming_reminder_events: {
+        Row: {
+          created_at: string
+          event_key: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          event_key: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          event_key?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gaming_reminder_events_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       guild_join_intents: {
         Row: {
           clan_id: string | null
@@ -1124,12 +1150,14 @@ export type Database = {
           body_ru: string | null
           clan_id: string | null
           created_at: string
+          destination_path: string | null
           event_key: string
           id: string
           image_path: string | null
           kind: string
           lease_id: string | null
           message_id: string | null
+          public_image_url: string | null
           status: string
           token: string
           user_id: string
@@ -1142,12 +1170,14 @@ export type Database = {
           body_ru?: string | null
           clan_id?: string | null
           created_at?: string
+          destination_path?: string | null
           event_key: string
           id?: string
           image_path?: string | null
           kind: string
           lease_id?: string | null
           message_id?: string | null
+          public_image_url?: string | null
           status?: string
           token: string
           user_id: string
@@ -1160,12 +1190,14 @@ export type Database = {
           body_ru?: string | null
           clan_id?: string | null
           created_at?: string
+          destination_path?: string | null
           event_key?: string
           id?: string
           image_path?: string | null
           kind?: string
           lease_id?: string | null
           message_id?: string | null
+          public_image_url?: string | null
           status?: string
           token?: string
           user_id?: string
@@ -1636,11 +1668,13 @@ export type Database = {
           body_ru: string
           chat_id: number
           created_at: string
+          destination_path: string | null
           event_key: string
           id: string
           image_path: string | null
           lease_id: string | null
           notification_id: string | null
+          public_image_url: string | null
           race_result_id: string | null
           status: string
           user_id: string
@@ -1653,11 +1687,13 @@ export type Database = {
           body_ru: string
           chat_id: number
           created_at?: string
+          destination_path?: string | null
           event_key: string
           id?: string
           image_path?: string | null
           lease_id?: string | null
           notification_id?: string | null
+          public_image_url?: string | null
           race_result_id?: string | null
           status?: string
           user_id: string
@@ -1670,11 +1706,13 @@ export type Database = {
           body_ru?: string
           chat_id?: number
           created_at?: string
+          destination_path?: string | null
           event_key?: string
           id?: string
           image_path?: string | null
           lease_id?: string | null
           notification_id?: string | null
+          public_image_url?: string | null
           race_result_id?: string | null
           status?: string
           user_id?: string
@@ -1934,6 +1972,7 @@ export type Database = {
       }
       create_race_room: { Args: never; Returns: string }
       end_race_room: { Args: { _room: string }; Returns: string }
+      enqueue_scheduled_gaming_alerts: { Args: never; Returns: number }
       finish_race_room: { Args: { _room: string }; Returns: string }
       game_is_open: { Args: { _game: string }; Returns: boolean }
       game_is_unlimited: { Args: { _game: string }; Returns: boolean }

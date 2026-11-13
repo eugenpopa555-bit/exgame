@@ -344,6 +344,13 @@
       "when": 1794578415149,
       "tag": "0048_restrict_selected_schedule_and_shop_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1794586907725,
+      "tag": "0049_scheduled_gaming_reminders",
+      "breakpoints": true
     }
   ]
 }

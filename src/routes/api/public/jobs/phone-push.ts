@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { authenticateCronRequest } from '@/integrations/supabase/cron-auth';
 import type { PushKind } from '@/lib/push-policy';
 import { deliverPhoneBatch, phoneMessage } from '@/lib/phone-delivery';
+import { gamingAlertImage } from '@/lib/gaming-alerts';
 
 export const Route = createFileRoute('/api/public/jobs/phone-push')({
   server: { handlers: { POST: async ({ request }) => {
@@ -11,6 +12,8 @@ export const Route = createFileRoute('/api/public/jobs/phone-push')({
     const connectionKey = process.env['FIREBASE_MESSAGING_API_KEY'];
     if (!apiKey || !connectionKey) return Response.json({ error: 'Sending not configured' }, { status: 503 });
     const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
+    const { error: enqueueError } = await db.rpc('enqueue_scheduled_gaming_alerts');
+    if (enqueueError) return Response.json({ error: 'Gaming reminders unavailable' }, { status: 503 });
     const { data: deliveries, error } = await db.rpc('claim_phone_push', { _limit: 50 });
     if (error) return Response.json({ error: 'Queue unavailable' }, { status: 503 });
     let sent = 0;
@@ -18,8 +21,8 @@ export const Route = createFileRoute('/api/public/jobs/phone-push')({
     await deliverPhoneBatch(deliveries ?? [], async item => {
       try {
         const kind = item.kind as PushKind;
-        const { data: media } = await db.from('push_deliveries').select('image_path').eq('id', item.id).eq('lease_id', item.lease_id).single();
-        let image: string | undefined;
+        const { data: media } = await db.from('push_deliveries').select('image_path,public_image_url,destination_path').eq('id', item.id).eq('lease_id', item.lease_id).single();
+        let image = gamingAlertImage(media?.public_image_url);
         if (kind === 'global' && media?.image_path) {
           const { data: signed, error: signError } = await db.storage.from('site-media').createSignedUrl(media.image_path, 3600);
           if (signError || !signed?.signedUrl) throw new Error('Image unavailable');
@@ -28,7 +31,7 @@ export const Route = createFileRoute('/api/public/jobs/phone-push')({
         const response = await fetch('https://connector-gateway.lovable.dev/firebase_messaging/v1/projects/_/messages:send', {
           method: 'POST', signal: AbortSignal.timeout(8000),
           headers: { Authorization: `Bearer ${apiKey}`, 'X-Connection-Api-Key': connectionKey, 'Content-Type': 'application/json' },
-          body: JSON.stringify(phoneMessage({ ...item, kind }, image)),
+          body: JSON.stringify(phoneMessage({ ...item, kind }, image, media?.destination_path)),
         });
         if (response.ok) {
           const { error: saveError } = await db.from('push_deliveries').update({ status: 'sent' }).eq('id', item.id).eq('lease_id', item.lease_id);

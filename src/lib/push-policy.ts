@@ -16,5 +16,5 @@ export function pushCopy(kind: PushKind, lang: string, ro?: string | null, ru?: 
 }
 export function safePushDestination(path: unknown): string | null {
   if (typeof path !== 'string') return null;
-  return /^\/(?:$|mesaje$|notificari$|kwroom\/[0-9a-f-]{36}$)/i.test(path) ? path : null;
+  return /^\/(?:$|mesaje$|notificari$|gaming$|gaming\/roata-norocului$|kwroom\/[0-9a-f-]{36}$)/i.test(path) ? path : null;
 }

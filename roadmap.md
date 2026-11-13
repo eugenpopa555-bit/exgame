@@ -1,3 +1,6 @@
+# Scheduled gaming notifications
+- [x] Added duplicate-safe wheel-ready alerts and daily RO/RU messages at 09:00/14:00/21:00 Europe/Chisinau through existing minute Telegram/Firebase jobs, three generated public illustrations and direct Gaming destinations. Nineteen tests passed including actual SQL in isolated Postgres; private grants/RLS readback, three image loads and unauthenticated endpoint rejection verified; build OK. Existing activity alerts preserved. Production sending needs publishing; real-device receipt remains unverified, and no mass test messages were sent.
+
 # Single-use game prizes
 - [x] Block repeated wheel submissions after a result and while eligibility is uncertain; database readback confirms unique source IDs and atomic pending/held → sending reservation. Tests cover concurrent processors and repeated runs without production orders. Real signed-in win → delivery remains unavailable without an intended-account session; real delivery activation is unchanged.
 

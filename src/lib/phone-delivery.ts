@@ -1,4 +1,5 @@
 import { pushCopy, pushPath, type PushKind } from './push-policy';
+import { gamingAlertPath } from './gaming-alerts';
 
 // A new channel avoids inheriting the old fallback channel's silent defaults.
 export const PHONE_ALERT_CHANNEL = 'exgame_alerts_v3';
@@ -16,12 +17,12 @@ export const PHONE_ALERT_CHANNEL_OPTIONS = {
 export function phoneMessage(item: {
   token: string; kind: PushKind; lang: string;
   body_ro?: string | null; body_ru?: string | null; war_id?: string | null;
-}, image?: string) {
+}, image?: string, destination?: string | null) {
   return {
     message: {
       token: item.token,
       notification: { ...pushCopy(item.kind, item.lang, item.body_ro, item.body_ru), ...(image ? { image } : {}) },
-      data: { path: pushPath(item.kind, item.war_id) },
+      data: { path: gamingAlertPath(destination, pushPath(item.kind, item.war_id)) },
       android: {
         priority: 'HIGH',
         ttl: '3600s',
