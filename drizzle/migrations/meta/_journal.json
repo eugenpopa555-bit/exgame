@@ -337,6 +337,13 @@
       "when": 1794578295417,
       "tag": "0047_lock_sandbox_attempt_writes",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1794578415149,
+      "tag": "0048_restrict_selected_schedule_and_shop_reads",
+      "breakpoints": true
     }
   ]
 }

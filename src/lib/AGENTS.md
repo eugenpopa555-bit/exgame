@@ -1,4 +1,5 @@
 ## Free Fire data rules
+- Direct schedule reads require a non-banned signed-in profile; shop storage reads additionally require an active catalog image reference, preserving displayed assets without exposing unused files.
 - Sandbox reward trials use a separate read-own table with one immutable attempt per account and a database-issued verification code; only a claimed server task submits the fictitious Nexus order, so tests cannot affect daily spins, real rewards or delivery activation.
 - Real game reward orders use server-only Nexus calls, fixed external IDs, exact verified account regions and atomic daily budget reservations; minute jobs reconcile submitted orders without retrying ambiguous writes, preventing duplicate diamonds and excess supplier spending.
 - Lucky-wheel spins and racing starts (racing_attempts, 24h) use caller-bound database RPCs that also enforce the superadmin-edited game_schedules (open hours in Europe/Chisinau, daily or unlimited) with transactional per-account locking and read-own RLS; demo outcomes never enqueue diamond delivery, preventing extra spins or false prize claims.
