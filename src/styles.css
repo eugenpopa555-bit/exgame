@@ -70,6 +70,9 @@
 }
 
 :root {
+  --boot-grid: oklch(0.7 0.15 250 / 9%);
+  --boot-glow: 0 0 30px oklch(0.7 0.15 250 / 45%);
+  --boot-energy: linear-gradient(90deg, transparent, var(--secondary), var(--primary), transparent);
   --winter-snow: oklch(0.98 0.01 230);
   --winter-ice: oklch(0.82 0.12 224);
   --winter-deep: oklch(0.18 0.045 240);
@@ -133,6 +136,26 @@
   --sidebar-border: oklch(0.32 0.07 295 / 60%);
   --sidebar-ring: oklch(0.6 0.26 300);
 }
+
+.app-loading { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; background: var(--background); color: var(--foreground); isolation: isolate; }
+.app-loading-grid { position: absolute; inset: 0; z-index: -1; background-image: linear-gradient(var(--boot-grid) 1px, transparent 1px), linear-gradient(90deg, var(--boot-grid) 1px, transparent 1px); background-size: 56px 56px; mask-image: linear-gradient(transparent, var(--foreground), transparent); transform: perspective(600px) rotateX(35deg) scale(1.5); }
+.app-loading-brand { text-align: center; margin-bottom: 100px; }
+.app-loading-kicker { color: var(--secondary); font-size: 10px; font-weight: 600; }
+.app-loading-wordmark { font-family: var(--font-display); font-size: 44px; line-height: 1.25; margin-top: 12px; text-shadow: var(--boot-glow); animation: boot-brand-glow 2s ease-in-out infinite alternate; }
+.app-loading-wordmark span { color: var(--secondary); }
+.app-loading-energy { position: relative; height: 24px; margin: 16px auto 0; width: 200px; }
+.app-loading-energy i { position: absolute; inset: 10px 0; background: var(--boot-energy); transform: skewX(-25deg); animation: boot-energy 1.6s ease-in-out infinite; }
+.app-loading-energy i:nth-child(2) { inset: 4px 35px 18px; animation-delay: .2s; }
+.app-loading-energy i:nth-child(3) { inset: 18px 35px 4px; animation-delay: .4s; }
+.app-loading-bottom { position: absolute; bottom: max(32px, env(safe-area-inset-bottom)); width: min(360px, calc(100% - 48px)); }
+.app-loading-progress { display: block; appearance: none; width: 100%; height: 6px; margin-top: 14px; overflow: hidden; border: 0; border-radius: 3px; background: var(--muted); }
+.app-loading-progress::-webkit-progress-bar { background: var(--muted); }
+.app-loading-progress::-webkit-progress-value { background: var(--ranking-dock); box-shadow: var(--boot-glow); transition: width .2s linear; }
+.app-loading-progress::-moz-progress-bar { background: var(--ranking-dock); }
+@keyframes boot-brand-glow { to { opacity: .8; transform: translateY(-3px); } }
+@keyframes boot-energy { 50% { transform: skewX(-25deg) scaleX(.65); opacity: .5; } }
+@media (max-height: 420px) { .app-loading-brand { margin-bottom: 95px; } .app-loading-wordmark { font-size: 36px; margin-top: 6px; } .app-loading-energy { margin-top: 6px; } .app-loading-bottom { bottom: 16px; } }
+@media (prefers-reduced-motion: reduce) { .app-loading-wordmark, .app-loading-energy i { animation: none; } .app-loading-progress::-webkit-progress-value { transition: none; } }
 
 @layer base {
   html {

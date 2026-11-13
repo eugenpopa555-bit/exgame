@@ -27,13 +27,8 @@ export const Route = createFileRoute("/")({
 
 function HomeEntry() {
   const { ready, userId } = useAuth();
-  const { t } = useI18n();
   const state = appEntryState(ready, userId);
-  if (state === "loading") return (
-    <div role="status" aria-label={t("loading")} className="grid min-h-dvh place-items-center">
-      <span className="h-7 w-7 animate-spin rounded-full border-2 border-border border-t-primary motion-reduce:animate-none" />
-    </div>
-  );
+  if (state === "loading") return null; // The shared startup screen covers session restoration.
   if (state === "login") return <Navigate to="/auth" search={{ next: "/" }} replace />;
   return <Home />;
 }

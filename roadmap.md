@@ -1,3 +1,6 @@
+# App loading
+- [x] Replaced the blank startup spinner with an SSR-visible EX GAME glow/energy screen, estimated 1–100% preparation and elapsed seconds. Five progress/entry tests passed; real signed-out startup → sign-in verified at 430×932, 430×332 and 1280×1800, no page errors and build OK. Completion waits for existing auth readiness; saved-account restoration and native phone launch were not exercised.
+
 # Gaming winners and entry guidance
 - [x] Full-screen snowflake lists wheel wins, saved DEMO versus winners/opponents and delivered DIAMOND rewards; private finish photos stay Telegram-only. Catalog entry highlights only the snowflake, guides X closing and stores a per-account/device direct-entry switch. Eighteen tests and populated browser fixtures at 430×932, 430×332 and 1280×1800 passed; build OK. Real-account UI readback is unverified because self-session mint found no matching account; solo local demo results have no stored history and are not invented.
 
