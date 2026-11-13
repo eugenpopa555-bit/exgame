@@ -26,7 +26,7 @@ export const Route = createFileRoute('/gaming/roata-norocului')({
     { name: 'description', content: 'Roata EX GAMING: participare gratuită și urmărirea premiilor pentru conturile Free Fire eligibile.' },
     { property: 'og:title', content: 'Gaming — Roata norocului | EX GAMING' },
     { property: 'og:description', content: 'Roata norocului EX GAMING cu participare gratuită și starea livrării premiilor.' },
-    { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' }, { property: 'og:image', content: 'https://exgame.app/__l5e/assets-v1/99910617-ab40-424b-84e4-6f2ffdfc8d93/lucky-wheel-game-cover.png' }, { name: 'twitter:image', content: 'https://exgame.app/__l5e/assets-v1/99910617-ab40-424b-84e4-6f2ffdfc8d93/lucky-wheel-game-cover.png' },
+    { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' },
   ] }),
   component: TrackedGame,
 });

@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { GAME_CATALOG } from '@/lib/games';
 import { useI18n } from '@/lib/i18n';
 import { useWinter } from '@/lib/season-provider';
-import wheelCover from '@/assets/lucky-wheel-game-cover.png.asset.json';
+import wheelCover from '@/assets/lucky-wheel-nexus-cover.jpg';
 import racingCover from '@/assets/diamond-racing-cover.jpg';
 import racingCdn from '@/assets/diamond-racing-cover.jpg.asset.json';
 import { useQuery } from '@tanstack/react-query';
@@ -55,7 +55,7 @@ function GamingCatalog() {
         {GAME_CATALOG.map(game => <article key={game.id} className="game-card winter-panel relative">
           <Link to={game.to} className="game-card-cover" aria-label={L(`Deschide ${game.titleRo}`, `Открыть ${game.titleRu}`)}>
             {game.id === 'lucky-wheel' && winter
-              ? <img src={wheelCover.url} alt={L('Roata norocului cu cristal și zăpadă', 'Колесо удачи с кристаллами и снегом')} width={820} height={820} />
+              ? <img src={wheelCover} alt={L('Roata norocului: 110, 572, 1166 și 2398 diamante', 'Колесо удачи: 110, 572, 1166 и 2398 алмазов')} width={768} height={768} />
               : game.id === 'diamond-racing'
                 ? <img src={racingCover} alt={L('Mașină sport albastră și diamante pe un traseu de iarnă', 'Синий спортивный автомобиль и алмазы на зимней трассе')} width={1024} height={1024} loading="lazy" />
                 : <span className="game-card-neutral" aria-hidden="true"><RotateCcw /></span>}
@@ -64,7 +64,7 @@ function GamingCatalog() {
           <p className="game-card-detail">{lang === 'ru' ? game.detailRu : game.detailRo}</p>
           <div className="game-card-community">
             <p className="game-card-count"><Users className="h-4 w-4 shrink-0" aria-hidden /><span>{counts ? `${counts[game.id] ?? 0} ${L('jucători au jucat', 'игроков играли')}` : '—'}</span></p>
-            <GameShare path={game.to} title={lang === 'ru' ? game.titleRu : game.titleRo} image={game.id === 'lucky-wheel' ? wheelCover.url : racingCdn.url} />
+            <GameShare path={game.to} title={lang === 'ru' ? game.titleRu : game.titleRo} image={game.id === 'lucky-wheel' ? wheelCover : racingCdn.url} />
           </div>
           <Button asChild className="game-play">
             <Link to={game.to}>
