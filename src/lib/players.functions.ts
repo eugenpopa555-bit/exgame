@@ -261,3 +261,19 @@ export const mutualFriends = createServerFn({ method: "POST" })
     const map = await publicRows(ids);
     return { players: [...map.values()] };
   });
+
+export type WheelWinner = { spunAt: string; diamonds: number; player: PublicPlayer };
+
+/** Recent lucky-wheel winners (diamonds > 0) with the public player projection only. */
+export const listWheelWinners = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async () => {
+    const db = await admin();
+    const { data, error } = await db.from("lucky_wheel_spins").select("user_id, spun_at, diamonds")
+      .gt("diamonds", 0).order("spun_at", { ascending: false }).limit(40);
+    if (error) throw error;
+    const rows = await publicRows([...new Set((data ?? []).map((r) => r.user_id))]);
+    const winners: WheelWinner[] = [];
+    for (const r of data ?? []) { const p = rows.get(r.user_id); if (p) winners.push({ spunAt: r.spun_at, diamonds: r.diamonds, player: p }); }
+    return { winners };
+  });

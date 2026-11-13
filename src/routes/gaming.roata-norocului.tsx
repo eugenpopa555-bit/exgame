@@ -18,7 +18,7 @@ import frostRing from '@/assets/lucky-frost-ring.png';
 import blueIcicle from '@/assets/lucky-blue-icicle.png';
 import { useWinter } from '@/lib/season-provider';
 import { NewYearGarland } from '@/components/exg/NewYearDecor';
-import { SandboxRewardTest } from '@/components/exg/SandboxRewardTest';
+import { WheelWinners } from '@/components/exg/WheelWinners';
 
 export const Route = createFileRoute('/gaming/roata-norocului')({
   head: () => ({ meta: [
@@ -80,7 +80,7 @@ function Gaming() {
   return <main className="winter-shop lucky-page relative isolate min-h-dvh px-4 pb-28 pt-3">
     {winter && <WinterSnow />}
     <div className="relative z-10 mx-auto max-w-xl">
-      <header className="winter-garland-header relative flex items-center gap-3 py-2"><NewYearGarland /><BackButton to="/gaming" /><h1 className="winter-heading flex-1 text-center text-2xl italic">{L('GAMING', 'ИГРЫ')}</h1>{winter && <Snowflake className="text-secondary" aria-hidden="true" />}</header>
+      <header className="winter-garland-header relative flex items-center gap-3 py-2"><NewYearGarland /><BackButton to="/gaming" /><h1 className="winter-heading flex-1 text-center text-2xl italic">{L('GAMING', 'ИГРЫ')}</h1>{userId ? <WheelWinners /> : winter && <Snowflake className="text-secondary" aria-hidden="true" />}</header>
       <div className="mt-5 text-center"><p className="text-xs text-secondary">{winter ? 'EX GAMING · WINTERLANDS' : 'EX GAMING'}</p><h2 className="mt-2 font-display text-2xl">{L('ROATA NOROCULUI', 'КОЛЕСО УДАЧИ')}</h2></div>
       <p role="note" className="mt-4 border-l-2 border-gold bg-gold/10 px-3 py-3 text-sm text-foreground">{status.data?.prizesAvailable ? L('Participare gratuită. Premiile se livrează conturilor CIS verificate, în limita bugetului zilnic EX GAMING. Livrările pot rămâne în așteptare.', 'Участие бесплатно. Призы отправляются проверенным аккаунтам CIS в пределах дневного бюджета EX GAMING. Доставка может ожидать обработки.') : L('Mod demonstrativ: livrarea premiilor este oprită. Rotirea nu livrează diamante.', 'Демо-режим: доставка призов отключена. Вращение не начисляет алмазы.')}</p>
       <div className="lucky-stage mt-8">
@@ -104,7 +104,6 @@ function Gaming() {
         {(error || status.isError) && <><p role="alert" className="text-sm text-destructive">{L('Roata nu este disponibilă momentan. Încearcă din nou.', 'Колесо временно недоступно. Попробуй снова.')}</p><Button variant="ghost" size="sm" onClick={() => void status.refetch()}>{L('Reîncearcă', 'Повторить')}</Button></>}
         {status.isLoading && userId && <p role="status">{L('Se verifică rotirea…', 'Проверяем вращение…')}</p>}
       </div>
-      {ready && userId && <SandboxRewardTest userId={userId} />}
       {!!rewards.data?.length && <section className="mt-6 border-t border-border pt-4"><h3 className="font-display">{L('Premiile mele', 'Мои призы')}</h3>{rewards.data.map(item => <div key={item.id} className="flex justify-between gap-3 border-b border-border py-3 text-sm"><span>{item.diamonds} 💎</span><span>{item.status === 'delivered' ? L('Livrat', 'Доставлено') : item.status === 'failed' ? L('Livrare nereușită', 'Доставка не удалась') : item.status === 'review' ? L('În verificare EX GAMING', 'Проверка EX GAMING') : L('În așteptare', 'Ожидает доставки')}</span></div>)}</section>}
     </div>
   </main>;
