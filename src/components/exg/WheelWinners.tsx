@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Snowflake } from "lucide-react";
@@ -18,9 +18,13 @@ export function WheelWinners() {
   const load = useServerFn(listWheelWinners);
   const profile = useFfProfile();
   const [picked, setPicked] = useState(false);
-  const q = useQuery({ queryKey: ["wheel-winners"], enabled: open, queryFn: () => load() });
+  const q = useQuery({ queryKey: ["wheel-winners"], queryFn: () => load(), refetchInterval: 60_000 });
+  const [seen, setSeen] = useState<number | null>(null);
+  useEffect(() => { setSeen(Number(localStorage.getItem("exg-wheel-winners-seen") ?? 0)); }, []);
+  const unseen = seen === null ? 0 : (q.data?.winners ?? []).filter((w) => new Date(w.spunAt).getTime() > seen).length;
+  const openList = () => { setOpen(true); const now = Date.now(); localStorage.setItem("exg-wheel-winners-seen", String(now)); setSeen(now); };
   return <>
-    <Button variant="ghost" size="icon" className="text-secondary" aria-label={L("Câștigători", "Победители")} onClick={() => setOpen(true)}><Snowflake className="h-6 w-6" /></Button>
+    <Button variant="ghost" size="icon" className="relative text-secondary" aria-label={L("Câștigători", "Победители")} onClick={openList}><Snowflake className="h-6 w-6" />{unseen > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[11px] font-bold leading-none text-destructive-foreground">{unseen > 9 ? "9+" : unseen}</span>}</Button>
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="max-h-[80dvh] w-[min(92vw,360px)] overflow-y-auto">
         <DialogHeader><DialogTitle>{L("Câștigătorii roții", "Победители колеса")}</DialogTitle></DialogHeader>
