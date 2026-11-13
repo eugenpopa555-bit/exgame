@@ -46,7 +46,7 @@ function GamingCatalog() {
         <NewYearGarland />
         <BackButton />
         <h1 className="winter-heading flex-1 text-center text-2xl italic">{L('GAMING', 'ИГРЫ')}</h1>
-        {userId ? <WheelWinners /> : winter ? <Snowflake className="text-secondary" aria-hidden="true" /> : <Gamepad2 className="text-primary" aria-hidden="true" />}
+        {userId ? <WheelWinners guided /> : winter ? <Snowflake className="text-secondary" aria-hidden="true" /> : <Gamepad2 className="text-primary" aria-hidden="true" />}
       </header>
       <div className="mb-6 mt-5 text-center">
         <p className="text-xs text-secondary">{winter ? 'EX GAMING · WINTERLANDS' : 'EX GAMING'}</p>

@@ -262,7 +262,7 @@ export const mutualFriends = createServerFn({ method: "POST" })
     return { players: [...map.values()] };
   });
 
-export type WheelWinner = { spunAt: string; diamonds: number; player: PublicPlayer };
+export type WheelWinner = { id: string; spunAt: string; diamonds: number; player: PublicPlayer; game: "wheel" | "demo-race" | "diamond-race"; opponents: string[] };
 
 /** Recent lucky-wheel winners (diamonds > 0) with the public player projection only. */
 export const listWheelWinners = createServerFn({ method: "GET" })
@@ -272,8 +272,21 @@ export const listWheelWinners = createServerFn({ method: "GET" })
     const { data, error } = await db.from("lucky_wheel_spins").select("user_id, spun_at, diamonds")
       .gt("diamonds", 0).order("spun_at", { ascending: false }).limit(40);
     if (error) throw error;
-    const rows = await publicRows([...new Set((data ?? []).map((r) => r.user_id))]);
+    // Only identity/result summaries leave this boundary; private race photos and rosters do not.
+    const [{ data: races, error: raceError }, { data: rewards, error: rewardError }] = await Promise.all([
+      db.from("race_results").select("id, winner_id, created_at, players").order("created_at", { ascending: false }).limit(40),
+      db.from("game_reward_orders").select("id, user_id, diamonds, updated_at").eq("game", "diamond-racing").eq("status", "delivered").order("updated_at", { ascending: false }).limit(40),
+    ]);
+    if (raceError) throw raceError;
+    if (rewardError) throw rewardError;
+    const rows = await publicRows([...new Set([...(data ?? []).map((r) => r.user_id), ...(races ?? []).map((r) => r.winner_id), ...(rewards ?? []).map((r) => r.user_id)])]);
     const winners: WheelWinner[] = [];
-    for (const r of data ?? []) { const p = rows.get(r.user_id); if (p) winners.push({ spunAt: r.spun_at, diamonds: r.diamonds, player: p }); }
-    return { winners };
+    for (const r of data ?? []) { const p = rows.get(r.user_id); if (p) winners.push({ id: `wheel:${r.user_id}:${r.spun_at}`, spunAt: r.spun_at, diamonds: r.diamonds, player: p, game: "wheel", opponents: [] }); }
+    for (const r of races ?? []) {
+      const p = rows.get(r.winner_id);
+      const opponents = Array.isArray(r.players) ? r.players.flatMap((v) => v && typeof v === "object" && !Array.isArray(v) && v['user_id'] !== r.winner_id && typeof v['nickname'] === "string" ? [clean(v['nickname'])] : []) : [];
+      if (p) winners.push({ id: `race:${r.id}`, spunAt: r.created_at, diamonds: 0, player: p, game: "demo-race", opponents });
+    }
+    for (const r of rewards ?? []) { const p = rows.get(r.user_id); if (p) winners.push({ id: `reward:${r.id}`, spunAt: r.updated_at, diamonds: r.diamonds, player: p, game: "diamond-race", opponents: [] }); }
+    return { winners: winners.sort((a, b) => Date.parse(b.spunAt) - Date.parse(a.spunAt)).slice(0, 80) };
   });

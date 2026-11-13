@@ -1,3 +1,6 @@
+# Gaming winners and entry guidance
+- [x] Full-screen snowflake lists wheel wins, saved DEMO versus winners/opponents and delivered DIAMOND rewards; private finish photos stay Telegram-only. Catalog entry highlights only the snowflake, guides X closing and stores a per-account/device direct-entry switch. Eighteen tests and populated browser fixtures at 430×932, 430×332 and 1280×1800 passed; build OK. Real-account UI readback is unverified because self-session mint found no matching account; solo local demo results have no stored history and are not invented.
+
 # Scheduled gaming notifications
 - [x] Added duplicate-safe wheel-ready alerts and daily RO/RU messages at 09:00/14:00/21:00 Europe/Chisinau through existing minute Telegram/Firebase jobs, three generated public illustrations and direct Gaming destinations. Nineteen tests passed including actual SQL in isolated Postgres; private grants/RLS readback, three image loads and unauthenticated endpoint rejection verified; build OK. Existing activity alerts preserved. Production sending needs publishing; real-device receipt remains unverified, and no mass test messages were sent.
 

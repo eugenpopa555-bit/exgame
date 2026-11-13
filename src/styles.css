@@ -591,3 +591,13 @@ body:not(.winter-app) .lucky-start { background: var(--primary); color: var(--pr
 /* Crystal ice wordmark used as the brand mark in winter mode */
 .brand-wordmark { display: block; width: auto; height: 30px; filter: drop-shadow(0 2px 4px rgb(0 0 0 / .55)); }
 :where(.winter-app) .winter-header .brand-wordmark { height: 32px; }
+
+/* Catalog guidance highlights only the real snowflake control above a blocking shade. */
+.gaming-guide-shade { background: color-mix(in oklch, var(--background) 90%, transparent); touch-action: none; }
+.gaming-guide-target { z-index: 45; }
+.gaming-guide-pulse { border-radius: 50%; outline: 2px solid var(--secondary); box-shadow: 0 0 12px var(--secondary), 0 0 26px color-mix(in oklch, var(--secondary) 65%, transparent); animation: gaming-guide-glow 1.4s ease-in-out infinite; }
+.gaming-guide-callout { position: absolute; top: calc(100% + 8px); right: 4px; width: 190px; text-align: right; pointer-events: none; font-size: 15px; }
+.gaming-winners-screen { height: 100dvh; padding-top: env(safe-area-inset-top); }
+.gaming-winners-footer { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+@keyframes gaming-guide-glow { 50% { box-shadow: 0 0 20px var(--secondary), 0 0 36px color-mix(in oklch, var(--secondary) 75%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .gaming-guide-pulse { animation: none; } }

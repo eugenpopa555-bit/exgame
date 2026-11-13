@@ -1,0 +1,34 @@
+import { beforeEach, expect, it, vi } from "vitest";
+const mocks = vi.hoisted(() => ({ from: vi.fn(), filters: [] as unknown[][] }));
+vi.mock("@tanstack/react-start", () => ({ createServerFn: () => {
+  const builder = { middleware: () => builder, inputValidator: () => builder, handler: (fn: unknown) => fn }; return builder;
+} }));
+vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: {} }));
+vi.mock("@/lib/ff.server", () => ({ lookupProfile: vi.fn(), lookupAccount: vi.fn() }));
+vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { from: mocks.from } }));
+import { listWheelWinners, type WheelWinner } from "@/lib/players.functions";
+const call = listWheelWinners as unknown as (input: unknown) => Promise<{ winners: WheelWinner[] }>;
+beforeEach(() => {
+  mocks.filters.length = 0;
+  mocks.from.mockImplementation((table: string) => {
+    const data = table === "lucky_wheel_spins" ? [{ user_id: "a", spun_at: "2026-11-13T09:00:00Z", diamonds: 110 }]
+      : table === "race_results" ? [{ id: "race", winner_id: "b", created_at: "2026-11-13T10:00:00Z", players: [{ user_id: "b", nickname: "Winner" }, { user_id: "a", nickname: "Rival", avatar: "private/path" }], finish_image_path: "private/photo.jpg" }]
+      : table === "game_reward_orders" ? [{ id: "reward", user_id: "b", updated_at: "2026-11-13T11:00:00Z", diamonds: 110, supplier_order_id: "private" }]
+      : table === "profiles" ? [{ id: "a", ff_nickname: "A", banned: false }, { id: "b", ff_nickname: "B", banned: false }]
+      : [];
+    const q = { select: () => q, gt: () => q, order: () => q, limit: () => q, in: () => q,
+      eq: (...args: unknown[]) => { mocks.filters.push([table, ...args]); return q; },
+      then: (resolve: (value: unknown) => unknown) => Promise.resolve({ data, error: null }).then(resolve) };
+    return q;
+  });
+});
+it("includes wheel, DEMO versus and delivered DIAMOND results without private photos or supplier data", async () => {
+  const { winners } = await call({ context: { userId: "a" } });
+  expect(winners.map((w) => w.game)).toEqual(["diamond-race", "demo-race", "wheel"]);
+  expect(winners[0]?.diamonds).toBe(110);
+  expect(winners[1]?.diamonds).toBe(0);
+  expect(winners[1]?.opponents).toEqual(["Rival"]);
+  expect(mocks.filters).toContainEqual(["game_reward_orders", "game", "diamond-racing"]);
+  expect(mocks.filters).toContainEqual(["game_reward_orders", "status", "delivered"]);
+  expect(JSON.stringify(winners)).not.toContain("private");
+});
