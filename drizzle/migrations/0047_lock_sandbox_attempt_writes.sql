@@ -1,0 +1,1 @@
+REVOKE INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER ON public.sandbox_reward_attempts FROM authenticated,anon; REVOKE SELECT ON public.sandbox_reward_attempts FROM anon; GRANT SELECT ON public.sandbox_reward_attempts TO authenticated; GRANT ALL ON public.sandbox_reward_attempts TO service_role;

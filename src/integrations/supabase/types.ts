@@ -1447,6 +1447,44 @@ export type Database = {
         }
         Relationships: []
       }
+      sandbox_reward_attempts: {
+        Row: {
+          code: string
+          created_at: string
+          diamonds: number
+          id: string
+          status: string
+          supplier_order_id: string | null
+          user_id: string
+        }
+        Insert: {
+          code?: string
+          created_at?: string
+          diamonds?: number
+          id?: string
+          status?: string
+          supplier_order_id?: string | null
+          user_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          diamonds?: number
+          id?: string
+          status?: string
+          supplier_order_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sandbox_reward_attempts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       shop_products: {
         Row: {
           active: boolean
@@ -1802,6 +1840,24 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      begin_sandbox_reward_attempt: {
+        Args: never
+        Returns: {
+          code: string
+          created_at: string
+          diamonds: number
+          id: string
+          status: string
+          supplier_order_id: string | null
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "sandbox_reward_attempts"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       can_chat_race: {
         Args: { _room: string; _user: string }
         Returns: boolean
@@ -1851,6 +1907,7 @@ export type Database = {
           war_id: string
         }[]
       }
+      claim_sandbox_reward_attempt: { Args: { _id: string }; Returns: boolean }
       claim_telegram_alerts: {
         Args: never
         Returns: {

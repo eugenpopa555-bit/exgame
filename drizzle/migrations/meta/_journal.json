@@ -323,6 +323,20 @@
       "when": 1794576900325,
       "tag": "0045_require_verified_reward_delivery_before_activation",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1794578180931,
+      "tag": "0046_single_sandbox_reward_attempt",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1794578295417,
+      "tag": "0047_lock_sandbox_attempt_writes",
+      "breakpoints": true
     }
   ]
 }

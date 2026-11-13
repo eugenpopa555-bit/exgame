@@ -18,6 +18,7 @@ import frostRing from '@/assets/lucky-frost-ring.png';
 import blueIcicle from '@/assets/lucky-blue-icicle.png';
 import { useWinter } from '@/lib/season-provider';
 import { NewYearGarland } from '@/components/exg/NewYearDecor';
+import { SandboxRewardTest } from '@/components/exg/SandboxRewardTest';
 
 export const Route = createFileRoute('/gaming/roata-norocului')({
   head: () => ({ meta: [
@@ -103,6 +104,7 @@ function Gaming() {
         {(error || status.isError) && <><p role="alert" className="text-sm text-destructive">{L('Roata nu este disponibilă momentan. Încearcă din nou.', 'Колесо временно недоступно. Попробуй снова.')}</p><Button variant="ghost" size="sm" onClick={() => void status.refetch()}>{L('Reîncearcă', 'Повторить')}</Button></>}
         {status.isLoading && userId && <p role="status">{L('Se verifică rotirea…', 'Проверяем вращение…')}</p>}
       </div>
+      {ready && userId && <SandboxRewardTest userId={userId} />}
       {!!rewards.data?.length && <section className="mt-6 border-t border-border pt-4"><h3 className="font-display">{L('Premiile mele', 'Мои призы')}</h3>{rewards.data.map(item => <div key={item.id} className="flex justify-between gap-3 border-b border-border py-3 text-sm"><span>{item.diamonds} 💎</span><span>{item.status === 'delivered' ? L('Livrat', 'Доставлено') : item.status === 'failed' ? L('Livrare nereușită', 'Доставка не удалась') : item.status === 'review' ? L('În verificare EX GAMING', 'Проверка EX GAMING') : L('În așteptare', 'Ожидает доставки')}</span></div>)}</section>}
     </div>
   </main>;
