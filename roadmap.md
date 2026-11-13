@@ -1,3 +1,6 @@
+# Single-use game prizes
+- [x] Block repeated wheel submissions after a result and while eligibility is uncertain; database readback confirms unique source IDs and atomic pending/held → sending reservation. Tests cover concurrent processors and repeated runs without production orders. Real signed-in win → delivery remains unavailable without an intended-account session; real delivery activation is unchanged.
+
 # Nexus fulfillment and restored sign-in
 - [x] Added one authenticated sandbox trial per account below the wheel, targeting a fictitious 110-diamond result with a database-issued EX-TEST verification code and separate Nexus sandbox order. Atomic one-account creation/one-time claim, direct-write revocations and read-own policy keep normal spins, budget and reward activation untouched. Nineteen tests passed, grants read back and build OK; no user's trial consumed.
 - [ ] User trial → code → authenticated UI readback awaits the user's sign-in and click on Încearcă testul. No active preview session is available; public wheel renders on 430px without errors. Verify the supplied code against its stored sandbox order before reporting that user's trial confirmed.

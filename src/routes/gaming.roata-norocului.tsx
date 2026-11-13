@@ -12,7 +12,7 @@ import { BackButton } from '@/components/exg/BackButton';
 import { WinterSnow } from '@/components/exg/WinterShop';
 import { getWheelStatus, spinWheel } from '@/lib/lucky-wheel.functions';
 import { getMyGameRewards } from '@/lib/game-rewards.functions';
-import { WHEEL_SEGMENTS, remainingWheelMs, wheelTarget, type WheelState } from '@/lib/lucky-wheel';
+import { WHEEL_SEGMENTS, canStartWheel, remainingWheelMs, wheelTarget, type WheelState } from '@/lib/lucky-wheel';
 import snowCap from '@/assets/winter-snow-cap.png';
 import frostRing from '@/assets/lucky-frost-ring.png';
 import blueIcicle from '@/assets/lucky-blue-icicle.png';
@@ -57,6 +57,7 @@ function Gaming() {
   }, []);
   const serverOffset = status.data ? Date.parse(status.data.serverNow) - (status.dataUpdatedAt || now) : 0;
   const remaining = remainingWheelMs(status.data?.nextAt ?? null, now + serverOffset);
+  const canStart = canStartWheel({ signedIn: !!userId, ready, busy, checking: status.isFetching, failed: status.isError || error, status: status.data, result, now: now + serverOffset });
   const seconds = Math.ceil(remaining / 1000);
   const time = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map(v => String(v).padStart(2, '0')).join(':');
   const finish = () => {
@@ -66,7 +67,7 @@ function Gaming() {
     clearTimeout(completionTimer.current);
   };
   const start = async () => {
-    if (locked.current || !userId || remaining > 0 || !status.data) return;
+    if (locked.current || !canStart) return;
     locked.current = true; setBusy(true); setError(false); setResult(null);
     try {
       const response = await spin();
@@ -96,12 +97,12 @@ function Gaming() {
         </div>
       </div>
       <div className="mt-7 flex flex-col items-center gap-3">
-        {!userId && ready ? <Button asChild className="lucky-start"><Link to="/auth" search={{ next: '/gaming/roata-norocului' }}>{L('Autentifică-te', 'Войти')}</Link></Button> : <Button className="lucky-start" disabled={busy || !status.data || remaining > 0 || !ready} onClick={start}>{winter && <img src={snowCap} alt="" width={1536} height={512} aria-hidden="true" />}{busy ? L('SE ÎNVÂRTE…', 'ВРАЩАЕТСЯ…') : 'START'}</Button>}
+        {!userId && ready ? <Button asChild className="lucky-start"><Link to="/auth" search={{ next: '/gaming/roata-norocului' }}>{L('Autentifică-te', 'Войти')}</Link></Button> : <Button className="lucky-start" disabled={!canStart} onClick={start}>{winter && <img src={snowCap} alt="" width={1536} height={512} aria-hidden="true" />}{busy ? L('SE ÎNVÂRTE…', 'ВРАЩАЕТСЯ…') : result ? L('ÎNCERCARE ÎNCHEIATĂ', 'ПОПЫТКА ЗАВЕРШЕНА') : 'START'}</Button>}
         <p className="flex items-center gap-2 text-sm text-secondary"><Clock className="h-4 w-4" />{remaining > 0 ? `${L('Următoarea rotire', 'Следующее вращение')}: ${time}` : L('1 rotire gratuită / 24 ore', '1 бесплатное вращение / 24 часа')}</p>
       </div>
       <div className="mt-5 min-h-20 text-center" aria-live="polite">
         {result && <><p className="font-display text-xl text-gold">{result.diamonds ? `${result.prizesAvailable ? L('Premiu', 'Приз') : L('Rezultat demo', 'Демо-результат')}: ${result.diamonds} 💎` : L('Mai încearcă mâine!', 'Попробуй завтра!')}</p><p className="mt-2 text-sm text-muted-foreground">{result.prizesAvailable && result.diamonds ? L('EX GAMING verifică livrarea. Câștigul nu înseamnă că diamantele au fost deja trimise.', 'EX GAMING проверяет доставку. Выигрыш не означает, что алмазы уже отправлены.') : L('Nu s-au acordat diamante.', 'Алмазы не начислены.')}</p></>}
-        {(error || status.isError) && <><p role="alert" className="text-sm text-destructive">{L('Roata nu este disponibilă momentan. Încearcă din nou.', 'Колесо временно недоступно. Попробуй снова.')}</p><Button variant="ghost" size="sm" onClick={() => void status.refetch()}>{L('Reîncearcă', 'Повторить')}</Button></>}
+        {(error || status.isError) && <><p role="alert" className="text-sm text-destructive">{L('EX GAMING verifică încercarea. Nu trimite o nouă rotire.', 'EX GAMING проверяет попытку. Не запускай новое вращение.')}</p><Button variant="ghost" size="sm" disabled={status.isFetching} onClick={async () => { const response = await status.refetch(); if (response.isSuccess) setError(false); }}>{L('Verifică starea', 'Проверить статус')}</Button></>}
         {status.isLoading && userId && <p role="status">{L('Se verifică rotirea…', 'Проверяем вращение…')}</p>}
       </div>
       {!!rewards.data?.length && <section className="mt-6 border-t border-border pt-4"><h3 className="font-display">{L('Premiile mele', 'Мои призы')}</h3>{rewards.data.map(item => <div key={item.id} className="flex justify-between gap-3 border-b border-border py-3 text-sm"><span>{item.diamonds} 💎</span><span>{item.status === 'delivered' ? L('Livrat', 'Доставлено') : item.status === 'failed' ? L('Livrare nereușită', 'Доставка не удалась') : item.status === 'review' ? L('În verificare EX GAMING', 'Проверка EX GAMING') : L('În așteptare', 'Ожидает доставки')}</span></div>)}</section>}

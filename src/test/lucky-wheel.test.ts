@@ -1,7 +1,20 @@
 import { describe, it, expect } from 'vitest';
-import { HOME_GAME_INTERVAL_MS, WHEEL_INTERVAL_MS, WHEEL_SEGMENTS, remainingWheelMs, wheelTarget, parseWheelState } from '@/lib/lucky-wheel';
+import { HOME_GAME_INTERVAL_MS, WHEEL_INTERVAL_MS, WHEEL_SEGMENTS, canStartWheel, remainingWheelMs, wheelTarget, parseWheelState } from '@/lib/lucky-wheel';
 
 describe('Winter Gaming rules', () => {
+  const eligible = { signedIn: true, ready: true, busy: false, checking: false, failed: false, status: { serverNow: '2026-11-13T15:03:00Z', nextAt: null, segment: null, diamonds: null, prizesAvailable: true }, result: null, now: Date.parse('2026-11-13T15:03:00Z') };
+  it('blocks another submission after a 110-diamond win, including unlimited schedules', () => {
+    expect(canStartWheel(eligible)).toBe(true);
+    expect(canStartWheel({ ...eligible, result: { ...eligible.status, segment: 0, diamonds: 110, spun: true } })).toBe(false);
+  });
+  it('blocks repeated submissions while the first attempt or its status is being checked', () => {
+    expect(canStartWheel({ ...eligible, busy: true })).toBe(false);
+    expect(canStartWheel({ ...eligible, checking: true })).toBe(false);
+    expect(canStartWheel({ ...eligible, failed: true })).toBe(false);
+  });
+  it('blocks an attempt throughout its server-authorized 24-hour cooldown', () => {
+    expect(canStartWheel({ ...eligible, status: { ...eligible.status, nextAt: new Date(eligible.now + 86400000).toISOString() } })).toBe(false);
+  });
   it('alternates every two seconds', () => expect(HOME_GAME_INTERVAL_MS).toBe(2000));
   it('uses a rolling 24 hour interval', () => {
     expect(WHEEL_INTERVAL_MS).toBe(86400000);
