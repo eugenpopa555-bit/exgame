@@ -309,6 +309,20 @@
       "when": 1794576312855,
       "tag": "0043_owner_funded_game_reward_controls",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1794576766325,
+      "tag": "0044_reward_delivery_claim_and_safe_activation",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1794576900325,
+      "tag": "0045_require_verified_reward_delivery_before_activation",
+      "breakpoints": true
     }
   ]
 }

@@ -10,6 +10,6 @@ export async function createNexusRewardOrder(input: { token: string; rewardId: s
   const data: unknown = await response.json();
   if (!data || typeof data !== 'object') throw new Error('EX GAMING: delivery needs review');
   const r = data as Record<string, unknown>;
-  if ((typeof r['id'] !== 'number' && typeof r['id'] !== 'string') || !['pending','completed','failed'].includes(String(r['status'])) || r['product'] !== input.product || r['externalId'] !== `exgame-reward:${input.rewardId}` || typeof r['totalPrice'] !== 'number' || r['totalPrice'] > input.maxPrice) throw new Error('EX GAMING: delivery needs review');
+  if ((typeof r['id'] !== 'number' && typeof r['id'] !== 'string') || !['pending','completed','failed'].includes(String(r['status'])) || r['amount'] !== 1 || r['product'] !== input.product || r['externalId'] !== `exgame-reward:${input.rewardId}` || typeof r['totalPrice'] !== 'number' || !Number.isFinite(r['totalPrice']) || r['totalPrice'] < 0 || r['totalPrice'] > input.maxPrice) throw new Error('EX GAMING: delivery needs review');
   return { id: r['id'], status: r['status'] as NexusOrder['status'], product: input.product, externalId: `exgame-reward:${input.rewardId}`, totalPrice: r['totalPrice'] };
 }

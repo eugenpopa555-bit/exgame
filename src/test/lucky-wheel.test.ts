@@ -10,12 +10,12 @@ describe('Winter Gaming rules', () => {
     expect(remainingWheelMs(next, now + 86399000)).toBe(1000);
     expect(remainingWheelMs(next, now + 86400000)).toBe(0);
   });
-  it('has 100, 500, 1000 and 2000 diamond prize segments and several retries', () => {
-    expect(WHEEL_SEGMENTS.filter(v => v > 0)).toEqual([100,500,1000,2000]);
+  it('has the approved 110, 572, 1166 and 2398 diamond prize segments', () => {
+    expect(WHEEL_SEGMENTS.filter(v => v > 0)).toEqual([110,572,1166,2398]);
     expect(WHEEL_SEGMENTS.filter(v => v === 0)).toHaveLength(4);
   });
-  it('places 2000 diamonds between two try-again segments', () => {
-    expect(WHEEL_SEGMENTS[6]).toBe(2000);
+  it('places 2398 diamonds between two try-again segments', () => {
+    expect(WHEEL_SEGMENTS[6]).toBe(2398);
     expect(WHEEL_SEGMENTS[5]).toBe(0);
     expect(WHEEL_SEGMENTS[7]).toBe(0);
   });
@@ -29,9 +29,10 @@ describe('Winter Gaming rules', () => {
       expect(angle - 1822.5).toBeGreaterThanOrEqual(1800);
     }
   });
-  it('rejects real prize availability while fulfillment is unavailable', () => {
+  it('reads the server-authorized prize mode', () => {
     const data = { serverNow: '2026-11-07T17:40:00Z', nextAt: null, segment: null, diamonds: null, prizesAvailable: false };
     expect(parseWheelState(data).prizesAvailable).toBe(false);
-    expect(() => parseWheelState({ ...data, prizesAvailable: true })).toThrow();
+    expect(parseWheelState({ ...data, prizesAvailable: true }).prizesAvailable).toBe(true);
+    expect(() => parseWheelState({ ...data, prizesAvailable: 'true' })).toThrow();
   });
 });

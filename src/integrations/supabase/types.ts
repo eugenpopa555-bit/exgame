@@ -436,6 +436,7 @@ export type Database = {
       game_reward_controls: {
         Row: {
           daily_limit_usd: number
+          delivery_verified: boolean
           diamond_enabled: boolean
           diamond_prize: number
           id: boolean
@@ -444,6 +445,7 @@ export type Database = {
         }
         Insert: {
           daily_limit_usd?: number
+          delivery_verified?: boolean
           diamond_enabled?: boolean
           diamond_prize?: number
           id?: boolean
@@ -452,6 +454,7 @@ export type Database = {
         }
         Update: {
           daily_limit_usd?: number
+          delivery_verified?: boolean
           diamond_enabled?: boolean
           diamond_prize?: number
           id?: boolean
@@ -1808,6 +1811,32 @@ export type Database = {
         Args: { _target: string; _viewer: string }
         Returns: boolean
       }
+      claim_game_reward_checks: {
+        Args: never
+        Returns: {
+          budget_day: string | null
+          created_at: string
+          diamonds: number
+          ff_region: string
+          ff_uid: string
+          game: string
+          id: string
+          lease_id: string | null
+          max_price_usd: number | null
+          product_id: string | null
+          source_id: string
+          status: string
+          supplier_order_id: string | null
+          updated_at: string
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "game_reward_orders"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       claim_phone_push: {
         Args: { _limit: number }
         Returns: {
@@ -1945,6 +1974,7 @@ export type Database = {
         Args: { _accept: boolean; _room: string }
         Returns: string
       }
+      reward_wheel_status: { Args: never; Returns: Json }
       send_global_announcement: {
         Args: { _admin: string; _event: string; _ro: string; _ru: string }
         Returns: {
@@ -1973,6 +2003,10 @@ export type Database = {
         Args: { _ready: boolean; _room: string }
         Returns: string
       }
+      set_wheel_reward_delivery: {
+        Args: { _enabled: boolean }
+        Returns: undefined
+      }
       shared_player_profile: {
         Args: { _uid: string }
         Returns: {
@@ -1986,6 +2020,7 @@ export type Database = {
         }[]
       }
       spin_lucky_wheel: { Args: never; Returns: Json }
+      spin_reward_wheel: { Args: never; Returns: Json }
       start_race_room: { Args: { _room: string }; Returns: string }
       start_racing_attempt: { Args: never; Returns: Json }
       sync_verified_captain: {
