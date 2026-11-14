@@ -1,3 +1,7 @@
+# Updated APK delivery
+- [x] Built Android 1.3 test APK (versionCode 4), Android 7+/target 35, with App/Browser/Push plugins and hash-verified custom notification sound. V2 signature, ZIP CRC, HTTPS configuration and absence of private files verified; 22 regression tests passed. Publication requested and exgame.app served HTML with EX GAME startup. Certificate differs from prior APKs, requiring reinstall; original release key remains unavailable. Older unzip reports Android native alignment extra-field warnings, while Python ZIP CRC and apksigner verification pass.
+- [ ] Verify launch, notification sound/vibration and update installation on a real phone: blocked by no connected Android device.
+
 # App loading
 - [x] Replaced the blank startup spinner with an SSR-visible EX GAME glow/energy screen, estimated 1–100% preparation and elapsed seconds. Five progress/entry tests passed; real signed-out startup → sign-in verified at 430×932, 430×332 and 1280×1800, no page errors and build OK. Completion waits for existing auth readiness; saved-account restoration and native phone launch were not exercised.
 
