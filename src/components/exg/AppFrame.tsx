@@ -227,6 +227,8 @@ export function SettingsMenu({ children }: { children?: ReactNode }) {
                 </div>
               )}
               {children}
+              <Link to="/confidentialitate" className="block px-5 py-3.5 text-sm text-primary">{lang === 'ru' ? 'Конфиденциальность' : 'Confidențialitate'}</Link>
+              <Link to="/stergere-cont" className="block px-5 py-3.5 text-sm text-muted-foreground">{lang === 'ru' ? 'Запросить удаление аккаунта' : 'Solicită ștergerea contului'}</Link>
               <PhonePushControl />
               <TelegramConnect settings />
             </div>

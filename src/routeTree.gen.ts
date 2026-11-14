@@ -13,11 +13,13 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ClanuriRouteImport } from './routes/clanuri'
+import { Route as ConfidentialitateRouteImport } from './routes/confidentialitate'
 import { Route as MesajeRouteImport } from './routes/mesaje'
 import { Route as NotificariRouteImport } from './routes/notificari'
 import { Route as ProfilRouteImport } from './routes/profil'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ShopRouteImport } from './routes/shop'
+import { Route as StergereContRouteImport } from './routes/stergere-cont'
 import { Route as TurneuRouteImport } from './routes/turneu'
 import { Route as ClanIdRouteImport } from './routes/clan.$id'
 import { Route as GamingIndexRouteImport } from './routes/gaming.index'
@@ -55,6 +57,11 @@ const ClanuriRoute = ClanuriRouteImport.update({
   path: '/clanuri',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConfidentialitateRoute = ConfidentialitateRouteImport.update({
+  id: '/confidentialitate',
+  path: '/confidentialitate',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MesajeRoute = MesajeRouteImport.update({
   id: '/mesaje',
   path: '/mesaje',
@@ -78,6 +85,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 const ShopRoute = ShopRouteImport.update({
   id: '/shop',
   path: '/shop',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StergereContRoute = StergereContRouteImport.update({
+  id: '/stergere-cont',
+  path: '/stergere-cont',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TurneuRoute = TurneuRouteImport.update({
@@ -171,11 +183,13 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/clanuri': typeof ClanuriRoute
+  '/confidentialitate': typeof ConfidentialitateRoute
   '/mesaje': typeof MesajeRoute
   '/notificari': typeof NotificariRoute
   '/profil': typeof ProfilRoute
   '/reset-password': typeof ResetPasswordRoute
   '/shop': typeof ShopRoute
+  '/stergere-cont': typeof StergereContRoute
   '/turneu': typeof TurneuRoute
   '/clan/$id': typeof ClanIdRoute
   '/gaming/diamond-racing': typeof GamingDiamondRacingRoute
@@ -198,11 +212,13 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/clanuri': typeof ClanuriRoute
+  '/confidentialitate': typeof ConfidentialitateRoute
   '/mesaje': typeof MesajeRoute
   '/notificari': typeof NotificariRoute
   '/profil': typeof ProfilRoute
   '/reset-password': typeof ResetPasswordRoute
   '/shop': typeof ShopRoute
+  '/stergere-cont': typeof StergereContRoute
   '/turneu': typeof TurneuRoute
   '/clan/$id': typeof ClanIdRoute
   '/gaming/diamond-racing': typeof GamingDiamondRacingRoute
@@ -226,11 +242,13 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/clanuri': typeof ClanuriRoute
+  '/confidentialitate': typeof ConfidentialitateRoute
   '/mesaje': typeof MesajeRoute
   '/notificari': typeof NotificariRoute
   '/profil': typeof ProfilRoute
   '/reset-password': typeof ResetPasswordRoute
   '/shop': typeof ShopRoute
+  '/stergere-cont': typeof StergereContRoute
   '/turneu': typeof TurneuRoute
   '/clan/$id': typeof ClanIdRoute
   '/gaming/diamond-racing': typeof GamingDiamondRacingRoute
@@ -255,11 +273,13 @@ export interface FileRouteTypes {
     | '/admin'
     | '/auth'
     | '/clanuri'
+    | '/confidentialitate'
     | '/mesaje'
     | '/notificari'
     | '/profil'
     | '/reset-password'
     | '/shop'
+    | '/stergere-cont'
     | '/turneu'
     | '/clan/$id'
     | '/gaming/diamond-racing'
@@ -282,11 +302,13 @@ export interface FileRouteTypes {
     | '/admin'
     | '/auth'
     | '/clanuri'
+    | '/confidentialitate'
     | '/mesaje'
     | '/notificari'
     | '/profil'
     | '/reset-password'
     | '/shop'
+    | '/stergere-cont'
     | '/turneu'
     | '/clan/$id'
     | '/gaming/diamond-racing'
@@ -309,11 +331,13 @@ export interface FileRouteTypes {
     | '/admin'
     | '/auth'
     | '/clanuri'
+    | '/confidentialitate'
     | '/mesaje'
     | '/notificari'
     | '/profil'
     | '/reset-password'
     | '/shop'
+    | '/stergere-cont'
     | '/turneu'
     | '/clan/$id'
     | '/gaming/diamond-racing'
@@ -337,11 +361,13 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   AuthRoute: typeof AuthRoute
   ClanuriRoute: typeof ClanuriRoute
+  ConfidentialitateRoute: typeof ConfidentialitateRoute
   MesajeRoute: typeof MesajeRoute
   NotificariRoute: typeof NotificariRoute
   ProfilRoute: typeof ProfilRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ShopRoute: typeof ShopRoute
+  StergereContRoute: typeof StergereContRoute
   TurneuRoute: typeof TurneuRoute
   ClanIdRoute: typeof ClanIdRoute
   GamingDiamondRacingRoute: typeof GamingDiamondRacingRoute
@@ -390,6 +416,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ClanuriRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/confidentialitate': {
+      id: '/confidentialitate'
+      path: '/confidentialitate'
+      fullPath: '/confidentialitate'
+      preLoaderRoute: typeof ConfidentialitateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/mesaje': {
       id: '/mesaje'
       path: '/mesaje'
@@ -423,6 +456,13 @@ declare module '@tanstack/react-router' {
       path: '/shop'
       fullPath: '/shop'
       preLoaderRoute: typeof ShopRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/stergere-cont': {
+      id: '/stergere-cont'
+      path: '/stergere-cont'
+      fullPath: '/stergere-cont'
+      preLoaderRoute: typeof StergereContRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/turneu': {
@@ -545,11 +585,13 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRoute,
   AuthRoute: AuthRoute,
   ClanuriRoute: ClanuriRoute,
+  ConfidentialitateRoute: ConfidentialitateRoute,
   MesajeRoute: MesajeRoute,
   NotificariRoute: NotificariRoute,
   ProfilRoute: ProfilRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ShopRoute: ShopRoute,
+  StergereContRoute: StergereContRoute,
   TurneuRoute: TurneuRoute,
   ClanIdRoute: ClanIdRoute,
   GamingDiamondRacingRoute: GamingDiamondRacingRoute,
