@@ -19,26 +19,40 @@ it("requires opening and X closing before completing catalog guidance", () => {
   expect(document.body.style.overflow).toBe("hidden");
   fireEvent.click(screen.getByRole("button", { name: "Câștigători" }));
   expect(screen.getByRole("dialog")).toBeInTheDocument();
+  expect(screen.getByRole("switch")).not.toBeChecked();
+  expect(screen.getByRole("button", { name: "Închide câștigătorii" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Continuă" }));
   fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
   expect(screen.getByRole("dialog")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Închide câștigătorii" }));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(document.body.style.overflow).not.toBe("hidden");
   expect(needsGamingGuide(true, false, true)).toBe(false);
+  expect(localStorage.getItem(gamingGuideKey("player-a"))).toBe("1");
+  cleanup();
+  render(<WheelWinners guided />);
+  expect(document.body.style.overflow).not.toBe("hidden");
 });
 
-it("persists the switch per account and allows voluntary snowflake opening next visit", () => {
+it("repeats guidance next visit only when explicitly enabled, scoped to the account", () => {
   render(<WheelWinners guided />);
   fireEvent.click(screen.getByRole("button", { name: "Câștigători" }));
   fireEvent.click(screen.getByRole("switch"));
-  expect(localStorage.getItem(gamingGuideKey("player-a"))).toBe("1");
+  expect(localStorage.getItem(gamingGuideKey("player-a"))).toBe("0");
   expect(localStorage.getItem(gamingGuideKey("player-b"))).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Continuă" }));
+  fireEvent.click(screen.getByRole("button", { name: "Închide câștigătorii" }));
+  cleanup();
+  render(<WheelWinners guided />);
+  expect(document.body.style.overflow).toBe("hidden");
+  fireEvent.click(screen.getByRole("button", { name: "Câștigători" }));
+  expect(screen.getByRole("switch")).toBeChecked();
+  fireEvent.click(screen.getByRole("switch"));
+  fireEvent.click(screen.getByRole("button", { name: "Continuă" }));
   fireEvent.click(screen.getByRole("button", { name: "Închide câștigătorii" }));
   cleanup();
   render(<WheelWinners guided />);
   expect(document.body.style.overflow).not.toBe("hidden");
-  fireEvent.click(screen.getByRole("button", { name: "Câștigători" }));
-  expect(screen.getByRole("switch")).toBeChecked();
 });
 
 it("guides every new visit without opt-out, but not the wheel detail page", () => {

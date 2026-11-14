@@ -619,7 +619,7 @@ body:not(.winter-app) .lucky-start { background: var(--primary); color: var(--pr
 .gaming-guide-shade { background: color-mix(in oklch, var(--background) 90%, transparent); touch-action: none; }
 .gaming-guide-target { z-index: 45; }
 .gaming-guide-pulse { border-radius: 50%; outline: 2px solid var(--secondary); box-shadow: 0 0 12px var(--secondary), 0 0 26px color-mix(in oklch, var(--secondary) 65%, transparent); animation: gaming-guide-glow 1.4s ease-in-out infinite; }
-.gaming-guide-callout { position: absolute; top: calc(100% + 8px); right: 4px; width: 190px; text-align: right; pointer-events: none; font-size: 15px; }
+.gaming-guide-center { top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(340px, calc(100vw - 48px)); max-height: calc(100dvh - 120px); overflow-y: auto; font-size: 17px; }
 .gaming-winners-screen { height: 100dvh; padding-top: env(safe-area-inset-top); }
 .gaming-winners-footer { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
 @keyframes gaming-guide-glow { 50% { box-shadow: 0 0 20px var(--secondary), 0 0 36px color-mix(in oklch, var(--secondary) 75%, transparent); } }

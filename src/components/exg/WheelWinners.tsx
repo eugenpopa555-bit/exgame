@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useWheelWinners } from "@/hooks/use-wheel-winners";
-import { ArrowUpRight, Snowflake, X } from "lucide-react";
+import { Snowflake, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogPortal, DialogOverlay, DialogTitle } from "@/components/ui/dialog";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/lib/auth";
-import { gamingGuideKey, needsGamingGuide } from "@/lib/gaming-guide";
+import { gamingGuideKey, gamingGuidePreference, needsGamingGuide } from "@/lib/gaming-guide";
 import { StoredAvatar } from "./Img";
 import { PrimeBadge } from "./PrimeBadge";
 import { useFfProfile } from "./FfProfile";
@@ -24,6 +24,8 @@ export function WheelWinners({ guided = false }: { guided?: boolean }) {
   const [skip, setSkip] = useState(false);
   const [ready, setReady] = useState(false);
   const [completed, setCompleted] = useState(false);
+  const [repeat, setRepeat] = useState(false);
+  const [guideStep, setGuideStep] = useState<"preference" | "close">("preference");
   const trigger = useRef<HTMLButtonElement>(null);
   const spotlight = useRef<HTMLButtonElement>(null);
   const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
@@ -31,7 +33,12 @@ export function WheelWinners({ guided = false }: { guided?: boolean }) {
   const promptOpen = guideActive && !open;
   useEffect(() => {
     setCompleted(false);
-    try { setSkip(!!userId && localStorage.getItem(gamingGuideKey(userId)) === "1"); } catch { setSkip(false); }
+    try {
+      const saved = userId ? localStorage.getItem(gamingGuideKey(userId)) : null;
+      setSkip(saved === "1");
+      setRepeat(saved === "0");
+    } catch { setSkip(false); setRepeat(false); }
+    setGuideStep("preference");
     setReady(true);
   }, [userId]);
   useEffect(() => {
@@ -52,11 +59,11 @@ export function WheelWinners({ guided = false }: { guided?: boolean }) {
     document.body.style.overflow = "hidden";
     return () => { document.body.style.overflow = original; };
   }, [open]);
-  const closeList = () => { setOpen(false); setCompleted(true); trigger.current?.focus(); };
-  const changeSkip = (value: boolean) => {
-    setSkip(value);
-    if (userId) { try { localStorage.setItem(gamingGuideKey(userId), value ? "1" : "0"); } catch { /* Preference still applies this visit. */ } }
+  const savePreference = (value: boolean) => {
+    if (userId) { try { localStorage.setItem(gamingGuideKey(userId), gamingGuidePreference(value)); } catch { /* Preference still applies this visit. */ } }
   };
+  const closeList = () => { savePreference(repeat); setSkip(!repeat); setOpen(false); setCompleted(true); trigger.current?.focus(); };
+  const changeRepeat = (value: boolean) => { setRepeat(value); savePreference(value); };
   const { q, unseen, markSeen } = useWheelWinners();
   const openList = () => { setOpen(true); markSeen(); };
   return <>
@@ -65,8 +72,7 @@ export function WheelWinners({ guided = false }: { guided?: boolean }) {
     </span>
     {promptOpen && createPortal(<><div className="gaming-guide-shade fixed inset-0 z-50" aria-hidden="true" onPointerDown={(e) => { e.preventDefault(); spotlight.current?.focus(); }} />{position && <span className="fixed z-[55]" style={position}>
       <Button ref={spotlight} variant="ghost" size="icon" className="gaming-guide-pulse bg-background text-secondary" aria-label={L("Câștigători", "Победители")} onClick={openList}><Snowflake className="h-6 w-6" />{unseen > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[11px] font-bold text-destructive-foreground">{unseen > 9 ? "9+" : unseen}</span>}</Button>
-      <span className="gaming-guide-callout text-secondary" role="status"><ArrowUpRight className="ml-auto h-8 w-8" /><b>{L("Vezi câștigătorii", "Посмотри победителей")}</b></span>
-    </span>}</>, document.body)}
+    </span>}<div className="gaming-guide-center pointer-events-none fixed z-[55] text-center text-secondary" role="status"><b>{L("Apasă pe fulg pentru a vedea câștigătorii", "Нажми на снежинку, чтобы увидеть победителей")}</b></div></>, document.body)}
     <Dialog open={open} onOpenChange={(value) => { if (value) openList(); else if (!guideActive) closeList(); }}>
       <DialogPortal><DialogOverlay />
       <DialogPrimitive.Content aria-describedby={undefined} className="gaming-winners-screen fixed inset-0 z-50 flex flex-col bg-background text-foreground"
@@ -75,9 +81,18 @@ export function WheelWinners({ guided = false }: { guided?: boolean }) {
         <header className="relative flex shrink-0 items-center gap-3 border-b border-border px-4 py-3">
           <Snowflake className="h-6 w-6 shrink-0 text-secondary" />
           <DialogTitle className="min-w-0 flex-1 font-display text-lg">{L("Câștigătorii Gaming", "Победители Gaming")}</DialogTitle>
-          <Button variant="ghost" size="icon" aria-label={L("Închide câștigătorii", "Закрыть победителей")} onClick={closeList} className={guideActive ? "gaming-guide-pulse shrink-0 text-secondary" : "shrink-0"}><X /></Button>
+          <Button variant="ghost" size="icon" disabled={guideActive && guideStep === "preference"} aria-label={L("Închide câștigătorii", "Закрыть победителей")} onClick={closeList} className={guideActive && guideStep === "close" ? "gaming-guide-pulse relative z-[60] shrink-0 bg-background text-secondary" : "shrink-0"}><X /></Button>
         </header>
-        {guideActive && <div className="flex shrink-0 justify-end gap-2 border-b border-border bg-secondary/10 px-4 py-2 text-sm text-secondary" role="status">{L("Închide cu X pentru a juca", "Закрой через X, чтобы играть")}<ArrowUpRight className="h-5 w-5 shrink-0" /></div>}
+        {guideActive && <>
+          <div className="gaming-guide-shade fixed inset-0 z-[55]" aria-hidden="true" onPointerDown={(e) => e.preventDefault()} />
+          <div className="gaming-guide-center fixed z-[60] text-center text-secondary" role={guideStep === "close" ? "status" : undefined}>
+            {guideStep === "preference" ? <div className="space-y-5">
+              <p className="font-display text-lg">{L("Vrei să mai apară acest ghid data viitoare?", "Показывать этот гид в следующий раз?")}</p>
+              <div className="flex items-center justify-center gap-3"><label htmlFor="gaming-repeat-guide" className="text-sm">{L("Arată ghidul data viitoare", "Показывать гид снова")}</label><Switch id="gaming-repeat-guide" checked={repeat} onCheckedChange={changeRepeat} /></div>
+              <Button onClick={() => setGuideStep("close")}>{L("Continuă", "Продолжить")}</Button>
+            </div> : <b>{L("Apasă X pentru a închide și a intra în jocuri", "Нажми X, чтобы закрыть и перейти к играм")}</b>}
+          </div>
+        </>}
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5"><div className="mx-auto max-w-2xl">
         {q.isPending ? <p className="text-sm text-muted-foreground">{L("Se încarcă…", "Загрузка…")}</p>
           : q.isError ? <p className="text-sm text-destructive">{L("Nu s-a putut încărca.", "Не удалось загрузить.")}</p>
@@ -97,10 +112,10 @@ export function WheelWinners({ guided = false }: { guided?: boolean }) {
             <p className="px-3 pb-2 text-xs text-muted-foreground">{new Date(w.spunAt).toLocaleString(lang === "ru" ? "ru-RU" : "ro-RO")}</p>
           </li>; })}</ul>}
         </div></div>
-        <footer className="gaming-winners-footer flex shrink-0 items-center justify-between gap-4 border-t border-border bg-card px-4 py-4">
-          <label htmlFor="gaming-skip-guide" className="text-sm">{L("Intră direct în jocuri data viitoare", "В следующий раз сразу к играм")}</label>
-          <Switch id="gaming-skip-guide" checked={skip} onCheckedChange={changeSkip} />
-        </footer>
+        {!guideActive && <footer className="gaming-winners-footer flex shrink-0 items-center justify-between gap-4 border-t border-border bg-card px-4 py-4">
+          <label htmlFor="gaming-repeat-guide" className="text-sm">{L("Arată ghidul data viitoare", "Показывать гид снова")}</label>
+          <Switch id="gaming-repeat-guide" checked={repeat} onCheckedChange={changeRepeat} />
+        </footer>}
       </DialogPrimitive.Content></DialogPortal>
     </Dialog>
     {picked && profile.node}
