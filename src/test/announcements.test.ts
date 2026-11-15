@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { announcementBody, announcementInput } from '@/lib/announcements';
+import { announcementBody, announcementInput, announcementLink } from '@/lib/announcements';
 
 const mocks = vi.hoisted(() => ({ role: vi.fn(), send: vi.fn() }));
 vi.mock('@tanstack/react-start', () => ({ createServerFn: () => {
@@ -28,7 +28,7 @@ describe('global announcements', () => {
   });
   it('delivers to the player inbox even when no phone is registered', async () => {
     expect(await sendGlobalPhoneNotification({ data: { ro: 'Anunț', ru: '' } })).toEqual({ recipients: 8, queued: 0 });
-    expect(mocks.send).toHaveBeenCalledWith('send_global_announcement_with_image', expect.objectContaining({ _admin: '11111111-1111-4111-8111-111111111111', _ro: 'Anunț', _ru: '' }));
+    expect(mocks.send).toHaveBeenCalledWith('send_global_announcement_with_link', expect.objectContaining({ _admin: '11111111-1111-4111-8111-111111111111', _ro: 'Anunț', _ru: '' }));
   });
   it('does not report success when delivery fails', async () => {
     mocks.send.mockResolvedValue({ data: null, error: { message: 'failed' } });
@@ -40,7 +40,7 @@ describe('global announcements', () => {
   it('sends the selected photo together with the announcement', async () => {
     const imagePath = 'announcements/11111111-1111-4111-8111-111111111111.webp';
     await sendGlobalPhoneNotification({ data: { ro: 'Anunț cu poză', ru: '', imagePath } });
-    expect(mocks.send).toHaveBeenCalledWith('send_global_announcement_with_image', expect.objectContaining({ _image: imagePath, _ro: 'Anunț cu poză' }));
+    expect(mocks.send).toHaveBeenCalledWith('send_global_announcement_with_link', expect.objectContaining({ _image: imagePath, _ro: 'Anunț cu poză' }));
   });
   it('rejects external URLs and unrelated private image paths', () => {
     for (const imagePath of ['https://example.com/photo.webp', 'avatars/private.webp']) {
@@ -50,5 +50,18 @@ describe('global announcements', () => {
   it('shows the available language when the other translation is absent', () => {
     expect(announcementBody({ body_ro: 'Anunț', body_ru: '' }, 'ru')).toBe('Anunț');
     expect(announcementBody({ body_ro: '', body_ru: 'Объявление' }, 'ro')).toBe('Объявление');
+  });
+  it.each(['https://www.tiktok.com/@exgaming', 'https://youtube.com/@exgaming', 'https://instagram.com/exgaming', 'https://t.me/exgaming', 'https://example.org/channel'])('supports administrator external destination %s', async url => {
+    await sendGlobalPhoneNotification({ data: { ro: 'Canalul nostru', ru: '', linkLabel: 'TikTok', linkUrl: url } });
+    expect(mocks.send).toHaveBeenCalledWith('send_global_announcement_with_link', expect.objectContaining({ _link_label: 'TikTok', _link_url: url }));
+    expect(announcementLink('TikTok', url)).toEqual({ label: 'TikTok', url });
+  });
+  it.each(['javascript:alert(1)', 'http://example.com', 'https://user:secret@example.com', 'https://localhost', 'https://127.0.0.1', 'not-a-link'])('rejects unsafe link %s', url => {
+    expect(announcementInput.safeParse({ ro: 'Canal', ru: '', linkLabel: 'TikTok', linkUrl: url }).success).toBe(false);
+    expect(announcementLink('TikTok', url)).toBeNull();
+  });
+  it('requires both the destination and its visible label', () => {
+    expect(announcementInput.safeParse({ ro: 'Canal', ru: '', linkLabel: 'TikTok' }).success).toBe(false);
+    expect(announcementInput.safeParse({ ro: 'Canal', ru: '', linkUrl: 'https://t.me/exgaming' }).success).toBe(false);
   });
 });

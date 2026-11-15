@@ -15,7 +15,8 @@ import { EmptyState, PageHeader } from "@/components/exg/AppFrame";
 import { useFfProfile } from "@/components/exg/FfProfile";
 import { btnGhost, btnSm } from "@/components/exg/ui";
 import { Button } from "@/components/ui/button";
-import { announcementBody } from "@/lib/announcements";
+import { announcementBody, announcementLink } from "@/lib/announcements";
+import { ExternalLink } from 'lucide-react';
 import { useSignedUrl } from '@/lib/storage';
 
 function AnnouncementPhoto({ path }: { path: string }) {
@@ -88,6 +89,7 @@ function NotificationsPage() {
         ) : (
           <ul className="space-y-2">
             {data.map((n) => {
+              const link = n.type === 'global_announcement' ? announcementLink(n.link_label, n.link_url) : null;
               if (n.type === 'game_playing') return (
                 <li key={n.id} className="glass-card flex items-center gap-3 p-3 text-sm">
                   <img src={n.image_path?.includes('racing') ? racingCover : wheelCover.url} alt="" className="h-14 w-14 shrink-0 rounded object-cover" />
@@ -103,6 +105,7 @@ function NotificationsPage() {
                   <p className="font-semibold text-primary">EX GAMING · {lang === 'ru' ? 'Объявление' : 'Anunț'}</p>
                   <p className="whitespace-pre-wrap break-words">{announcementBody(n, lang)}</p>
                   {n.image_path && <AnnouncementPhoto path={n.image_path} />}
+                  {link && <Button asChild variant="outline" className="max-w-full"><a href={link.url} target="_blank" rel="noopener noreferrer"><ExternalLink className="size-4 shrink-0" /><span className="truncate">{link.label}</span></a></Button>}
                   <p className="text-xs text-muted-foreground">{fmtDate(n.created_at, lang)}</p>
                 </li>
               );

@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { authenticateCronRequest } from '@/integrations/supabase/cron-auth';
 import { gamingAlertImage, gamingAlertPath } from '@/lib/gaming-alerts';
+import { announcementLink } from '@/lib/announcements';
 
 export const Route = createFileRoute('/api/public/jobs/telegram-alerts')({
   server: { handlers: { POST: async ({ request }) => {
@@ -19,7 +20,8 @@ export const Route = createFileRoute('/api/public/jobs/telegram-alerts')({
     for (const item of data ?? []) {
       const save = (status: string, seconds = 120) => db.from('telegram_deliveries').update({ status, available_at: new Date(Date.now() + seconds * 1000).toISOString() }).eq('id', item.id).eq('lease_id', item.lease_id);
       try {
-        const { data: media } = await db.from('telegram_deliveries').select('image_path,public_image_url,destination_path').eq('id', item.id).eq('lease_id', item.lease_id).single();
+        const { data: media } = await db.from('telegram_deliveries').select('image_path,public_image_url,destination_path,link_label,link_url').eq('id', item.id).eq('lease_id', item.lease_id).single();
+        const link = announcementLink(media?.link_label, media?.link_url);
         let photo = gamingAlertImage(media?.public_image_url);
         const raceResult = !!media?.image_path && /^https:\/\/exgame\.app\/api\/public\/race-result-image\/[0-9a-f-]{36}$/i.test(media.image_path);
         if (media?.image_path) {
@@ -41,7 +43,7 @@ export const Route = createFileRoute('/api/public/jobs/telegram-alerts')({
         const response = await fetch(`https://connector-gateway.lovable.dev/telegram/${photo ? 'sendPhoto' : 'sendMessage'}`, {
           method: 'POST', signal: AbortSignal.timeout(8000),
           headers: { Authorization: `Bearer ${appKey}`, 'X-Connection-Api-Key': key, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ chat_id: item.chat_id, ...(photo ? { photo, caption: text } : { text }), ...(raceResult ? {} : { reply_markup: { inline_keyboard: [[{ text: 'EX GAMING', url: `https://exgame.app${gamingAlertPath(media?.destination_path, item.war_id ? `/kw/${item.war_id}` : '/notificari')}` }]] } }) }),
+          body: JSON.stringify({ chat_id: item.chat_id, ...(photo ? { photo, caption: text } : { text }), ...(raceResult ? {} : { reply_markup: { inline_keyboard: [...(link ? [[{ text: link.label, url: link.url }]] : []), [{ text: 'EX GAMING', url: `https://exgame.app${gamingAlertPath(media?.destination_path, item.war_id ? `/kw/${item.war_id}` : '/notificari')}` }]] } }) }),
         });
         const payload = await response.json() as { ok?: boolean; error_code?: number; description?: string; parameters?: { retry_after?: number } };
         if (response.ok && payload.ok) {

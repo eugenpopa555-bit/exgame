@@ -905,6 +905,8 @@ export type Database = {
           friendship_id: string | null
           id: string
           image_path: string | null
+          link_label: string | null
+          link_url: string | null
           race_room_id: string | null
           read: boolean
           request_id: string | null
@@ -923,6 +925,8 @@ export type Database = {
           friendship_id?: string | null
           id?: string
           image_path?: string | null
+          link_label?: string | null
+          link_url?: string | null
           race_room_id?: string | null
           read?: boolean
           request_id?: string | null
@@ -941,6 +945,8 @@ export type Database = {
           friendship_id?: string | null
           id?: string
           image_path?: string | null
+          link_label?: string | null
+          link_url?: string | null
           race_room_id?: string | null
           read?: boolean
           request_id?: string | null
@@ -1673,6 +1679,8 @@ export type Database = {
           id: string
           image_path: string | null
           lease_id: string | null
+          link_label: string | null
+          link_url: string | null
           notification_id: string | null
           public_image_url: string | null
           race_result_id: string | null
@@ -1692,6 +1700,8 @@ export type Database = {
           id?: string
           image_path?: string | null
           lease_id?: string | null
+          link_label?: string | null
+          link_url?: string | null
           notification_id?: string | null
           public_image_url?: string | null
           race_result_id?: string | null
@@ -1711,6 +1721,8 @@ export type Database = {
           id?: string
           image_path?: string | null
           lease_id?: string | null
+          link_label?: string | null
+          link_url?: string | null
           notification_id?: string | null
           public_image_url?: string | null
           race_result_id?: string | null
@@ -2083,6 +2095,21 @@ export type Database = {
           _admin: string
           _event: string
           _image?: string
+          _ro: string
+          _ru: string
+        }
+        Returns: {
+          queued: number
+          recipients: number
+        }[]
+      }
+      send_global_announcement_with_link: {
+        Args: {
+          _admin: string
+          _event: string
+          _image?: string
+          _link_label?: string
+          _link_url?: string
           _ro: string
           _ru: string
         }

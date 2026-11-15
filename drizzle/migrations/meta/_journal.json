@@ -351,6 +351,13 @@
       "when": 1794586907725,
       "tag": "0049_scheduled_gaming_reminders",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1794786276036,
+      "tag": "0050_admin_announcement_links",
+      "breakpoints": true
     }
   ]
 }

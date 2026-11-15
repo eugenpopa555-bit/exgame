@@ -25,7 +25,7 @@ export const sendGlobalPhoneNotification = createServerFn({ method: 'POST' })
     const { data: allowed } = await context.supabase.rpc('has_role', { _user_id: context.userId, _role: 'superadmin' });
     if (!allowed) throw new Error('Forbidden');
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-    const { data: counts, error } = await supabaseAdmin.rpc('send_global_announcement_with_image', { _ro: data.ro, _ru: data.ru, _event: crypto.randomUUID(), _admin: context.userId, ...(data.imagePath ? { _image: data.imagePath } : {}) });
+    const { data: counts, error } = await supabaseAdmin.rpc('send_global_announcement_with_link', { _ro: data.ro, _ru: data.ru, _event: crypto.randomUUID(), _admin: context.userId, ...(data.imagePath ? { _image: data.imagePath } : {}), ...(data.linkUrl && data.linkLabel ? { _link_label: data.linkLabel, _link_url: data.linkUrl } : {}) });
     if (error) throw new Error('Notification could not be queued');
     return { recipients: counts?.[0]?.recipients ?? 0, queued: counts?.[0]?.queued ?? 0 };
   });

@@ -31,8 +31,8 @@ import { GameRewardAdmin } from '@/components/exg/GameRewardAdmin';
 import { prepareImage, uploadImage, useSignedUrl } from "@/lib/storage";
 import { sendGlobalPhoneNotification } from "@/lib/push.functions";
 import { Button } from "@/components/ui/button";
-import { Send, ImagePlus, X } from "lucide-react";
-import { announcementInput } from "@/lib/announcements";
+import { Send, ImagePlus, X, ExternalLink } from "lucide-react";
+import { announcementInput, announcementLink } from "@/lib/announcements";
 import { Switch } from '@/components/ui/switch';
 import { useSettings } from '@/lib/data';
 import { winterEnabled } from '@/lib/season';
@@ -467,6 +467,8 @@ function AnnouncementsTab() {
   const { t, lang } = useI18n();
   const send = useServerFn(sendGlobalPhoneNotification);
   const [message, setMessage] = useState({ ro: '', ru: '' });
+  const [link, setLink] = useState({ linkLabel: '', linkUrl: '' });
+  const previewLink = announcementLink(link.linkLabel, link.linkUrl);
   const [imagePath, setImagePath] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const photo = useSignedUrl('site-media', imagePath);
@@ -474,13 +476,14 @@ function AnnouncementsTab() {
   const [recipients, setRecipients] = useState<number | null>(null);
   return <form className="space-y-4" onSubmit={async e => {
     e.preventDefault();
-    const parsed = announcementInput.safeParse(message);
+    const parsed = announcementInput.safeParse({ ...message, ...link });
     if (!parsed.success || sending) return;
     setSending(true);
     try {
       const result = await send({ data: { ...parsed.data, imagePath } });
       setRecipients(result.recipients);
       setMessage({ ro: '', ru: '' });
+      setLink({ linkLabel: '', linkUrl: '' });
       setImagePath(null);
       toast.success(lang === 'ru' ? 'Уведомление отправлено' : 'Notificarea a fost trimisă');
     } catch { toast.error(t('error')); }
@@ -489,6 +492,12 @@ function AnnouncementsTab() {
     <h2 className="text-xl">{lang === 'ru' ? 'Новое уведомление' : 'Notificare nouă'}</h2>
     <label className="block text-sm">{t('annRo')}<textarea className={field} rows={4} maxLength={500} value={message.ro} onChange={e => setMessage({ ...message, ro: e.target.value })} /></label>
     <label className="block text-sm">{t('annRu')}<textarea className={field} rows={4} maxLength={500} value={message.ru} onChange={e => setMessage({ ...message, ru: e.target.value })} /></label>
+    <div className="grid gap-3 sm:grid-cols-2">
+      <label className="block text-sm">{lang === 'ru' ? 'Текст ссылки (необязательно)' : 'Textul linkului (opțional)'}<input className={field} maxLength={60} placeholder="TikTok / YouTube / Instagram / Telegram" disabled={sending} value={link.linkLabel} onChange={e => setLink({ ...link, linkLabel: e.target.value })} /></label>
+      <label className="block text-sm">{lang === 'ru' ? 'Адрес ссылки' : 'Adresa linkului'}<input className={field} type="url" maxLength={2048} placeholder="https://…" disabled={sending} value={link.linkUrl} onChange={e => setLink({ ...link, linkUrl: e.target.value })} /></label>
+    </div>
+    {(link.linkLabel || link.linkUrl) && !previewLink && <p role="alert" className="text-sm text-destructive">{lang === 'ru' ? 'Укажи текст и полный адрес https://.' : 'Completează textul și adresa completă https://.'}</p>}
+    {previewLink && <Button asChild variant="outline"><a href={previewLink.url} target="_blank" rel="noopener noreferrer"><ExternalLink className="size-4" />{previewLink.label}</a></Button>}
     <label className="block space-y-2 text-sm"><span className="flex items-center gap-2"><ImagePlus className="size-4" />{lang === 'ru' ? 'Фото (необязательно)' : 'Poză (opțional)'}</span><input type="file" accept="image/jpeg,image/png,image/webp" disabled={sending || uploading} onChange={async e => {
       const file = e.target.files?.[0];
       e.target.value = '';
@@ -504,7 +513,7 @@ function AnnouncementsTab() {
       finally { setUploading(false); }
     }} /></label>
     {photo && <div className="space-y-2"><img src={photo} alt={lang === 'ru' ? 'Фото уведомления' : 'Poza notificării'} className="max-h-64 w-full rounded-lg object-contain" /><Button type="button" variant="outline" disabled={sending} onClick={() => setImagePath(null)}><X className="size-4" />{lang === 'ru' ? 'Убрать фото' : 'Scoate poza'}</Button></div>}
-    <Button type="submit" disabled={sending || uploading || !announcementInput.safeParse(message).success}><Send className="size-4" />{sending ? (lang === 'ru' ? 'Отправка…' : 'Se trimite…') : (lang === 'ru' ? 'Отправить всем' : 'Trimite tuturor')}</Button>
+    <Button type="submit" disabled={sending || uploading || !announcementInput.safeParse({ ...message, ...link }).success}><Send className="size-4" />{sending ? (lang === 'ru' ? 'Отправка…' : 'Se trimite…') : (lang === 'ru' ? 'Отправить всем' : 'Trimite tuturor')}</Button>
     {recipients !== null && <p role="status" className="text-sm text-secondary">{lang === 'ru' ? `Получателей: ${recipients}` : `Notificare trimisă către ${recipients} jucători.`}</p>}
   </form>;
 }
