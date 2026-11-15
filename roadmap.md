@@ -1,4 +1,5 @@
 # Administrator notification links
+- [x] Reproduced screenshot submission blocking for www.tiktok.com/@zara_ff180, then automatically completed HTTPS and removed browser URL-format blocking while retaining unsafe-scheme rejection. Exact screenshot input now passes and reaches the sender with the complete HTTPS URL; 26 tests passed and build OK. No global notification sent; real administrator session remains unavailable for live send/readback.
 - [x] Added optional labeled HTTPS links to administrator announcements and Telegram buttons; phone alerts retain inbox navigation. Applied additive migration; 38 tests passed including exact inbox/Telegram fan-out, blocked users, unsafe links, role checks and service-only execution in isolated Postgres. Build OK. Real administrator send/readback and physical Telegram/phone receipt remain unverified: self-session mint has no matching app account; no mass test sends performed.
 
 # Google Play listing and privacy

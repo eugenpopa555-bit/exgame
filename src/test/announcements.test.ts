@@ -64,4 +64,14 @@ describe('global announcements', () => {
     expect(announcementInput.safeParse({ ro: 'Canal', ru: '', linkLabel: 'TikTok' }).success).toBe(false);
     expect(announcementInput.safeParse({ ro: 'Canal', ru: '', linkUrl: 'https://t.me/exgaming' }).success).toBe(false);
   });
+  it('accepts the TikTok address from the screenshot and sends a complete HTTPS link', async () => {
+    const input = { ro: 'Anunț', ru: '', linkLabel: '@zara_ff180', linkUrl: 'www.tiktok.com/@zara_ff180' };
+    expect(announcementInput.parse(input).linkUrl).toBe('https://www.tiktok.com/@zara_ff180');
+    expect(announcementLink(input.linkLabel, input.linkUrl)).toEqual({ label: '@zara_ff180', url: 'https://www.tiktok.com/@zara_ff180' });
+    await sendGlobalPhoneNotification({ data: input });
+    expect(mocks.send).toHaveBeenCalledWith('send_global_announcement_with_link', expect.objectContaining({ _link_label: '@zara_ff180', _link_url: 'https://www.tiktok.com/@zara_ff180' }));
+  });
+  it.each(['youtube.com/@exgaming', 'instagram.com/exgaming', 't.me/exgaming'])('completes scheme-less social address %s', linkUrl => {
+    expect(announcementInput.parse({ ro: 'Anunț', ru: '', linkLabel: 'Canal', linkUrl }).linkUrl).toBe(`https://${linkUrl}`);
+  });
 });

@@ -32,7 +32,7 @@ import { prepareImage, uploadImage, useSignedUrl } from "@/lib/storage";
 import { sendGlobalPhoneNotification } from "@/lib/push.functions";
 import { Button } from "@/components/ui/button";
 import { Send, ImagePlus, X, ExternalLink } from "lucide-react";
-import { announcementInput, announcementLink } from "@/lib/announcements";
+import { announcementInput, announcementLink, normalizeAnnouncementUrl } from "@/lib/announcements";
 import { Switch } from '@/components/ui/switch';
 import { useSettings } from '@/lib/data';
 import { winterEnabled } from '@/lib/season';
@@ -494,7 +494,7 @@ function AnnouncementsTab() {
     <label className="block text-sm">{t('annRu')}<textarea className={field} rows={4} maxLength={500} value={message.ru} onChange={e => setMessage({ ...message, ru: e.target.value })} /></label>
     <div className="grid gap-3 sm:grid-cols-2">
       <label className="block text-sm">{lang === 'ru' ? 'Текст ссылки (необязательно)' : 'Textul linkului (opțional)'}<input className={field} maxLength={60} placeholder="TikTok / YouTube / Instagram / Telegram" disabled={sending} value={link.linkLabel} onChange={e => setLink({ ...link, linkLabel: e.target.value })} /></label>
-      <label className="block text-sm">{lang === 'ru' ? 'Адрес ссылки' : 'Adresa linkului'}<input className={field} type="url" maxLength={2048} placeholder="https://…" disabled={sending} value={link.linkUrl} onChange={e => setLink({ ...link, linkUrl: e.target.value })} /></label>
+      <label className="block text-sm">{lang === 'ru' ? 'Адрес ссылки' : 'Adresa linkului'}<input className={field} type="text" inputMode="url" autoCapitalize="none" autoCorrect="off" maxLength={2048} placeholder="www.tiktok.com/@…" disabled={sending} value={link.linkUrl} onChange={e => setLink({ ...link, linkUrl: e.target.value })} onBlur={() => setLink(current => ({ ...current, linkUrl: normalizeAnnouncementUrl(current.linkUrl) }))} /></label>
     </div>
     {(link.linkLabel || link.linkUrl) && !previewLink && <p role="alert" className="text-sm text-destructive">{lang === 'ru' ? 'Укажи текст и полный адрес https://.' : 'Completează textul și adresa completă https://.'}</p>}
     {previewLink && <Button asChild variant="outline"><a href={previewLink.url} target="_blank" rel="noopener noreferrer"><ExternalLink className="size-4" />{previewLink.label}</a></Button>}
