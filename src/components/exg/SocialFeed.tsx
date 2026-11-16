@@ -135,11 +135,15 @@ export function SocialMedia({
   open = false,
   onOpen,
   onEnded,
+  paused,
+  onProgress,
 }: {
   item: SocialItem;
   open?: boolean;
   onOpen?: () => void;
   onEnded?: () => void;
+  paused?: boolean;
+  onProgress?: ((fraction: number) => void) | undefined;
 }) {
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -190,6 +194,12 @@ export function SocialMedia({
       document.removeEventListener("visibilitychange", visibility);
     };
   }, [url]);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || paused === undefined) return;
+    if (paused) el.pause();
+    else el.play().catch(() => { el.muted = true; el.play().catch(() => {}); });
+  }, [paused, url]);
   return (
     <div ref={box} className={`social-media ${open ? "social-media-open" : ""}`}>
       {url ? (
@@ -201,7 +211,8 @@ export function SocialMedia({
             playsInline
             loop={!onEnded}
             onEnded={onEnded}
-            preload="metadata"
+            preload={open ? "auto" : "metadata"}
+            onTimeUpdate={onProgress ? (e) => { const v = e.currentTarget; if (v.duration) onProgress(v.currentTime / v.duration); } : undefined}
             onClick={onOpen}
             onError={() => setFailed(true)}
           />
@@ -974,7 +985,8 @@ export function SocialStory({ id }: { id: string }) {
       ]
     : [];
   const item = items[index];
-  const duration = item?.mime.startsWith("video/") ? 30000 : 7000;
+  const isVideo = !!item?.mime.startsWith("video/");
+  const duration = isVideo ? 1000 : 7000;
   function next() {
     if (index + 1 < items.length) setIndex(index + 1);
     else go({ to: "/stiri" });
@@ -983,7 +995,7 @@ export function SocialStory({ id }: { id: string }) {
     setElapsed(0);
   }, [index]);
   useEffect(() => {
-    if (!item || paused) return;
+    if (!item || paused || isVideo) return;
     const timer = setInterval(() => {
       if (document.hidden) return;
       setElapsed((v) => v + 100);
@@ -991,7 +1003,7 @@ export function SocialStory({ id }: { id: string }) {
     return () => clearInterval(timer);
   }, [item?.id, paused]);
   useEffect(() => {
-    if (elapsed >= duration) next();
+    if (!isVideo && elapsed >= duration) next();
   }, [elapsed, duration]);
   const mineStory = item?.author.id === userId;
   const isLiked = item ? (likedNow[item.id] ?? item.liked) : false;
@@ -1056,7 +1068,7 @@ export function SocialStory({ id }: { id: string }) {
         onPointerCancel={() => setPaused(false)}
       >
         {item ? (
-          <SocialMedia key={item.id} item={item} open onEnded={next} />
+          <SocialMedia key={item.id} item={item} open onEnded={next} paused={paused} onProgress={isVideo ? (f) => setElapsed(f * 1000) : undefined} />
         ) : (
           <p>{q.isPending ? "…" : text.unavailable}</p>
         )}
