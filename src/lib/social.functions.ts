@@ -121,3 +121,29 @@ export const readLikedSocial = createServerFn({ method: "POST" })
     }
     return items;
   });
+export const editSocial = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) =>
+    z
+      .object({
+        target: z.enum(["post", "comment"]),
+        id: z.string().uuid(),
+        body: z.string().max(2200),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const r =
+      data.target === "post"
+        ? await context.supabase.rpc("social_edit_post", { _id: data.id, _description: data.body })
+        : await context.supabase.rpc("social_comment_edit", { _id: data.id, _body: data.body });
+    if (r.error) throw new Error("Nu s-a putut edita");
+  });
+export const likeSocialComment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const r = await context.supabase.rpc("social_comment_like", { _id: data.id });
+    if (r.error) throw new Error("Acțiunea nu a putut fi salvată");
+    return r.data as boolean;
+  });

@@ -48,7 +48,15 @@ export type SocialItem = {
   reposted: boolean;
   repostedBy: SocialAuthor[];
 };
-export type SocialComment = { id: string; body: string; createdAt: string; author: SocialAuthor };
+export type SocialComment = {
+  id: string;
+  body: string;
+  createdAt: string;
+  edited?: boolean;
+  likes?: number;
+  liked?: boolean;
+  author: SocialAuthor;
+};
 export function socialDestination(value: unknown) {
   return typeof value === "string" && /^\/stiri\/(story|postare)\/[0-9a-f-]{36}$/i.test(value)
     ? value

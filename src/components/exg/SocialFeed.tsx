@@ -19,6 +19,8 @@ import {
   ChevronRight,
   ArrowLeft,
   Bell,
+  Pencil,
+  MoreVertical,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -33,8 +35,10 @@ import {
   readSocialComments,
   deleteSocialComment,
   readLikedSocial,
+  editSocial,
+  likeSocialComment,
 } from "@/lib/social.functions";
-import { socialUpload, socialMime, type SocialItem, type SocialAuthor } from "@/lib/social";
+import { socialUpload, socialMime, type SocialItem, type SocialAuthor, type SocialComment } from "@/lib/social";
 import { getPlayer, sendFriendRequest } from "@/lib/players.functions";
 import { StoredAvatar } from "./Img";
 import { useFfProfile } from "./FfProfile";
@@ -76,6 +80,10 @@ const words = {
     dontRemind: "Nu-mi mai aminti",
     ok: "Am înțeles",
     reply: "Răspunde",
+    edit: "Editează",
+    save: "Salvează",
+    edited: "editat",
+    cancel: "Anulează",
   },
   ru: {
     news: "Новости",
@@ -113,6 +121,10 @@ const words = {
     dontRemind: "Больше не напоминать",
     ok: "Понятно",
     reply: "Ответить",
+    edit: "Изменить",
+    save: "Сохранить",
+    edited: "изменено",
+    cancel: "Отмена",
   },
 };
 function useWords() {
@@ -333,8 +345,24 @@ export function SocialMenu({ item }: { item: SocialItem }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [draft, setDraft] = useState<string | null>(null);
   const act = useServerFn(actSocial);
+  const edit = useServerFn(editSocial);
   const qc = useQueryClient();
+  async function saveEdit() {
+    if (draft === null) return;
+    setBusy(true);
+    try {
+      await edit({ data: { target: "post", id: item.id, body: draft } });
+      setOpen(false);
+      setDraft(null);
+      await qc.invalidateQueries({ queryKey: ["social"] });
+    } catch {
+      toast.error(text.error);
+    } finally {
+      setBusy(false);
+    }
+  }
   async function action(value: "delete" | "report" | "block") {
     setBusy(true);
     try {
@@ -364,11 +392,25 @@ export function SocialMenu({ item }: { item: SocialItem }) {
               onClick={() => {
                 setOpen(false);
                 setReason(null);
+                setDraft(null);
               }}
             >
               <X />
             </Button>
-            {reason !== null ? (
+            {draft !== null ? (
+              <>
+                <textarea
+                  aria-label={text.edit}
+                  maxLength={2200}
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  className="min-h-28 rounded border border-border bg-background p-3"
+                />
+                <Button disabled={busy} onClick={saveEdit}>
+                  {text.save}
+                </Button>
+              </>
+            ) : reason !== null ? (
               <>
                 <textarea
                   aria-label={text.report}
@@ -382,10 +424,18 @@ export function SocialMenu({ item }: { item: SocialItem }) {
                 </Button>
               </>
             ) : item.author.id === userId ? (
-              <Button variant="destructive" disabled={busy} onClick={() => action("delete")}>
-                <Trash2 />
-                {text.remove}
-              </Button>
+              <>
+                {item.kind === "post" && (
+                  <Button variant="outline" onClick={() => setDraft(item.description ?? "")}>
+                    <Pencil />
+                    {text.edit}
+                  </Button>
+                )}
+                <Button variant="destructive" disabled={busy} onClick={() => action("delete")}>
+                  <Trash2 />
+                  {text.remove}
+                </Button>
+              </>
             ) : (
               <>
                 <Button variant="outline" onClick={() => setReason("")}>
@@ -727,6 +777,8 @@ export function SocialFullPost({ id }: { id: string }) {
   return (
     <div className="social-fullscreen">
       <div className="social-full-top">
+        <SocialComposer />
+        <span>EX GAMING</span>
         <Button
           variant="ghost"
           size="icon"
@@ -735,8 +787,6 @@ export function SocialFullPost({ id }: { id: string }) {
         >
           <X />
         </Button>
-        <span>EX GAMING</span>
-        <SocialComposer />
       </div>
       <div className="social-reels">
         {q.isPending ? (
@@ -749,10 +799,14 @@ export function SocialFullPost({ id }: { id: string }) {
               <SocialMedia item={item} open />
               <div className="social-reel-actions">
                 <SocialActions item={item} vertical />
-                <SocialMenu item={item} />
               </div>
               <div className="social-reel-author">
-                <SocialAuthorRow author={item.author} />
+                <div className="flex items-center gap-1">
+                  <div className="min-w-0 flex-1">
+                    <SocialAuthorRow author={item.author} />
+                  </div>
+                  <SocialMenu item={item} />
+                </div>
                 {item.description && (
                   <p className="line-clamp-3 whitespace-pre-wrap break-words px-3 text-sm">
                     {item.description}
@@ -892,6 +946,26 @@ export function SocialComments({ id }: { id: string }) {
   const qc = useQueryClient();
   const act = useServerFn(actSocial);
   const remove = useServerFn(deleteSocialComment);
+  const edit = useServerFn(editSocial);
+  const likeC = useServerFn(likeSocialComment);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [menu, setMenu] = useState<SocialComment | null>(null);
+  const lastTap = useRef<{ id: string; t: number } | null>(null);
+  async function toggleLike(cid: string) {
+    try {
+      await likeC({ data: { id: cid } });
+      await qc.invalidateQueries({ queryKey: ["social", "comments", id] });
+    } catch {
+      toast.error(text.error);
+    }
+  }
+  function tap(cid: string) {
+    const now = Date.now();
+    if (lastTap.current?.id === cid && now - lastTap.current.t < 350) {
+      lastTap.current = null;
+      toggleLike(cid);
+    } else lastTap.current = { id: cid, t: now };
+  }
   const profile = useFfProfile();
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
@@ -920,8 +994,10 @@ export function SocialComments({ id }: { id: string }) {
     if (!body.trim() || busy) return;
     setBusy(true);
     try {
-      await act({ data: { id, action: "comment", body } });
+      if (editing) await edit({ data: { target: "comment", id: editing, body } });
+      else await act({ data: { id, action: "comment", body } });
       setBody("");
+      setEditing(null);
       await qc.invalidateQueries({ queryKey: ["social"] });
     } catch {
       toast.error(text.error);
@@ -981,25 +1057,37 @@ export function SocialComments({ id }: { id: string }) {
                     {new Date(c.createdAt).toLocaleString()}
                   </span>
                 </p>
-                <p className="whitespace-pre-wrap break-words text-sm">{c.body}</p>
+                <p
+                  className="select-none whitespace-pre-wrap break-words text-sm"
+                  onClick={() => tap(c.id)}
+                >
+                  {c.body}
+                  {c.edited && (
+                    <span className="ml-1 text-xs text-muted-foreground">({text.edited})</span>
+                  )}
+                </p>
               </div>
-              {c.author.id === userId && (
+              <div className="flex shrink-0 flex-col items-center">
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label={text.remove}
-                  onClick={async () => {
-                    try {
-                      await remove({ data: { id: c.id } });
-                      await qc.invalidateQueries({ queryKey: ["social"] });
-                    } catch {
-                      toast.error(text.error);
-                    }
-                  }}
+                  className="h-8 w-8"
+                  aria-label={text.more}
+                  onClick={() => setMenu(c)}
                 >
-                  <Trash2 size={16} />
+                  <MoreVertical size={18} />
                 </Button>
-              )}
+                <button
+                  type="button"
+                  aria-label={text.like}
+                  aria-pressed={!!c.liked}
+                  className={`flex flex-col items-center text-xs ${c.liked ? "text-destructive" : "text-muted-foreground"}`}
+                  onClick={() => toggleLike(c.id)}
+                >
+                  <Heart size={16} fill={c.liked ? "currentColor" : "none"} />
+                  {!!c.likes && <span>{c.likes}</span>}
+                </button>
+              </div>
             </SwipeReply>
           ))
         )}
@@ -1026,6 +1114,23 @@ export function SocialComments({ id }: { id: string }) {
             </Button>
           ))}
         </div>
+        {editing && (
+          <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
+            <span>
+              <Pencil size={12} className="mr-1 inline" />
+              {text.edit}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setEditing(null);
+                setBody("");
+              }}
+            >
+              {text.cancel}
+            </button>
+          </div>
+        )}
         <form
           className="flex items-center gap-3"
           onSubmit={(e) => {
@@ -1071,6 +1176,74 @@ export function SocialComments({ id }: { id: string }) {
           </div>
         </form>
       </footer>
+      {menu && (
+        <div className="social-dialog-shade" onClick={() => setMenu(null)}>
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-label={text.more}
+            className="social-choice"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <Button
+              variant="outline"
+              onClick={() => {
+                toggleLike(menu.id);
+                setMenu(null);
+              }}
+            >
+              <Heart fill={menu.liked ? "currentColor" : "none"} />
+              {text.like}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setEditing(null);
+                replyTo(menu.author.nickname);
+                setMenu(null);
+              }}
+            >
+              <MessageCircle />
+              {text.reply}
+            </Button>
+            {menu.author.id === userId && (
+              <>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setEditing(menu.id);
+                    setBody(menu.body);
+                    setMenu(null);
+                    inputRef.current?.focus();
+                  }}
+                >
+                  <Pencil />
+                  {text.edit}
+                </Button>
+                <Button
+                  variant="destructive"
+                  onClick={async () => {
+                    const cid = menu.id;
+                    setMenu(null);
+                    try {
+                      await remove({ data: { id: cid } });
+                      await qc.invalidateQueries({ queryKey: ["social"] });
+                    } catch {
+                      toast.error(text.error);
+                    }
+                  }}
+                >
+                  <Trash2 />
+                  {text.remove}
+                </Button>
+              </>
+            )}
+            <Button variant="ghost" onClick={() => setMenu(null)}>
+              {text.cancel}
+            </Button>
+          </section>
+        </div>
+      )}
       {guide && !!q.data?.pages.flat().length && (
         <div className="social-swipe-guide" role="dialog" aria-modal="true">
           <div className="social-swipe-guide-card">

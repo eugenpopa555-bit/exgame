@@ -1709,11 +1709,45 @@ export type Database = {
           },
         ]
       }
+      social_comment_likes: {
+        Row: {
+          comment_id: string
+          created_at: string
+          user_id: string
+        }
+        Insert: {
+          comment_id: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          comment_id?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_comment_likes_comment_id_fkey"
+            columns: ["comment_id"]
+            isOneToOne: false
+            referencedRelation: "social_comments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_comment_likes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       social_comments: {
         Row: {
           body: string
           created_at: string
           deleted: boolean
+          edited_at: string | null
           id: string
           item_id: string
           user_id: string
@@ -1722,6 +1756,7 @@ export type Database = {
           body: string
           created_at?: string
           deleted?: boolean
+          edited_at?: string | null
           id?: string
           item_id: string
           user_id: string
@@ -1730,6 +1765,7 @@ export type Database = {
           body?: string
           created_at?: string
           deleted?: boolean
+          edited_at?: string | null
           id?: string
           item_id?: string
           user_id?: string
@@ -2419,9 +2455,18 @@ export type Database = {
         Returns: Json
       }
       social_comment_delete: { Args: { _id: string }; Returns: undefined }
+      social_comment_edit: {
+        Args: { _body: string; _id: string }
+        Returns: undefined
+      }
+      social_comment_like: { Args: { _id: string }; Returns: boolean }
       social_delivery_allowed: {
         Args: { _notification: string; _user: string }
         Returns: boolean
+      }
+      social_edit_post: {
+        Args: { _description: string; _id: string }
+        Returns: undefined
       }
       social_emit: {
         Args: { _actor: string; _item: string; _kind: string }

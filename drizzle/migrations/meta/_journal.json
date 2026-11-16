@@ -379,6 +379,13 @@
       "when": 1794817423389,
       "tag": "0053_social_media_visibility_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1794822069546,
+      "tag": "0054_social_edit_and_comment_likes",
+      "breakpoints": true
     }
   ]
 }
