@@ -1,5 +1,5 @@
 # Social stories and posts
-- [ ] Build the supplied movable circular entry, Instagram-like feed, top-only publish chooser, photo/video upload, post-only descriptions, full-screen stories/posts/comments with X, likes/comments/reposts and friend-request/profile actions; preserve bottom navigation only on the feed and RO/RU text. Visibility awaits the owner's choice before defining media access.
+- [ ] Build the supplied movable circular entry, Instagram-like feed visible to all signed-in EX GAMING players, top-only publish chooser, photo/video upload, post-only descriptions, full-screen stories/posts/comments with X, likes/comments/reposts and friend-request/profile actions; preserve bottom navigation only on the feed and RO/RU text.
 - [ ] Add caller-owned private media, verified friendship-based inbox/Telegram/Firebase alerts for publication/reposts and owner alerts for likes; deduplicate notifications, prevent forged actors and implement deletion/reporting/blocking with administrator moderation.
 - [ ] Verify publication/readback and interactions with authorized accounts, mobile/desktop layouts and gallery behavior. Native gallery on Android requires an updated Android release and physical-device verification.
 
