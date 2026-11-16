@@ -2,12 +2,12 @@ import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { z } from 'zod';
 
-export type VoiceCall = { id: string; callerId: string; recipientId: string; peerId: string; nickname: string | null; avatar: string | null; status: 'ringing' | 'accepted' | 'declined' | 'ended' | 'missed'; createdAt: string; acceptedAt: string | null };
-const input = z.object({ action: z.enum(['start','poll','accept','decline','end','join']), id: z.string().uuid().optional(), peer: z.string().uuid().optional() });
+export type VoiceCall = { id: string; callerId: string; recipientId: string; peerId: string; nickname: string | null; avatar: string | null; status: 'ringing' | 'accepted' | 'declined' | 'ended' | 'missed'; createdAt: string; acceptedAt: string | null; mediaKind: 'audio' | 'video'; connectedAt: string | null; endedAt: string | null };
+const input = z.object({ action: z.enum(['start','poll','accept','decline','end','join','joined']), id: z.string().uuid().optional(), peer: z.string().uuid().optional(), kind: z.enum(['audio','video']).default('audio') });
 
 export const voiceAction = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((value: z.infer<typeof input>) => input.parse(value))
+  .inputValidator((value: z.input<typeof input>) => input.parse(value))
   .handler(async ({ data, context }) => {
     const appId = process.env['AGORA_APP_ID'];
     const certificate = process.env['AGORA_APP_CERTIFICATE'];
@@ -15,7 +15,7 @@ export const voiceAction = createServerFn({ method: 'POST' })
       if (!appId || !certificate) throw new Error('Agora nu este configurat / Agora не настроен');
       if (!/^[a-f\d]{32}$/i.test(appId) || !/^[a-f\d]{32}$/i.test(certificate)) throw new Error('Verifică datele proiectului Agora / Проверь данные проекта Agora');
     }
-    const { data: row, error } = await context.supabase.rpc('voice_call', { _action: data.action, ...(data.id ? { _id: data.id } : {}), ...(data.peer ? { _peer: data.peer } : {}) });
+    const { data: row, error } = await context.supabase.rpc('voice_session', { _action: data.action, _kind: data.kind, ...(data.id ? { _id: data.id } : {}), ...(data.peer ? { _peer: data.peer } : {}) });
     if (error) throw new Error(error.message === 'Busy' ? 'Jucătorul este deja într-un apel / Игрок уже в звонке' : error.message);
     const call = row as VoiceCall | null;
     if (data.action !== 'join' || !call || !appId || !certificate) return { call, access: null };
@@ -28,5 +28,6 @@ export const voiceAction = createServerFn({ method: 'POST' })
     const channel = `exg_${call.id}`;
     const token = RtcTokenBuilder.buildTokenWithUserAccount(appId, certificate, channel, context.userId, RtcRole.PUBLISHER, 300, 300);
     if (!token) throw new Error('Agora: acces indisponibil / доступ недоступен');
-    return { call, access: { appId, channel, uid: context.userId, token } };
+    const proxy = process.env['AGORA_CLOUD_PROXY'] === 'tcp';
+    return { call, access: { appId, channel, uid: context.userId, token, proxy } };
   });

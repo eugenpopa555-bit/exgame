@@ -1,3 +1,8 @@
+# Complete Agora audio/video audit
+- [ ] Audit and fix RTC lifecycle, secure video signaling, duration, reconnection and cleanup; add real video, camera switching, supported noise/audio controls and full-screen UI.
+- [ ] Add permitted incoming call delivery and caller-only history; test two authenticated accounts, declines, expiry, media and mobile layouts.
+- [ ] Report exact test evidence and browser/native locked-screen limitations; no native background guarantee without a native RTC engine.
+
 # Agora audio calls
 - [x] Added secure two-person Agora calling in private conversations with supplied incoming/outgoing sound assets, accept/refuse/end, microphone mute, renewable participant-bound access and connection timeout. Thirteen targeted tests and build passed; two temporary authenticated players verified ringing, acceptance readback, decline and hangup at phone viewport; desktop screenshot inspected. Corrected Agora CommonJS token-builder import during real integration testing.
 - [ ] Confirm actual two-way voice and physical-phone ringtone/microphone behavior: Agora HTTP requests succeeded but RTC did not reach remote audio in the sandbox before timeout; no working voice connection is claimed. Requires a successful real-device/network test. Incoming ringing requires the app/browser open; fully closed/background native calling and a new Android release are not included. Publish to deploy new Agora configuration and web controls.

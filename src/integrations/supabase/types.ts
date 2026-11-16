@@ -1439,6 +1439,7 @@ export type Database = {
           status: string
           token: string
           user_id: string
+          voice_call_id: string | null
           war_id: string | null
         }
         Insert: {
@@ -1462,6 +1463,7 @@ export type Database = {
           status?: string
           token: string
           user_id: string
+          voice_call_id?: string | null
           war_id?: string | null
         }
         Update: {
@@ -1485,6 +1487,7 @@ export type Database = {
           status?: string
           token?: string
           user_id?: string
+          voice_call_id?: string | null
           war_id?: string | null
         }
         Relationships: [
@@ -1507,6 +1510,13 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "push_deliveries_voice_call_id_fkey"
+            columns: ["voice_call_id"]
+            isOneToOne: false
+            referencedRelation: "voice_calls"
             referencedColumns: ["id"]
           },
         ]
@@ -2438,33 +2448,45 @@ export type Database = {
         Row: {
           accepted_at: string | null
           caller_id: string
+          caller_joined_at: string | null
           caller_seen: string
+          connected_at: string | null
           created_at: string
           ended_at: string | null
           id: string
+          media_kind: string
           recipient_id: string
+          recipient_joined_at: string | null
           recipient_seen: string
           status: string
         }
         Insert: {
           accepted_at?: string | null
           caller_id: string
+          caller_joined_at?: string | null
           caller_seen?: string
+          connected_at?: string | null
           created_at?: string
           ended_at?: string | null
           id?: string
+          media_kind?: string
           recipient_id: string
+          recipient_joined_at?: string | null
           recipient_seen?: string
           status?: string
         }
         Update: {
           accepted_at?: string | null
           caller_id?: string
+          caller_joined_at?: string | null
           caller_seen?: string
+          connected_at?: string | null
           created_at?: string
           ended_at?: string | null
           id?: string
+          media_kind?: string
           recipient_id?: string
+          recipient_joined_at?: string | null
           recipient_seen?: string
           status?: string
         }
@@ -2956,6 +2978,10 @@ export type Database = {
       unregister_push_device: { Args: { _token: string }; Returns: undefined }
       voice_call: {
         Args: { _action: string; _id?: string; _peer?: string }
+        Returns: Json
+      }
+      voice_session: {
+        Args: { _action: string; _id?: string; _kind?: string; _peer?: string }
         Returns: Json
       }
     }

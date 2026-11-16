@@ -1,10 +1,12 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useServerFn } from '@tanstack/react-start';
 import { createPortal } from 'react-dom';
-import { Mic, MicOff, Phone, PhoneOff, Volume2 } from 'lucide-react';
+import { Mic, MicOff, Phone, PhoneOff, Volume2, Video, VideoOff, SwitchCamera, AudioLines, ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
-import type { IAgoraRTCClient, IMicrophoneAudioTrack } from 'agora-rtc-sdk-ng';
+import type { IAgoraRTCClient, IMicrophoneAudioTrack, ICameraVideoTrack, IRemoteAudioTrack, IRemoteVideoTrack } from 'agora-rtc-sdk-ng';
 import { voiceAction, type VoiceCall } from '@/lib/voice.functions';
+import { callMediaReady, callDuration, setCallNoise } from '@/lib/call-media';
+import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { Button } from '@/components/ui/button';
@@ -12,7 +14,7 @@ import { StoredAvatar } from './Img';
 import outgoing from '@/assets/call-outgoing.mp3.asset.json';
 import incoming from '@/assets/call-incoming.mp3.asset.json';
 
-const Context = createContext<{ start: (peer: string) => void; busy: boolean }>({ start: () => {}, busy: false });
+const Context = createContext<{ start: (peer: string, kind?: 'audio' | 'video') => void; busy: boolean }>({ start: () => {}, busy: false });
 export const useVoiceCalls = () => useContext(Context);
 
 export function VoiceCallsProvider({ children }: { children: ReactNode }) {
@@ -24,145 +26,272 @@ export function VoiceCallsProvider({ children }: { children: ReactNode }) {
   const current = useRef<VoiceCall | null>(null);
   const [busy, setBusy] = useState(false);
   const [connected, setConnected] = useState(false);
+  const [reconnecting, setReconnecting] = useState(false);
   const [muted, setMuted] = useState(false);
+  const [cameraOn, setCameraOn] = useState(false);
+  const [remoteVideo, setRemoteVideo] = useState<IRemoteVideoTrack | null>(null);
+  const [localVideo, setLocalVideo] = useState<ICameraVideoTrack | null>(null);
+  const [noise, setNoise] = useState(true);
+  const [noiseSupported, setNoiseSupported] = useState(false);
   const [soundBlocked, setSoundBlocked] = useState(false);
   const [seconds, setSeconds] = useState(0);
-  const client = useRef<IAgoraRTCClient | null>(null);
+  const [minimized, setMinimized] = useState(false);
+  const [outputs, setOutputs] = useState<MediaDeviceInfo[]>([]);
+  const [output, setOutput] = useState('default');
+  const remoteNode = useRef<HTMLDivElement>(null);
+  const localNode = useRef<HTMLDivElement>(null);
+  const rtc = useRef<IAgoraRTCClient | null>(null);
   const mic = useRef<IMicrophoneAudioTrack | null>(null);
+  const camera = useRef<ICameraVideoTrack | null>(null);
+  const audio = useRef<IRemoteAudioTrack | null>(null);
   const ring = useRef<HTMLAudioElement | null>(null);
   const locked = useRef(false);
+  const pendingEnd = useRef<string | null>(null);
+  const teardown = useRef<() => void>(() => {});
+  const generation = useRef(0);
   const update = (next: VoiceCall | null) => { current.current = next; setCall(next); };
+  const stopRing = () => { ring.current?.pause(); if (ring.current) ring.current.currentTime = 0; };
   const errorText = (error: unknown) => {
     const code = typeof error === 'object' && error && 'code' in error ? String(error.code) : '';
-    if (/PERMISSION|NOT_ALLOWED/.test(code) || (error instanceof Error && error.name === 'NotAllowedError')) return ru ? 'Разреши доступ к микрофону в настройках телефона.' : 'Permite accesul la microfon în setările telefonului.';
-    return error instanceof Error ? error.message : (ru ? 'Не удалось подключить звонок.' : 'Nu s-a putut conecta apelul.');
+    if (/PERMISSION|NOT_ALLOWED/.test(code) || (error instanceof Error && error.name === 'NotAllowedError')) return ru ? 'Разреши микрофон и камеру в настройках телефона.' : 'Permite microfonul și camera în setările telefonului.';
+    return ru ? 'Не удалось подключить звонок. Проверь интернет.' : 'Nu s-a putut conecta apelul. Verifică internetul.';
   };
+  const finish = () => { stopRing(); teardown.current(); update(null); setMinimized(false); };
 
   useEffect(() => {
-    if (!userId) { update(null); return; }
-    let stopped = false;
-    let polling = false;
+    if (!userId) { finish(); return; }
+    let stopped = false, polling = false;
     const poll = async () => {
       if (polling || locked.current) return;
       polling = true;
       try {
+        if (pendingEnd.current) {
+          const id = pendingEnd.current;
+          await action({ data: { action: 'end', id } });
+          if (pendingEnd.current === id) pendingEnd.current = null;
+        }
         const id = current.current?.id;
         const result = await action({ data: { action: 'poll', id } });
         if (stopped || locked.current || current.current?.id !== id) return;
         const next = result.call;
         if (next && !['ringing','accepted'].includes(next.status)) {
           if (next.status === 'declined') toast(ru ? 'Звонок отклонён' : 'Apel refuzat');
-          if (next.status === 'missed') toast(ru ? 'Нет ответа' : 'Nu a răspuns');
-          update(null);
+          if (next.status === 'missed') toast(ru ? 'Пропущенный звонок' : 'Apel pierdut');
+          finish();
         } else update(next);
-      } catch { /* A transient fetch must never replay a call or create a second one. */ }
+      } catch { /* No replay of call creation on ambiguous failures. */ }
       finally { polling = false; }
     };
     void poll();
     const timer = setInterval(() => void poll(), 2500);
-    return () => { stopped = true; clearInterval(timer); };
+    const channel = supabase.channel(`calls-${userId}-${Date.now()}`).on('postgres_changes', { event: '*', schema: 'public', table: 'voice_calls' }, () => void poll()).subscribe();
+    const visible = () => { if (document.visibilityState === 'visible') void poll(); };
+    document.addEventListener('visibilitychange', visible);
+    return () => { stopped = true; clearInterval(timer); document.removeEventListener('visibilitychange', visible); void supabase.removeChannel(channel); };
   }, [userId, action, ru]);
 
   useEffect(() => {
-    if (call?.status !== 'ringing') return;
-    const audio = new Audio(call.callerId === userId ? outgoing.url : incoming.url);
-    audio.loop = true;
-    ring.current = audio;
-    const play = () => { void audio.play().then(() => setSoundBlocked(false)).catch(() => setSoundBlocked(true)); };
+    if (call?.status !== 'ringing') { stopRing(); return; }
+    const ringing = ring.current ?? new Audio();
+    ring.current = ringing;
+    ringing.src = call.callerId === userId ? outgoing.url : incoming.url;
+    ringing.loop = true;
+    const play = () => { void ringing.play().then(() => setSoundBlocked(false)).catch(() => setSoundBlocked(true)); };
     play();
     window.addEventListener('pointerdown', play);
-    return () => { window.removeEventListener('pointerdown', play); audio.pause(); audio.src = ''; ring.current = null; setSoundBlocked(false); };
+    let notice: Notification | null = null;
+    if (call.callerId !== userId && document.visibilityState === 'hidden' && 'Notification' in window && Notification.permission === 'granted') {
+      notice = new Notification('EX GAMING', { body: `${call.nickname ?? 'EX'} · ${ru ? 'Входящий звонок' : 'Apel primit'}`, tag: call.id });
+      notice.onclick = () => { window.focus(); setMinimized(false); notice?.close(); };
+    }
+    return () => { window.removeEventListener('pointerdown', play); ringing.pause(); notice?.close(); setSoundBlocked(false); };
   }, [call?.id, call?.status, userId]);
 
   useEffect(() => {
     if (!call || call.status !== 'accepted' || !userId) return;
     const id = call.id;
-    let stopped = false;
+    let stopped = false, published = false, subscribed = false, reported = false;
     let localClient: IAgoraRTCClient | null = null;
     let localMic: IMicrophoneAudioTrack | null = null;
-    const timeout = setTimeout(() => {
+    let localCamera: ICameraVideoTrack | null = null;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    const dispose = () => {
       if (stopped) return;
-      toast.error(ru ? 'Не удалось подключиться к Agora. Проверь интернет и настройки проекта.' : 'Nu s-a putut conecta la Agora. Verifică internetul și setările proiectului.');
-      void action({ data: { action: 'end', id } }).catch(() => {});
-      update(null);
-    }, 30000);
-    setMuted(false); setConnected(false);
+      stopped = true; generation.current++; clearTimeout(timeout);
+      localMic?.close(); camera.current?.close(); localCamera?.close(); audio.current?.stop();
+      localClient?.removeAllListeners(); void localClient?.leave().catch(() => {});
+      mic.current = null; camera.current = null; audio.current = null; rtc.current = null;
+      setConnected(false); setReconnecting(false); setLocalVideo(null); setRemoteVideo(null); setCameraOn(false);
+    };
+    teardown.current = dispose;
+    const terminate = () => {
+      if (stopped) return;
+      pendingEnd.current = id;
+      finish();
+      void action({ data: { action: 'end', id } }).then(() => { if (pendingEnd.current === id) pendingEnd.current = null; }).catch(() => {});
+    };
+    timeout = setTimeout(() => { if (!stopped) { toast.error(errorText(null)); terminate(); } }, 45000);
+    setMuted(false); setConnected(false); setNoise(true); setMinimized(false);
+    const ready = () => {
+      if (stopped || !localClient) return;
+      const ok = callMediaReady(published, subscribed, localClient.connectionState);
+      setConnected(ok);
+      if (ok) {
+        clearTimeout(timeout); setReconnecting(false);
+        if (!reported) { reported = true; void action({ data: { action: 'joined', id } }).then(result => { if (!stopped && current.current?.id === id) update(result.call); }).catch(() => { reported = false; }); }
+      }
+    };
     const connect = async () => {
       try {
         const [{ default: Agora }, result] = await Promise.all([import('agora-rtc-sdk-ng'), action({ data: { action: 'join', id } })]);
-        if (stopped || !result.access) return;
-        Agora.setLogLevel(4);
+        if (stopped) return;
+        if (!result.access) throw Error('Missing access');
+        Agora.setLogLevel(3);
         localClient = Agora.createClient({ mode: 'rtc', codec: 'vp8' });
-        client.current = localClient;
-        const rtc = localClient;
-        rtc.on('user-published', async (remote, media) => { if (media !== 'audio' || stopped) return; try { await rtc.subscribe(remote, media); if (!stopped) { clearTimeout(timeout); remote.audioTrack?.play(); setConnected(true); } } catch { if (!stopped) toast.error(ru ? 'Не удалось воспроизвести звук' : 'Nu s-a putut reda sunetul'); } });
-        rtc.on('user-left', () => { if (!stopped) { void action({ data: { action: 'end', id } }).catch(() => {}); update(null); } });
-        rtc.on('connection-state-change', state => { if (!stopped && state !== 'CONNECTED') setConnected(false); });
-        rtc.on('token-privilege-will-expire', async () => {
-          try { const renewed = await action({ data: { action: 'join', id } }); if (!stopped && renewed.access) await rtc.renewToken(renewed.access.token); } catch { if (!stopped) { toast.error(ru ? 'Звонок завершён' : 'Apelul s-a încheiat'); update(null); } }
+        rtc.current = localClient;
+        const client = localClient;
+        if (result.access.proxy) client.startProxyServer(5);
+        client.on('user-published', async (remote, media) => {
+          if (stopped || (media !== 'audio' && media !== 'video')) return;
+          try {
+            await client.subscribe(remote, media);
+            if (stopped) return;
+            if (media === 'audio') { audio.current = remote.audioTrack ?? null; remote.audioTrack?.play(); subscribed = !!remote.audioTrack; ready(); }
+            else setRemoteVideo(remote.videoTrack ?? null);
+          } catch { if (!stopped) toast.error(errorText(null)); }
         });
-        await rtc.join(result.access.appId, result.access.channel, result.access.token, result.access.uid);
-        if (stopped) { await rtc.leave(); return; }
-        localMic = await Agora.createMicrophoneAudioTrack({ encoderConfig: 'speech_standard' });
-        if (stopped) { localMic.close(); await rtc.leave(); return; }
+        client.on('user-unpublished', (_remote, media) => { if (!stopped && media === 'video') setRemoteVideo(null); });
+        client.on('user-left', (_remote, reason) => {
+          if (stopped) return;
+          if (reason === 'Quit') terminate();
+          else { subscribed = false; setConnected(false); setReconnecting(true); }
+        });
+        client.on('connection-state-change', (state, _previous, reason) => {
+          if (stopped) return;
+          if (state === 'RECONNECTING' || state === 'DISCONNECTING') { setConnected(false); setReconnecting(true); }
+          if (state === 'CONNECTED') ready();
+          if (state === 'DISCONNECTED' && reason) { toast.error(errorText(null)); terminate(); }
+        });
+        const renew = async () => {
+          try { const renewed = await action({ data: { action: 'join', id } }); if (!stopped && renewed.access) await client.renewToken(renewed.access.token); }
+          catch { if (!stopped) terminate(); }
+        };
+        client.on('token-privilege-will-expire', renew);
+        client.on('token-privilege-did-expire', renew);
+        await client.join(result.access.appId, result.access.channel, result.access.token, result.access.uid);
+        if (stopped) { await client.leave(); return; }
+        localMic = await Agora.createMicrophoneAudioTrack({ encoderConfig: 'speech_standard', AEC: true, AGC: true, ANS: true });
+        if (stopped) { localMic.close(); await client.leave(); return; }
         mic.current = localMic;
-        await rtc.publish(localMic);
-      } catch (error) {
-        if (!stopped) { toast.error(errorText(error)); void action({ data: { action: 'end', id } }).catch(() => {}); update(null); }
-      }
+        setNoiseSupported('noiseSuppression' in localMic.getMediaStreamTrack().getSettings());
+        await client.publish(localMic);
+        if (stopped) return;
+        published = true; ready();
+        if (call.mediaKind === 'video') {
+          localCamera = await Agora.createCameraVideoTrack({ encoderConfig: '480p_1', facingMode: 'user', optimizationMode: 'motion' });
+          if (stopped) { localCamera.close(); return; }
+          camera.current = localCamera; setLocalVideo(localCamera); setCameraOn(true);
+          await client.publish(localCamera);
+        }
+        if ('setSinkId' in HTMLMediaElement.prototype) setOutputs(await Agora.getPlaybackDevices());
+      } catch (error) { if (!stopped) { toast.error(errorText(error)); terminate(); } }
     };
     void connect();
-    return () => { stopped = true; clearTimeout(timeout); localMic?.close(); mic.current = null; localClient?.removeAllListeners(); void localClient?.leave().catch(() => {}); client.current = null; setConnected(false); };
+    return dispose;
   }, [call?.id, call?.status, userId, action]);
 
   useEffect(() => {
-    if (!connected || !call?.acceptedAt) { setSeconds(0); return; }
-    const started = new Date(call.acceptedAt).getTime();
-    const tick = () => setSeconds(Math.max(0, Math.floor((Date.now() - started) / 1000)));
+    if (!call?.connectedAt) { setSeconds(0); return; }
+    const tick = () => setSeconds(callDuration(call.connectedAt, Date.now()));
     tick(); const timer = setInterval(tick, 1000); return () => clearInterval(timer);
-  }, [connected, call?.acceptedAt]);
+  }, [call?.connectedAt]);
+  useEffect(() => { if (remoteVideo && remoteNode.current && !minimized) remoteVideo.play(remoteNode.current, { fit: 'contain' }); return () => remoteVideo?.stop(); }, [remoteVideo, minimized]);
+  useEffect(() => { if (localVideo && localNode.current && !minimized && cameraOn) localVideo.play(localNode.current, { fit: 'contain', mirror: true }); return () => localVideo?.stop(); }, [localVideo, minimized, cameraOn]);
+  useEffect(() => () => { stopRing(); teardown.current(); }, []);
 
   async function change(kind: 'accept' | 'decline' | 'end') {
-    const id = current.current?.id;
-    if (!id || locked.current) return;
+    const active = current.current;
+    if (!active || locked.current) return;
     locked.current = true; setBusy(true);
+    if (kind !== 'accept') { pendingEnd.current = active.id; finish(); }
     try {
       if (kind === 'accept') {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: active.mediaKind === 'video' });
         stream.getTracks().forEach(track => track.stop());
+        stopRing();
       }
-      const result = await action({ data: { action: kind, id } }); update(kind === 'accept' ? result.call : null);
-    }
-    catch (error) { toast.error(errorText(error)); }
-    finally { locked.current = false; setBusy(false); }
-  }
-  async function start(peer: string) {
-    if (locked.current || current.current) return;
-    locked.current = true; setBusy(true);
-    // Request microphone permission from the initiating tap, before ringing the other person.
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      stream.getTracks().forEach(track => track.stop());
-      const result = await action({ data: { action: 'start', peer } }); update(result.call);
+      const result = await action({ data: { action: kind, id: active.id } });
+      if (kind === 'accept') update(result.call);
+      else pendingEnd.current = null;
     } catch (error) { toast.error(errorText(error)); }
     finally { locked.current = false; setBusy(false); }
   }
+  async function start(peer: string, kind: 'audio' | 'video' = 'audio') {
+    if (locked.current || current.current || pendingEnd.current) return;
+    locked.current = true; setBusy(true);
+    try {
+      const ringing = ring.current ?? new Audio(outgoing.url); ring.current = ringing;
+      // Unlock the supplied ringtone from the initiating gesture, before awaiting permissions.
+      ringing.volume = 0; void ringing.play().then(() => { ringing.pause(); ringing.currentTime = 0; ringing.volume = 1; }).catch(() => { ringing.volume = 1; });
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: kind === 'video' });
+      stream.getTracks().forEach(track => track.stop());
+      const result = await action({ data: { action: 'start', peer, kind } }); setMinimized(false); update(result.call);
+    } catch (error) { toast.error(error instanceof Error && /deja|уже/.test(error.message) ? error.message : errorText(error)); }
+    finally { locked.current = false; setBusy(false); }
+  }
+  async function toggleCamera() {
+    if (busy || !rtc.current) return;
+    setBusy(true);
+    const epoch = generation.current;
+    try {
+      if (camera.current) { const next = !cameraOn; await camera.current.setEnabled(next); if (epoch === generation.current) setCameraOn(next); }
+      else {
+        const { default: Agora } = await import('agora-rtc-sdk-ng');
+        const track = await Agora.createCameraVideoTrack({ encoderConfig: '480p_1', facingMode: 'user' });
+        if (epoch !== generation.current || !rtc.current) { track.close(); return; }
+        camera.current = track; await rtc.current.publish(track);
+        if (epoch !== generation.current) { track.close(); return; }
+        setLocalVideo(track); setCameraOn(true);
+      }
+    } catch (error) { toast.error(errorText(error)); }
+    finally { setBusy(false); }
+  }
   const receiving = call?.callerId !== userId;
-  const status = call?.status === 'ringing' ? (receiving ? (ru ? 'Входящий аудиозвонок' : 'Apel audio primit') : (ru ? 'Вызов…' : 'Se apelează…')) : connected ? `${Math.floor(seconds / 60).toString().padStart(2,'0')}:${(seconds % 60).toString().padStart(2,'0')}` : (ru ? 'Подключение…' : 'Se conectează…');
-  return <Context.Provider value={{ start: peer => void start(peer), busy: busy || !!call }}>{children}
-    {call && createPortal(<div className="fixed inset-0 z-[160] flex items-center justify-center bg-background/95 p-4" role="dialog" aria-modal="true" aria-label={ru ? 'Аудиозвонок' : 'Apel audio'}>
-      <div className="flex w-full max-w-[320px] flex-col items-center gap-6 text-center">
-        <p className="font-display text-sm text-secondary">EX GAMING</p>
-        <StoredAvatar bucket="avatars" path={call.avatar} fallback={(call.nickname ?? 'EX').slice(0,2)} className="h-28 w-28 rounded-full border-2 border-secondary" />
-        <h2 className="w-full break-words font-display text-2xl">{call.nickname ?? 'EX'}</h2>
-        <p role="status" className="text-muted-foreground">{status}</p>
-        {soundBlocked && <Button variant="ghost" onClick={() => { void ring.current?.play().then(() => setSoundBlocked(false)).catch(() => {}); }}><Volume2 />{ru ? 'Включить звонок' : 'Pornește soneria'}</Button>}
-        <div className="flex items-center gap-7 pt-6">
-          {call.status === 'ringing' && receiving && <Button disabled={busy} size="icon" className="h-16 w-16 rounded-full bg-secondary text-secondary-foreground" aria-label={ru ? 'Ответить' : 'Răspunde'} title={ru ? 'Ответить' : 'Răspunde'} onClick={() => void change('accept')}><Phone className="size-7" /></Button>}
-          {call.status === 'accepted' && <Button disabled={!mic.current || busy} variant="outline" size="icon" className="h-14 w-14 rounded-full" aria-label={ru ? 'Микрофон' : 'Microfon'} aria-pressed={muted} title={ru ? 'Микрофон' : 'Microfon'} onClick={() => { const next = !muted; void mic.current?.setMuted(next).then(() => setMuted(next)).catch(error => toast.error(errorText(error))); }}>{muted ? <MicOff /> : <Mic />}</Button>}
-          <Button disabled={busy} variant="destructive" size="icon" className="h-16 w-16 rounded-full" aria-label={call.status === 'ringing' && receiving ? (ru ? 'Отклонить' : 'Refuză') : (ru ? 'Завершить' : 'Închide apelul')} title={ru ? 'Завершить' : 'Închide apelul'} onClick={() => void change(call.status === 'ringing' && receiving ? 'decline' : 'end')}><PhoneOff className="size-7" /></Button>
-        </div>
-      </div>
-    </div>, document.body)}
+  const title = call?.mediaKind === 'video' ? (ru ? 'Видеозвонок' : 'Apel video') : (ru ? 'Аудиозвонок' : 'Apel audio');
+  const status = call?.status === 'ringing' ? (receiving ? (ru ? 'Входящий звонок' : 'Apel primit') : (ru ? 'Вызов…' : 'Se apelează…')) : reconnecting ? (ru ? 'Переподключение…' : 'Se reconectează…') : connected ? (ru ? 'Подключено' : 'Conectat') : (ru ? 'Подключение…' : 'Se conectează…');
+  const control = (label: string) => ({ 'aria-label': label, title: label });
+  return <Context.Provider value={{ start: (peer, kind) => void start(peer, kind), busy: busy || !!call }}>{children}
+    {call && createPortal(minimized ? <Button className="fixed right-4 top-4 z-[160] gap-3" onClick={() => setMinimized(false)}><Phone />{call.nickname} · {status}</Button> :
+      <div className="exg-call-screen fixed inset-0 z-[160] flex flex-col bg-background text-foreground" role="dialog" aria-modal="true" aria-label={title}>
+        {remoteVideo && <div ref={remoteNode} className="absolute inset-0" aria-label={ru ? 'Видео собеседника' : 'Video interlocutor'} />}
+        <header className="exg-call-header relative z-10 flex items-center justify-between px-6 py-5">
+          <span className="font-display text-sm text-secondary">EX GAMING</span>
+          {call.status === 'accepted' && <Button variant="ghost" size="icon" {...control(ru ? 'Свернуть' : 'Minimizează')} onClick={() => setMinimized(true)}><ChevronDown /></Button>}
+        </header>
+        <main className="relative flex min-h-0 flex-1 flex-col items-center justify-center gap-5 px-6 text-center">
+          {!remoteVideo && <StoredAvatar bucket="avatars" path={call.avatar} fallback={(call.nickname ?? 'EX').slice(0,2)} className={`h-36 w-36 rounded-full border-2 border-secondary ${call.status === 'ringing' ? 'exg-call-ringing' : ''}`} />}
+          {!remoteVideo && <h2 className="w-full max-w-lg break-words font-display text-2xl">{call.nickname ?? 'EX'}</h2>}
+          <div className={`rounded-md px-4 py-2 ${remoteVideo ? 'bg-background/80' : ''}`}>
+            <p className="text-sm text-secondary">{title}</p>
+            <p role="status" className="mt-2 text-foreground">{status}</p>
+            {call.connectedAt && <p className="mt-1 font-display text-xl tabular-nums">{Math.floor(seconds / 60).toString().padStart(2,'0')}:{(seconds % 60).toString().padStart(2,'0')}</p>}
+          </div>
+          {soundBlocked && <Button variant="outline" onClick={() => { void ring.current?.play().then(() => setSoundBlocked(false)).catch(() => {}); }}><Volume2 />{ru ? 'Включить звонок' : 'Pornește soneria'}</Button>}
+        </main>
+        {localVideo && cameraOn && <div ref={localNode} aria-label={ru ? 'Моя камера' : 'Camera mea'} className="exg-call-preview absolute right-4 top-24 z-20 h-40 w-28 touch-none overflow-hidden rounded-md border border-secondary bg-background" onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); e.currentTarget.dataset['x'] = String(e.clientX - e.currentTarget.offsetLeft); e.currentTarget.dataset['y'] = String(e.clientY - e.currentTarget.offsetTop); }} onPointerMove={e => { const node = e.currentTarget; if (!node.hasPointerCapture(e.pointerId)) return; node.style.left = `${Math.max(0, Math.min(window.innerWidth - node.offsetWidth, e.clientX - Number(node.dataset['x'])))}px`; node.style.top = `${Math.max(0, Math.min(window.innerHeight - node.offsetHeight, e.clientY - Number(node.dataset['y'])))}px`; node.style.right = 'auto'; }} />}
+        <footer className="exg-call-footer relative z-30 flex flex-col items-center gap-5 px-5 pb-8 pt-5">
+          {call.status === 'accepted' && <div className="flex flex-wrap justify-center gap-4">
+            <Button disabled={!mic.current || busy} variant={muted ? 'secondary' : 'outline'} size="icon" className="h-14 w-14 rounded-full" {...control(ru ? 'Микрофон' : 'Microfon')} aria-pressed={muted} onClick={() => { const next = !muted; void mic.current?.setMuted(next).then(() => setMuted(next)).catch(e => toast.error(errorText(e))); }}>{muted ? <MicOff /> : <Mic />}</Button>
+            <Button disabled={!mic.current || busy} variant={cameraOn ? 'secondary' : 'outline'} size="icon" className="h-14 w-14 rounded-full" {...control(ru ? 'Камера' : 'Cameră')} aria-pressed={cameraOn} onClick={() => void toggleCamera()}>{cameraOn ? <Video /> : <VideoOff />}</Button>
+            {cameraOn && <Button disabled={busy} variant="outline" size="icon" className="h-14 w-14 rounded-full" {...control(ru ? 'Сменить камеру' : 'Schimbă camera')} onClick={async () => { if (!camera.current || busy) return; setBusy(true); try { const { default: Agora } = await import('agora-rtc-sdk-ng'); const list = await Agora.getCameras(); const device = camera.current.getMediaStreamTrack().getSettings().deviceId; const next = list.find(d => d.deviceId !== device); if (next) await camera.current?.setDevice(next.deviceId); else toast(ru ? 'Другая камера недоступна' : 'Altă cameră indisponibilă'); } catch(e) { toast.error(errorText(e)); } finally { setBusy(false); } }}><SwitchCamera /></Button>}
+            {noiseSupported && <Button disabled={busy} variant={noise ? 'secondary' : 'outline'} size="icon" className="h-14 w-14 rounded-full" {...control(ru ? 'Шумоподавление' : 'Reducerea zgomotului')} aria-pressed={noise} onClick={async () => { if (!mic.current) return; setBusy(true); try { await setCallNoise(mic.current.getMediaStreamTrack(), !noise); setNoise(!noise); } catch { setNoiseSupported(false); toast(ru ? 'Устройство не поддерживает переключение шумоподавления.' : 'Telefonul nu permite schimbarea reducerii zgomotului.'); } finally { setBusy(false); } }}><AudioLines /></Button>}
+          </div>}
+          {outputs.length > 0 && call.status === 'accepted' && <select aria-label={ru ? 'Аудиовыход' : 'Ieșire audio'} value={output} className="max-w-full rounded-md border border-border bg-background px-3 py-2 text-sm" onChange={async e => { const next = e.target.value; try { if (!audio.current) return; await audio.current.setPlaybackDevice(next); setOutput(next); } catch { toast(ru ? 'Выбери аудиовыход в настройках телефона.' : 'Alege ieșirea audio din setările telefonului.'); } }}><option value="default">{ru ? 'Звук устройства' : 'Sunetul dispozitivului'}</option>{outputs.filter(d => d.deviceId !== 'default').map(d => <option key={d.deviceId} value={d.deviceId}>{d.label || (ru ? 'Аудиовыход' : 'Ieșire audio')}</option>)}</select>}
+          <div className="flex items-center gap-16">
+            {call.status === 'ringing' && receiving && <Button disabled={busy} size="icon" className="h-16 w-16 rounded-full bg-secondary text-secondary-foreground" {...control(ru ? 'Ответить' : 'Răspunde')} onClick={() => void change('accept')}><Phone className="size-7" /></Button>}
+            <Button disabled={busy} variant="destructive" size="icon" className="h-16 w-16 rounded-full" {...control(call.status === 'ringing' && receiving ? (ru ? 'Отклонить' : 'Refuză') : (ru ? 'Завершить' : 'Închide apelul'))} onClick={() => void change(call.status === 'ringing' && receiving ? 'decline' : 'end')}><PhoneOff className="size-7" /></Button>
+          </div>
+        </footer>
+      </div>, document.body)}
   </Context.Provider>;
 }

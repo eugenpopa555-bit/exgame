@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Archive, Flag, MoreVertical, Star, Trash2, Pencil, Send, X, Phone } from "lucide-react";
+import { Archive, Flag, MoreVertical, Star, Trash2, Pencil, Send, X, Phone, Video } from "lucide-react";
 import { useVoiceCalls } from './VoiceCalls';
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
@@ -251,6 +251,7 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
           </span>
         </button>
         <Button variant="ghost" size="icon" disabled={!p?.allowed || calls.busy} aria-label={lang === 'ru' ? 'Аудиозвонок' : 'Apel audio'} title={lang === 'ru' ? 'Аудиозвонок' : 'Apel audio'} onClick={() => calls.start(peerId)}><Phone className="size-5 text-secondary" /></Button>
+        <Button variant="ghost" size="icon" disabled={!p?.allowed || calls.busy} aria-label={lang === 'ru' ? 'Видеозвонок' : 'Apel video'} title={lang === 'ru' ? 'Видеозвонок' : 'Apel video'} onClick={() => calls.start(peerId, 'video')}><Video className="size-5 text-secondary" /></Button>
       </header>
       <main className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 py-4">
         {msgs.data && !msgs.data.list.length && <p className="mt-10 text-center text-sm text-muted-foreground">{w.start}</p>}
