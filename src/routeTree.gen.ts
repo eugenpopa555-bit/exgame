@@ -36,6 +36,7 @@ import { Route as GamingRaceRoomIdRouteImport } from './routes/gaming.race-room.
 import { Route as StiriComentariiIdRouteImport } from './routes/stiri.comentarii.$id'
 import { Route as StiriPostareIdRouteImport } from './routes/stiri.postare.$id'
 import { Route as StiriStoryIdRouteImport } from './routes/stiri.story.$id'
+import { Route as ApiPublicCallsDeclineRouteImport } from './routes/api/public/calls/decline'
 import { Route as ApiPublicJobsGameRewardsRouteImport } from './routes/api/public/jobs/game-rewards'
 import { Route as ApiPublicJobsPhonePushRouteImport } from './routes/api/public/jobs/phone-push'
 import { Route as ApiPublicJobsTelegramAlertsRouteImport } from './routes/api/public/jobs/telegram-alerts'
@@ -178,6 +179,11 @@ const StiriStoryIdRoute = StiriStoryIdRouteImport.update({
   path: '/story/$id',
   getParentRoute: () => StiriRoute,
 } as any)
+const ApiPublicCallsDeclineRoute = ApiPublicCallsDeclineRouteImport.update({
+  id: '/api/public/calls/decline',
+  path: '/api/public/calls/decline',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicJobsGameRewardsRoute =
   ApiPublicJobsGameRewardsRouteImport.update({
     id: '/api/public/jobs/game-rewards',
@@ -242,6 +248,7 @@ export interface FileRoutesByFullPath {
   '/stiri/comentarii/$id': typeof StiriComentariiIdRoute
   '/stiri/postare/$id': typeof StiriPostareIdRoute
   '/stiri/story/$id': typeof StiriStoryIdRoute
+  '/api/public/calls/decline': typeof ApiPublicCallsDeclineRoute
   '/api/public/jobs/game-rewards': typeof ApiPublicJobsGameRewardsRoute
   '/api/public/jobs/phone-push': typeof ApiPublicJobsPhonePushRoute
   '/api/public/jobs/telegram-alerts': typeof ApiPublicJobsTelegramAlertsRoute
@@ -276,6 +283,7 @@ export interface FileRoutesByTo {
   '/stiri/comentarii/$id': typeof StiriComentariiIdRoute
   '/stiri/postare/$id': typeof StiriPostareIdRoute
   '/stiri/story/$id': typeof StiriStoryIdRoute
+  '/api/public/calls/decline': typeof ApiPublicCallsDeclineRoute
   '/api/public/jobs/game-rewards': typeof ApiPublicJobsGameRewardsRoute
   '/api/public/jobs/phone-push': typeof ApiPublicJobsPhonePushRoute
   '/api/public/jobs/telegram-alerts': typeof ApiPublicJobsTelegramAlertsRoute
@@ -312,6 +320,7 @@ export interface FileRoutesById {
   '/stiri/comentarii/$id': typeof StiriComentariiIdRoute
   '/stiri/postare/$id': typeof StiriPostareIdRoute
   '/stiri/story/$id': typeof StiriStoryIdRoute
+  '/api/public/calls/decline': typeof ApiPublicCallsDeclineRoute
   '/api/public/jobs/game-rewards': typeof ApiPublicJobsGameRewardsRoute
   '/api/public/jobs/phone-push': typeof ApiPublicJobsPhonePushRoute
   '/api/public/jobs/telegram-alerts': typeof ApiPublicJobsTelegramAlertsRoute
@@ -349,6 +358,7 @@ export interface FileRouteTypes {
     | '/stiri/comentarii/$id'
     | '/stiri/postare/$id'
     | '/stiri/story/$id'
+    | '/api/public/calls/decline'
     | '/api/public/jobs/game-rewards'
     | '/api/public/jobs/phone-push'
     | '/api/public/jobs/telegram-alerts'
@@ -383,6 +393,7 @@ export interface FileRouteTypes {
     | '/stiri/comentarii/$id'
     | '/stiri/postare/$id'
     | '/stiri/story/$id'
+    | '/api/public/calls/decline'
     | '/api/public/jobs/game-rewards'
     | '/api/public/jobs/phone-push'
     | '/api/public/jobs/telegram-alerts'
@@ -418,6 +429,7 @@ export interface FileRouteTypes {
     | '/stiri/comentarii/$id'
     | '/stiri/postare/$id'
     | '/stiri/story/$id'
+    | '/api/public/calls/decline'
     | '/api/public/jobs/game-rewards'
     | '/api/public/jobs/phone-push'
     | '/api/public/jobs/telegram-alerts'
@@ -450,6 +462,7 @@ export interface RootRouteChildren {
   PlayerUidRoute: typeof PlayerUidRoute
   GamingIndexRoute: typeof GamingIndexRoute
   GamingRaceRoomIdRoute: typeof GamingRaceRoomIdRoute
+  ApiPublicCallsDeclineRoute: typeof ApiPublicCallsDeclineRoute
   ApiPublicJobsGameRewardsRoute: typeof ApiPublicJobsGameRewardsRoute
   ApiPublicJobsPhonePushRoute: typeof ApiPublicJobsPhonePushRoute
   ApiPublicJobsTelegramAlertsRoute: typeof ApiPublicJobsTelegramAlertsRoute
@@ -649,6 +662,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StiriStoryIdRouteImport
       parentRoute: typeof StiriRoute
     }
+    '/api/public/calls/decline': {
+      id: '/api/public/calls/decline'
+      path: '/api/public/calls/decline'
+      fullPath: '/api/public/calls/decline'
+      preLoaderRoute: typeof ApiPublicCallsDeclineRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/game-rewards': {
       id: '/api/public/jobs/game-rewards'
       path: '/api/public/jobs/game-rewards'
@@ -734,6 +754,7 @@ const rootRouteChildren: RootRouteChildren = {
   PlayerUidRoute: PlayerUidRoute,
   GamingIndexRoute: GamingIndexRoute,
   GamingRaceRoomIdRoute: GamingRaceRoomIdRoute,
+  ApiPublicCallsDeclineRoute: ApiPublicCallsDeclineRoute,
   ApiPublicJobsGameRewardsRoute: ApiPublicJobsGameRewardsRoute,
   ApiPublicJobsPhonePushRoute: ApiPublicJobsPhonePushRoute,
   ApiPublicJobsTelegramAlertsRoute: ApiPublicJobsTelegramAlertsRoute,

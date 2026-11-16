@@ -2984,6 +2984,10 @@ export type Database = {
         Args: { _call: string; _user: string }
         Returns: boolean
       }
+      voice_native_decline: {
+        Args: { _call: string; _user: string }
+        Returns: boolean
+      }
       voice_session: {
         Args: { _action: string; _id?: string; _kind?: string; _peer?: string }
         Returns: Json

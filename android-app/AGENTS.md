@@ -1,0 +1,1 @@
+- Calls ring via data-only FCM sent at call start; Kotlin shows lock-screen UI, declines through a server-signed endpoint and runs Agora with web-issued tokens; why: ring with app closed, no forgeable declines.

@@ -7,6 +7,7 @@ import type { IAgoraRTCClient, IMicrophoneAudioTrack, ICameraVideoTrack, IRemote
 import { voiceAction, type VoiceCall } from '@/lib/voice.functions';
 import { callMediaReady, callDuration, setCallNoise } from '@/lib/call-media';
 import { supabase } from '@/integrations/supabase/client';
+import { NativeCalls, hasNativeCalls } from '@/lib/native-calls';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { Button } from '@/components/ui/button';
@@ -49,7 +50,14 @@ export function VoiceCallsProvider({ children }: { children: ReactNode }) {
   const pendingEnd = useRef<string | null>(null);
   const teardown = useRef<() => void>(() => {});
   const generation = useRef(0);
-  const update = (next: VoiceCall | null) => { current.current = next; setCall(next); };
+  const [native, setNative] = useState(false);
+  const pendingAccept = useRef<string | null>(null);
+  const update = (next: VoiceCall | null) => {
+    if (current.current && (!next || next.id !== current.current.id) && hasNativeCalls()) void NativeCalls.dismiss({ callId: current.current.id }).catch(() => {});
+    current.current = next; setCall(next);
+    if (next && pendingAccept.current === next.id && next.status === 'ringing') { pendingAccept.current = null; void change('accept'); }
+  };
+  useEffect(() => { setNative(hasNativeCalls()); }, []);
   const stopRing = () => { ring.current?.pause(); if (ring.current) ring.current.currentTime = 0; };
   const errorText = (error: unknown) => {
     const code = typeof error === 'object' && error && 'code' in error ? String(error.code) : '';
@@ -89,6 +97,21 @@ export function VoiceCallsProvider({ children }: { children: ReactNode }) {
     document.addEventListener('visibilitychange', visible);
     return () => { stopped = true; clearInterval(timer); document.removeEventListener('visibilitychange', visible); void supabase.removeChannel(channel); };
   }, [userId, action, ru]);
+
+  useEffect(() => {
+    if (!native || !userId) return;
+    const handle = async (e: { action?: string; callId?: string }) => {
+      if (!e.callId) return;
+      if (e.action === 'decline') { pendingEnd.current = null; try { await action({ data: { action: 'decline', id: e.callId } }); } catch { /* already handled natively */ } return; }
+      if (e.action === 'accept') {
+        pendingAccept.current = e.callId;
+        try { const result = await action({ data: { action: 'poll', id: e.callId } }); if (result.call) update(result.call); } catch { /* next poll retries */ }
+      }
+    };
+    void NativeCalls.getPending().then(handle).catch(() => {});
+    const sub = NativeCalls.addListener('callAction', e => void handle(e));
+    return () => { void sub.then(h => h.remove()); };
+  }, [native, userId]);
 
   useEffect(() => {
     if (call?.status !== 'ringing') { stopRing(); return; }
@@ -141,7 +164,22 @@ export function VoiceCallsProvider({ children }: { children: ReactNode }) {
         if (!reported) { reported = true; void action({ data: { action: 'joined', id } }).then(result => { if (!stopped && current.current?.id === id) update(result.call); }).catch(() => { reported = false; }); }
       }
     };
+    const connectNative = async () => {
+      const subs = await Promise.all([
+        NativeCalls.addListener('connected', () => { if (stopped) return; clearTimeout(timeout); setConnected(true); if (!reported) { reported = true; void action({ data: { action: 'joined', id } }).then(r => { if (!stopped && current.current?.id === id) update(r.call); }).catch(() => { reported = false; }); } }),
+        NativeCalls.addListener('ended', () => terminate()),
+        NativeCalls.addListener('tokenWillExpire', async () => { try { const r = await action({ data: { action: 'join', id } }); if (!stopped && r.access) await NativeCalls.renewToken({ token: r.access.token }); } catch { if (!stopped) terminate(); } }),
+      ]);
+      const previous = teardown.current;
+      teardown.current = () => { subs.forEach(h => void h.remove()); void NativeCalls.leave().catch(() => {}); previous(); };
+      try {
+        const result = await action({ data: { action: 'join', id } });
+        if (stopped || !result.access) throw Error('Missing access');
+        await NativeCalls.join({ ...result.access, video: call.mediaKind === 'video', nickname: call.nickname ?? 'EX', lang });
+      } catch (error) { if (!stopped) { toast.error(errorText(error)); terminate(); } }
+    };
     const connect = async () => {
+      if (native) return connectNative();
       try {
         const [{ default: Agora }, result] = await Promise.all([import('agora-rtc-sdk-ng'), action({ data: { action: 'join', id } })]);
         if (stopped) return;
@@ -203,7 +241,7 @@ export function VoiceCallsProvider({ children }: { children: ReactNode }) {
     };
     void connect();
     return dispose;
-  }, [call?.id, call?.status, userId, action]);
+  }, [call?.id, call?.status, userId, action, native]);
 
   useEffect(() => {
     if (!call?.connectedAt) { setSeconds(0); return; }
@@ -220,13 +258,13 @@ export function VoiceCallsProvider({ children }: { children: ReactNode }) {
     locked.current = true; setBusy(true);
     if (kind !== 'accept') { pendingEnd.current = active.id; finish(); }
     try {
-      if (kind === 'accept') {
+      if (kind === 'accept' && !native) {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: active.mediaKind === 'video' });
         stream.getTracks().forEach(track => track.stop());
         stopRing();
       }
       const result = await action({ data: { action: kind, id: active.id } });
-      if (kind === 'accept') update(result.call);
+      if (kind === 'accept') { stopRing(); update(result.call); }
       else pendingEnd.current = null;
     } catch (error) { toast.error(errorText(error)); }
     finally { locked.current = false; setBusy(false); }
@@ -235,6 +273,7 @@ export function VoiceCallsProvider({ children }: { children: ReactNode }) {
     if (locked.current || current.current || pendingEnd.current) return;
     locked.current = true; setBusy(true);
     try {
+      if (native) { const result = await action({ data: { action: 'start', peer, kind } }); setMinimized(false); update(result.call); return; }
       const ringing = ring.current ?? new Audio(outgoing.url); ring.current = ringing;
       // Unlock the supplied ringtone from the initiating gesture, before awaiting permissions.
       ringing.volume = 0; void ringing.play().then(() => { ringing.pause(); ringing.currentTime = 0; ringing.volume = 1; }).catch(() => { ringing.volume = 1; });
@@ -266,7 +305,7 @@ export function VoiceCallsProvider({ children }: { children: ReactNode }) {
   const status = call?.status === 'ringing' ? (receiving ? (ru ? 'Входящий звонок' : 'Apel primit') : (ru ? 'Вызов…' : 'Se apelează…')) : reconnecting ? (ru ? 'Переподключение…' : 'Se reconectează…') : connected ? (ru ? 'Подключено' : 'Conectat') : (ru ? 'Подключение…' : 'Se conectează…');
   const control = (label: string) => ({ 'aria-label': label, title: label });
   return <Context.Provider value={{ start: (peer, kind) => void start(peer, kind), busy: busy || !!call }}>{children}
-    {call && createPortal(minimized ? <Button className="fixed right-4 top-4 z-[160] gap-3" onClick={() => setMinimized(false)}><Phone />{call.nickname} · {status}</Button> :
+    {call && !(native && call.status === 'accepted') && createPortal(minimized ? <Button className="fixed right-4 top-4 z-[160] gap-3" onClick={() => setMinimized(false)}><Phone />{call.nickname} · {status}</Button> :
       <div className="exg-call-screen fixed inset-0 z-[160] flex flex-col bg-background text-foreground" role="dialog" aria-modal="true" aria-label={title}>
         {remoteVideo && <div ref={remoteNode} className="absolute inset-0" aria-label={ru ? 'Видео собеседника' : 'Video interlocutor'} />}
         <header className="exg-call-header relative z-10 flex items-center justify-between px-6 py-5">

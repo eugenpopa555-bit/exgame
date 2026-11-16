@@ -17,6 +17,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 
 public class MainActivity extends BridgeActivity {
+    public static volatile boolean inForeground = false;
     private ValueCallback<Uri[]> galleryCallback;
     private ActivityResultLauncher<Intent> galleryLauncher;
     @Override
@@ -47,6 +48,7 @@ public class MainActivity extends BridgeActivity {
                 galleryCallback = null;
             }
         });
+        registerPlugin(app.exgame.android.calls.NativeCallsPlugin.class);
         super.onCreate(savedInstanceState);
         bridge.getWebView().setWebChromeClient(new BridgeWebChromeClient(bridge) {
             @Override
@@ -71,6 +73,12 @@ public class MainActivity extends BridgeActivity {
             }
         });
     }
+
+    @Override
+    public void onResume() { super.onResume(); inForeground = true; }
+
+    @Override
+    public void onPause() { inForeground = false; super.onPause(); }
 
     @Override
     public void onDestroy() {
