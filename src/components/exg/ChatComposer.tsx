@@ -11,6 +11,7 @@ export function ChatComposer({ value, onChange, onSend, onPhoto, disabled = fals
   const ru = lang === 'ru';
   const input = useRef<HTMLTextAreaElement>(null);
   const file = useRef<HTMLInputElement>(null);
+  const camera = useRef<HTMLInputElement>(null);
   const [emoji, setEmoji] = useState(false);
   useEffect(() => {
     const viewport = window.visualViewport;
@@ -38,8 +39,9 @@ export function ChatComposer({ value, onChange, onSend, onPhoto, disabled = fals
     {emoji && <div className="flex flex-wrap gap-1 pb-2">{['😀','😂','❤️','👍','🔥','🤝','💎','🎮'].map(e => <Button key={e} variant="ghost" size="icon" type="button" onClick={() => { onChange(value + e); input.current?.focus(); }}>{e}</Button>)}</div>}
     <form className="chat-composer" onSubmit={e => { e.preventDefault(); onSend(); }}>
       {onPhoto && <>
-        <Button type="button" size="icon" className="chat-camera" disabled={disabled} aria-label={ru ? 'Отправить фото' : 'Trimite poze'} onClick={() => file.current?.click()}><Camera /></Button>
-        <input ref={file} hidden type="file" accept="image/*" onChange={e => { onPhoto(e.target.files?.[0]); e.target.value = ''; }} />
+        <Button type="button" size="icon" className="chat-camera" disabled={disabled} aria-label={ru ? 'Сделать фото' : 'Fă o poză'} onClick={() => camera.current?.click()}><Camera /></Button>
+        <input ref={camera} hidden disabled={disabled} type="file" accept="image/*" capture="environment" onChange={e => { const photo = e.target.files?.[0]; if (photo) onPhoto(photo); e.target.value = ''; }} />
+        <input ref={file} hidden disabled={disabled} type="file" accept="image/*" onChange={e => { const photo = e.target.files?.[0]; if (photo) onPhoto(photo); e.target.value = ''; }} />
       </>}
       <textarea ref={input} rows={1} value={value} disabled={disabled} maxLength={maxLength} placeholder={ru ? 'Сообщение…' : 'Mesaj…'} aria-label={ru ? 'Сообщение' : 'Mesaj'} onChange={e => onChange(e.target.value)} onFocus={() => setEmoji(false)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); onSend(); } }} />
       {!value.trim() && onPhoto && <Button type="button" variant="ghost" size="icon" disabled={disabled} aria-label={ru ? 'Галерея' : 'Galerie'} onClick={() => file.current?.click()}><ImagePlus /></Button>}
