@@ -13,11 +13,11 @@ import { EmptyState } from "@/components/exg/AppFrame";
 import { BackButton } from "@/components/exg/BackButton";
 import { ChatPlaneIcon } from "@/components/exg/icons";
 import { StoredAvatar } from "@/components/exg/Img";
-import { RoleBadge, type ClanRank } from "@/components/exg/RoleBadge";
 import { useFfProfile } from "@/components/exg/FfProfile";
 import { Button } from "@/components/ui/button";
-import { Paperclip, Smile, Send } from "lucide-react";
+import { ImagePlus, Smile, Send } from "lucide-react";
 import { NewYearGarland } from "@/components/exg/NewYearDecor";
+import { ChatMessageMenu } from "@/components/exg/ChatMessageMenu";
 import { DmInbox, DmThread } from "@/components/exg/DirectMessages";
 
 type Msg = Database["public"]["Tables"]["messages"]["Row"];
@@ -67,20 +67,18 @@ function Messages() {
   const clanTab = search.tab === "clan" || !!search.kw;
   return (
     <div className="flex h-full flex-col">
-      <MessagesHeader />
-      <div className="grid shrink-0 grid-cols-2 gap-1 border-b border-border bg-card/80 px-3 py-1.5 text-xs font-semibold">
-        <button onClick={() => nav({ search: {} })} className={`rounded-full py-2 ${!clanTab ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
-          💬 {lang === "ru" ? "Диалоги" : "Conversații"}
-        </button>
-        <button onClick={() => nav({ search: { tab: "clan" } })} className={`rounded-full py-2 ${clanTab ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
-          🛡️ {t("clanChat")}
-        </button>
-      </div>
+      <header className="flex shrink-0 items-center gap-2 border-b border-border bg-background px-2 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))]">
+        <BackButton />
+        <div className="grid min-w-0 flex-1 grid-cols-2 gap-1 text-xs">
+          <Button variant={!clanTab ? "default" : "ghost"} onClick={() => nav({ search: {} })} className="h-auto min-h-10 whitespace-normal">{lang === "ru" ? "Диалоги" : "Conversații"}</Button>
+          <Button variant={clanTab ? "default" : "ghost"} onClick={() => nav({ search: { tab: "clan" } })} className="h-auto min-h-10 whitespace-normal">{t("clanChat")}</Button>
+        </div>
+      </header>
       <div className={`min-h-0 flex-1 ${!clanTab ? "overflow-y-auto" : ""}`}>
         {!clanTab ? (
           <DmInbox />
         ) : active ? (
-          <ClanMessages clanId={membership!.clan_id} />
+          <ClanMessages clanId={membership?.clan_id ?? ""} />
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-4 px-4 py-6">
             <ChatPlaneIcon className="h-16 w-16 text-secondary" />
@@ -137,7 +135,7 @@ function ClanMessages({ clanId }: { clanId: string }) {
           <button onClick={() => nav({ search: { kw: w.id } })} className={`truncate rounded-full px-2 py-1.5 ${showKw ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>⚔️ KW · {w.other?.name ?? "?"}</button>
         </div>
       )}
-      <div className="min-h-0 flex-1">{showKw ? <KwChat war={w!} clanId={clanId} /> : <ChatRoom clanId={clanId} />}</div>
+      <div className="min-h-0 flex-1">{showKw ? <KwChat war={w} clanId={clanId} /> : <ChatRoom clanId={clanId} />}</div>
     </div>
   );
 }
@@ -260,7 +258,7 @@ function MessagesHeader() {
     <header className="winter-chat-header winter-garland-header relative flex shrink-0 items-center gap-3 border-b border-border bg-background/90 px-3 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur">
       <NewYearGarland />
       <BackButton />
-      <h1 className="min-w-0 text-base">{t("messages")}</h1>
+
     </header>
   );
 }
@@ -279,8 +277,8 @@ function ChatImage({ path }: { path: string }) {
 function ChatRoom({ clanId }: { clanId: string }) {
   const { t, lang } = useI18n();
   const { userId, membership, isAdmin } = useAuth();
-  const clan = membership!.clan!;
-  const isMod = clan.leader_id === userId || isAdmin;
+  const clan = membership?.clan;
+  const isMod = clan?.leader_id === userId || isAdmin;
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [authors, setAuthors] = useState<Record<string, Author>>({});
   const [loading, setLoading] = useState(true);
@@ -288,7 +286,13 @@ function ChatRoom({ clanId }: { clanId: string }) {
   const [text, setText] = useState("");
   const [replyTo, setReplyTo] = useState<Msg | null>(null);
   const [editing, setEditing] = useState<Msg | null>(null);
-  const [menu, setMenu] = useState<string | null>(null);
+  const likes = useQuery({ queryKey: ["clan-message-likes", clanId], refetchInterval: 4000, queryFn: async () => {
+    const ids = msgs.map(m => m.id); if (!ids.length) return [];
+    const { data, error } = await supabase.from("clan_message_likes").select("message_id,user_id").in("message_id", ids);
+    if (error) throw error; return data ?? [];
+  }});
+  const qc = useQueryClient();
+  async function like(id: string) { const { error } = await supabase.rpc("clan_message_like", { _id: id }); if (error) toast.error(t("error")); void qc.invalidateQueries({ queryKey: ["clan-message-likes", clanId] }); }
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
@@ -305,15 +309,6 @@ function ChatRoom({ clanId }: { clanId: string }) {
     },
     [authors],
   );
-
-  const [roles, setRoles] = useState<Record<string, string>>({});
-  useEffect(() => {
-    supabase.from("clan_members").select("user_id, role").eq("clan_id", clanId).eq("status", "active").then(({ data }) => {
-      if (data) setRoles(Object.fromEntries(data.map((r) => [r.user_id, r.role])));
-    });
-  }, [clanId]);
-  const rankOf = (uid: string): ClanRank =>
-    uid === clan.leader_id ? "leader" : roles[uid] === "coleader" ? "coleader" : roles[uid] === "officer" ? "officer" : "member";
 
   const markRead = useCallback(() => {
     if (userId) supabase.from("clan_members").update({ last_read_at: new Date().toISOString() }).eq("clan_id", clanId).eq("user_id", userId).then(() => {});
@@ -340,7 +335,7 @@ function ChatRoom({ clanId }: { clanId: string }) {
           loadAuthors([m.user_id]);
           markRead();
           if (m.user_id !== userId && document.hidden && typeof Notification !== "undefined" && Notification.permission === "granted") {
-            new Notification(`${clan.name ?? "EX GAMING"} — ${t("newMessage")}`, { body: m.body ?? t("photo") });
+            new Notification(`${clan?.name ?? "EX GAMING"} — ${t("newMessage")}`, { body: m.body ?? t("photo") });
           }
         } else if (p.eventType === "UPDATE") {
           const m = p.new as Msg;
@@ -376,7 +371,7 @@ function ChatRoom({ clanId }: { clanId: string }) {
 
   const send = async (imagePath?: string) => {
     const body = text.trim();
-    if (!body && !imagePath) return;
+    if ((!body && !imagePath) || !userId || sending) return;
     setSending(true);
     stick.current = true;
     try {
@@ -387,7 +382,7 @@ function ChatRoom({ clanId }: { clanId: string }) {
       } else {
         const { data, error } = await supabase
           .from("messages")
-          .insert({ clan_id: clanId, user_id: userId!, body: body || null, image_path: imagePath ?? null, reply_to: replyTo?.id ?? null })
+          .insert({ clan_id: clanId, user_id: userId, body: body || null, image_path: imagePath ?? null, reply_to: replyTo?.id ?? null })
           .select()
           .single();
         if (error) throw error;
@@ -413,14 +408,13 @@ function ChatRoom({ clanId }: { clanId: string }) {
   };
 
   const act = async (m: Msg, a: "reply" | "edit" | "delete" | "copy" | "pin" | "report") => {
-    setMenu(null);
     if (a === "reply") setReplyTo(m), setEditing(null);
     if (a === "edit") setEditing(m), setReplyTo(null), setText(m.body ?? "");
     if (a === "copy" && m.body) navigator.clipboard.writeText(m.body).then(() => toast.success(t("copied")));
     if (a === "delete") await supabase.from("messages").update({ deleted: true }).eq("id", m.id);
     if (a === "pin") await supabase.from("messages").update({ pinned: !m.pinned }).eq("id", m.id);
     if (a === "report") {
-      const { error } = await supabase.from("message_reports").insert({ message_id: m.id, reporter_id: userId! });
+      const { error } = await supabase.from("message_reports").insert({ message_id: m.id, reporter_id: userId ?? "" });
       toast[error ? "error" : "success"](error ? t("error") : t("reported"));
     }
   };
@@ -429,16 +423,12 @@ function ChatRoom({ clanId }: { clanId: string }) {
   const time = (s: string) => new Date(s).toLocaleTimeString(lang === "ru" ? "ru-RU" : "ro-RO", { hour: "2-digit", minute: "2-digit" });
   const day = (s: string) => new Date(s).toLocaleDateString(lang === "ru" ? "ru-RU" : "ro-RO", { day: "numeric", month: "long" });
 
+  if (!clan) return null;
   return (
-    <div className="flex h-full flex-col">
-      <header className="winter-chat-header winter-garland-header relative flex shrink-0 items-center gap-3 border-b border-border bg-background/90 px-3 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur">
-        <NewYearGarland />
-        <BackButton />
+    <div className="chat-normal flex h-full flex-col">
+      <header className="relative flex shrink-0 items-center gap-3 border-b border-border bg-background px-3 py-2">
         <StoredAvatar bucket="clan-logos" path={clan.logo_url} fallback={clan.name ?? "CL"} />
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-base">{clan.name ?? t("clanChat")}</h1>
-          <p className="text-xs text-muted-foreground">{t("clanChat")}</p>
-        </div>
+        <h1 className="min-w-0 truncate text-base">{clan.name ?? t("clanChat")}</h1>
       </header>
       {(pinnedMsg || clan.announcement) && (
         <div className="border-b border-border bg-card/80 px-4 py-2 text-xs">
@@ -453,7 +443,6 @@ function ChatRoom({ clanId }: { clanId: string }) {
           stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
         }}
         className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain px-3 py-3"
-        onClick={() => setMenu(null)}
       >
         {hasMore && (
           <button onClick={loadOlder} className="mx-auto block rounded-full bg-card px-3 py-1 text-xs text-muted-foreground">
@@ -469,33 +458,14 @@ function ChatRoom({ clanId }: { clanId: string }) {
           const newDay = !prev || new Date(prev.created_at).toDateString() !== new Date(m.created_at).toDateString();
           const grouped = !newDay && prev?.user_id === m.user_id;
           const quoted = m.reply_to ? msgs.find((x) => x.id === m.reply_to) : null;
-          const rank = rankOf(m.user_id);
+
           return (
             <div key={m.id}>
               {newDay && <p className="my-2 text-center text-[11px] text-muted-foreground">{day(m.created_at)}</p>}
               <div className={`flex items-end gap-2 ${mine ? "flex-row-reverse" : ""} ${grouped ? "" : "mt-2"}`}>
-                {grouped ? (
-                  <span className="w-8 shrink-0" />
-                ) : (
-                  <button type="button" className="shrink-0" onClick={() => profile.open({ userId: m.user_id, nickname: a?.ff_nickname ?? null, avatar: a?.avatar_url ?? null, clanName: clan.name, registered: true })}>
-                    <StoredAvatar bucket="avatars" path={a?.avatar_url} fallback={a?.ff_nickname ?? "?"} className={`h-8 w-8 ${rank === "leader" ? "ring-2 ring-gold" : ""}`} />
-                  </button>
-                )}
                 <div className="relative max-w-[78%]">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (!m.deleted) setMenu(menu === m.id ? null : m.id);
-                    }}
-                    className={`winter-message block w-full rounded-2xl px-3 py-2 text-left text-sm ${mine ? "rounded-br-md bg-primary text-primary-foreground" : "rounded-bl-md bg-card"} ${m.pinned ? "ring-1 ring-gold" : ""}`}
-                  >
-                    {!grouped && (
-                      <div className={`mb-0.5 flex flex-col ${mine ? "items-end" : ""}`}>
-                        <p className={`break-all text-xs font-semibold ${mine ? "text-primary-foreground" : "text-secondary"}`}>{a?.ff_nickname ?? "…"}</p>
-                        <RoleBadge rank={rank} className={mine && rank !== "leader" ? "!text-primary-foreground/80" : ""} />
-                      </div>
-                    )}
+                  <div onDoubleClick={() => { if (!m.deleted) void like(m.id); }} className={`block w-full rounded-2xl px-3 py-2 text-left text-sm ${mine ? "rounded-br-md bg-primary text-primary-foreground" : "rounded-bl-md bg-card"} ${m.pinned ? "ring-1 ring-gold" : ""}`}>
+                    <Button variant="ghost" className="mb-1 h-auto max-w-full justify-start whitespace-normal p-0 text-xs" onClick={() => profile.open({ userId: m.user_id, nickname: a?.ff_nickname ?? null, avatar: a?.avatar_url ?? null, clanName: clan.name, registered: true })}>{a?.ff_nickname ?? "…"}</Button>
                     {quoted && (
                       <p className={`mb-1 line-clamp-2 border-l-2 pl-2 text-xs opacity-80 ${mine ? "border-primary-foreground" : "border-primary"}`}>
                         {authors[quoted.user_id]?.ff_nickname}: {quoted.deleted ? t("deletedMsg") : (quoted.body ?? t("photo"))}
@@ -513,27 +483,10 @@ function ChatRoom({ clanId }: { clanId: string }) {
                       {m.edited_at && !m.deleted && `${t("edited")} · `}
                       {time(m.created_at)}
                     </span>
-                  </button>
-                  {menu === m.id && (
-                    <div className={`absolute z-20 mt-1 w-44 overflow-hidden rounded-xl border border-border bg-popover text-sm shadow-lg ${mine ? "right-0" : "left-0"}`}>
-                      {(
-                        [
-                          ["reply", true],
-                          ["copy", !!m.body],
-                          ["edit", mine && !!m.body],
-                          ["pin", isMod],
-                          ["delete", mine || isMod],
-                          ["report", !mine],
-                        ] as const
-                      )
-                        .filter(([, ok]) => ok)
-                        .map(([k]) => (
-                          <button key={k} onClick={() => act(m, k)} className={`block w-full px-4 py-2.5 text-left hover:bg-muted ${k === "delete" || k === "report" ? "text-destructive" : ""}`}>
-                            {k === "pin" ? (m.pinned ? t("unpin") : t("pin")) : t(k)}
-                          </button>
-                        ))}
-                    </div>
-                  )}
+                    {!!likes.data?.filter(l => l.message_id === m.id).length && <span className="text-xs">❤️ {likes.data.filter(l => l.message_id === m.id).length}</span>}
+                  </div>
+                  {!m.deleted && <ChatMessageMenu time={time(m.created_at)} mine={mine} canDelete={mine || isMod} canEdit={mine && !!m.body}
+                    onLike={() => void like(m.id)} onReply={() => void act(m, "reply")} onEdit={() => void act(m, "edit")} onDelete={() => void act(m, "delete")} />}
                 </div>
               </div>
             </div>
@@ -543,8 +496,8 @@ function ChatRoom({ clanId }: { clanId: string }) {
 
       {(replyTo || editing) && (
         <div className="flex items-center gap-2 border-t border-border bg-card px-4 py-2 text-xs">
-          <span className="text-primary">{editing ? t("editing") : `${t("replyingTo")} ${authors[replyTo!.user_id]?.ff_nickname ?? ""}`}</span>
-          <span className="min-w-0 flex-1 truncate text-muted-foreground">{(editing ?? replyTo)!.body ?? t("photo")}</span>
+          <span className="text-primary">{editing ? t("editing") : `${t("replyingTo")} ${authors[replyTo?.user_id ?? ""]?.ff_nickname ?? ""}`}</span>
+          <span className="min-w-0 flex-1 truncate text-muted-foreground">{(editing ?? replyTo)?.body ?? t("photo")}</span>
           <button onClick={() => (setReplyTo(null), setEditing(null), editing && setText(""))} aria-label={t("cancel")}>
             ✕
           </button>
@@ -560,14 +513,14 @@ function ChatRoom({ clanId }: { clanId: string }) {
         </div>
       )}
       <form
-        className="nav-bar mx-auto mb-[calc(0.75rem+env(safe-area-inset-bottom))] mt-2 grid w-[calc(100%-2rem)] max-w-sm shrink-0 grid-cols-[2rem_minmax(0,1fr)_2rem_2rem] items-center gap-1 rounded-2xl p-1.5"
+        className="grid w-full shrink-0 grid-cols-[2.5rem_minmax(0,1fr)_2rem_2.5rem] items-center gap-1 border-t border-border bg-background px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-2"
         onSubmit={(e) => {
           e.preventDefault();
           send();
         }}
       >
-        <Button type="button" variant="ghost" size="icon" onClick={() => fileRef.current?.click()} className="h-8 w-8 shrink-0 text-muted-foreground" aria-label={t("photo")} title={t("photo")}>
-          <Paperclip />
+        <Button type="button" variant="ghost" size="icon" disabled={sending || !!editing} onClick={() => fileRef.current?.click()} className="h-8 w-8 shrink-0 text-muted-foreground" aria-label={lang === "ru" ? "Отправить фото" : "Trimite poze"} title={t("photo")}>
+          <ImagePlus />
         </Button>
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => (onFile(e.target.files?.[0]), (e.target.value = ""))} />
         <textarea

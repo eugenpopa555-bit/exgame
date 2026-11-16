@@ -209,6 +209,36 @@ export type Database = {
           },
         ]
       }
+      clan_message_likes: {
+        Row: {
+          message_id: string
+          user_id: string
+        }
+        Insert: {
+          message_id: string
+          user_id: string
+        }
+        Update: {
+          message_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clan_message_likes_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clan_message_likes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       clan_wars: {
         Row: {
           accepted_at: string | null
@@ -402,6 +432,7 @@ export type Database = {
           deleted: boolean
           edited_at: string | null
           id: string
+          image_path: string | null
           read_at: string | null
           recipient_id: string
           reply_to: string | null
@@ -413,6 +444,7 @@ export type Database = {
           deleted?: boolean
           edited_at?: string | null
           id?: string
+          image_path?: string | null
           read_at?: string | null
           recipient_id: string
           reply_to?: string | null
@@ -424,6 +456,7 @@ export type Database = {
           deleted?: boolean
           edited_at?: string | null
           id?: string
+          image_path?: string | null
           read_at?: string | null
           recipient_id?: string
           reply_to?: string | null
@@ -2410,6 +2443,7 @@ export type Database = {
           members: number
         }[]
       }
+      clan_message_like: { Args: { _id: string }; Returns: boolean }
       consume_telegram_link: {
         Args: { _chat: number; _hash: string }
         Returns: boolean
@@ -2445,8 +2479,16 @@ export type Database = {
           nickname: string
         }[]
       }
+      dm_photo_access: {
+        Args: { _path: string; _upload?: boolean }
+        Returns: boolean
+      }
       dm_send: {
         Args: { _body: string; _reply?: string; _to: string }
+        Returns: string
+      }
+      dm_send_photo: {
+        Args: { _body?: string; _path: string; _reply?: string; _to: string }
         Returns: string
       }
       end_race_room: { Args: { _room: string }; Returns: string }

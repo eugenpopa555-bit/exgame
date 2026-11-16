@@ -393,6 +393,20 @@
       "when": 1794822987056,
       "tag": "0055_direct_messages_and_kw_lobby_chat",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1794827731184,
+      "tag": "0056_chat_photos_and_clan_likes",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1794827990485,
+      "tag": "0057_chat_photo_folder_isolation",
+      "breakpoints": true
     }
   ]
 }

@@ -2,12 +2,16 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ChevronLeft, Heart, MessageCircle, MoreVertical, Pencil, Send, Trash2, X } from "lucide-react";
+import { ChevronLeft, Heart, MessageCircle, Pencil, Send, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { StoredAvatar } from "./Img";
 import { useFfProfile } from "./FfProfile";
+import { ImagePlus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { prepareImage, uploadImage } from "@/lib/storage";
+import { ChatMessageMenu, ChatPhoto } from "./ChatMessageMenu";
 
 export type DmPeer = { id: string; nickname: string | null; avatar: string | null; level: number | null; clanName: string | null };
 
@@ -73,7 +77,7 @@ export function DmInbox() {
                 r.last_body ? (
                   <span className={Number(r.unread) ? "font-bold text-foreground" : ""}>
                     {r.last_mine ? w.you : ""}
-                    {r.last_body.slice(0, 40)} · {ago(r.last_at!, lang === "ru")}
+                    {r.last_body.slice(0, 40)} · {ago(r.last_at ?? new Date().toISOString(), lang === "ru")}
                   </span>
                 ) : undefined
               }
@@ -86,7 +90,7 @@ export function DmInbox() {
   );
 }
 
-type Dm = { id: string; sender_id: string; body: string; reply_to: string | null; edited_at: string | null; deleted: boolean; created_at: string };
+type Dm = { id: string; sender_id: string; body: string; image_path: string | null; reply_to: string | null; edited_at: string | null; deleted: boolean; created_at: string };
 
 export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => void }) {
   const w = useW();
@@ -97,7 +101,7 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
   const [busy, setBusy] = useState(false);
   const [replyTo, setReplyTo] = useState<Dm | null>(null);
   const [editing, setEditing] = useState<Dm | null>(null);
-  const [menu, setMenu] = useState<Dm | null>(null);
+  const file = useRef<HTMLInputElement>(null);
   const lastTap = useRef<{ id: string; t: number } | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -115,7 +119,7 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
     queryFn: async () => {
       const { data, error } = await supabase
         .from("direct_messages")
-        .select("id,sender_id,body,reply_to,edited_at,deleted,created_at")
+        .select("id,sender_id,body,image_path,reply_to,edited_at,deleted,created_at")
         .or(`and(sender_id.eq.${userId},recipient_id.eq.${peerId}),and(sender_id.eq.${peerId},recipient_id.eq.${userId})`)
         .order("created_at", { ascending: false })
         .limit(200);
@@ -144,10 +148,12 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
       like(id);
     } else lastTap.current = { id, t: now };
   }
-  async function send() {
-    if (!body.trim() || busy) return;
+  async function send(imagePath?: string) {
+    if ((!body.trim() && !imagePath) || busy) return;
     setBusy(true);
-    const { error } = editing
+    const { error } = imagePath
+      ? await supabase.rpc("dm_send_photo", { _to: peerId, _path: imagePath, _body: body, ...(replyTo ? { _reply: replyTo.id } : {}) })
+      : editing
       ? await supabase.rpc("dm_edit", { _id: editing.id, _body: body })
       : await supabase.rpc("dm_send", { _to: peerId, _body: body, ...(replyTo ? { _reply: replyTo.id } : {}) });
     setBusy(false);
@@ -160,6 +166,19 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
     setReplyTo(null);
     refresh();
     qc.invalidateQueries({ queryKey: ["dm-inbox"] });
+  }
+  async function onPhoto(f: File | undefined) {
+    if (!f || !userId || busy) return;
+    setBusy(true);
+    try {
+      const blob = await prepareImage(f, 5);
+      if (!blob) throw Error("photo");
+      const path = await uploadImage("chat-images", `dm/${userId}/${peerId}`, blob);
+      if (!path) throw Error("upload");
+      const { error } = await supabase.rpc("dm_send_photo", { _to: peerId, _path: path, _body: body, ...(replyTo ? { _reply: replyTo.id } : {}) });
+      if (error) throw error;
+      setBody(""); setReplyTo(null); refresh(); qc.invalidateQueries({ queryKey: ["dm-inbox"] });
+    } catch { toast.error(w.error); } finally { setBusy(false); }
   }
   const p = peer.data;
   const byId = new Map(msgs.data?.list.map((m) => [m.id, m]) ?? []);
@@ -184,7 +203,7 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
         {msgs.data && !msgs.data.list.length && <p className="mt-10 text-center text-sm text-muted-foreground">{w.start}</p>}
         {msgs.data?.list.map((m) => {
           const mine = m.sender_id === userId;
-          const ls = msgs.data!.likes.filter((l) => l.message_id === m.id);
+          const ls = msgs.data?.likes.filter((l) => l.message_id === m.id) ?? [];
           const liked = ls.some((l) => l.user_id === userId);
           const rep = m.reply_to ? byId.get(m.reply_to) : null;
           if (m.deleted) return null;
@@ -199,6 +218,8 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
                     <b>{nick(rep.sender_id)}</b> {rep.deleted ? "…" : rep.body.slice(0, 60)}
                   </div>
                 )}
+                <Button variant="ghost" className="h-auto max-w-full justify-start p-0 text-xs text-secondary" onClick={(e) => { e.stopPropagation(); profile.open({ userId: m.sender_id, nickname: nick(m.sender_id) }); }}>{nick(m.sender_id)}</Button>
+                {m.image_path && <ChatPhoto path={m.image_path} />}
                 <p className="whitespace-pre-wrap break-words">{m.body}</p>
                 <span className="mt-0.5 block text-[10px] opacity-60">
                   {new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
@@ -210,9 +231,10 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
                   </span>
                 )}
               </div>
-              <button aria-label="…" className="grid h-8 w-6 shrink-0 place-items-center text-muted-foreground" onClick={() => setMenu(m)}>
-                <MoreVertical size={16} />
-              </button>
+              <ChatMessageMenu time={new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} mine={mine} canEdit={mine && !!m.body}
+                onLike={() => like(m.id)} onReply={() => { setEditing(null); setReplyTo(m); input.current?.focus(); }}
+                onEdit={() => { setReplyTo(null); setEditing(m); setBody(m.body); input.current?.focus(); }}
+                onDelete={async () => { const { error } = await supabase.rpc("dm_delete", { _id: m.id }); if (error) toast.error(w.error); refresh(); }} />
               {liked && <span className="sr-only">{w.like}</span>}
             </div>
           );
@@ -223,7 +245,7 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
         {(replyTo || editing) && (
           <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
             <span className="truncate">
-              {editing ? <><Pencil size={12} className="mr-1 inline" />{w.editing}</> : <>↩ {w.replying} <b>{nick(replyTo!.sender_id)}</b>: {replyTo!.body.slice(0, 40)}</>}
+              {editing ? <><Pencil size={12} className="mr-1 inline" />{w.editing}</> : <>↩ {w.replying} <b>{nick(replyTo?.sender_id ?? "")}</b>: {replyTo?.body.slice(0, 40)}</>}
             </span>
             <button aria-label={w.cancel} onClick={() => { setReplyTo(null); if (editing) { setEditing(null); setBody(""); } }}>
               <X size={16} />
@@ -234,7 +256,8 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
           <p className="py-2 text-center text-sm text-muted-foreground">{w.locked}</p>
         ) : (
           <form className="flex items-center gap-3" onSubmit={(e) => { e.preventDefault(); send(); }}>
-            <StoredAvatar bucket="avatars" path={me?.avatar_url ?? null} fallback={me?.ff_nickname ?? "EX"} className="h-11 w-11 shrink-0 rounded-lg" />
+            <Button type="button" variant="ghost" size="icon" disabled={busy || !!editing} aria-label="Trimite poze" onClick={() => file.current?.click()}><ImagePlus /></Button>
+            <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { void onPhoto(e.target.files?.[0]); e.target.value = ""; }} />
             <div className="flex min-w-0 flex-1 items-center rounded-full border border-border bg-muted/60 pl-5 pr-1.5">
               <textarea
                 ref={input}
@@ -256,32 +279,6 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
           </form>
         )}
       </footer>
-      {menu && (
-        <div className="social-dialog-shade" onClick={() => setMenu(null)}>
-          <section role="dialog" aria-modal="true" className="social-choice" onClick={(e) => e.stopPropagation()}>
-            <button className="dm-menu-btn" onClick={() => { like(menu.id); setMenu(null); }}><Heart size={18} /> {w.like}</button>
-            <button className="dm-menu-btn" onClick={() => { setEditing(null); setReplyTo(menu); setMenu(null); input.current?.focus(); }}><MessageCircle size={18} /> {w.reply}</button>
-            {menu.sender_id === userId && (
-              <>
-                <button className="dm-menu-btn" onClick={() => { setReplyTo(null); setEditing(menu); setBody(menu.body); setMenu(null); input.current?.focus(); }}><Pencil size={18} /> {w.edit}</button>
-                <button
-                  className="dm-menu-btn text-destructive"
-                  onClick={async () => {
-                    const id = menu.id;
-                    setMenu(null);
-                    const { error } = await supabase.rpc("dm_delete", { _id: id });
-                    if (error) toast.error(w.error);
-                    refresh();
-                  }}
-                >
-                  <Trash2 size={18} /> {w.remove}
-                </button>
-              </>
-            )}
-            <button className="dm-menu-btn text-muted-foreground" onClick={() => setMenu(null)}>{w.cancel}</button>
-          </section>
-        </div>
-      )}
       {profile.node}
     </div>
   );
