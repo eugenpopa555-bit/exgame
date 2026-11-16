@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Camera, ImagePlus, Send, Smile } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { createPortal } from 'react-dom';
 import { useI18n } from '@/lib/i18n';
 
-export function ChatComposer({ value, onChange, onSend, onPhoto, disabled = false, maxLength = 2000 }: {
+export function ChatComposer({ value, onChange, onSend, onPhoto, uploadProgress, disabled = false, maxLength = 2000 }: {
   value: string; onChange: (value: string) => void; onSend: () => void;
   onPhoto?: ((file: File | undefined) => void) | undefined; disabled?: boolean; maxLength?: number;
+  uploadProgress?: number | null;
 }) {
   const { lang } = useI18n();
   const ru = lang === 'ru';
@@ -36,6 +38,7 @@ export function ChatComposer({ value, onChange, onSend, onPhoto, disabled = fals
     field.style.height = `${Math.min(field.scrollHeight, 112)}px`;
   }, [value]);
   return <div className="chat-composer-wrap">
+    {uploadProgress != null && createPortal(<div className="fixed inset-0 z-[200] grid place-items-center bg-background/90" role="status" aria-live="polite"><div role="progressbar" aria-label={ru ? 'Загрузка фото' : 'Încărcare poză'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={uploadProgress} className="relative grid h-28 w-28 place-items-center"><svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" strokeWidth="5" className="text-muted"/><circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" strokeWidth="5" strokeDasharray="276.46" strokeDashoffset={276.46 * (1 - uploadProgress / 100)} className="text-primary"/></svg><strong className="text-xl">{uploadProgress}%</strong></div></div>, document.body)}
     {emoji && <div className="flex flex-wrap gap-1 pb-2">{['😀','😂','❤️','👍','🔥','🤝','💎','🎮'].map(e => <Button key={e} variant="ghost" size="icon" type="button" onClick={() => { onChange(value + e); input.current?.focus(); }}>{e}</Button>)}</div>}
     <form className="chat-composer" onSubmit={e => { e.preventDefault(); onSend(); }}>
       {onPhoto && <>

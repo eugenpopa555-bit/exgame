@@ -120,6 +120,7 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
   const profile = useFfProfile();
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [replyTo, setReplyTo] = useState<Dm | null>(null);
   const [editing, setEditing] = useState<Dm | null>(null);
   const file = useRef<HTMLInputElement>(null);
@@ -191,15 +192,16 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
   async function onPhoto(f: File | undefined) {
     if (!f || !userId || busy) return;
     setBusy(true);
+    setUploadProgress(0);
     try {
       const blob = await prepareImage(f, 5);
       if (!blob) throw Error("photo");
-      const path = await uploadImage("chat-images", `dm/${userId}/${peerId}`, blob);
+      const path = await uploadImage("chat-images", `dm/${userId}/${peerId}`, blob, setUploadProgress);
       if (!path) throw Error("upload");
       const { error } = await supabase.rpc("dm_send_photo", { _to: peerId, _path: path, _body: body, ...(replyTo ? { _reply: replyTo.id } : {}) });
       if (error) throw error;
       setBody(""); setReplyTo(null); refresh(); qc.invalidateQueries({ queryKey: ["dm-inbox"] });
-    } catch { toast.error(w.error); } finally { setBusy(false); }
+    } catch { toast.error(w.error); } finally { setBusy(false); setUploadProgress(null); }
   }
   const p = peer.data;
   const byId = new Map(msgs.data?.list.map((m) => [m.id, m]) ?? []);
@@ -274,7 +276,7 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
         {p && !p.allowed && !editing ? (
           <p className="py-2 text-center text-sm text-muted-foreground">{w.locked}</p>
         ) : (
-          <ChatComposer value={body} onChange={setBody} onSend={() => void send()} onPhoto={editing ? undefined : f => void onPhoto(f)} disabled={busy} />
+          <ChatComposer value={body} onChange={setBody} onSend={() => void send()} onPhoto={editing ? undefined : f => void onPhoto(f)} uploadProgress={uploadProgress} disabled={busy} />
         )}
       </footer>
       <ChatReportDialog target={report} onClose={() => setReport(null)} />

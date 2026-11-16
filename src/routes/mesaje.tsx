@@ -288,6 +288,7 @@ function ChatRoom({ clanId }: { clanId: string }) {
   async function like(id: string) { const { error } = await supabase.rpc("clan_message_like", { _id: id }); if (error) toast.error(t("error")); void qc.invalidateQueries({ queryKey: ["clan-message-likes", clanId] }); }
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [sending, setSending] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const stick = useRef(true);
@@ -390,12 +391,16 @@ function ChatRoom({ clanId }: { clanId: string }) {
   };
 
   const onFile = async (f: File | undefined) => {
-    if (!f) return;
-    const blob = await prepareImage(f, 5);
-    if (!blob) { toast.error(t("photoTooBig")); return; }
-    const path = await uploadImage("chat-images", clanId, blob);
-    if (!path) { toast.error(t("error")); return; }
-    await send(path);
+    if (!f || sending || uploadProgress != null) return;
+    setUploadProgress(0);
+    try {
+      const blob = await prepareImage(f, 5);
+      if (!blob) { toast.error(t("photoTooBig")); return; }
+      const path = await uploadImage("chat-images", clanId, blob, setUploadProgress);
+      if (!path) { toast.error(t("error")); return; }
+      await send(path);
+    } catch { toast.error(t("error")); }
+    finally { setUploadProgress(null); }
   };
 
   const act = async (m: Msg, a: "reply" | "edit" | "delete" | "copy" | "pin" | "report") => {
@@ -491,7 +496,7 @@ function ChatRoom({ clanId }: { clanId: string }) {
           </button>
         </div>
       )}
-      <ChatComposer value={text} onChange={setText} onSend={() => void send()} onPhoto={editing ? undefined : f => void onFile(f)} disabled={sending} />
+      <ChatComposer value={text} onChange={setText} onSend={() => void send()} onPhoto={editing ? undefined : f => void onFile(f)} uploadProgress={uploadProgress} disabled={sending || uploadProgress != null} />
       {profile.node}
     </div>
   );

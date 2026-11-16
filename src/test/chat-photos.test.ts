@@ -7,8 +7,20 @@ const db = new PGlite();
 beforeAll(async () => {
   await db.exec(`CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role; CREATE SCHEMA auth; CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT nullif(current_setting('test.uid',true),'')::uuid $$; CREATE SCHEMA storage; CREATE TABLE storage.objects(bucket_id text,name text,owner_id text,metadata jsonb); ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY; CREATE TABLE profiles(id uuid PRIMARY KEY,banned boolean); CREATE TABLE messages(id uuid PRIMARY KEY,clan_id uuid,deleted boolean); CREATE TABLE direct_messages(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),sender_id uuid,recipient_id uuid,body text,reply_to uuid,deleted boolean DEFAULT false); CREATE FUNCTION dm_allowed(uuid,uuid) RETURNS boolean LANGUAGE sql AS $$ SELECT $1='${a}'::uuid AND $2='${b}'::uuid $$; CREATE FUNCTION is_active_member(uuid,uuid) RETURNS boolean LANGUAGE sql AS $$ SELECT $2 IN('${a}'::uuid,'${b}'::uuid) $$; INSERT INTO profiles VALUES('${a}',false),('${b}',false),('${c}',false); SELECT set_config('test.uid','${a}',false);`);
   await db.exec(readFileSync("drizzle/migrations/0056_chat_photos_and_clan_likes.sql", "utf8"));
+  await db.exec(readFileSync("drizzle/migrations/0061_chat_camera_jpeg_support.sql", "utf8"));
 });
 afterAll(() => db.close());
+it("camera JPEGs can be sent by their owner without exposing them to strangers", async () => {
+  const jpeg = path.replace('.webp', '.jpg');
+  await db.exec(`SELECT set_config('test.uid','${a}',false)`);
+  await db.query("insert into storage.objects values('chat-images',$1,$2,$3)", [jpeg,a,JSON.stringify({size:100,mimetype:"image/jpeg"})]);
+  await db.query("select dm_send_photo($1,$2)", [b,jpeg]);
+  await db.exec(`SELECT set_config('test.uid','${b}',false)`);
+  expect((await db.query("select dm_photo_access($1,false) ok", [jpeg])).rows).toEqual([{ok:true}]);
+  await db.exec(`SELECT set_config('test.uid','${c}',false)`);
+  expect((await db.query("select dm_photo_access($1,false) ok", [jpeg])).rows).toEqual([{ok:false}]);
+  await db.exec(`SELECT set_config('test.uid','${a}',false)`);
+});
 it("only sender may upload and only participants may read a sent photo", async () => {
   expect((await db.query("select dm_photo_access($1,true) ok", [path])).rows).toEqual([{ ok: true }]);
   await db.query("insert into storage.objects values('chat-images',$1,$2,$3)", [path,a,JSON.stringify({size:100,mimetype:"image/webp"})]);

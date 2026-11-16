@@ -428,6 +428,13 @@
       "when": 1794830420849,
       "tag": "0060_chat_alert_trigger_record_safety",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1794831321332,
+      "tag": "0061_chat_camera_jpeg_support",
+      "breakpoints": true
     }
   ]
 }

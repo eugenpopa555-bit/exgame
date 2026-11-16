@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
+- Camera images use browser-decoded JPEGs and authenticated upload progress; publish only after storage confirms completion, preserving private chat access checks.
 - Social post comments open in place over the mounted feed/reel; why: writing and closing comments must not unmount or restart the playing video.
 - Shop snowfall is a disposable client-only Three.js decoration; music is shop-scoped with gesture-safe playback and persisted mute, independent of pricing/checkout, to preserve payment rules and release resources on exit.
 - Telegram accounts bind through short-lived hashed single-use private-chat start tokens; service-only queues mirror authorized notifications and mutually agreed KW results, with scheduled connector delivery rechecking ownership and clan access; why: alerts cannot be redirected or forged by clients.

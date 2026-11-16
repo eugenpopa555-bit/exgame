@@ -38,29 +38,59 @@ export function useSignedUrl(bucket: Bucket, path: string | null | undefined) {
   return bucket === "avatars" ? defaultAvatarUrl(path) ?? url : url;
 }
 
-const OK_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+const OK_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif"];
 
 /** Validates type/size and downsizes large photos before upload. */
 export async function prepareImage(file: File, maxMb: number, maxSide = 1280): Promise<Blob | null> {
-  if (!OK_TYPES.includes(file.type) || file.size > 15 * 1024 * 1024) return null;
+  if ((!OK_TYPES.includes(file.type) && !/\.(heic|heif|jpe?g|png|webp)$/i.test(file.name)) || file.size > 15 * 1024 * 1024) return null;
   if (file.type === "image/gif") return file.size <= maxMb * 1024 * 1024 ? file : null;
   try {
-    const bmp = await createImageBitmap(file);
+    let bmp: ImageBitmap | HTMLImageElement;
+    try {
+      bmp = await createImageBitmap(file);
+    } catch {
+      const url = URL.createObjectURL(file);
+      try {
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        bmp = image;
+      } finally { URL.revokeObjectURL(url); }
+    }
     const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
     const c = document.createElement("canvas");
     c.width = Math.round(bmp.width * scale);
     c.height = Math.round(bmp.height * scale);
-    c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
-    const blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/webp", 0.85));
+    const context = c.getContext("2d");
+    if (!context) return null;
+    context.drawImage(bmp, 0, 0, c.width, c.height);
+    if ('close' in bmp) bmp.close();
+    const blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg", 0.85));
     return blob && blob.size <= maxMb * 1024 * 1024 ? blob : null;
   } catch {
     return null;
   }
 }
 
-export async function uploadImage(bucket: Bucket, folder: string, blob: Blob): Promise<string | null> {
-  const ext = blob.type === "image/gif" ? "gif" : "webp";
+export async function uploadImage(bucket: Bucket, folder: string, blob: Blob, onProgress?: (percent: number) => void): Promise<string | null> {
+  const ext = blob.type === "image/gif" ? "gif" : blob.type === "image/jpeg" ? "jpg" : blob.type === "image/png" ? "png" : "webp";
   const path = `${folder}/${crypto.randomUUID()}.${ext}`;
+  if (onProgress) {
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) return null;
+    return new Promise((resolve) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `${import.meta.env['VITE_SUPABASE_URL']}/storage/v1/object/${bucket}/${path}`);
+      xhr.setRequestHeader('apikey', import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY']);
+      xhr.setRequestHeader('Authorization', `Bearer ${data.session.access_token}`);
+      xhr.setRequestHeader('Content-Type', blob.type);
+      xhr.timeout = 120000;
+      xhr.upload.onprogress = (event) => { if (event.lengthComputable) onProgress(Math.min(99, Math.round(event.loaded / event.total * 100))); };
+      xhr.onload = () => { const ok = xhr.status >= 200 && xhr.status < 300; if (ok) onProgress(100); resolve(ok ? path : null); };
+      xhr.onerror = xhr.ontimeout = xhr.onabort = () => resolve(null);
+      xhr.send(blob);
+    });
+  }
   const { error } = await supabase.storage.from(bucket).upload(path, blob, { contentType: blob.type });
   return error ? null : path;
 }
