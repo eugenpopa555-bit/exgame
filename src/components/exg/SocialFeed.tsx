@@ -1036,7 +1036,7 @@ export function SocialComments({ id }: { id: string }) {
           <StoredAvatar
             bucket="avatars"
             path={me?.avatar_url ?? null}
-            fallback={me?.nickname ?? "EX"}
+            fallback={me?.ff_nickname ?? "EX"}
             className="h-12 w-12 shrink-0 rounded-lg"
           />
           <div className="flex min-w-0 flex-1 items-center rounded-full border border-border bg-muted/60 pl-5 pr-1.5">
