@@ -16,8 +16,6 @@ import {
   Flag,
   UserX,
   Trash2,
-  ChevronLeft,
-  ChevronRight,
   ArrowLeft,
   Bell,
   Pencil,
@@ -993,6 +991,36 @@ export function SocialStory({ id }: { id: string }) {
     if (index + 1 < items.length) setIndex(index + 1);
     else go({ to: "/stiri" });
   }
+  const touch = useRef<{ x: number; y: number; t: number } | null>(null);
+  function nextAuthor() {
+    const a = items[index]?.author.id;
+    const n = items.findIndex((s, i) => i > index && s.author.id !== a);
+    if (n >= 0) setIndex(n); else go({ to: "/stiri" });
+  }
+  function prevAuthor() {
+    const a = items[index]?.author.id;
+    let i = index;
+    while (i > 0 && items[i]?.author.id === a) i--;
+    if (items[i]?.author.id === a) { setIndex(i); setElapsed(0); return; }
+    const pa = items[i]?.author.id;
+    while (i > 0 && items[i - 1]?.author.id === pa) i--;
+    setIndex(i);
+  }
+  function prevStory() {
+    if (index > 0) setIndex(index - 1);
+    else { setElapsed(0); setRestart((r) => r + 1); }
+  }
+  const [restart, setRestart] = useState(0);
+  function onStoryRelease(e: React.PointerEvent) {
+    const t = touch.current; touch.current = null;
+    setPaused(false);
+    if (!t) return;
+    const dx = e.clientX - t.x, dy = e.clientY - t.y;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { dx < 0 ? nextAuthor() : prevAuthor(); return; }
+    if (Date.now() - t.t > 250 || Math.abs(dx) > 10 || Math.abs(dy) > 10) return; // hold = pause only
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (e.clientX - rect.left < rect.width / 3) prevStory(); else next();
+  }
   useEffect(() => {
     setElapsed(0);
   }, [index]);
@@ -1080,38 +1108,17 @@ export function SocialStory({ id }: { id: string }) {
       </header>
       <div
         className="social-story-body"
-        onPointerDown={() => setPaused(true)}
-        onPointerUp={() => setPaused(false)}
-        onPointerCancel={() => setPaused(false)}
+        onPointerDown={(e) => { touch.current = { x: e.clientX, y: e.clientY, t: Date.now() }; setPaused(true); }}
+        onPointerUp={(e) => onStoryRelease(e)}
+        onPointerCancel={() => { touch.current = null; setPaused(false); }}
+        style={{ touchAction: "none" }}
       >
         {item ? (
-          <SocialMedia key={item.id} item={item} open onEnded={next} paused={paused} onProgress={isVideo ? (f) => setElapsed(f * 1000) : undefined} />
+          <SocialMedia key={`${item.id}-${restart}`} item={item} open onEnded={next} paused={paused} onProgress={isVideo ? (f) => setElapsed(f * 1000) : undefined} />
         ) : (
           <p>{q.isPending ? "…" : text.unavailable}</p>
         )}
       </div>
-      {index > 0 && (
-        <Button
-          variant="ghost"
-          size="icon"
-          className="social-story-prev"
-          aria-label={text.previousStory}
-          onClick={() => setIndex(index - 1)}
-        >
-          <ChevronLeft />
-        </Button>
-      )}
-      {item && (
-        <Button
-          variant="ghost"
-          size="icon"
-          className="social-story-next"
-          aria-label={text.nextStory}
-          onClick={next}
-        >
-          <ChevronRight />
-        </Button>
-      )}
       {item && mineStory && (
         <button
           className="social-story-reply social-story-activity"
