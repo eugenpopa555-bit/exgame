@@ -529,7 +529,15 @@ export function SocialComposer() {
   const [draft, setDraft] = useState<{ id: string; path: string } | null>(null);
   const [uploaded, setUploaded] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [intro, setIntro] = useState(true);
+  const [intro, setIntro] = useState(false);
+  const [hideIntro, setHideIntro] = useState(false);
+  useEffect(() => {
+    if (localStorage.getItem("exg-post-guide-off") !== "1") setIntro(true);
+  }, []);
+  function closeIntro() {
+    if (hideIntro) localStorage.setItem("exg-post-guide-off", "1");
+    setIntro(false);
+  }
   const input = useRef<HTMLInputElement>(null);
   const begin = useServerFn(beginSocial);
   const publish = useServerFn(publishSocial);
@@ -588,17 +596,25 @@ export function SocialComposer() {
           aria-label="Ghid postare"
           className="fixed inset-0 z-[90] flex flex-col items-center justify-center gap-4 bg-background/90 px-8 text-center backdrop-blur-sm animate-in fade-in"
         >
-          <span className="text-5xl animate-bounce">🎬</span>
           <p className="font-display text-xl text-foreground">Încearcă să postezi un video!</p>
           <p className="text-base text-muted-foreground">
             Acumulând <b className="text-primary">100 LIKE</b> primești{" "}
             <b className="text-primary">1 VOUCHER</b> pe o săptămână 🙂
           </p>
           <p className="text-sm text-muted-foreground">Apasă pe ➕ de sus ca să pui story sau postare.</p>
-          <Button className="mt-2 w-48 rounded-full" onClick={() => setIntro(false)}>
+          <label className="mt-1 flex items-center gap-2 text-sm text-foreground">
+            <input
+              type="checkbox"
+              className="h-5 w-5 accent-primary"
+              checked={hideIntro}
+              onChange={(e) => setHideIntro(e.target.checked)}
+            />
+            Nu-mi mai arăta
+          </label>
+          <Button className="mt-2 w-48 rounded-full" onClick={closeIntro}>
             Am înțeles
           </Button>
-          <Button variant="ghost" className="text-muted-foreground" onClick={() => setIntro(false)}>
+          <Button variant="ghost" className="text-muted-foreground" onClick={closeIntro}>
             Skip
           </Button>
         </div>
