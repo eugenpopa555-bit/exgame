@@ -11,8 +11,6 @@ import {
   Image,
   Film,
   Send,
-  Volume2,
-  VolumeX,
   MoreHorizontal,
   Flag,
   UserX,
@@ -69,8 +67,6 @@ const words = {
     error: "Nu s-a putut salva",
     sent: "Publicat",
     own: "Povestea ta",
-    soundOn: "Pornește sunetul",
-    soundOff: "Oprește sunetul",
     previousStory: "Story anterior",
     nextStory: "Story următor",
     notifications: "Notificări",
@@ -108,8 +104,6 @@ const words = {
     error: "Не удалось сохранить",
     sent: "Опубликовано",
     own: "Твоя история",
-    soundOn: "Включить звук",
-    soundOff: "Выключить звук",
     previousStory: "Предыдущая история",
     nextStory: "Следующая история",
     notifications: "Уведомления",
@@ -136,7 +130,6 @@ export function SocialMedia({
   onEnded?: () => void;
 }) {
   const [url, setUrl] = useState<string | null>(null);
-  const [muted, setMuted] = useState(true);
   const [failed, setFailed] = useState(false);
   const ref = useRef<HTMLVideoElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -165,7 +158,11 @@ export function SocialMedia({
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting) && document.visibilityState === "visible")
-          el.play().catch(() => {});
+          el.play().catch(() => {
+            // Browsers may block unmuted autoplay before the first tap: start muted, sound returns on next play.
+            el.muted = true;
+            el.play().catch(() => {});
+          });
         else el.pause();
       },
       { threshold: 0.7 },
@@ -188,7 +185,7 @@ export function SocialMedia({
           <video
             ref={ref}
             src={url}
-            muted={muted}
+            muted={false}
             playsInline
             loop={!onEnded}
             onEnded={onEnded}
@@ -201,17 +198,6 @@ export function SocialMedia({
         )
       ) : (
         <span className="text-muted-foreground text-sm">{failed ? text.unavailable : "…"}</span>
-      )}
-      {item.mime.startsWith("video/") && url && (
-        <Button
-          size="icon"
-          variant="ghost"
-          className="social-sound"
-          aria-label={muted ? text.soundOn : text.soundOff}
-          onClick={() => setMuted(!muted)}
-        >
-          {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
-        </Button>
       )}
       {onOpen && (
         <Button
