@@ -28,7 +28,7 @@ export function ClanMembers({ clanId, clanName, action }: {
     {q.isPending ? <p className="text-sm text-muted-foreground">{t("loading")}</p>
       : q.isError ? <div className="space-y-2"><p className="text-sm text-muted-foreground">{t("error")}</p><Button variant="outline" onClick={() => q.refetch()}>{lang === "ru" ? "Повторить" : "Reîncearcă"}</Button></div>
       : !q.data?.players.length ? <p className="text-sm text-muted-foreground">{lang === "ru" ? "Нет участников в EX GAMING." : "Nu sunt membri în EX GAMING."}</p>
-      : <ul className="space-y-2">{q.data.players.map((p) => <li key={p.id} className="ff-search-result">
+      : <ul className="space-y-2">{q.data.players.map((p) => <li key={p.id} className="ff-search-result [content-visibility:auto] [contain-intrinsic-size:auto_120px]">
         <div className="ff-search-game-row">
           <Button variant="ghost" className="ff-search-profile h-auto justify-start whitespace-normal rounded-none" aria-label={p.nickname ?? p.uid ?? "EX"}
             onClick={() => { setSelected(true); profile.open({ userId: p.id, uid: p.uid, nickname: p.nickname, level: p.level, region: p.region, avatar: p.avatar, clanName, registered: true }); }}>
