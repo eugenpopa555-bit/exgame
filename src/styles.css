@@ -670,3 +670,7 @@ body:not(.winter-app) .lucky-start { background: var(--primary); color: var(--pr
 .social-swipe-nudge { animation: social-nudge 1.6s ease-in-out infinite; }
 @keyframes social-hand { 0%,100% { transform: translateX(-20px); } 50% { transform: translateX(20px); } }
 @keyframes social-nudge { 0%,60%,100% { transform: translateX(0); } 30% { transform: translateX(28px); } }
+
+body:has(.social-fullscreen) .ff-player-overlay { z-index:150; }
+.social-like-burst { transform:translate(-50%,-50%) scale(0); opacity:0; animation:social-like-burst .8s ease-out forwards; filter:drop-shadow(0 0 18px currentColor); }
+@keyframes social-like-burst { 15% { transform:translate(-50%,-50%) scale(1.2); opacity:1; } 30% { transform:translate(-50%,-50%) scale(.95); } 70% { transform:translate(-50%,-50%) scale(1); opacity:1; } 100% { transform:translate(-50%,-60%) scale(1.1); opacity:0; } }

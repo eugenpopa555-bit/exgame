@@ -212,6 +212,39 @@ export function SocialMedia({
     </div>
   );
 }
+function DoubleTapLike({ item, children }: { item: SocialItem; children: React.ReactNode }) {
+  const act = useServerFn(actSocial);
+  const qc = useQueryClient();
+  const last = useRef(0);
+  const [burst, setBurst] = useState(0);
+  return (
+    <div
+      className="relative"
+      onClickCapture={() => {
+        const now = Date.now();
+        if (now - last.current < 350) {
+          last.current = 0;
+          setBurst((b) => b + 1);
+          if (!item.liked)
+            act({ data: { id: item.id, action: "like" } })
+              .then(() => qc.invalidateQueries({ queryKey: ["social"] }))
+              .catch(() => {});
+        } else last.current = now;
+      }}
+    >
+      {children}
+      {burst > 0 && (
+        <Heart
+          key={burst}
+          aria-hidden
+          size={110}
+          fill="currentColor"
+          className="social-like-burst pointer-events-none absolute left-1/2 top-1/2 text-destructive"
+        />
+      )}
+    </div>
+  );
+}
 export function SocialAuthorRow({
   author,
   showFriend = true,
@@ -794,7 +827,9 @@ export function SocialFullPost({ id }: { id: string }) {
         ) : (
           items.map((item) => (
             <article key={item.id} className="social-reel">
-              <SocialMedia item={item} open />
+              <DoubleTapLike item={item}>
+                <SocialMedia item={item} open />
+              </DoubleTapLike>
               <div className="social-reel-actions">
                 <SocialActions item={item} vertical />
               </div>
