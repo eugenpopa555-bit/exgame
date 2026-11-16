@@ -2434,6 +2434,57 @@ export type Database = {
         }
         Relationships: []
       }
+      voice_calls: {
+        Row: {
+          accepted_at: string | null
+          caller_id: string
+          caller_seen: string
+          created_at: string
+          ended_at: string | null
+          id: string
+          recipient_id: string
+          recipient_seen: string
+          status: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          caller_id: string
+          caller_seen?: string
+          created_at?: string
+          ended_at?: string | null
+          id?: string
+          recipient_id: string
+          recipient_seen?: string
+          status?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          caller_id?: string
+          caller_seen?: string
+          created_at?: string
+          ended_at?: string | null
+          id?: string
+          recipient_id?: string
+          recipient_seen?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voice_calls_caller_id_fkey"
+            columns: ["caller_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "voice_calls_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       winners: {
         Row: {
           clan_id: string
@@ -2903,6 +2954,10 @@ export type Database = {
         Returns: undefined
       }
       unregister_push_device: { Args: { _token: string }; Returns: undefined }
+      voice_call: {
+        Args: { _action: string; _id?: string; _peer?: string }
+        Returns: Json
+      }
     }
     Enums: {
       app_role: "superadmin"

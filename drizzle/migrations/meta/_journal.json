@@ -470,6 +470,13 @@
       "when": 1794847938486,
       "tag": "0066_kw_lobby_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1794850772810,
+      "tag": "0067_private_agora_voice_calls",
+      "breakpoints": true
     }
   ]
 }

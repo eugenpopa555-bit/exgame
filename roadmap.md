@@ -1,3 +1,6 @@
+# Agora audio calls
+- [ ] Add secure two-person calling in private conversations with incoming/outgoing supplied sounds, accept/refuse/end and microphone mute; verify permissions and call flow. Incoming ringing requires the app/browser to remain open; native background calling is not part of this web change.
+
 # Social stories and posts
 - [x] Matched KW lobby to private chat: shared Back, author names without side avatars, camera/gallery/progress and chat-only frame. Added expired-JWT-only renewal/retry without replaying ambiguous sends and accurate error feedback. Sixteen targeted tests passed; temporary authenticated player sent consecutive messages and photo, read back through UI at phone/short-phone/desktop. Original phone reconnect report could not be reproduced with valid session; physical iPhone still unverified.
 - [x] Corrected competing viewport/intent playback, tall-preview thresholds, return-from-background recovery and story pointer capture; extended private signed-media lifetime without changing access. Eleven tests passed; authenticated feed/reel/story hold-release verified with an intercepted compatible portrait video. Actual uploaded MP4 decoding and physical-phone/network smoothness remain unverified; sandbox returned no decoded dimensions for the original source.

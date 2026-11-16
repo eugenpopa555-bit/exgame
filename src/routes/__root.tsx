@@ -26,6 +26,7 @@ import { AppUpdate } from "../components/exg/AppUpdate";
 import { SeasonProvider } from '../lib/season-provider';
 import { isModuleLoadError, recoverModuleLoad } from '../lib/module-recovery';
 import { AppStartup } from '../components/exg/AppLoading';
+import { VoiceCallsProvider } from '../components/exg/VoiceCalls';
 
 function NotFoundComponent() {
   return (
@@ -151,6 +152,7 @@ function RootComponent() {
       <I18nProvider>
         <SeasonProvider>
         <AuthProvider>
+          <VoiceCallsProvider>
           <AppStartup />
           <AppFrame>
             <Outlet />
@@ -164,6 +166,7 @@ function RootComponent() {
           </>}
           <UploadProgressBanner />
           <Toaster position="top-center" />
+          </VoiceCallsProvider>
         </AuthProvider>
         </SeasonProvider>
       </I18nProvider>
