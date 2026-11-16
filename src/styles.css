@@ -703,3 +703,10 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 .chat-composer .chat-camera { border-radius:50%; flex-shrink:0; }
 .chat-composer button { flex-shrink:0; }
 .kw-normal::before, .kw-normal::after { display:none; }
+
+/* Portrait media: crop to 4:5 in the feed, edge-to-edge full screen when opened (Instagram-style). */
+.social-media.is-portrait img,.social-media.is-portrait video { object-fit:cover; }
+.social-reel:has(.is-portrait) { padding:0; }
+.social-reel:has(.is-portrait) > .relative,.social-reel:has(.is-portrait) .social-media-open { height:100dvh; }
+.social-reel:has(.is-portrait) .social-reel-actions { background:transparent; filter:drop-shadow(0 1px 3px color-mix(in oklab,var(--background) 80%,transparent)); }
+.social-reel:has(.is-portrait) .social-reel-author { background:linear-gradient(to top,color-mix(in oklab,var(--background) 85%,transparent),transparent); }

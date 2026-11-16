@@ -150,6 +150,7 @@ export function SocialMedia({
 }) {
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const [portrait, setPortrait] = useState(false);
   const ref = useRef<HTMLVideoElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const text = useWords();
@@ -204,7 +205,7 @@ export function SocialMedia({
     else el.play().catch(() => { el.muted = true; el.play().catch(() => {}); });
   }, [paused, url]);
   return (
-    <div ref={box} className={`social-media ${open ? "social-media-open" : ""}`}>
+    <div ref={box} className={`social-media ${open ? "social-media-open" : ""} ${portrait ? "is-portrait" : ""}`}>
       {url ? (
         item.mime.startsWith("video/") ? (
           <video
@@ -217,10 +218,11 @@ export function SocialMedia({
             preload={open ? "auto" : "metadata"}
             onTimeUpdate={onProgress ? (e) => { const v = e.currentTarget; if (v.duration) onProgress(v.currentTime / v.duration); } : undefined}
             onClick={onOpen}
+            onLoadedMetadata={(e) => setPortrait(e.currentTarget.videoHeight > e.currentTarget.videoWidth * 1.1)}
             onError={() => setFailed(true)}
           />
         ) : (
-          <img src={url} alt={item.description || text.post} onClick={onOpen} loading="lazy" />
+          <img src={url} alt={item.description || text.post} onClick={onOpen} loading="lazy" onLoad={(e) => setPortrait(e.currentTarget.naturalHeight > e.currentTarget.naturalWidth * 1.1)} />
         )
       ) : (
         <span className="text-muted-foreground text-sm">{failed ? text.unavailable : "…"}</span>
