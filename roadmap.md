@@ -1,3 +1,6 @@
+# KW member chat entry
+- [x] Non-leader + opens the existing KW lobby directly; leader-only match acceptance and closed-chat controls unchanged. Five tests passed; temporary authenticated non-leader opened a live lobby via +, read existing messages and typed with the enabled composer. No test message sent to real players; physical-phone send remains unverified.
+
 # Conversation-specific calls and missed-call alerts
 - [x] Added caller-bound exact-peer history and defensive display filtering, unanswered cancellation/expiry → missed status, duplicate-safe recipient-only Telegram queue and send-time authorization. Twenty-six tests passed; two temporary authenticated players placed/cancelled a real call and read Apel pierdut in the recipient chat, with no history in another conversation. Build OK.
 - [x] Prepare the browser ringtone on prior app gestures and automatically play on ringing; retained Android native notification sound and honest Safari recovery when autoplay is blocked.

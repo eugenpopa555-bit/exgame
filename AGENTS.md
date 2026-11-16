@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
+- KW plus action uses kw-entry; why: chat entry must not accept a match.
 - Calls use participant-only RPC signaling and caller-bound Agora tokens; RTC loads in-browser, connection requires local publication and remote audio, and teardown closes capture immediately to prevent false connection and stuck microphones.
 - KW lobby uses the shared chat frame/composer and caller-bound photo RPC; refresh only expired-session failures before one retry, never replay ambiguous successful sends, to avoid duplicate messages and false reconnect prompts.
 - Telegram repost previews use bounded browser JPEG captures in private social storage and service-only delivery projection; recheck accepted friendship, active repost and post visibility before signing, preventing private media leaks or forged recipients.

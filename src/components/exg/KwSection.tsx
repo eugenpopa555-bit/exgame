@@ -14,6 +14,7 @@ import { btnGhost, btnSm, field } from "./ui";
 import kwBg from "@/assets/kw-bg.jpg";
 import { Button } from "@/components/ui/button";
 import { Search } from 'lucide-react';
+import { kwPlusAction } from '@/lib/kw-entry';
 
 const FORMATS = ["1v1", "2v2", "4v4", "6v6"] as const;
 
@@ -145,10 +146,10 @@ export function KwSection() {
             <p className="text-[11px] text-muted-foreground">{w.format}{c?.guild_id ? ` · ID ${c.guild_id}` : ""}</p>
           </div>
           <Link to="/kwchat/$id" params={{ id: w.id }} className="shrink-0 text-xs font-semibold text-secondary">{lang === "ru" ? "Открыть чат" : "Deschide chat"} ›</Link>
-          {own ? null : myClan ? (
+          {own ? null : kwPlusAction(!!myClan) === 'accept' ? (
             <button aria-label={t("accept")} disabled={busy} onClick={() => { setPickFor(pickFor === key ? null : key); setAccPlayers([]); }} className={`grid h-10 w-10 shrink-0 place-items-center rounded-full text-2xl font-bold shadow-glow transition-transform active:scale-90 ${pickFor === key ? "bg-secondary text-secondary-foreground" : "bg-primary text-primary-foreground"}`}>{pickFor === key ? "×" : "+"}</button>
           ) : (
-            <button aria-label="+" onClick={() => { toast.message(t("kwPlusLeader")); nav({ to: "/kw/$id", params: { id: w.id } }); }} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-primary/60 bg-primary/20 text-2xl font-bold text-primary transition-transform active:scale-90">+</button>
+            <Button variant="outline" size="icon" aria-label={lang === 'ru' ? 'Войти в чат KW' : 'Intră în chatul KW'} onClick={() => void nav({ to: "/kwchat/$id", params: { id: w.id } })} className="h-10 w-10 shrink-0 rounded-full border-primary/60 bg-primary/20 text-2xl font-bold text-primary transition-transform active:scale-90">+</Button>
           )}
         </div>
         <details className="group mt-2">
@@ -248,7 +249,6 @@ export function KwSection() {
         <ul className="no-scrollbar max-h-72 space-y-2 overflow-y-auto overscroll-contain">
           {results.map((w) => <li key={w.id}>{item(w, "s")}</li>)}
         </ul>
-        {!!results.length && !myClan && <p className="mt-2 text-center text-xs text-muted-foreground">{t("kwPlusLeader")}</p>}
       </section>
     )}
     <section className="space-y-2">
