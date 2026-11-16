@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Search, Send, X, Play } from "lucide-react";
+import { Check, Search, X, Play } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -36,13 +36,22 @@ export function SharedSocialCard({ body }: { body: string }) {
 
 type Target = { key: string; kind: "user" | "clan"; id: string; name: string; avatar: string | null };
 
-export function ShareButton({ kind, id, onOpenChange, className }: { kind: ShareKind; id: string; onOpenChange?: (open: boolean) => void; className?: string }) {
+export function PlaneIcon({ size = 26 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" style={{ width: size, height: size }} aria-hidden>
+      <path d="M21.5 3.5 2.5 9.8l7.6 3.3 3.3 7.6 8.1-17.2Z" />
+      <path d="m10.1 13.1 5.2-5.2" />
+    </svg>
+  );
+}
+
+export function ShareButton({ kind, id, onOpenChange, className, size }: { kind: ShareKind; id: string; onOpenChange?: (open: boolean) => void; className?: string; size?: "lg" }) {
   const [open, setOpen] = useState(false);
   const set = (v: boolean) => { setOpen(v); onOpenChange?.(v); };
   return (
     <>
-      <Button variant="ghost" size="icon" aria-label="Trimite" className={className} onClick={(e) => { e.stopPropagation(); set(true); }}>
-        <Send />
+      <Button variant="ghost" size={size === "lg" ? "icon" : undefined} aria-label="Trimite" className={className} onClick={(e) => { e.stopPropagation(); set(true); }}>
+        <PlaneIcon size={size === "lg" ? 30 : 26} />
       </Button>
       {open && createPortal(<ShareSheet kind={kind} id={id} onClose={() => set(false)} />, document.body)}
     </>

@@ -1135,7 +1135,7 @@ export function SocialStory({ id }: { id: string }) {
         </button>
       )}
       {item && mineStory && (
-        <ShareButton kind="story" id={item.id} className="fixed bottom-4 right-4 z-20 mb-[env(safe-area-inset-bottom)]" onOpenChange={(o) => setPaused(o)} />
+        <ShareButton kind="story" id={item.id} size="lg" className="fixed bottom-3 right-3 z-20 h-12 w-12 mb-[env(safe-area-inset-bottom)]" onOpenChange={(o) => setPaused(o)} />
       )}
       {viewersOpen && (
         <div className="social-viewers">
@@ -1182,7 +1182,7 @@ export function SocialStory({ id }: { id: string }) {
               <Button variant="ghost" size="icon" aria-label="Apreciază" aria-pressed={isLiked} className={isLiked ? "text-destructive" : ""} onClick={() => void likeStory()}>
                 <Heart fill={isLiked ? "currentColor" : "none"} />
               </Button>
-              <ShareButton kind="story" id={item.id} onOpenChange={(o) => setPaused(o)} />
+              <ShareButton kind="story" id={item.id} size="lg" onOpenChange={(o) => setPaused(o)} />
             </>
           )}
         </footer>
