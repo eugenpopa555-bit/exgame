@@ -2862,6 +2862,10 @@ export type Database = {
         Args: { _before?: string; _item: string }
         Returns: Json
       }
+      social_repost_delivery_media: {
+        Args: { _notification: string; _user: string }
+        Returns: Json
+      }
       social_story_viewers: {
         Args: { _id: string }
         Returns: {

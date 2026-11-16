@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
+- Telegram repost previews use bounded browser JPEG captures in private social storage and service-only delivery projection; recheck accepted friendship, active repost and post visibility before signing, preventing private media leaks or forged recipients.
 - Camera images use browser-decoded JPEGs and authenticated upload progress; publish only after storage confirms completion, preserving private chat access checks.
 - Social post comments open in place over the mounted feed/reel; why: writing and closing comments must not unmount or restart the playing video.
 - Shop snowfall is a disposable client-only Three.js decoration; music is shop-scoped with gesture-safe playback and persisted mute, independent of pricing/checkout, to preserve payment rules and release resources on exit.

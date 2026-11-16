@@ -456,6 +456,13 @@
       "when": 1794841278165,
       "tag": "0064_social_post_views",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1794844213537,
+      "tag": "0065_social_repost_telegram_previews",
+      "breakpoints": true
     }
   ]
 }

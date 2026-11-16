@@ -34,6 +34,25 @@ export const Route = createFileRoute('/api/public/jobs/telegram-alerts')({
         }
         const link = announcementLink(media?.link_label, media?.link_url);
         let photo = gamingAlertImage(media?.public_image_url);
+        let repost = false;
+        if (media.notification_id && media.destination_path?.startsWith('/stiri/postare/')) {
+          const result = await db.rpc('social_repost_delivery_media', { _notification: media.notification_id, _user: media.user_id });
+          if (result.error) throw new Error('Repost delivery unavailable');
+          const post = result.data as { path?: string; mime?: string; preview?: string } | null;
+          if (post) {
+            repost = true;
+            const path = post.preview ?? (post.mime?.startsWith('image/') ? post.path : undefined);
+            if (path) {
+              const signed = await db.storage.from('social-media').createSignedUrl(path, 300);
+              if (signed.error || !signed.data?.signedUrl) throw new Error('Repost image unavailable');
+              photo = signed.data.signedUrl;
+            }
+          } else {
+            const notice = await db.from('notifications').select('type').eq('id', media.notification_id).single();
+            if (notice.error) throw new Error('Repost authorization unavailable');
+            if (notice.data.type === 'social_repost') { await save('skipped'); continue; }
+          }
+        }
         const raceResult = !!media?.image_path && /^https:\/\/exgame\.app\/api\/public\/race-result-image\/[0-9a-f-]{36}$/i.test(media.image_path);
         if (media?.image_path) {
           if (raceResult) {
@@ -54,7 +73,7 @@ export const Route = createFileRoute('/api/public/jobs/telegram-alerts')({
         const response = await fetch(`https://connector-gateway.lovable.dev/telegram/${photo ? 'sendPhoto' : 'sendMessage'}`, {
           method: 'POST', signal: AbortSignal.timeout(8000),
           headers: { Authorization: `Bearer ${appKey}`, 'X-Connection-Api-Key': key, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ chat_id: item.chat_id, ...(photo ? { photo, caption: text } : { text }), ...(raceResult ? {} : { reply_markup: { inline_keyboard: [...(link ? [[{ text: link.label, url: link.url }]] : []), [{ text: 'EX GAMING', url: `https://exgame.app${gamingAlertPath(media?.destination_path, item.war_id ? `/kw/${item.war_id}` : '/notificari')}` }]] } }) }),
+          body: JSON.stringify({ chat_id: item.chat_id, ...(photo ? { photo, caption: text } : { text }), ...(raceResult ? {} : { reply_markup: { inline_keyboard: [...(link ? [[{ text: link.label, url: link.url }]] : []), [{ text: repost ? (item.lang === 'ru' ? 'Открыть публикацию' : 'Deschide postarea') : 'EX GAMING', url: `https://exgame.app${gamingAlertPath(media?.destination_path, item.war_id ? `/kw/${item.war_id}` : '/notificari')}` }]] } }) }),
         });
         const payload = await response.json() as { ok?: boolean; error_code?: number; description?: string; parameters?: { retry_after?: number } };
         if (response.ok && payload.ok) {

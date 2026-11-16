@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { socialUpload, socialDescription, type SocialItem, type SocialComment } from "./social";
+import { decodeRepostPreview, repostPreview } from "./social-repost";
 export const readSocial = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) =>
@@ -58,10 +59,23 @@ export const actSocial = createServerFn({ method: "POST" })
         id: z.string().uuid(),
         action: z.enum(["like", "repost", "comment", "delete", "report", "block"]),
         body: z.string().max(1000).optional(),
+        preview: repostPreview,
       })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
+    if (data.action === "repost" && data.preview) {
+      const visible = await context.supabase.rpc("social_read", { _kind: "post", _id: data.id });
+      const item = ((visible.data ?? []) as unknown as SocialItem[])[0];
+      if (visible.error || !item || item.kind !== "post") throw new Error("Postare indisponibilă");
+      if (!item.reposted) {
+        const bytes = decodeRepostPreview(data.preview);
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const path = `${item.author.id}/${item.id}/${context.userId}.repost.jpg`;
+        const uploaded = await supabaseAdmin.storage.from("social-media").upload(path, bytes, { contentType: "image/jpeg", upsert: true });
+        if (uploaded.error) console.error("Repost preview unavailable", uploaded.error.message);
+      }
+    }
     const r = await context.supabase.rpc("social_action", {
       _id: data.id,
       _action: data.action,

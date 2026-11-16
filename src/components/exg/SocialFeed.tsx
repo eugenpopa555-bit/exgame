@@ -48,6 +48,7 @@ import { resumableUpload } from "@/lib/resumable-upload";
 import { startUpload, uploadBusy } from "@/lib/upload-queue";
 import { UploadProgressRow } from "./UploadProgress";
 import { ShareButton } from "./SocialShare";
+import { captureRepostPreview } from "@/lib/social-repost";
 const words = {
   ro: {
     news: "Știri",
@@ -205,11 +206,12 @@ export function SocialMedia({
     else el.play().catch(() => { el.muted = true; el.play().catch(() => {}); });
   }, [paused, url]);
   return (
-    <div ref={box} className={`social-media ${open ? "social-media-open" : ""} ${portrait ? "is-portrait" : ""}`}>
+    <div ref={box} data-social-media={item.id} className={`social-media ${open ? "social-media-open" : ""} ${portrait ? "is-portrait" : ""}`}>
       {url ? (
         item.mime.startsWith("video/") ? (
           <video
             ref={ref}
+            crossOrigin="anonymous"
             src={url}
             muted={false}
             playsInline
@@ -222,7 +224,7 @@ export function SocialMedia({
             onError={() => setFailed(true)}
           />
         ) : (
-          <img src={url} alt={item.description || text.post} onClick={onOpen} loading="lazy" onLoad={(e) => setPortrait(e.currentTarget.naturalHeight > e.currentTarget.naturalWidth * 1.1)} />
+          <img crossOrigin="anonymous" src={url} alt={item.description || text.post} onClick={onOpen} loading="lazy" onLoad={(e) => setPortrait(e.currentTarget.naturalHeight > e.currentTarget.naturalWidth * 1.1)} />
         )
       ) : (
         <span className="text-muted-foreground text-sm">{failed ? text.unavailable : "…"}</span>
@@ -372,7 +374,8 @@ export function SocialActions({
   async function toggle(action: "like" | "repost") {
     setBusy(true);
     try {
-      await act({ data: { id: item.id, action } });
+      const preview = action === "repost" && !item.reposted ? captureRepostPreview(item.id) : undefined;
+      await act({ data: { id: item.id, action, preview } });
       await qc.invalidateQueries({ queryKey: ["social"] });
     } catch {
       toast.error(text.error);

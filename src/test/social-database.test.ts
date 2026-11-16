@@ -20,6 +20,7 @@ describe("social SQL access and notifications", () => {
       await db.exec(
         readFileSync("drizzle/migrations/0053_social_media_visibility_guard.sql", "utf8"),
       );
+      await db.exec(readFileSync("drizzle/migrations/0065_social_repost_telegram_previews.sql", "utf8"));
       const upload = await db.query<{ v: { id: string; path: string } }>(
         "select social_begin('story','image/png',100) v",
       );
@@ -95,6 +96,17 @@ describe("social SQL access and notifications", () => {
         { ff_level: 10 },
       ]);
       await db.query("select social_action($1,'repost','')", [post.id]);
+      const repostNotice = (await db.query<{ id: string }>("select id from notifications where type='social_repost'")).rows[0];
+      if (!repostNotice) throw new Error('missing repost notification');
+      expect((await db.query("select social_repost_delivery_media($1,$2)->>'path' path", [repostNotice.id, a])).rows).toEqual([{ path: post.path }]);
+      expect((await db.query("select social_repost_delivery_media($1,$2) media", [repostNotice.id, c])).rows).toEqual([{ media: null }]);
+      await db.exec(`INSERT INTO telegram_links VALUES('${a}',456);`);
+      await db.query("insert into telegram_deliveries(user_id,notification_id,event_key) values($1,$2,'repost-test')", [a,repostNotice.id]);
+      expect((await db.query("select body_ro from telegram_deliveries where event_key='repost-test'")).rows).toEqual([{body_ro:'Prietenul tău B a repostat o postare.'}]);
+      await db.query("update friendships set status='pending' where requester_id=$1 and addressee_id=$2", [a,b]);
+      expect((await db.query("select social_repost_delivery_media($1,$2) media", [repostNotice.id,a])).rows).toEqual([{media:null}]);
+      await db.query("update friendships set status='accepted' where requester_id=$1 and addressee_id=$2", [a,b]);
+      expect((await db.query("select has_function_privilege('authenticated','social_repost_delivery_media(uuid,uuid)','EXECUTE') allowed")).rows).toEqual([{allowed:false}]);
       expect(
         (await db.query("select count(*)::int n from notifications where type='social_repost'"))
           .rows,

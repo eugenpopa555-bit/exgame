@@ -1,4 +1,5 @@
 # Social stories and posts
+- [ ] Match social action icon sizes and send authorized friend repost previews with direct Telegram post links; verify tests and delivery preparation.
 - [x] Added camera-image browser decode fallback/JPEG support and real upload percentage overlay in private/clan chat, publishing only after storage success. Physical iPhone capture and real-account delivery remain unverified.
 - [x] Open post comments in place, keeping the original video mounted and playing while typing; closing returns to the same playback position. Real-account phone verification remains unavailable without an intended-account session.
 - [x] Shared capsule composer across private/clan/active-KW/lobby chat with visual-viewport keyboard positioning; removed KW seasonal frames. Service-only Telegram/Firebase chat queues recheck absence, unread private messages and recipient access, without inbox entries. Automated policy/access tests passed; real-account send/receive and physical keyboard/delivery remain unverified (no requesting-user session); isolated browser fixture could not mount the shared composer.
