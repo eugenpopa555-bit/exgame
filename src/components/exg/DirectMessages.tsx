@@ -258,7 +258,7 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
       <main className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 py-4">
         {msgs.data && !msgs.data.list.length && <p className="mt-10 text-center text-sm text-muted-foreground">{w.start}</p>}
         {msgs.data?.list.map((m, i, arr) => {
-          const prevAt = i ? arr[i - 1].created_at : '';
+          const prevAt = i ? arr[i - 1]!.created_at : '';
           const before = callLog.filter(c => c.at > prevAt && c.at <= m.created_at).sort((a, b) => a.at.localeCompare(b.at));
           const mine = m.sender_id === userId;
           const ls = msgs.data?.likes.filter((l) => l.message_id === m.id) ?? [];
@@ -298,7 +298,7 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
             </div></div>
           );
         })}
-        {(() => { const ms = msgs.data?.list ?? []; const lastAt = ms.length ? ms[ms.length - 1].created_at : ''; return callLog.filter(c => c.at > lastAt).sort((a, b) => a.at.localeCompare(b.at)).map(c => <CallRow key={c.id} c={c} />); })()}
+        {(() => { const ms = msgs.data?.list ?? []; const lastAt = ms.length ? ms[ms.length - 1]!.created_at : ''; return callLog.filter(c => c.at > lastAt).sort((a, b) => a.at.localeCompare(b.at)).map(c => <CallRow key={c.id} c={c} />); })()}
         {(() => {
           const list = msgs.data?.list.filter((m) => !m.deleted) ?? [];
           const last = list[list.length - 1];
