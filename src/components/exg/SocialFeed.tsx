@@ -40,6 +40,7 @@ import {
 } from "@/lib/social.functions";
 import { socialUpload, socialMime, type SocialItem, type SocialAuthor, type SocialComment } from "@/lib/social";
 import { getPlayer, sendFriendRequest } from "@/lib/players.functions";
+import { getFollowState, setPlayerFollow } from "@/lib/following.functions";
 import { StoredAvatar } from "./Img";
 import { useFfProfile } from "./FfProfile";
 import { useNotifications } from "@/lib/notifications";
@@ -263,6 +264,14 @@ export function SocialAuthorRow({
     queryFn: () => getPlayer({ data: { id: author.id } }),
   });
   const f = q.data?.friendship;
+  const { lang } = useI18n();
+  const followFn = useServerFn(setPlayerFollow);
+  const fq = useQuery({
+    queryKey: ["social-follow", author.id, userId],
+    enabled: showFriend && !!userId && author.id !== userId,
+    queryFn: () => getFollowState({ data: { userId: author.id } }),
+  });
+  const needsFollow = !!fq.data && !fq.data.following && !fq.data.self;
   return (
     <div className="social-author">
       <Button
@@ -283,7 +292,26 @@ export function SocialAuthorRow({
           </span>
         </span>
       </Button>
-      {showFriend && author.id !== userId && (
+      {showFriend && needsFollow && (
+        <Button
+          size="sm"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              await followFn({ data: { userId: author.id, follow: true } });
+              await fq.refetch();
+            } catch {
+              toast.error(text.error);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          {lang === "ru" ? "Подписаться" : "Abonează-te"}
+        </Button>
+      )}
+      {showFriend && author.id !== userId && !needsFollow && fq.isFetched && (
         <Button
           variant="outline"
           size="sm"
