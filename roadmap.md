@@ -1,3 +1,8 @@
+# Conversation-specific calls and missed-call alerts
+- [x] Added caller-bound exact-peer history and defensive display filtering, unanswered cancellation/expiry → missed status, duplicate-safe recipient-only Telegram queue and send-time authorization. Twenty-six tests passed; two temporary authenticated players placed/cancelled a real call and read Apel pierdut in the recipient chat, with no history in another conversation. Build OK.
+- [x] Prepare the browser ringtone on prior app gestures and automatically play on ringing; retained Android native notification sound and honest Safari recovery when autoplay is blocked.
+- [ ] Verify actual Telegram receipt and automatic sound on physical phones: requires linked test Telegram account, publishing the updated delivery job and physical Android/iPhone devices. No new APK requested or produced.
+
 # Complete Agora audio/video audit
 - [x] Android 1.4 APK with Kotlin native calls: lock-screen ringing, Accept/Decline notification, native Agora voice/video, instant call push. Signed with the EX GAMING upload key. Two-phone test still needed; requires publishing the web changes.
 - [ ] Confirm remote audio/video, physical ringtone/noise/output and locked-screen behavior: unavailable physical phones, sandbox Agora publishes but never receives remote media. Native Android/iOS call engine/service and OS credentials are not implemented; web wrapper cannot guarantee background calls.

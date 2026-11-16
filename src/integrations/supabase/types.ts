@@ -2290,6 +2290,7 @@ export type Database = {
           lease_id: string | null
           link_label: string | null
           link_url: string | null
+          missed_call_id: string | null
           notification_id: string | null
           public_image_url: string | null
           race_result_id: string | null
@@ -2313,6 +2314,7 @@ export type Database = {
           lease_id?: string | null
           link_label?: string | null
           link_url?: string | null
+          missed_call_id?: string | null
           notification_id?: string | null
           public_image_url?: string | null
           race_result_id?: string | null
@@ -2336,6 +2338,7 @@ export type Database = {
           lease_id?: string | null
           link_label?: string | null
           link_url?: string | null
+          missed_call_id?: string | null
           notification_id?: string | null
           public_image_url?: string | null
           race_result_id?: string | null
@@ -2344,6 +2347,13 @@ export type Database = {
           war_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "telegram_deliveries_missed_call_id_fkey"
+            columns: ["missed_call_id"]
+            isOneToOne: false
+            referencedRelation: "voice_calls"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "telegram_deliveries_notification_id_fkey"
             columns: ["notification_id"]
@@ -2725,6 +2735,7 @@ export type Database = {
       }
       end_race_room: { Args: { _room: string }; Returns: string }
       enqueue_scheduled_gaming_alerts: { Args: never; Returns: number }
+      expire_unanswered_calls: { Args: never; Returns: undefined }
       finish_race_room: { Args: { _room: string }; Returns: string }
       game_is_open: { Args: { _game: string }; Returns: boolean }
       game_is_unlimited: { Args: { _game: string }; Returns: boolean }
@@ -2778,6 +2789,10 @@ export type Database = {
       }
       leave_race_room: { Args: { _room: string }; Returns: string }
       lucky_wheel_status: { Args: never; Returns: Json }
+      missed_call_delivery_allowed: {
+        Args: { _call: string; _user: string }
+        Returns: boolean
+      }
       move_race_seat: {
         Args: { _role: string; _room: string }
         Returns: string
@@ -2983,6 +2998,30 @@ export type Database = {
       voice_delivery_allowed: {
         Args: { _call: string; _user: string }
         Returns: boolean
+      }
+      voice_history: {
+        Args: { _peer: string }
+        Returns: {
+          accepted_at: string | null
+          caller_id: string
+          caller_joined_at: string | null
+          caller_seen: string
+          connected_at: string | null
+          created_at: string
+          ended_at: string | null
+          id: string
+          media_kind: string
+          recipient_id: string
+          recipient_joined_at: string | null
+          recipient_seen: string
+          status: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "voice_calls"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       voice_native_decline: {
         Args: { _call: string; _user: string }

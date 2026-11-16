@@ -58,6 +58,26 @@ export function VoiceCallsProvider({ children }: { children: ReactNode }) {
     if (next && pendingAccept.current === next.id && next.status === 'ringing') { pendingAccept.current = null; void change('accept'); }
   };
   useEffect(() => { setNative(hasNativeCalls()); }, []);
+  // Prepare the same media element on an earlier app gesture, before an incoming call.
+  // Safari still controls autoplay; native Android notifications ring independently.
+  useEffect(() => {
+    if (native || !userId) return;
+    let prepared = false;
+    const prepare = () => {
+      if (prepared || current.current) return;
+      const player = ring.current ?? new Audio(incoming.url);
+      ring.current = player;
+      player.src = incoming.url; player.volume = 0;
+      void player.play().then(() => {
+        prepared = true;
+        if (!current.current) { player.pause(); player.currentTime = 0; }
+        player.volume = 1;
+      }).catch(() => { player.volume = 1; });
+    };
+    window.addEventListener('pointerdown', prepare);
+    window.addEventListener('keydown', prepare);
+    return () => { window.removeEventListener('pointerdown', prepare); window.removeEventListener('keydown', prepare); };
+  }, [native, userId]);
   const stopRing = () => { ring.current?.pause(); if (ring.current) ring.current.currentTime = 0; };
   const errorText = (error: unknown) => {
     const code = typeof error === 'object' && error && 'code' in error ? String(error.code) : '';
@@ -118,6 +138,7 @@ export function VoiceCallsProvider({ children }: { children: ReactNode }) {
     const ringing = ring.current ?? new Audio();
     ring.current = ringing;
     ringing.src = call.callerId === userId ? outgoing.url : incoming.url;
+    ringing.volume = 1;
     ringing.loop = true;
     const play = () => { void ringing.play().then(() => setSoundBlocked(false)).catch(() => setSoundBlocked(true)); };
     play();

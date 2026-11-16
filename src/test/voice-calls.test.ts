@@ -15,6 +15,8 @@ beforeAll(async () => {
   const migration = readFileSync('drizzle/migrations/0068_agora_video_sessions.sql','utf8').replace('ALTER PUBLICATION supabase_realtime ADD TABLE public.voice_calls;', '');
   await db.exec(migration);
   await db.exec(readFileSync('drizzle/migrations/0069_voice_delivery_recheck.sql','utf8'));
+  await db.exec(`CREATE TABLE telegram_links(user_id uuid PRIMARY KEY,chat_id bigint); CREATE TABLE telegram_deliveries(user_id uuid,chat_id bigint,event_key text,body_ro text,body_ru text,destination_path text,status text DEFAULT 'pending',UNIQUE(user_id,event_key)); INSERT INTO telegram_links VALUES('${a}',101),('${b}',102),('${outsider}',103);`);
+  await db.exec(readFileSync('drizzle/migrations/0071_conversation_calls_and_missed_alerts.sql','utf8'));
 });
 afterAll(() => db.close());
 it('only eligible conversations can initiate calls', async () => {
@@ -68,4 +70,42 @@ it('phone call delivery is recipient-only, ringing-only and service-only', async
   await act('end',c.id);
   expect((await db.query<{ ok: boolean }>('select voice_delivery_allowed($1,$2) ok',[c.id,b])).rows[0]?.['ok']).toBe(false);
   expect((await db.query<{ok: boolean}>("select has_function_privilege('authenticated','voice_delivery_allowed(uuid,uuid)','EXECUTE') ok")).rows[0]?.['ok']).toBe(false);
+});
+
+it('unanswered cancellation creates one recipient-only missed-call Telegram alert and exact history', async () => {
+  await db.exec("UPDATE voice_calls SET status='ended' WHERE status IN('ringing','accepted')");
+  await uid(a); const c=await act('start',null,b); if (!c) throw Error('Missing call');
+  expect((await act('end',c.id))?.status).toBe('missed');
+  await act('end',c.id);
+  const q=await db.query('select user_id,body_ro,destination_path from telegram_deliveries where missed_call_id=$1',[c.id]);
+  expect(q.rows).toEqual([{user_id:b,body_ro:'Ai pierdut un apel de la A.',destination_path:`/mesaje?dm=${a}`}]);
+  const own=await db.query<{id:string}>('select id from voice_history($1)',[b]);
+  expect(own.rows.map(r=>r.id)).toContain(c.id);
+  expect((await db.query('select id from voice_history($1)',[outsider])).rows).toEqual([]);
+  await uid(outsider); expect((await db.query('select id from voice_history($1)',[a])).rows).toEqual([]);
+});
+
+it('scheduled expiry marks an unanswered call missed without either phone polling', async () => {
+  await uid(a); const c=await act('start',null,b); if (!c) throw Error('Missing call');
+  await db.query("update voice_calls set created_at=now()-interval '61 seconds' where id=$1",[c.id]);
+  await db.exec('select expire_unanswered_calls(); select expire_unanswered_calls();');
+  expect((await db.query('select status from voice_calls where id=$1',[c.id])).rows).toEqual([{status:'missed'}]);
+  expect((await db.query('select user_id from telegram_deliveries where missed_call_id=$1',[c.id])).rows).toEqual([{user_id:b}]);
+});
+
+it('accepted and refused calls never send a missed-call alert', async () => {
+  await uid(a); const c=await act('start',null,b); if (!c) throw Error('Missing call');
+  await uid(b); await act('accept',c.id); await act('end',c.id);
+  expect((await db.query('select user_id from telegram_deliveries where missed_call_id=$1',[c.id])).rows).toEqual([]);
+  await uid(a); const declined=await act('start',null,b); if (!declined) throw Error('Missing call');
+  await uid(b); await act('decline',declined.id);
+  expect((await db.query('select user_id from telegram_deliveries where missed_call_id=$1',[declined.id])).rows).toEqual([]);
+});
+
+it('missed-call delivery rejects other recipients and revoked conversation access', async () => {
+  await uid(a); const c=await act('start',null,b); if (!c) throw Error('Missing call'); await act('end',c.id);
+  expect((await db.query('select missed_call_delivery_allowed($1,$2) ok',[c.id,outsider])).rows).toEqual([{ok:false}]);
+  await db.query('delete from allowed where a=$1 and b=$2',[a,b]);
+  expect((await db.query('select missed_call_delivery_allowed($1,$2) ok',[c.id,b])).rows).toEqual([{ok:false}]);
+  expect((await db.query("select has_function_privilege('authenticated','expire_unanswered_calls()','EXECUTE') ok")).rows).toEqual([{ok:false}]);
 });

@@ -1,5 +1,14 @@
 import { expect, it, vi } from 'vitest';
-import { callMediaReady, callDuration, setCallNoise } from '@/lib/call-media';
+import { callMediaReady, callDuration, setCallNoise, callBelongsToConversation } from '@/lib/call-media';
+
+it('call entries appear only in the exact two-person conversation', () => {
+  const c = { caller_id: 'a', recipient_id: 'b' };
+  expect(callBelongsToConversation(c, 'a', 'b')).toBe(true);
+  expect(callBelongsToConversation(c, 'b', 'a')).toBe(true);
+  expect(callBelongsToConversation(c, 'a', 'c')).toBe(false);
+  expect(callBelongsToConversation(c, 'c', 'a')).toBe(false);
+  expect(callBelongsToConversation(c, null, 'b')).toBe(false);
+});
 
 it('requires both participants media and the Agora transport before Connected', () => {
   expect(callMediaReady(true, false, 'CONNECTED')).toBe(false);

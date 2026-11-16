@@ -1,4 +1,8 @@
 /** Connected means local publication AND subscribed remote audio, never just signaling acceptance. */
+export function callBelongsToConversation(call: { caller_id: string; recipient_id: string }, userId: string | null, peerId: string) {
+  return !!userId && ((call.caller_id === userId && call.recipient_id === peerId) || (call.caller_id === peerId && call.recipient_id === userId));
+}
+
 export function callMediaReady(localPublished: boolean, remoteSubscribed: boolean, transport: string) {
   return localPublished && remoteSubscribed && transport === 'CONNECTED';
 }

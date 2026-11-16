@@ -11,6 +11,8 @@ export const Route = createFileRoute('/api/public/jobs/telegram-alerts')({
     const appKey = process.env['LOVABLE_API_KEY'];
     if (!key || !appKey) return Response.json({ error: 'Sending unavailable' }, { status: 503 });
     const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
+    const { error: expireError } = await db.rpc('expire_unanswered_calls');
+    if (expireError) return Response.json({ error: 'Call expiry unavailable' }, { status: 503 });
     const { error: enqueueError } = await db.rpc('enqueue_scheduled_gaming_alerts');
     if (enqueueError) return Response.json({ error: 'Gaming reminders unavailable' }, { status: 503 });
     const { data, error } = await db.rpc('claim_telegram_alerts');
@@ -20,8 +22,13 @@ export const Route = createFileRoute('/api/public/jobs/telegram-alerts')({
     for (const item of data ?? []) {
       const save = (status: string, seconds = 120) => db.from('telegram_deliveries').update({ status, available_at: new Date(Date.now() + seconds * 1000).toISOString() }).eq('id', item.id).eq('lease_id', item.lease_id);
       try {
-        const { data: media, error: mediaError } = await db.from('telegram_deliveries').select('chat_source,chat_message_id,image_path,public_image_url,destination_path,link_label,link_url,notification_id,user_id').eq('id', item.id).eq('lease_id', item.lease_id).single();
+        const { data: media, error: mediaError } = await db.from('telegram_deliveries').select('chat_source,chat_message_id,image_path,public_image_url,destination_path,link_label,link_url,notification_id,user_id,missed_call_id').eq('id', item.id).eq('lease_id', item.lease_id).single();
         if (mediaError || !media) throw new Error('Delivery authorization unavailable');
+        if (media.missed_call_id) {
+          const allowed = await db.rpc('missed_call_delivery_allowed', { _call: media.missed_call_id, _user: media.user_id });
+          if (allowed.error) throw new Error('Call delivery unavailable');
+          if (!allowed.data) { await save('skipped'); continue; }
+        }
         if (media.chat_source && media.chat_message_id) {
           const allowed = await db.rpc('chat_alert_allowed', { _source: media.chat_source, _message: media.chat_message_id, _user: media.user_id });
           if (allowed.error) throw new Error('Chat delivery unavailable');
