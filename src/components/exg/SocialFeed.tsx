@@ -49,6 +49,7 @@ import { startUpload, uploadBusy } from "@/lib/upload-queue";
 import { UploadProgressRow } from "./UploadProgress";
 import { ShareButton } from "./SocialShare";
 import { captureRepostPreview } from "@/lib/social-repost";
+import { manageSocialPlayback } from "@/lib/social-playback";
 const words = {
   ro: {
     news: "Știri",
@@ -154,6 +155,9 @@ export function SocialMedia({
   const [portrait, setPortrait] = useState(false);
   const ref = useRef<HTMLVideoElement>(null);
   const box = useRef<HTMLDivElement>(null);
+  const pauseIntent = useRef(paused);
+  const playback = useRef<ReturnType<typeof manageSocialPlayback> | null>(null);
+  pauseIntent.current = paused;
   const text = useWords();
   useEffect(() => {
     let live = true;
@@ -161,7 +165,7 @@ export function SocialMedia({
     setFailed(false);
     supabase.storage
       .from("social-media")
-      .createSignedUrl(item.path, 300)
+      .createSignedUrl(item.path, 3600)
       .then(({ data, error }) => {
         if (live) {
           setUrl(data?.signedUrl ?? null);
@@ -176,34 +180,15 @@ export function SocialMedia({
     const el = ref.current;
     const container = box.current;
     if (!el || !container || !url) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting) && document.visibilityState === "visible")
-          el.play().catch(() => {
-            // Browsers may block unmuted autoplay before the first tap: start muted, sound returns on next play.
-            el.muted = true;
-            el.play().catch(() => {});
-          });
-        else el.pause();
-      },
-      { threshold: 0.7 },
-    );
-    observer.observe(container);
-    const visibility = () => {
-      if (document.hidden) el.pause();
-    };
-    document.addEventListener("visibilitychange", visibility);
+    const controller = manageSocialPlayback(el, container, () => !!pauseIntent.current, open);
+    playback.current = controller;
     return () => {
-      observer.disconnect();
-      el.pause();
-      document.removeEventListener("visibilitychange", visibility);
+      controller.dispose();
+      playback.current = null;
     };
-  }, [url]);
+  }, [url, open]);
   useEffect(() => {
-    const el = ref.current;
-    if (!el || paused === undefined) return;
-    if (paused) el.pause();
-    else el.play().catch(() => { el.muted = true; el.play().catch(() => {}); });
+    playback.current?.sync();
   }, [paused, url]);
   return (
     <div ref={box} data-social-media={item.id} className={`social-media ${open ? "social-media-open" : ""} ${portrait ? "is-portrait" : ""}`}>
@@ -217,7 +202,7 @@ export function SocialMedia({
             playsInline
             loop={!onEnded}
             onEnded={onEnded}
-            preload={open ? "auto" : "metadata"}
+            preload="none"
             onTimeUpdate={onProgress ? (e) => { const v = e.currentTarget; if (v.duration) onProgress(v.currentTime / v.duration); } : undefined}
             onClick={onOpen}
             onLoadedMetadata={(e) => setPortrait(e.currentTarget.videoHeight > e.currentTarget.videoWidth * 1.1)}
@@ -1028,7 +1013,9 @@ export function SocialStory({ id }: { id: string }) {
   }
   useEffect(() => {
     setElapsed(0);
-  }, [index]);
+    setPaused(false);
+    touch.current = null;
+  }, [item?.id]);
   useEffect(() => {
     if (!item || paused || isVideo) return;
     const timer = setInterval(() => {
@@ -1051,7 +1038,8 @@ export function SocialStory({ id }: { id: string }) {
     enabled: !!item && mineStory,
     refetchInterval: 15000,
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("social_story_viewers", { _id: item!.id });
+      if (!item) return [];
+      const { data, error } = await supabase.rpc("social_story_viewers", { _id: item.id });
       if (error) throw error;
       return data ?? [];
     },
@@ -1113,9 +1101,10 @@ export function SocialStory({ id }: { id: string }) {
       </header>
       <div
         className="social-story-body"
-        onPointerDown={(e) => { touch.current = { x: e.clientX, y: e.clientY, t: Date.now() }; setPaused(true); }}
+        onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); touch.current = { x: e.clientX, y: e.clientY, t: Date.now() }; setPaused(true); }}
         onPointerUp={(e) => onStoryRelease(e)}
         onPointerCancel={() => { touch.current = null; setPaused(false); }}
+        onLostPointerCapture={() => { if (touch.current) { touch.current = null; setPaused(false); } }}
         style={{ touchAction: "none" }}
       >
         {item ? (
