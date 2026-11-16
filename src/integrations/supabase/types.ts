@@ -341,6 +341,7 @@ export type Database = {
           from_result: string | null
           id: string
           lobby_closed: boolean
+          lobby_deleted_at: string | null
           requested_by: string | null
           roster: Json
           rules: string
@@ -362,6 +363,7 @@ export type Database = {
           from_result?: string | null
           id?: string
           lobby_closed?: boolean
+          lobby_deleted_at?: string | null
           requested_by?: string | null
           roster?: Json
           rules?: string
@@ -383,6 +385,7 @@ export type Database = {
           from_result?: string | null
           id?: string
           lobby_closed?: boolean
+          lobby_deleted_at?: string | null
           requested_by?: string | null
           roster?: Json
           rules?: string
@@ -2770,6 +2773,7 @@ export type Database = {
         Returns: boolean
       }
       kw_lobby_can_close: { Args: { _war: string }; Returns: boolean }
+      kw_lobby_delete: { Args: { _war: string }; Returns: undefined }
       kw_lobby_photo_access: {
         Args: { _path: string; _upload?: boolean }
         Returns: boolean

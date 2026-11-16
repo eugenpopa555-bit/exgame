@@ -1,3 +1,6 @@
+# KW closed-chat deletion
+- [x] Added creator/leader-authorized closed-lobby message deletion, confirmation and request cancellation; deleted lobbies cannot reopen and accepted matches cannot be deleted. Ten tests passed; temporary authenticated creator verified close → keep → delete → Home. Database readback: cancelled request, deletion timestamp, zero messages. Private photo objects remain inaccessible after message removal; physical-phone verification not performed.
+
 # KW member chat entry
 - [x] Non-leader + opens the existing KW lobby directly; leader-only match acceptance and closed-chat controls unchanged. Five tests passed; temporary authenticated non-leader opened a live lobby via +, read existing messages and typed with the enabled composer. No test message sent to real players; physical-phone send remains unverified.
 

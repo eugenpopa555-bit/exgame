@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Lock, LockOpen } from "lucide-react";
+import { Lock, LockOpen, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
@@ -13,6 +13,8 @@ import { Button } from "@/components/ui/button";
 import { ChatPhoto } from "@/components/exg/ChatMessageMenu";
 import { prepareImage, uploadImage } from "@/lib/storage";
 import { withChatSession, expiredChatSession } from "@/lib/chat-session";
+import { AlertDialog, AlertDialogPortal, AlertDialogOverlay, AlertDialogTitle, AlertDialogDescription, AlertDialogHeader, AlertDialogFooter, AlertDialogCancel } from '@/components/ui/alert-dialog';
+import { Content as AlertContent } from '@radix-ui/react-alert-dialog';
 
 export const Route = createFileRoute("/kwchat/$id")({
   ssr: false,
@@ -41,6 +43,7 @@ function KwLobbyChat() {
   const profile = useFfProfile();
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const sending = useRef(false);
   const end = useRef<HTMLDivElement>(null);
@@ -81,9 +84,29 @@ function KwLobbyChat() {
     finally { sending.current = false; setBusy(false); setUploadProgress(null); }
   }
   async function toggle() {
-    const { error } = await withChatSession(() => supabase.rpc("kw_lobby_set_closed", { _war: id, _closed: !!q.data?.open }));
-    if (error) toast.error(L("Nu s-a putut", "Не удалось"));
-    qc.invalidateQueries({ queryKey: ["kw-lobby", id] });
+    if (busy) return;
+    const closing = !!q.data?.open;
+    setBusy(true);
+    try {
+      const { error } = await withChatSession(() => supabase.rpc("kw_lobby_set_closed", { _war: id, _closed: closing }));
+      if (error) { toast.error(L("Nu s-a putut închide sau redeschide chatul.", "Не удалось закрыть или открыть чат.")); return; }
+      await qc.invalidateQueries({ queryKey: ["kw-lobby", id] });
+      if (closing) setConfirmDelete(true);
+    } finally { setBusy(false); }
+  }
+  async function deleteChat() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const { error } = await withChatSession(() => supabase.rpc('kw_lobby_delete', { _war: id }));
+      if (error) { toast.error(L('Nu s-a putut șterge chatul. Închide-l înainte; un meci acceptat nu poate fi șters.', 'Не удалось удалить чат. Сначала закройте его; принятый матч удалить нельзя.')); return; }
+      setConfirmDelete(false);
+      qc.removeQueries({ queryKey: ['kw-lobby', id] });
+      await qc.invalidateQueries({ queryKey: ['wars'] });
+      await qc.invalidateQueries({ queryKey: ['war', id] });
+      toast.success(L('Chat șters. Poți trimite o cerere nouă.', 'Чат удалён. Можно отправить новую заявку.'));
+      await go({ to: '/' });
+    } finally { setBusy(false); }
   }
   const d = q.data;
   return (
@@ -95,10 +118,13 @@ function KwLobbyChat() {
           <p className="text-xs text-muted-foreground">{d?.open ? L("Oricine poate scrie", "Писать может любой") : L("Chat închis", "Чат закрыт")}</p>
         </div>
         {d?.canClose && (
+          <>
           <Button variant="outline" size="sm" onClick={() => void toggle()} disabled={busy} className="shrink-0 gap-1.5 rounded-full text-xs">
             {d.open ? <Lock size={14} /> : <LockOpen size={14} />}
             {d.open ? L("Închide chatul", "Закрыть чат") : L("Redeschide", "Открыть")}
           </Button>
+          {!d.open && <Button variant="ghost" size="icon" disabled={busy} aria-label={L('Șterge definitiv chatul', 'Удалить чат навсегда')} onClick={() => setConfirmDelete(true)}><Trash2 className="size-4 text-destructive" /></Button>}
+          </>
         )}
       </header>
       <main className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-4">
@@ -127,6 +153,21 @@ function KwLobbyChat() {
         )}
       </footer>
       {profile.node}
+      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+        <AlertDialogPortal>
+          <AlertDialogOverlay className="z-[150] bg-background/80" />
+          <AlertContent className="fixed left-1/2 top-1/2 z-[151] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 space-y-4 rounded-lg border border-border bg-background p-5 shadow-lg">
+            <AlertDialogHeader>
+              <AlertDialogTitle>{L('Vrei să ștergi acest chat definitiv?', 'Удалить этот чат навсегда?')}</AlertDialogTitle>
+              <AlertDialogDescription>{L('Mesajele vor fi șterse pentru toți, iar cererea KW va fi anulată. Poți trimite o cerere nouă. Nu poți reveni asupra ștergerii.', 'Сообщения будут удалены у всех, а заявка KW отменена. Можно отправить новую заявку. Удаление нельзя отменить.')}</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={busy}>{L('Păstrează chatul', 'Оставить чат')}</AlertDialogCancel>
+              <Button variant="destructive" disabled={busy} onClick={() => void deleteChat()}><Trash2 className="size-4" />{L('Șterge definitiv', 'Удалить навсегда')}</Button>
+            </AlertDialogFooter>
+          </AlertContent>
+        </AlertDialogPortal>
+      </AlertDialog>
     </div>
   );
 }

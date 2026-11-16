@@ -512,6 +512,13 @@
       "when": 1794859106469,
       "tag": "0072_tighten_permissive_read_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1794869373775,
+      "tag": "0073_kw_lobby_permanent_deletion",
+      "breakpoints": true
     }
   ]
 }
