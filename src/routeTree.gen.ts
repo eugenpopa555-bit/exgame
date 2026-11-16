@@ -20,6 +20,7 @@ import { Route as ProfilRouteImport } from './routes/profil'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ShopRouteImport } from './routes/shop'
 import { Route as StergereContRouteImport } from './routes/stergere-cont'
+import { Route as StiriRouteImport } from './routes/stiri'
 import { Route as TurneuRouteImport } from './routes/turneu'
 import { Route as ClanIdRouteImport } from './routes/clan.$id'
 import { Route as GamingIndexRouteImport } from './routes/gaming.index'
@@ -29,7 +30,11 @@ import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as KwIdRouteImport } from './routes/kw.$id'
 import { Route as KwroomIdRouteImport } from './routes/kwroom.$id'
 import { Route as PlayerUidRouteImport } from './routes/player.$uid'
+import { Route as StiriIndexRouteImport } from './routes/stiri.index'
 import { Route as GamingRaceRoomIdRouteImport } from './routes/gaming.race-room.$id'
+import { Route as StiriComentariiIdRouteImport } from './routes/stiri.comentarii.$id'
+import { Route as StiriPostareIdRouteImport } from './routes/stiri.postare.$id'
+import { Route as StiriStoryIdRouteImport } from './routes/stiri.story.$id'
 import { Route as ApiPublicJobsGameRewardsRouteImport } from './routes/api/public/jobs/game-rewards'
 import { Route as ApiPublicJobsPhonePushRouteImport } from './routes/api/public/jobs/phone-push'
 import { Route as ApiPublicJobsTelegramAlertsRouteImport } from './routes/api/public/jobs/telegram-alerts'
@@ -92,6 +97,11 @@ const StergereContRoute = StergereContRouteImport.update({
   path: '/stergere-cont',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StiriRoute = StiriRouteImport.update({
+  id: '/stiri',
+  path: '/stiri',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TurneuRoute = TurneuRouteImport.update({
   id: '/turneu',
   path: '/turneu',
@@ -137,10 +147,30 @@ const PlayerUidRoute = PlayerUidRouteImport.update({
   path: '/player/$uid',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StiriIndexRoute = StiriIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => StiriRoute,
+} as any)
 const GamingRaceRoomIdRoute = GamingRaceRoomIdRouteImport.update({
   id: '/gaming/race-room/$id',
   path: '/gaming/race-room/$id',
   getParentRoute: () => rootRouteImport,
+} as any)
+const StiriComentariiIdRoute = StiriComentariiIdRouteImport.update({
+  id: '/comentarii/$id',
+  path: '/comentarii/$id',
+  getParentRoute: () => StiriRoute,
+} as any)
+const StiriPostareIdRoute = StiriPostareIdRouteImport.update({
+  id: '/postare/$id',
+  path: '/postare/$id',
+  getParentRoute: () => StiriRoute,
+} as any)
+const StiriStoryIdRoute = StiriStoryIdRouteImport.update({
+  id: '/story/$id',
+  path: '/story/$id',
+  getParentRoute: () => StiriRoute,
 } as any)
 const ApiPublicJobsGameRewardsRoute =
   ApiPublicJobsGameRewardsRouteImport.update({
@@ -190,6 +220,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/shop': typeof ShopRoute
   '/stergere-cont': typeof StergereContRoute
+  '/stiri': typeof StiriRouteWithChildren
   '/turneu': typeof TurneuRoute
   '/clan/$id': typeof ClanIdRoute
   '/gaming/diamond-racing': typeof GamingDiamondRacingRoute
@@ -199,7 +230,11 @@ export interface FileRoutesByFullPath {
   '/kwroom/$id': typeof KwroomIdRoute
   '/player/$uid': typeof PlayerUidRoute
   '/gaming/': typeof GamingIndexRoute
+  '/stiri/': typeof StiriIndexRoute
   '/gaming/race-room/$id': typeof GamingRaceRoomIdRoute
+  '/stiri/comentarii/$id': typeof StiriComentariiIdRoute
+  '/stiri/postare/$id': typeof StiriPostareIdRoute
+  '/stiri/story/$id': typeof StiriStoryIdRoute
   '/api/public/jobs/game-rewards': typeof ApiPublicJobsGameRewardsRoute
   '/api/public/jobs/phone-push': typeof ApiPublicJobsPhonePushRoute
   '/api/public/jobs/telegram-alerts': typeof ApiPublicJobsTelegramAlertsRoute
@@ -228,7 +263,11 @@ export interface FileRoutesByTo {
   '/kwroom/$id': typeof KwroomIdRoute
   '/player/$uid': typeof PlayerUidRoute
   '/gaming': typeof GamingIndexRoute
+  '/stiri': typeof StiriIndexRoute
   '/gaming/race-room/$id': typeof GamingRaceRoomIdRoute
+  '/stiri/comentarii/$id': typeof StiriComentariiIdRoute
+  '/stiri/postare/$id': typeof StiriPostareIdRoute
+  '/stiri/story/$id': typeof StiriStoryIdRoute
   '/api/public/jobs/game-rewards': typeof ApiPublicJobsGameRewardsRoute
   '/api/public/jobs/phone-push': typeof ApiPublicJobsPhonePushRoute
   '/api/public/jobs/telegram-alerts': typeof ApiPublicJobsTelegramAlertsRoute
@@ -249,6 +288,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/shop': typeof ShopRoute
   '/stergere-cont': typeof StergereContRoute
+  '/stiri': typeof StiriRouteWithChildren
   '/turneu': typeof TurneuRoute
   '/clan/$id': typeof ClanIdRoute
   '/gaming/diamond-racing': typeof GamingDiamondRacingRoute
@@ -258,7 +298,11 @@ export interface FileRoutesById {
   '/kwroom/$id': typeof KwroomIdRoute
   '/player/$uid': typeof PlayerUidRoute
   '/gaming/': typeof GamingIndexRoute
+  '/stiri/': typeof StiriIndexRoute
   '/gaming/race-room/$id': typeof GamingRaceRoomIdRoute
+  '/stiri/comentarii/$id': typeof StiriComentariiIdRoute
+  '/stiri/postare/$id': typeof StiriPostareIdRoute
+  '/stiri/story/$id': typeof StiriStoryIdRoute
   '/api/public/jobs/game-rewards': typeof ApiPublicJobsGameRewardsRoute
   '/api/public/jobs/phone-push': typeof ApiPublicJobsPhonePushRoute
   '/api/public/jobs/telegram-alerts': typeof ApiPublicJobsTelegramAlertsRoute
@@ -280,6 +324,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/shop'
     | '/stergere-cont'
+    | '/stiri'
     | '/turneu'
     | '/clan/$id'
     | '/gaming/diamond-racing'
@@ -289,7 +334,11 @@ export interface FileRouteTypes {
     | '/kwroom/$id'
     | '/player/$uid'
     | '/gaming/'
+    | '/stiri/'
     | '/gaming/race-room/$id'
+    | '/stiri/comentarii/$id'
+    | '/stiri/postare/$id'
+    | '/stiri/story/$id'
     | '/api/public/jobs/game-rewards'
     | '/api/public/jobs/phone-push'
     | '/api/public/jobs/telegram-alerts'
@@ -318,7 +367,11 @@ export interface FileRouteTypes {
     | '/kwroom/$id'
     | '/player/$uid'
     | '/gaming'
+    | '/stiri'
     | '/gaming/race-room/$id'
+    | '/stiri/comentarii/$id'
+    | '/stiri/postare/$id'
+    | '/stiri/story/$id'
     | '/api/public/jobs/game-rewards'
     | '/api/public/jobs/phone-push'
     | '/api/public/jobs/telegram-alerts'
@@ -338,6 +391,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/shop'
     | '/stergere-cont'
+    | '/stiri'
     | '/turneu'
     | '/clan/$id'
     | '/gaming/diamond-racing'
@@ -347,7 +401,11 @@ export interface FileRouteTypes {
     | '/kwroom/$id'
     | '/player/$uid'
     | '/gaming/'
+    | '/stiri/'
     | '/gaming/race-room/$id'
+    | '/stiri/comentarii/$id'
+    | '/stiri/postare/$id'
+    | '/stiri/story/$id'
     | '/api/public/jobs/game-rewards'
     | '/api/public/jobs/phone-push'
     | '/api/public/jobs/telegram-alerts'
@@ -368,6 +426,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   ShopRoute: typeof ShopRoute
   StergereContRoute: typeof StergereContRoute
+  StiriRoute: typeof StiriRouteWithChildren
   TurneuRoute: typeof TurneuRoute
   ClanIdRoute: typeof ClanIdRoute
   GamingDiamondRacingRoute: typeof GamingDiamondRacingRoute
@@ -465,6 +524,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StergereContRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/stiri': {
+      id: '/stiri'
+      path: '/stiri'
+      fullPath: '/stiri'
+      preLoaderRoute: typeof StiriRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/turneu': {
       id: '/turneu'
       path: '/turneu'
@@ -528,12 +594,40 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlayerUidRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/stiri/': {
+      id: '/stiri/'
+      path: '/'
+      fullPath: '/stiri/'
+      preLoaderRoute: typeof StiriIndexRouteImport
+      parentRoute: typeof StiriRoute
+    }
     '/gaming/race-room/$id': {
       id: '/gaming/race-room/$id'
       path: '/gaming/race-room/$id'
       fullPath: '/gaming/race-room/$id'
       preLoaderRoute: typeof GamingRaceRoomIdRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/stiri/comentarii/$id': {
+      id: '/stiri/comentarii/$id'
+      path: '/comentarii/$id'
+      fullPath: '/stiri/comentarii/$id'
+      preLoaderRoute: typeof StiriComentariiIdRouteImport
+      parentRoute: typeof StiriRoute
+    }
+    '/stiri/postare/$id': {
+      id: '/stiri/postare/$id'
+      path: '/postare/$id'
+      fullPath: '/stiri/postare/$id'
+      preLoaderRoute: typeof StiriPostareIdRouteImport
+      parentRoute: typeof StiriRoute
+    }
+    '/stiri/story/$id': {
+      id: '/stiri/story/$id'
+      path: '/story/$id'
+      fullPath: '/stiri/story/$id'
+      preLoaderRoute: typeof StiriStoryIdRouteImport
+      parentRoute: typeof StiriRoute
     }
     '/api/public/jobs/game-rewards': {
       id: '/api/public/jobs/game-rewards'
@@ -580,6 +674,22 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface StiriRouteChildren {
+  StiriIndexRoute: typeof StiriIndexRoute
+  StiriComentariiIdRoute: typeof StiriComentariiIdRoute
+  StiriPostareIdRoute: typeof StiriPostareIdRoute
+  StiriStoryIdRoute: typeof StiriStoryIdRoute
+}
+
+const StiriRouteChildren: StiriRouteChildren = {
+  StiriIndexRoute: StiriIndexRoute,
+  StiriComentariiIdRoute: StiriComentariiIdRoute,
+  StiriPostareIdRoute: StiriPostareIdRoute,
+  StiriStoryIdRoute: StiriStoryIdRoute,
+}
+
+const StiriRouteWithChildren = StiriRoute._addFileChildren(StiriRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
@@ -592,6 +702,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   ShopRoute: ShopRoute,
   StergereContRoute: StergereContRoute,
+  StiriRoute: StiriRouteWithChildren,
   TurneuRoute: TurneuRoute,
   ClanIdRoute: ClanIdRoute,
   GamingDiamondRacingRoute: GamingDiamondRacingRoute,

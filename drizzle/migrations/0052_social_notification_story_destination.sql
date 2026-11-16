@@ -1,0 +1,4 @@
+ALTER TABLE public.notifications ADD COLUMN social_kind text;
+CREATE OR REPLACE FUNCTION public.social_note_kind() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ BEGIN IF NEW.social_item_id IS NOT NULL THEN SELECT kind INTO NEW.social_kind FROM public.social_items WHERE id=NEW.social_item_id; END IF; RETURN NEW; END $$;
+CREATE TRIGGER social_note_kind BEFORE INSERT ON public.notifications FOR EACH ROW EXECUTE FUNCTION public.social_note_kind();
+REVOKE ALL ON FUNCTION public.social_note_kind() FROM PUBLIC,anon,authenticated; GRANT EXECUTE ON FUNCTION public.social_note_kind() TO service_role;

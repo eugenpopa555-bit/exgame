@@ -20,7 +20,13 @@ export const Route = createFileRoute('/api/public/jobs/telegram-alerts')({
     for (const item of data ?? []) {
       const save = (status: string, seconds = 120) => db.from('telegram_deliveries').update({ status, available_at: new Date(Date.now() + seconds * 1000).toISOString() }).eq('id', item.id).eq('lease_id', item.lease_id);
       try {
-        const { data: media } = await db.from('telegram_deliveries').select('image_path,public_image_url,destination_path,link_label,link_url').eq('id', item.id).eq('lease_id', item.lease_id).single();
+        const { data: media, error: mediaError } = await db.from('telegram_deliveries').select('image_path,public_image_url,destination_path,link_label,link_url,notification_id,user_id').eq('id', item.id).eq('lease_id', item.lease_id).single();
+        if (mediaError || !media) throw new Error('Delivery authorization unavailable');
+        if (media?.destination_path?.startsWith('/stiri/') && media.notification_id) {
+          const allowed = await db.rpc('social_delivery_allowed', { _notification: media.notification_id, _user: media.user_id });
+          if (allowed.error) throw new Error('Social delivery unavailable');
+          if (!allowed.data) { await save('skipped'); continue; }
+        }
         const link = announcementLink(media?.link_label, media?.link_url);
         let photo = gamingAlertImage(media?.public_image_url);
         const raceResult = !!media?.image_path && /^https:\/\/exgame\.app\/api\/public\/race-result-image\/[0-9a-f-]{36}$/i.test(media.image_path);

@@ -1,0 +1,104 @@
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { z } from "zod";
+import { socialUpload, socialDescription, type SocialItem, type SocialComment } from "./social";
+export const readSocial = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) =>
+    z
+      .object({
+        kind: z.enum(["story", "post"]),
+        before: z.string().datetime().nullable().optional(),
+        id: z.string().uuid().optional(),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const r = await context.supabase.rpc("social_read", {
+      _kind: data.kind,
+      ...(data.before ? { _before: data.before } : {}),
+      ...(data.id ? { _id: data.id } : {}),
+    });
+    if (r.error) throw new Error("Conținut indisponibil");
+    return (r.data ?? []) as unknown as SocialItem[];
+  });
+export const beginSocial = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => socialUpload.parse(d))
+  .handler(async ({ data, context }) => {
+    const r = await context.supabase.rpc("social_begin", {
+      _kind: data.kind,
+      _mime: data.mime,
+      _bytes: data.bytes,
+    });
+    if (r.error) throw new Error("Încărcarea nu a putut începe");
+    return r.data as { id: string; path: string };
+  });
+export const publishSocial = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => {
+    const v = z
+      .object({ id: z.string().uuid(), kind: z.enum(["story", "post"]), description: z.string() })
+      .parse(d);
+    return { ...v, description: socialDescription(v.kind, v.description) };
+  })
+  .handler(async ({ data, context }) => {
+    const r = await context.supabase.rpc("social_publish", {
+      _id: data.id,
+      _description: data.description,
+    });
+    if (r.error) throw new Error("Publicarea nu a fost confirmată. Încearcă din nou.");
+    return r.data;
+  });
+export const actSocial = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) =>
+    z
+      .object({
+        id: z.string().uuid(),
+        action: z.enum(["like", "repost", "comment", "delete", "report", "block"]),
+        body: z.string().max(1000).optional(),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const r = await context.supabase.rpc("social_action", {
+      _id: data.id,
+      _action: data.action,
+      _body: data.body ?? "",
+    });
+    if (r.error) throw new Error("Acțiunea nu a putut fi salvată");
+    return r.data;
+  });
+export const readSocialComments = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) =>
+    z
+      .object({ id: z.string().uuid(), before: z.string().datetime().nullable().optional() })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const r = await context.supabase.rpc("social_read_comments", {
+      _item: data.id,
+      ...(data.before ? { _before: data.before } : {}),
+    });
+    if (r.error) throw new Error("Comentarii indisponibile");
+    return (r.data ?? []) as unknown as SocialComment[];
+  });
+export const deleteSocialComment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const r = await context.supabase.rpc("social_comment_delete", { _id: data.id });
+    if (r.error) throw new Error("Nu s-a putut șterge");
+  });
+export const moderateSocial = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid(), remove: z.boolean() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const r = await context.supabase.rpc("social_moderate", {
+      _report: data.id,
+      _remove: data.remove,
+    });
+    if (r.error) throw new Error("Interzis");
+  });

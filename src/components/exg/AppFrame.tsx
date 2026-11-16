@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Bell } from 'lucide-react';
 import { useWinter } from '@/lib/season-provider';
 import { useAppOnline } from '@/lib/app-online';
+import { SocialEntry } from './SocialEntry';
 
 const tabs: { to: "/" | "/turneu" | "/mesaje" | "/clanuri" | "/profil"; key: Key }[] = [
   { to: "/", key: "home" },
@@ -98,10 +99,12 @@ export function AppFrame({ children }: { children: ReactNode }) {
   if (path === "/gaming/diamond-racing" || path.startsWith("/gaming/race-room/")) return <div className="fixed inset-0 overflow-hidden">{children}</div>;
   if (path.startsWith("/mesaje")) return <div className="fixed inset-0 mx-auto max-w-md overflow-hidden">{children}</div>;
   if (path.startsWith("/turneu")) return <div className="mx-auto min-h-dvh max-w-md overflow-x-clip">{children}</div>;
+  if (/^\/stiri\/(story|postare|comentarii)\//.test(path)) return <>{children}</>;
   return (
     <div className="mx-auto min-h-dvh max-w-md pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
       <TelegramConnect />
       {children}
+      <SocialEntry />
       <nav className="fixed inset-x-0 bottom-0 z-40 px-2.5 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         <ul className="nav-bar mx-auto grid max-w-sm grid-cols-5 rounded-2xl px-0.5 py-1">
           {tabs.map(({ to, key }) => {

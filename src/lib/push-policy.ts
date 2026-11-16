@@ -1,3 +1,4 @@
+import { socialDestination } from './social';
 export type PushKind = 'kw' | 'clan_message' | 'kw_message' | 'global';
 export function pushPath(kind: PushKind, warId?: string | null) {
   if (kind === 'clan_message') return '/mesaje';
@@ -16,5 +17,6 @@ export function pushCopy(kind: PushKind, lang: string, ro?: string | null, ru?: 
 }
 export function safePushDestination(path: unknown): string | null {
   if (typeof path !== 'string') return null;
+  if (socialDestination(path)) return path;
   return /^\/(?:$|mesaje$|notificari$|gaming$|gaming\/roata-norocului$|kwroom\/[0-9a-f-]{36}$)/i.test(path) ? path : null;
 }

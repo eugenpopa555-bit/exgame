@@ -1,0 +1,1028 @@
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import {
+  Heart,
+  MessageCircle,
+  Repeat2,
+  Plus,
+  X,
+  Image,
+  Film,
+  Send,
+  Volume2,
+  VolumeX,
+  MoreHorizontal,
+  Flag,
+  UserX,
+  Trash2,
+  ChevronLeft,
+  ChevronRight,
+  ArrowLeft,
+} from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
+import { useI18n } from "@/lib/i18n";
+import {
+  actSocial,
+  beginSocial,
+  publishSocial,
+  readSocial,
+  readSocialComments,
+  deleteSocialComment,
+} from "@/lib/social.functions";
+import { socialUpload, socialMime, type SocialItem, type SocialAuthor } from "@/lib/social";
+import { getPlayer, sendFriendRequest } from "@/lib/players.functions";
+import { StoredAvatar } from "./Img";
+import { useFfProfile } from "./FfProfile";
+import { LangSwitch } from "./AppFrame";
+import { useNotifications } from "@/lib/notifications";
+const words = {
+  ro: {
+    news: "Știri",
+    forYou: "Pentru tine",
+    publish: "Publică",
+    story: "Story",
+    post: "Postare",
+    close: "Închide",
+    empty: "Nicio postare încă",
+    noStories: "Niciun story acum",
+    description: "Adaugă o descriere",
+    comments: "Comentarii",
+    comment: "Adaugă un comentariu…",
+    like: "Apreciază",
+    repost: "Repostează",
+    friend: "Adaugă în prieteni",
+    pending: "Cerere trimisă",
+    friends: "Prieteni",
+    report: "Raportează",
+    block: "Blochează autorul",
+    remove: "Șterge",
+    more: "Mai multe",
+    unavailable: "Conținutul a expirat sau nu mai este disponibil",
+    next: "Mai multe postări",
+    cancel: "Anulează",
+    error: "Nu s-a putut salva",
+    sent: "Publicat",
+    own: "Povestea ta",
+    soundOn: "Pornește sunetul",
+    soundOff: "Oprește sunetul",
+    previousStory: "Story anterior",
+    nextStory: "Story următor",
+    notifications: "Notificări",
+  },
+  ru: {
+    news: "Новости",
+    forYou: "Для тебя",
+    publish: "Опубликовать",
+    story: "История",
+    post: "Публикация",
+    close: "Закрыть",
+    empty: "Пока нет публикаций",
+    noStories: "Пока нет историй",
+    description: "Добавить описание",
+    comments: "Комментарии",
+    comment: "Добавить комментарий…",
+    like: "Нравится",
+    repost: "Репост",
+    friend: "Добавить в друзья",
+    pending: "Заявка отправлена",
+    friends: "Друзья",
+    report: "Пожаловаться",
+    block: "Заблокировать автора",
+    remove: "Удалить",
+    more: "Ещё",
+    unavailable: "Контент истёк или больше недоступен",
+    next: "Ещё публикации",
+    cancel: "Отмена",
+    error: "Не удалось сохранить",
+    sent: "Опубликовано",
+    own: "Твоя история",
+    soundOn: "Включить звук",
+    soundOff: "Выключить звук",
+    previousStory: "Предыдущая история",
+    nextStory: "Следующая история",
+    notifications: "Уведомления",
+  },
+};
+function useWords() {
+  return words[useI18n().lang];
+}
+export function SocialMedia({
+  item,
+  open = false,
+  onOpen,
+  onEnded,
+}: {
+  item: SocialItem;
+  open?: boolean;
+  onOpen?: () => void;
+  onEnded?: () => void;
+}) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [muted, setMuted] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const ref = useRef<HTMLVideoElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const text = useWords();
+  useEffect(() => {
+    let live = true;
+    setUrl(null);
+    setFailed(false);
+    supabase.storage
+      .from("social-media")
+      .createSignedUrl(item.path, 300)
+      .then(({ data, error }) => {
+        if (live) {
+          setUrl(data?.signedUrl ?? null);
+          setFailed(!!error);
+        }
+      });
+    return () => {
+      live = false;
+    };
+  }, [item.path]);
+  useEffect(() => {
+    const el = ref.current;
+    const container = box.current;
+    if (!el || !container || !url) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting) && document.visibilityState === "visible")
+          el.play().catch(() => {});
+        else el.pause();
+      },
+      { threshold: 0.7 },
+    );
+    observer.observe(container);
+    const visibility = () => {
+      if (document.hidden) el.pause();
+    };
+    document.addEventListener("visibilitychange", visibility);
+    return () => {
+      observer.disconnect();
+      el.pause();
+      document.removeEventListener("visibilitychange", visibility);
+    };
+  }, [url]);
+  return (
+    <div ref={box} className={`social-media ${open ? "social-media-open" : ""}`}>
+      {url ? (
+        item.mime.startsWith("video/") ? (
+          <video
+            ref={ref}
+            src={url}
+            muted={muted}
+            playsInline
+            loop={!onEnded}
+            onEnded={onEnded}
+            preload="metadata"
+            onClick={onOpen}
+            onError={() => setFailed(true)}
+          />
+        ) : (
+          <img src={url} alt={item.description || text.post} onClick={onOpen} loading="lazy" />
+        )
+      ) : (
+        <span className="text-muted-foreground text-sm">{failed ? text.unavailable : "…"}</span>
+      )}
+      {item.mime.startsWith("video/") && url && (
+        <Button
+          size="icon"
+          variant="ghost"
+          className="social-sound"
+          aria-label={muted ? text.soundOn : text.soundOff}
+          onClick={() => setMuted(!muted)}
+        >
+          {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+        </Button>
+      )}
+      {onOpen && (
+        <Button
+          size="icon"
+          variant="ghost"
+          className="social-expand"
+          aria-label={text.post}
+          onClick={onOpen}
+        >
+          <Film size={18} />
+        </Button>
+      )}
+    </div>
+  );
+}
+export function SocialAuthorRow({
+  author,
+  showFriend = true,
+}: {
+  author: SocialAuthor;
+  showFriend?: boolean;
+}) {
+  const text = useWords();
+  const { userId } = useAuth();
+  const profile = useFfProfile();
+  const send = useServerFn(sendFriendRequest);
+  const [busy, setBusy] = useState(false);
+  const q = useQuery({
+    queryKey: ["social-friend", author.id, userId],
+    enabled: showFriend && !!userId && author.id !== userId,
+    queryFn: () => getPlayer({ data: { id: author.id } }),
+  });
+  const f = q.data?.friendship;
+  return (
+    <div className="social-author">
+      <Button
+        variant="ghost"
+        className="h-auto min-w-0 flex-1 justify-start gap-3 px-0"
+        onClick={() => profile.open({ userId: author.id, nickname: author.nickname })}
+      >
+        <StoredAvatar
+          bucket="avatars"
+          path={author.avatar}
+          fallback={author.nickname ?? "EX"}
+          className="h-11 w-11 shrink-0"
+        />
+        <span className="min-w-0 text-left">
+          <strong className="block truncate text-gold">{author.nickname ?? "EX GAMING"}</strong>
+          <span className="block truncate text-xs text-muted-foreground">
+            {author.clanName ?? "EX GAMING"} · Nv.{author.level ?? "—"}
+          </span>
+        </span>
+      </Button>
+      {showFriend && author.id !== userId && (
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={busy || !q.data || (!!f && f.status !== "rejected")}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              const r = await send({ data: { id: author.id } });
+              if (!r.ok) throw new Error();
+              await q.refetch();
+            } catch {
+              toast.error(text.error);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          {f?.status === "accepted"
+            ? text.friends
+            : f?.status === "pending"
+              ? text.pending
+              : text.friend}
+        </Button>
+      )}
+      {profile.node}
+    </div>
+  );
+}
+export function SocialActions({
+  item,
+  vertical = false,
+}: {
+  item: SocialItem;
+  vertical?: boolean;
+}) {
+  const go = useNavigate();
+  const text = useWords();
+  const act = useServerFn(actSocial);
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  async function toggle(action: "like" | "repost") {
+    setBusy(true);
+    try {
+      await act({ data: { id: item.id, action } });
+      await qc.invalidateQueries({ queryKey: ["social"] });
+    } catch {
+      toast.error(text.error);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className={`social-actions ${vertical ? "social-actions-vertical" : ""}`}>
+      <Button
+        variant="ghost"
+        disabled={busy}
+        aria-label={text.like}
+        aria-pressed={item.liked}
+        className={item.liked ? "text-destructive" : ""}
+        onClick={() => toggle("like")}
+      >
+        <Heart fill={item.liked ? "currentColor" : "none"} />
+        <span>{item.likes}</span>
+      </Button>
+      <Button
+        variant="ghost"
+        aria-label={text.comments}
+        onClick={() => go({ to: "/stiri/comentarii/$id", params: { id: item.id } })}
+      >
+        <MessageCircle />
+        <span>{item.comments}</span>
+      </Button>
+      <Button
+        variant="ghost"
+        disabled={busy}
+        aria-label={text.repost}
+        aria-pressed={item.reposted}
+        className={item.reposted ? "text-secondary" : ""}
+        onClick={() => toggle("repost")}
+      >
+        <Repeat2 />
+        <span>{item.reposts}</span>
+      </Button>
+    </div>
+  );
+}
+export function SocialMenu({ item }: { item: SocialItem }) {
+  const text = useWords();
+  const { userId } = useAuth();
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const act = useServerFn(actSocial);
+  const qc = useQueryClient();
+  async function action(value: "delete" | "report" | "block") {
+    setBusy(true);
+    try {
+      await act({ data: { id: item.id, action: value, body: reason ?? "" } });
+      setOpen(false);
+      setReason(null);
+      await qc.invalidateQueries({ queryKey: ["social"] });
+    } catch {
+      toast.error(text.error);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <Button variant="ghost" size="icon" aria-label={text.more} onClick={() => setOpen(true)}>
+        <MoreHorizontal />
+      </Button>
+      {open && (
+        <div className="social-dialog-shade">
+          <section role="dialog" aria-modal="true" aria-label={text.more} className="social-choice">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={text.close}
+              className="self-end"
+              onClick={() => {
+                setOpen(false);
+                setReason(null);
+              }}
+            >
+              <X />
+            </Button>
+            {reason !== null ? (
+              <>
+                <textarea
+                  aria-label={text.report}
+                  maxLength={500}
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  className="rounded border border-border bg-background p-3"
+                />
+                <Button disabled={busy || !reason.trim()} onClick={() => action("report")}>
+                  {text.report}
+                </Button>
+              </>
+            ) : item.author.id === userId ? (
+              <Button variant="destructive" disabled={busy} onClick={() => action("delete")}>
+                <Trash2 />
+                {text.remove}
+              </Button>
+            ) : (
+              <>
+                <Button variant="outline" onClick={() => setReason("")}>
+                  <Flag />
+                  {text.report}
+                </Button>
+                <Button variant="destructive" disabled={busy} onClick={() => action("block")}>
+                  <UserX />
+                  {text.block}
+                </Button>
+              </>
+            )}
+          </section>
+        </div>
+      )}
+    </>
+  );
+}
+export function SocialComposer() {
+  const text = useWords();
+  const qc = useQueryClient();
+  const [choice, setChoice] = useState(false);
+  const [kind, setKind] = useState<"story" | "post">("post");
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [description, setDescription] = useState("");
+  const [draft, setDraft] = useState<{ id: string; path: string } | null>(null);
+  const [uploaded, setUploaded] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const begin = useServerFn(beginSocial);
+  const publish = useServerFn(publishSocial);
+  useEffect(() => {
+    if (!file) {
+      setPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  function choose(k: "story" | "post") {
+    setKind(k);
+    setChoice(false);
+    setDescription("");
+    if (input.current) {
+      input.current.value = "";
+      input.current.click();
+    }
+  }
+  async function submit() {
+    if (!file || busy) return;
+    setBusy(true);
+    try {
+      const data =
+        draft ??
+        (await begin({ data: { kind, mime: socialMime.parse(file.type), bytes: file.size } }));
+      setDraft(data);
+      if (!uploaded) {
+        const r = await supabase.storage
+          .from("social-media")
+          .upload(data.path, file, { contentType: file.type, upsert: false });
+        if (r.error) throw new Error();
+        setUploaded(true);
+      }
+      await publish({
+        data: { id: data.id, kind, description: kind === "post" ? description : "" },
+      });
+      setFile(null);
+      setDraft(null);
+      setUploaded(false);
+      await qc.invalidateQueries({ queryKey: ["social"] });
+      toast.success(text.sent);
+    } catch {
+      toast.error(text.error);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <Button variant="ghost" size="icon" aria-label={text.publish} onClick={() => setChoice(true)}>
+        <Plus size={29} />
+      </Button>
+      <input
+        ref={input}
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          const v = socialUpload.safeParse({ kind, mime: f.type, bytes: f.size });
+          if (!v.success) {
+            toast.error("JPEG, PNG, WebP, GIF, MP4, WebM, MOV · max. 50 MB");
+            return;
+          }
+          setFile(f);
+          setDraft(null);
+          setUploaded(false);
+        }}
+      />
+      {choice && (
+        <div className="social-dialog-shade">
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-label={text.publish}
+            className="social-choice"
+          >
+            <Button
+              variant="ghost"
+              size="icon"
+              className="self-end"
+              aria-label={text.close}
+              onClick={() => setChoice(false)}
+            >
+              <X />
+            </Button>
+            <Button variant="outline" onClick={() => choose("story")}>
+              <Image />
+              {text.story}
+            </Button>
+            <Button variant="outline" onClick={() => choose("post")}>
+              <Film />
+              {text.post}
+            </Button>
+          </section>
+        </div>
+      )}
+      {file && (
+        <div className="social-dialog-shade">
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-label={kind === "story" ? text.story : text.post}
+            className="social-compose"
+          >
+            <header className="flex items-center justify-between">
+              <h2>{kind === "story" ? text.story : text.post}</h2>
+              <Button
+                variant="ghost"
+                size="icon"
+                disabled={busy}
+                aria-label={text.close}
+                onClick={() => {
+                  setFile(null);
+                  setDraft(null);
+                  setUploaded(false);
+                }}
+              >
+                <X />
+              </Button>
+            </header>
+            {preview &&
+              (file.type.startsWith("video/") ? (
+                <video src={preview} controls playsInline className="social-preview" />
+              ) : (
+                <img src={preview} alt="" className="social-preview" />
+              ))}
+            {kind === "post" && (
+              <textarea
+                aria-label={text.description}
+                placeholder={text.description}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                maxLength={2200}
+                className="min-h-20 resize-none rounded border border-border bg-background p-3"
+              />
+            )}
+            <Button disabled={busy} onClick={submit}>
+              {busy ? "…" : text.publish}
+            </Button>
+          </section>
+        </div>
+      )}
+    </>
+  );
+}
+export function SocialFeed() {
+  const text = useWords();
+  const { userId } = useAuth();
+  const go = useNavigate();
+  const notifications = useNotifications();
+  const q = useInfiniteQuery({
+    queryKey: ["social", "feed", userId],
+    enabled: !!userId,
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) => readSocial({ data: { kind: "post", before: pageParam } }),
+    getNextPageParam: (last) =>
+      last.length === 20 ? last[last.length - 1]?.publishedAt : undefined,
+    refetchInterval: 60000,
+  });
+  const stories = useQuery({
+    queryKey: ["social", "stories", userId],
+    enabled: !!userId,
+    queryFn: () => readSocial({ data: { kind: "story" } }),
+    refetchInterval: 60000,
+  });
+  const groups = [
+    ...new Map([...(stories.data ?? [])].reverse().map((i) => [i.author.id, i])).values(),
+  ];
+  return (
+    <>
+      <header className="social-feed-header">
+        <SocialComposer />
+        <h1 className="font-display text-xl">{text.forYou}</h1>
+        <Link to="/notificari" className="relative p-2" aria-label={text.notifications}>
+          <Heart />
+          {notifications.unread > 0 && (
+            <span className="absolute right-0 top-0 h-2 w-2 rounded-full bg-destructive" />
+          )}
+        </Link>
+      </header>
+      <div className="social-story-strip">
+        {groups.map((i) => (
+          <Button
+            key={i.author.id}
+            variant="ghost"
+            className="h-auto w-20 shrink-0 flex-col gap-2 p-0"
+            onClick={() => go({ to: "/stiri/story/$id", params: { id: i.id } })}
+          >
+            <span className="social-story-ring">
+              <StoredAvatar
+                bucket="avatars"
+                path={i.author.avatar}
+                fallback={i.author.nickname ?? "EX"}
+                className="h-14 w-14 rounded-full"
+              />
+            </span>
+            <span className="max-w-full truncate text-xs">
+              {i.author.id === userId ? text.own : i.author.nickname}
+            </span>
+          </Button>
+        ))}
+        {!groups.length && (
+          <p className="py-3 text-sm text-muted-foreground">
+            {stories.isPending ? "…" : text.noStories}
+          </p>
+        )}
+      </div>
+      <main className="social-post-list">
+        {q.isError && (
+          <Button variant="outline" onClick={() => q.refetch()}>
+            {text.error} ↻
+          </Button>
+        )}
+        {q.isPending ? (
+          <p className="p-6 text-center">…</p>
+        ) : !q.data?.pages.flat().length ? (
+          <div className="py-16 text-center">
+            <Image className="mx-auto mb-4 h-12 w-12 text-secondary" />
+            <h2>{text.empty}</h2>
+          </div>
+        ) : (
+          q.data.pages.flat().map((item) => (
+            <article key={item.id} className="border-b border-border pb-4">
+              {!!item.repostedBy?.length && (
+                <p className="px-4 py-2 text-xs text-secondary">
+                  <Repeat2 className="mr-2 inline h-3 w-3" />
+                  {item.repostedBy.map((a) => a.nickname).join(", ")}
+                </p>
+              )}
+              <div className="flex items-center px-3">
+                <SocialAuthorRow author={item.author} />
+                <SocialMenu item={item} />
+              </div>
+              <SocialMedia
+                item={item}
+                onOpen={() => go({ to: "/stiri/postare/$id", params: { id: item.id } })}
+              />
+              <SocialActions item={item} />
+              {item.description && (
+                <p className="whitespace-pre-wrap break-words px-4 text-sm">
+                  <strong className="mr-2 text-gold">{item.author.nickname}</strong>
+                  {item.description}
+                </p>
+              )}
+              <p className="mt-2 px-4 text-xs text-muted-foreground">
+                {new Date(item.publishedAt).toLocaleString()}
+              </p>
+            </article>
+          ))
+        )}
+        {q.hasNextPage && (
+          <Button
+            variant="outline"
+            className="m-4"
+            disabled={q.isFetchingNextPage}
+            onClick={() => q.fetchNextPage()}
+          >
+            {text.next}
+          </Button>
+        )}
+      </main>
+      <div className="flex justify-center py-3">
+        <LangSwitch />
+      </div>
+    </>
+  );
+}
+export function SocialFullPost({ id }: { id: string }) {
+  const { userId } = useAuth();
+  const text = useWords();
+  const go = useNavigate();
+  const q = useQuery({
+    queryKey: ["social", "item", id, userId],
+    enabled: !!userId,
+    queryFn: () => readSocial({ data: { kind: "post", id } }),
+  });
+  const feed = useInfiniteQuery({
+    queryKey: ["social", "full-feed", userId],
+    enabled: !!userId,
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) => readSocial({ data: { kind: "post", before: pageParam } }),
+    getNextPageParam: (last) =>
+      last.length === 20 ? last[last.length - 1]?.publishedAt : undefined,
+  });
+  const items =
+    q.data?.[0]?.kind === "post"
+      ? [q.data[0], ...(feed.data?.pages.flat() ?? []).filter((i) => i.id !== id)]
+      : [];
+  return (
+    <div className="social-fullscreen">
+      <div className="social-full-top">
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={text.close}
+          onClick={() => go({ to: "/stiri" })}
+        >
+          <X />
+        </Button>
+        <span>EX GAMING</span>
+        <SocialComposer />
+      </div>
+      <div className="social-reels">
+        {q.isPending ? (
+          <p className="m-auto">…</p>
+        ) : !items.length ? (
+          <p className="m-auto">{text.unavailable}</p>
+        ) : (
+          items.map((item) => (
+            <article key={item.id} className="social-reel">
+              <SocialMedia item={item} open />
+              <div className="social-reel-actions">
+                <SocialActions item={item} vertical />
+                <SocialMenu item={item} />
+              </div>
+              <div className="social-reel-author">
+                <SocialAuthorRow author={item.author} />
+                {item.description && (
+                  <p className="line-clamp-3 whitespace-pre-wrap break-words px-3 text-sm">
+                    {item.description}
+                  </p>
+                )}
+              </div>
+            </article>
+          ))
+        )}
+        {feed.hasNextPage && (
+          <Button
+            variant="outline"
+            className="m-4"
+            disabled={feed.isFetchingNextPage}
+            onClick={() => feed.fetchNextPage()}
+          >
+            {text.next}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+export function SocialStory({ id }: { id: string }) {
+  const { userId } = useAuth();
+  const text = useWords();
+  const go = useNavigate();
+  const q = useQuery({
+    queryKey: ["social", "story-item", id, userId],
+    enabled: !!userId,
+    queryFn: () => readSocial({ data: { kind: "story", id } }),
+  });
+  const stories = useQuery({
+    queryKey: ["social", "stories", userId],
+    enabled: !!userId,
+    queryFn: () => readSocial({ data: { kind: "story" } }),
+  });
+  const [index, setIndex] = useState(0);
+  const [elapsed, setElapsed] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const start = q.data?.[0]?.kind === "story" ? q.data[0] : undefined;
+  const items = start
+    ? [
+        start,
+        ...(stories.data ?? []).filter((s) => s.id !== id && s.author.id === start.author.id),
+        ...(stories.data ?? []).filter((s) => s.author.id !== start.author.id),
+      ]
+    : [];
+  const item = items[index];
+  const duration = item?.mime.startsWith("video/") ? 30000 : 7000;
+  function next() {
+    if (index + 1 < items.length) setIndex(index + 1);
+    else go({ to: "/stiri" });
+  }
+  useEffect(() => {
+    setElapsed(0);
+  }, [index]);
+  useEffect(() => {
+    if (!item || paused) return;
+    const timer = setInterval(() => {
+      if (document.hidden) return;
+      setElapsed((v) => v + 100);
+    }, 100);
+    return () => clearInterval(timer);
+  }, [item?.id, paused]);
+  useEffect(() => {
+    if (elapsed >= duration) next();
+  }, [elapsed, duration]);
+  return (
+    <div className="social-fullscreen social-story">
+      <div className="social-story-progress">
+        {items.map((i, n) => (
+          <progress
+            key={i.id}
+            value={n < index ? 100 : n === index ? (elapsed / duration) * 100 : 0}
+            max={100}
+          />
+        ))}
+      </div>
+      <header className="social-story-header">
+        {item && (
+          <>
+            <SocialAuthorRow author={item.author} />
+            <SocialMenu item={item} />
+          </>
+        )}
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={text.close}
+          onClick={() => go({ to: "/stiri" })}
+        >
+          <X />
+        </Button>
+      </header>
+      <div
+        className="social-story-body"
+        onPointerDown={() => setPaused(true)}
+        onPointerUp={() => setPaused(false)}
+        onPointerCancel={() => setPaused(false)}
+      >
+        {item ? (
+          <SocialMedia key={item.id} item={item} open onEnded={next} />
+        ) : (
+          <p>{q.isPending ? "…" : text.unavailable}</p>
+        )}
+      </div>
+      {index > 0 && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="social-story-prev"
+          aria-label={text.previousStory}
+          onClick={() => setIndex(index - 1)}
+        >
+          <ChevronLeft />
+        </Button>
+      )}
+      {item && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="social-story-next"
+          aria-label={text.nextStory}
+          onClick={next}
+        >
+          <ChevronRight />
+        </Button>
+      )}
+    </div>
+  );
+}
+export function SocialComments({ id }: { id: string }) {
+  const { userId } = useAuth();
+  const text = useWords();
+  const go = useNavigate();
+  const qc = useQueryClient();
+  const act = useServerFn(actSocial);
+  const remove = useServerFn(deleteSocialComment);
+  const profile = useFfProfile();
+  const [body, setBody] = useState("");
+  const [busy, setBusy] = useState(false);
+  const q = useInfiniteQuery({
+    queryKey: ["social", "comments", id, userId],
+    enabled: !!userId,
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) => readSocialComments({ data: { id, before: pageParam } }),
+    getNextPageParam: (last) => (last.length === 50 ? last[last.length - 1]?.createdAt : undefined),
+  });
+  async function send() {
+    if (!body.trim() || busy) return;
+    setBusy(true);
+    try {
+      await act({ data: { id, action: "comment", body } });
+      setBody("");
+      await qc.invalidateQueries({ queryKey: ["social"] });
+    } catch {
+      toast.error(text.error);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="social-fullscreen social-comments">
+      <header className="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
+        <h1 className="text-xl">{text.comments}</h1>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={text.close}
+          onClick={() => go({ to: "/stiri/postare/$id", params: { id } })}
+        >
+          <X />
+        </Button>
+      </header>
+      <main className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
+        {q.isError ? (
+          <p>{text.unavailable}</p>
+        ) : q.isPending ? (
+          <p>…</p>
+        ) : (
+          q.data?.pages.flat().map((c) => (
+            <article key={c.id} className="flex items-start gap-3">
+              <Button
+                variant="ghost"
+                className="h-auto shrink-0 p-0"
+                aria-label={c.author.nickname ?? "Profil"}
+                onClick={() => profile.open({ userId: c.author.id, nickname: c.author.nickname })}
+              >
+                <StoredAvatar
+                  bucket="avatars"
+                  path={c.author.avatar}
+                  fallback={c.author.nickname ?? "EX"}
+                  className="h-10 w-10"
+                />
+              </Button>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm">
+                  <strong className="text-gold">{c.author.nickname}</strong>
+                  <span className="ml-2 text-xs text-muted-foreground">
+                    {new Date(c.createdAt).toLocaleString()}
+                  </span>
+                </p>
+                <p className="whitespace-pre-wrap break-words text-sm">{c.body}</p>
+              </div>
+              {c.author.id === userId && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={text.remove}
+                  onClick={async () => {
+                    try {
+                      await remove({ data: { id: c.id } });
+                      await qc.invalidateQueries({ queryKey: ["social"] });
+                    } catch {
+                      toast.error(text.error);
+                    }
+                  }}
+                >
+                  <Trash2 size={16} />
+                </Button>
+              )}
+            </article>
+          ))
+        )}
+        {q.hasNextPage && (
+          <Button
+            variant="outline"
+            disabled={q.isFetchingNextPage}
+            onClick={() => q.fetchNextPage()}
+          >
+            {text.more}
+          </Button>
+        )}
+      </main>
+      <footer className="social-comment-footer">
+        <div className="flex gap-3 pb-3">
+          {["❤️", "🙌", "🔥", "👏", "😂", "😍"].map((e) => (
+            <Button
+              key={e}
+              size="icon"
+              variant="ghost"
+              onClick={() => setBody((b) => (b + e).slice(0, 1000))}
+            >
+              {e}
+            </Button>
+          ))}
+        </div>
+        <form
+          className="flex items-end gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            send();
+          }}
+        >
+          <textarea
+            aria-label={text.comment}
+            placeholder={text.comment}
+            value={body}
+            maxLength={1000}
+            onChange={(e) => setBody(e.target.value)}
+            className="h-12 max-h-28 min-w-0 flex-1 resize-none rounded border border-border bg-muted p-3 text-sm"
+          />
+          <Button
+            type="submit"
+            size="icon"
+            disabled={busy || !body.trim()}
+            aria-label={text.comments}
+          >
+            <Send size={20} />
+          </Button>
+        </form>
+      </footer>
+      {profile.node}
+    </div>
+  );
+}

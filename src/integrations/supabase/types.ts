@@ -910,6 +910,8 @@ export type Database = {
           race_room_id: string | null
           read: boolean
           request_id: string | null
+          social_item_id: string | null
+          social_kind: string | null
           type: string
           user_id: string
           war_id: string | null
@@ -930,6 +932,8 @@ export type Database = {
           race_room_id?: string | null
           read?: boolean
           request_id?: string | null
+          social_item_id?: string | null
+          social_kind?: string | null
           type: string
           user_id: string
           war_id?: string | null
@@ -950,6 +954,8 @@ export type Database = {
           race_room_id?: string | null
           read?: boolean
           request_id?: string | null
+          social_item_id?: string | null
+          social_kind?: string | null
           type?: string
           user_id?: string
           war_id?: string | null
@@ -988,6 +994,13 @@ export type Database = {
             columns: ["request_id"]
             isOneToOne: false
             referencedRelation: "clan_join_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_social_item_id_fkey"
+            columns: ["social_item_id"]
+            isOneToOne: false
+            referencedRelation: "social_items"
             referencedColumns: ["id"]
           },
           {
@@ -1164,6 +1177,7 @@ export type Database = {
           lease_id: string | null
           message_id: string | null
           public_image_url: string | null
+          social_notification_id: string | null
           status: string
           token: string
           user_id: string
@@ -1184,6 +1198,7 @@ export type Database = {
           lease_id?: string | null
           message_id?: string | null
           public_image_url?: string | null
+          social_notification_id?: string | null
           status?: string
           token: string
           user_id: string
@@ -1204,12 +1219,20 @@ export type Database = {
           lease_id?: string | null
           message_id?: string | null
           public_image_url?: string | null
+          social_notification_id?: string | null
           status?: string
           token?: string
           user_id?: string
           war_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "push_deliveries_social_notification_id_fkey"
+            columns: ["social_notification_id"]
+            isOneToOne: false
+            referencedRelation: "notifications"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "push_deliveries_token_fkey"
             columns: ["token"]
@@ -1612,6 +1635,249 @@ export type Database = {
           winter_enabled?: boolean
         }
         Relationships: []
+      }
+      social_alert_events: {
+        Row: {
+          actor_id: string
+          item_id: string
+          kind: string
+          recipient_id: string
+        }
+        Insert: {
+          actor_id: string
+          item_id: string
+          kind: string
+          recipient_id: string
+        }
+        Update: {
+          actor_id?: string
+          item_id?: string
+          kind?: string
+          recipient_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_alert_events_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_alert_events_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "social_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_alert_events_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      social_blocks: {
+        Row: {
+          blocked_id: string
+          user_id: string
+        }
+        Insert: {
+          blocked_id: string
+          user_id: string
+        }
+        Update: {
+          blocked_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_blocks_blocked_id_fkey"
+            columns: ["blocked_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_blocks_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      social_comments: {
+        Row: {
+          body: string
+          created_at: string
+          deleted: boolean
+          id: string
+          item_id: string
+          user_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          deleted?: boolean
+          id?: string
+          item_id: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          deleted?: boolean
+          id?: string
+          item_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_comments_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "social_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_comments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      social_interactions: {
+        Row: {
+          created_at: string
+          item_id: string
+          kind: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          item_id: string
+          kind: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          item_id?: string
+          kind?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_interactions_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "social_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_interactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      social_items: {
+        Row: {
+          bytes: number
+          created_at: string
+          description: string
+          expires_at: string | null
+          id: string
+          kind: string
+          media_path: string
+          mime: string
+          published_at: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          bytes: number
+          created_at?: string
+          description?: string
+          expires_at?: string | null
+          id?: string
+          kind: string
+          media_path: string
+          mime: string
+          published_at?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          bytes?: number
+          created_at?: string
+          description?: string
+          expires_at?: string | null
+          id?: string
+          kind?: string
+          media_path?: string
+          mime?: string
+          published_at?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_items_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      social_reports: {
+        Row: {
+          created_at: string
+          id: string
+          item_id: string
+          reason: string
+          resolved: boolean
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          item_id: string
+          reason: string
+          resolved?: boolean
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          item_id?: string
+          reason?: string
+          resolved?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_reports_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "social_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_reports_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       sponsors: {
         Row: {
@@ -2142,6 +2408,42 @@ export type Database = {
           uid: string
         }[]
       }
+      social_action: {
+        Args: { _action: string; _body?: string; _id: string }
+        Returns: Json
+      }
+      social_active: { Args: { _user: string }; Returns: boolean }
+      social_author: { Args: { _user: string }; Returns: Json }
+      social_begin: {
+        Args: { _bytes: number; _kind: string; _mime: string }
+        Returns: Json
+      }
+      social_comment_delete: { Args: { _id: string }; Returns: undefined }
+      social_delivery_allowed: {
+        Args: { _notification: string; _user: string }
+        Returns: boolean
+      }
+      social_emit: {
+        Args: { _actor: string; _item: string; _kind: string }
+        Returns: undefined
+      }
+      social_moderate: {
+        Args: { _remove: boolean; _report: string }
+        Returns: undefined
+      }
+      social_publish: {
+        Args: { _description: string; _id: string }
+        Returns: string
+      }
+      social_read: {
+        Args: { _before?: string; _id?: string; _kind: string }
+        Returns: Json
+      }
+      social_read_comments: {
+        Args: { _before?: string; _item: string }
+        Returns: Json
+      }
+      social_visible: { Args: { _id: string; _user: string }; Returns: boolean }
       spin_lucky_wheel: { Args: never; Returns: Json }
       spin_reward_wheel: { Args: never; Returns: Json }
       start_race_room: { Args: { _room: string }; Returns: string }

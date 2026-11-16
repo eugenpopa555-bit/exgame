@@ -7,8 +7,18 @@ import android.media.AudioAttributes;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.content.Intent;
+import android.provider.MediaStore;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebView;
+import com.getcapacitor.BridgeWebChromeClient;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 
 public class MainActivity extends BridgeActivity {
+    private ValueCallback<Uri[]> galleryCallback;
+    private ActivityResultLauncher<Intent> galleryLauncher;
     @Override
     public void onCreate(Bundle savedInstanceState) {
         // Create before Capacitor can display a foreground notification.
@@ -23,6 +33,44 @@ public class MainActivity extends BridgeActivity {
             NotificationManager manager = getSystemService(NotificationManager.class);
             if (manager != null) manager.createNotificationChannel(channel);
         }
+        galleryLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+            if (galleryCallback != null) {
+                Intent data = result.getData();
+                galleryCallback.onReceiveValue(result.getResultCode() == RESULT_OK && data != null && data.getData() != null ? new Uri[] { data.getData() } : null);
+                galleryCallback = null;
+            }
+        });
         super.onCreate(savedInstanceState);
+        bridge.getWebView().setWebChromeClient(new BridgeWebChromeClient(bridge) {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, WebChromeClient.FileChooserParams params) {
+                String accepts = String.join(",", params.getAcceptTypes());
+                if (!accepts.contains("image/") || !accepts.contains("video/")) return super.onShowFileChooser(view, callback, params);
+                if (galleryCallback != null) galleryCallback.onReceiveValue(null);
+                galleryCallback = callback;
+                Intent intent;
+                if (Build.VERSION.SDK_INT >= 33) {
+                    intent = new Intent(MediaStore.ACTION_PICK_IMAGES);
+                } else {
+                    intent = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
+                    intent.setType("image/* video/*");
+                }
+                try { galleryLauncher.launch(intent); }
+                catch (android.content.ActivityNotFoundException error) {
+                    galleryCallback = null;
+                    return super.onShowFileChooser(view, callback, params);
+                }
+                return true;
+            }
+        });
+    }
+
+    @Override
+    public void onDestroy() {
+        if (galleryCallback != null) {
+            galleryCallback.onReceiveValue(null);
+            galleryCallback = null;
+        }
+        super.onDestroy();
     }
 }
