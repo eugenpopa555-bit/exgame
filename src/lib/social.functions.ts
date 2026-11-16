@@ -5,7 +5,7 @@ import { socialUpload, socialDescription, type SocialItem, type SocialComment } 
 import { decodeRepostPreview, repostPreview } from "./social-repost";
 export const readSocial = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({
         kind: z.enum(["story", "post"]),
@@ -25,7 +25,7 @@ export const readSocial = createServerFn({ method: "POST" })
   });
 export const beginSocial = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => socialUpload.parse(d))
+  .validator((d: unknown) => socialUpload.parse(d))
   .handler(async ({ data, context }) => {
     const r = await context.supabase.rpc("social_begin", {
       _kind: data.kind,
@@ -37,7 +37,7 @@ export const beginSocial = createServerFn({ method: "POST" })
   });
 export const publishSocial = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => {
+  .validator((d: unknown) => {
     const v = z
       .object({ id: z.string().uuid(), kind: z.enum(["story", "post"]), description: z.string() })
       .parse(d);
@@ -53,7 +53,7 @@ export const publishSocial = createServerFn({ method: "POST" })
   });
 export const actSocial = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({
         id: z.string().uuid(),
@@ -86,7 +86,7 @@ export const actSocial = createServerFn({ method: "POST" })
   });
 export const readSocialComments = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({ id: z.string().uuid(), before: z.string().datetime().nullable().optional() })
       .parse(d),
@@ -101,14 +101,14 @@ export const readSocialComments = createServerFn({ method: "POST" })
   });
 export const deleteSocialComment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .validator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const r = await context.supabase.rpc("social_comment_delete", { _id: data.id });
     if (r.error) throw new Error("Nu s-a putut șterge");
   });
 export const moderateSocial = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid(), remove: z.boolean() }).parse(d))
+  .validator((d: unknown) => z.object({ id: z.string().uuid(), remove: z.boolean() }).parse(d))
   .handler(async ({ data, context }) => {
     const r = await context.supabase.rpc("social_moderate", {
       _report: data.id,
@@ -137,7 +137,7 @@ export const readLikedSocial = createServerFn({ method: "POST" })
   });
 export const editSocial = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({
         target: z.enum(["post", "comment"]),
@@ -155,7 +155,7 @@ export const editSocial = createServerFn({ method: "POST" })
   });
 export const likeSocialComment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .validator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const r = await context.supabase.rpc("social_comment_like", { _id: data.id });
     if (r.error) throw new Error("Acțiunea nu a putut fi salvată");

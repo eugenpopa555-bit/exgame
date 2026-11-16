@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 
-export const setWheelRewardDelivery = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((input: { enabled: boolean }) => {
+export const setWheelRewardDelivery = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).validator((input: { enabled: boolean }) => {
   if (typeof input.enabled !== 'boolean') throw new Error('Invalid input');
   return input;
 }).handler(async ({ data, context }) => {

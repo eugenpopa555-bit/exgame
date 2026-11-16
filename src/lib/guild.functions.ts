@@ -3,7 +3,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 export const clanProfile = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { guildId: string }) => ({ guildId: String(d.guildId ?? "").replace(/\D/g, "").slice(0, 20) }))
+  .validator((d: { guildId: string }) => ({ guildId: String(d.guildId ?? "").replace(/\D/g, "").slice(0, 20) }))
   .handler(async ({ data, context }) => {
     const { data: clan, error } = await context.supabase.from("clans").select("id, guild_id, name, level, member_num, capacity, region, captain_id, logo_url, slogan, points, points_status").eq("guild_id", data.guildId).eq("status", "approved").maybeSingle();
     if (error) throw error;
@@ -25,7 +25,7 @@ export const myGameClan = createServerFn({ method: "POST" })
 
 export const requestMyGameClan = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { guildId: string }) => ({ guildId: String(d.guildId ?? "").replace(/\D/g, "").slice(0, 20) }))
+  .validator((d: { guildId: string }) => ({ guildId: String(d.guildId ?? "").replace(/\D/g, "").slice(0, 20) }))
   .handler(async ({ data, context }) => {
     const { data: me } = await context.supabase.from("profiles").select("ff_uid, ff_region, banned").eq("id", context.userId).single();
     if (!me?.ff_uid || me.banned) return { ok: false as const, error: "invalid" };

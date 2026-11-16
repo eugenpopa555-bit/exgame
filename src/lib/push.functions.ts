@@ -5,14 +5,14 @@ import { announcementInput } from './announcements';
 
 const tokenInput = z.object({ token: z.string().min(20).max(4096) });
 export const registerPhone = createServerFn({ method: 'POST' })
-  .middleware([requireSupabaseAuth]).inputValidator((d: unknown) => tokenInput.parse(d))
+  .middleware([requireSupabaseAuth]).validator((d: unknown) => tokenInput.parse(d))
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase.rpc('register_push_device', { _token: data.token });
     if (error) throw new Error('Phone registration failed');
     return { ok: true };
   });
 export const unregisterPhone = createServerFn({ method: 'POST' })
-  .middleware([requireSupabaseAuth]).inputValidator((d: unknown) => tokenInput.parse(d))
+  .middleware([requireSupabaseAuth]).validator((d: unknown) => tokenInput.parse(d))
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase.rpc('unregister_push_device', { _token: data.token });
     if (error) throw new Error('Phone removal failed');
@@ -20,7 +20,7 @@ export const unregisterPhone = createServerFn({ method: 'POST' })
   });
 export const sendGlobalPhoneNotification = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => announcementInput.parse(d))
+  .validator((d: unknown) => announcementInput.parse(d))
   .handler(async ({ data, context }) => {
     const { data: allowed } = await context.supabase.rpc('has_role', { _user_id: context.userId, _role: 'superadmin' });
     if (!allowed) throw new Error('Forbidden');

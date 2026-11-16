@@ -5,7 +5,7 @@ import { createServerFn } from "@tanstack/react-start";
 const PATH_RE = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(webp|gif|png|jpe?g)$/i;
 
 export const signMedia = createServerFn({ method: "POST" })
-  .inputValidator((d: { bucket: string; paths: string[] }) => {
+  .validator((d: { bucket: string; paths: string[] }) => {
     const bucket = d.bucket === "avatars" || d.bucket === "clan-logos" ? d.bucket : null;
     if (!bucket) throw new Error("invalid bucket");
     const paths = Array.from(new Set((Array.isArray(d.paths) ? d.paths : []).filter((p) => typeof p === "string" && PATH_RE.test(p)))).slice(0, 50);

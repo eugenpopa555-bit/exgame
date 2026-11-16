@@ -27,7 +27,7 @@ export const getServerTime = createServerFn({ method: "GET" }).handler(async () 
 
 export const linkFfAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { region: string; uid: string }) => ({ region: region(d.region), uid: digits(d.uid) }))
+  .validator((d: { region: string; uid: string }) => ({ region: region(d.region), uid: digits(d.uid) }))
   .handler(async ({ data, context }) => {
     if (!data.region || data.uid.length < 5) return { ok: false as const, error: "invalid" };
     const db = await admin();
@@ -51,7 +51,7 @@ export const linkFfAccount = createServerFn({ method: "POST" })
 
 export const previewGuild = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { region: string; guildId: string }) => ({ region: region(d.region), guildId: digits(d.guildId) }))
+  .validator((d: { region: string; guildId: string }) => ({ region: region(d.region), guildId: digits(d.guildId) }))
   .handler(async ({ data, context }) => {
     if (!data.region || data.guildId.length < 4) return { status: "unavailable" as const, data: null };
     const db = await admin();
@@ -61,7 +61,7 @@ export const previewGuild = createServerFn({ method: "POST" })
 
 export const applyClan = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { region: string; guildId: string; note?: string }) => ({
+  .validator((d: { region: string; guildId: string; note?: string }) => ({
     region: region(d.region),
     guildId: digits(d.guildId),
     note: clean(d.note, 500),
@@ -110,7 +110,7 @@ async function canManage(ctx: { supabase: any; userId: string }, clanId: string)
 
 export const createInvite = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { clanId: string; days: number }) => ({ clanId: clean(d.clanId, 40), days: Math.min(30, Math.max(1, Number(d.days) || 7)) }))
+  .validator((d: { clanId: string; days: number }) => ({ clanId: clean(d.clanId, 40), days: Math.min(30, Math.max(1, Number(d.days) || 7)) }))
   .handler(async ({ data, context }) => {
     if (!(await canManage(context, data.clanId))) throw new Error("forbidden");
     const bytes = crypto.getRandomValues(new Uint8Array(18));
@@ -127,7 +127,7 @@ export const createInvite = createServerFn({ method: "POST" })
 
 export const revokeInvite = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { id: string; clanId: string }) => ({ id: clean(d.id), clanId: clean(d.clanId) }))
+  .validator((d: { id: string; clanId: string }) => ({ id: clean(d.id), clanId: clean(d.clanId) }))
   .handler(async ({ data, context }) => {
     if (!(await canManage(context, data.clanId))) throw new Error("forbidden");
     const db = await admin();
@@ -137,7 +137,7 @@ export const revokeInvite = createServerFn({ method: "POST" })
 
 export const inviteInfo = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { token: string }) => ({ token: clean(d.token, 64) }))
+  .validator((d: { token: string }) => ({ token: clean(d.token, 64) }))
   .handler(async ({ data }) => {
     const db = await admin();
     const { data: inv } = await db.from("clan_invites").select("clan_id, expires_at, revoked").eq("token", data.token).maybeSingle();
@@ -149,7 +149,7 @@ export const inviteInfo = createServerFn({ method: "POST" })
 
 export const joinInvite = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { token: string }) => ({ token: clean(d.token, 64) }))
+  .validator((d: { token: string }) => ({ token: clean(d.token, 64) }))
   .handler(async ({ data, context }) => {
     const db = await admin();
     const { data: inv } = await db.from("clan_invites").select("clan_id, expires_at, revoked").eq("token", data.token).maybeSingle();
@@ -173,7 +173,7 @@ export const joinInvite = createServerFn({ method: "POST" })
 
 export const setMemberStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { clanId: string; userId: string; status: "active" | "removed" }) => ({
+  .validator((d: { clanId: string; userId: string; status: "active" | "removed" }) => ({
     clanId: clean(d.clanId),
     userId: clean(d.userId),
     status: d.status === "active" ? ("active" as const) : ("removed" as const),
@@ -196,7 +196,7 @@ export const setMemberStatus = createServerFn({ method: "POST" })
 /** Clan leader (or superadmin) sets an in-clan rank for a member. */
 export const setMemberRole = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { clanId: string; userId: string; role: string }) => ({
+  .validator((d: { clanId: string; userId: string; role: string }) => ({
     clanId: clean(d.clanId),
     userId: clean(d.userId),
     role: (["member", "officer", "coleader"].includes(d.role) ? d.role : "member") as "member" | "officer" | "coleader",
@@ -228,7 +228,7 @@ export const leaveClan = createServerFn({ method: "POST" })
 
 export const adminSetClanStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { clanId: string; status: "approved" | "rejected" | "suspended" | "pending" }) => ({
+  .validator((d: { clanId: string; status: "approved" | "rejected" | "suspended" | "pending" }) => ({
     clanId: clean(d.clanId),
     status: (["approved", "rejected", "suspended", "pending"].includes(d.status) ? d.status : "pending") as
       | "approved"
@@ -288,7 +288,7 @@ async function syncClan(clanId: string) {
 // Re-checks the signed-in player's Free Fire account and, if they lead a clan, that clan.
 export const refreshMyFf = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { force?: boolean } | undefined) => ({ force: !!d?.force }))
+  .validator((d: { force?: boolean } | undefined) => ({ force: !!d?.force }))
   .handler(async ({ data, context }) => {
     const db = await admin();
     const { data: me } = await db.from("profiles").select("ff_uid, ff_region, ff_status, ff_checked_at").eq("id", context.userId).single();
@@ -330,7 +330,7 @@ export const refreshMyFf = createServerFn({ method: "POST" })
 
 export const adminSyncClan = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { clanId: string }) => ({ clanId: clean(d.clanId) }))
+  .validator((d: { clanId: string }) => ({ clanId: clean(d.clanId) }))
   .handler(async ({ data, context }) => {
     await requireAdmin(context);
     const db = await admin();
@@ -343,7 +343,7 @@ export const adminSyncClan = createServerFn({ method: "POST" })
 
 export const adminSaveRound = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(
+  .validator(
     (d: { id?: string; title_ro: string; title_ru: string; prize_diamonds: number; starts_at: string; ends_at: string; timezone: string; status: string }) => d,
   )
   .handler(async ({ data, context }) => {
@@ -370,7 +370,7 @@ export const adminSaveRound = createServerFn({ method: "POST" })
 
 export const adminConfirmWinner = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { roundId: string; clanId: string }) => ({ roundId: clean(d.roundId), clanId: clean(d.clanId) }))
+  .validator((d: { roundId: string; clanId: string }) => ({ roundId: clean(d.roundId), clanId: clean(d.clanId) }))
   .handler(async ({ data, context }) => {
     await requireAdmin(context);
     const db = await admin();
@@ -394,7 +394,7 @@ export const adminConfirmWinner = createServerFn({ method: "POST" })
 
 export const adminSetWinnerStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { id: string; status: "pending" | "confirmed" | "delivered" }) => ({
+  .validator((d: { id: string; status: "pending" | "confirmed" | "delivered" }) => ({
     id: clean(d.id),
     status: (["pending", "confirmed", "delivered"].includes(d.status) ? d.status : "confirmed") as "pending" | "confirmed" | "delivered",
   }))
@@ -408,7 +408,7 @@ export const adminSetWinnerStatus = createServerFn({ method: "POST" })
 
 export const adminSetSeason = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator(seasonInput)
+  .validator(seasonInput)
   .handler(async ({ data, context }) => {
     await requireAdmin(context);
     const db = await admin();
@@ -420,7 +420,7 @@ export const adminSetSeason = createServerFn({ method: 'POST' })
 
 export const adminSaveSettings = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { rules_ro: string; rules_ru: string; announcement_ro: string; announcement_ru: string }) => ({
+  .validator((d: { rules_ro: string; rules_ru: string; announcement_ro: string; announcement_ru: string }) => ({
     rules_ro: clean(d.rules_ro, 8000),
     rules_ru: clean(d.rules_ru, 8000),
     announcement_ro: clean(d.announcement_ro, 500),
@@ -436,7 +436,7 @@ export const adminSaveSettings = createServerFn({ method: "POST" })
 
 export const adminSetHero = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { path: string | null; width?: number; height?: number }) => ({
+  .validator((d: { path: string | null; width?: number; height?: number }) => ({
     path: d.path ? clean(d.path, 200) : null,
     width: d.path ? Math.round(Number(d.width)) || null : null,
     height: d.path ? Math.round(Number(d.height)) || null : null,
@@ -455,7 +455,7 @@ export const adminSetHero = createServerFn({ method: "POST" })
 
 export const adminBanUser = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { userId: string; banned: boolean }) => ({ userId: clean(d.userId), banned: !!d.banned }))
+  .validator((d: { userId: string; banned: boolean }) => ({ userId: clean(d.userId), banned: !!d.banned }))
   .handler(async ({ data, context }) => {
     await requireAdmin(context);
     if (data.userId === context.userId) throw new Error("forbidden");
@@ -501,7 +501,7 @@ async function createClanFor(userId: string, _name: string, region: string, _gui
 /** Creates the player account from Free Fire ID + in-game name. The device-held secret is the password. */
 /** Public sign-up preview: shows the real Free Fire account so the player can confirm it is theirs. */
 export const lookupForSignup = createServerFn({ method: "POST" })
-  .inputValidator((d: { uid: string; region: string }) => ({ uid: digits(d.uid), region: region(d.region) || "EU" }))
+  .validator((d: { uid: string; region: string }) => ({ uid: digits(d.uid), region: region(d.region) || "EU" }))
   .handler(async ({ data }) => {
     if (data.uid.length < 5) return { ok: false as const, error: "invalid" as const };
     const db = await admin();
@@ -535,7 +535,7 @@ export const lookupForSignup = createServerFn({ method: "POST" })
   });
 
 export const registerPlayer = createServerFn({ method: "POST" })
-  .inputValidator((d: { uid: string; nickname: string; region: string; secret: string; avatarChoice: AvatarChoice; clanName?: string; guildId?: string; leader?: boolean; requestJoin?: boolean }) => ({
+  .validator((d: { uid: string; nickname: string; region: string; secret: string; avatarChoice: AvatarChoice; clanName?: string; guildId?: string; leader?: boolean; requestJoin?: boolean }) => ({
     avatarPath: defaultAvatarPath(d.avatarChoice),
     leader: !!d.leader,
     requestJoin: !!d.requestJoin,
@@ -580,7 +580,7 @@ export const registerPlayer = createServerFn({ method: "POST" })
 
 export const createOwnClan = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { name: string; guildId?: string }) => ({ name: clean(d.name, 40), guildId: digits(d.guildId) }))
+  .validator((d: { name: string; guildId?: string }) => ({ name: clean(d.name, 40), guildId: digits(d.guildId) }))
   .handler(async ({ data, context }) => {
     if (data.name.length < 2) return { ok: false as const, error: "invalid" };
     const db = await admin();
@@ -614,7 +614,7 @@ async function requireLeader(ctx: { supabase: any; userId: string }, clanId: str
 
 export const findPlayer = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { clanId: string; uid: string }) => ({ clanId: clean(d.clanId), uid: digits(d.uid) }))
+  .validator((d: { clanId: string; uid: string }) => ({ clanId: clean(d.clanId), uid: digits(d.uid) }))
   .handler(async ({ data, context }) => {
     const { db } = await requireLeader(context, data.clanId);
     if (data.uid.length < 5) return { found: false as const, ff: null, player: null, inThisClan: false, inOtherClan: false };
@@ -633,7 +633,7 @@ export const findPlayer = createServerFn({ method: "POST" })
 
 export const inviteByUid = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { clanId: string; userId: string }) => ({ clanId: clean(d.clanId), userId: clean(d.userId) }))
+  .validator((d: { clanId: string; userId: string }) => ({ clanId: clean(d.clanId), userId: clean(d.userId) }))
   .handler(async ({ data, context }) => {
     const { db, clanName, myName } = await requireLeader(context, data.clanId);
     if (data.userId === context.userId) return { ok: false as const, error: "invalid" };
@@ -651,7 +651,7 @@ export const inviteByUid = createServerFn({ method: "POST" })
 
 export const respondInvite = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { requestId: string; accept: boolean }) => ({ requestId: clean(d.requestId), accept: !!d.accept }))
+  .validator((d: { requestId: string; accept: boolean }) => ({ requestId: clean(d.requestId), accept: !!d.accept }))
   .handler(async ({ data, context }) => {
     const db = await admin();
     const { data: req } = await db.from("clan_join_requests").select("*").eq("id", data.requestId).eq("user_id", context.userId).maybeSingle();
@@ -674,7 +674,7 @@ export const respondInvite = createServerFn({ method: "POST" })
 
 export const adminDeleteUser = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { userId: string }) => ({ userId: clean(d.userId) }))
+  .validator((d: { userId: string }) => ({ userId: clean(d.userId) }))
   .handler(async ({ data, context }) => {
     await requireAdmin(context);
     if (data.userId === context.userId) throw new Error("forbidden");
@@ -748,7 +748,7 @@ async function resolveRoster(db: any, userId: string, uids: string[], size: numb
 
 export const createWar = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { toClanId?: string | null; rules: string; format: string; players?: string[] }) => ({
+  .validator((d: { toClanId?: string | null; rules: string; format: string; players?: string[] }) => ({
     players: Array.isArray(d.players) ? d.players.slice(0, 6).map(String) : [],
     toClanId: d.toClanId ? clean(d.toClanId) : null,
     rules: clean(d.rules, 1500),
@@ -786,7 +786,7 @@ export const createWar = createServerFn({ method: "POST" })
 /** Leader approves or rejects a KW request made by one of their members. */
 export const approveWarRequest = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { warId: string; accept: boolean }) => ({ warId: clean(d.warId), accept: !!d.accept }))
+  .validator((d: { warId: string; accept: boolean }) => ({ warId: clean(d.warId), accept: !!d.accept }))
   .handler(async ({ data, context }) => {
     const { db, clan } = await myLedClan(context.userId);
     if (!clan) return { ok: false as const, error: "not_leader" };
@@ -808,7 +808,7 @@ export const approveWarRequest = createServerFn({ method: "POST" })
 
 export const respondWar = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { warId: string; accept: boolean; players?: string[] }) => ({ warId: clean(d.warId), accept: !!d.accept, players: Array.isArray(d.players) ? d.players.slice(0, 6).map(String) : [] }))
+  .validator((d: { warId: string; accept: boolean; players?: string[] }) => ({ warId: clean(d.warId), accept: !!d.accept, players: Array.isArray(d.players) ? d.players.slice(0, 6).map(String) : [] }))
   .handler(async ({ data, context }) => {
     const { db, clan } = await myLedClan(context.userId);
     if (!clan) return { ok: false as const, error: "not_leader" };
@@ -838,7 +838,7 @@ export const respondWar = createServerFn({ method: "POST" })
 
 export const closeWar = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { warId: string }) => ({ warId: clean(d.warId) }))
+  .validator((d: { warId: string }) => ({ warId: clean(d.warId) }))
   .handler(async ({ data, context }) => {
     const { db, clan } = await myLedClan(context.userId);
     if (!clan) return { ok: false as const, error: "not_leader" };
@@ -866,7 +866,7 @@ export const closeWar = createServerFn({ method: "POST" })
 /** KW room: a leader confirms their team entered the game and is ready. */
 export const setKwReady = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { warId: string }) => ({ warId: clean(d.warId) }))
+  .validator((d: { warId: string }) => ({ warId: clean(d.warId) }))
   .handler(async ({ data, context }) => {
     const { db, clan } = await myLedClan(context.userId);
     if (!clan) return { ok: false as const, error: "not_leader" };
@@ -881,7 +881,7 @@ export const setKwReady = createServerFn({ method: "POST" })
 /** KW room: after both sides were ready, each leader reports win or loss. */
 export const reportKwResult = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { warId: string; result: string }) => ({ warId: clean(d.warId), result: d.result === "win" ? "win" : "loss" }))
+  .validator((d: { warId: string; result: string }) => ({ warId: clean(d.warId), result: d.result === "win" ? "win" : "loss" }))
   .handler(async ({ data, context }) => {
     const { db, clan } = await myLedClan(context.userId);
     if (!clan) return { ok: false as const, error: "not_leader" };
@@ -895,7 +895,7 @@ export const reportKwResult = createServerFn({ method: "POST" })
 
 export const sendKwMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { warId: string; body: string }) => ({ warId: clean(d.warId), body: clean(d.body, 1000) }))
+  .validator((d: { warId: string; body: string }) => ({ warId: clean(d.warId), body: clean(d.body, 1000) }))
   .handler(async ({ data, context }) => {
     if (!data.body) return { ok: false as const };
     const { db, clan } = await myKwClan(context.userId);
@@ -920,7 +920,7 @@ async function kwSide(db: any, warId: string, clanId: string) {
 /** Leader: clanmates that can be invited into the KW room, with their invitation state. */
 export const kwRoomCandidates = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { warId: string }) => ({ warId: clean(d.warId) }))
+  .validator((d: { warId: string }) => ({ warId: clean(d.warId) }))
   .handler(async ({ data, context }) => {
     const { db, clan } = await myLedClan(context.userId);
     if (!clan) return { ok: false as const, error: "not_leader", players: [] };
@@ -948,7 +948,7 @@ export const kwRoomCandidates = createServerFn({ method: "POST" })
 /** Leader invites an active clanmate into the room as player or spectator. */
 export const inviteToKwRoom = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { warId: string; userId: string; role: string }) => ({ warId: clean(d.warId), userId: clean(d.userId), role: d.role === "player" ? "player" : "spectator" }))
+  .validator((d: { warId: string; userId: string; role: string }) => ({ warId: clean(d.warId), userId: clean(d.userId), role: d.role === "player" ? "player" : "spectator" }))
   .handler(async ({ data, context }) => {
     const { db, clan } = await myLedClan(context.userId);
     if (!clan) return { ok: false as const, error: "not_leader" };
@@ -967,7 +967,7 @@ export const inviteToKwRoom = createServerFn({ method: "POST" })
 /** Invited player accepts or declines entering the KW room. */
 export const respondKwRoomInvite = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { warId: string; accept: boolean }) => ({ warId: clean(d.warId), accept: !!d.accept }))
+  .validator((d: { warId: string; accept: boolean }) => ({ warId: clean(d.warId), accept: !!d.accept }))
   .handler(async ({ data, context }) => {
     const db = await admin();
     const { data: p } = await db.from("kw_participants").select("*").eq("war_id", data.warId).eq("user_id", context.userId).eq("status", "invited").maybeSingle();
@@ -1012,7 +1012,7 @@ async function seat(db: any, ws: { w: any; side: "from" | "to" }, userId: string
 /** Room member taps a free team slot or the spectator list to move there. */
 export const moveKwSeat = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { warId: string; to: string }) => ({ warId: clean(d.warId), to: d.to === "player" ? ("player" as const) : ("spectator" as const) }))
+  .validator((d: { warId: string; to: string }) => ({ warId: clean(d.warId), to: d.to === "player" ? ("player" as const) : ("spectator" as const) }))
   .handler(async ({ data, context }) => {
     const { data: allowed } = await context.supabase.rpc("can_enter_kw", { _war: data.warId, _user: context.userId });
     if (!allowed) return { ok: false as const, error: "forbidden" };
@@ -1032,7 +1032,7 @@ const RESET_TTL_MS = 24 * 3600_000;
 
 /** Public: player who forgot the password asks the admin for a reset code. */
 export const requestPasswordReset = createServerFn({ method: "POST" })
-  .inputValidator((d: { uid: string }) => ({ uid: clean(d.uid, 20).replace(/\D/g, "") }))
+  .validator((d: { uid: string }) => ({ uid: clean(d.uid, 20).replace(/\D/g, "") }))
   .handler(async ({ data }) => {
     if (data.uid.length < 5) return { ok: false as const, error: "invalid" as const };
     const db = await admin();
@@ -1059,7 +1059,7 @@ async function loadReset(requestId: string, secret: string) {
 
 /** Public: the requesting device polls; once approved it receives the code (only with its secret). */
 export const checkPasswordReset = createServerFn({ method: "POST" })
-  .inputValidator((d: { requestId: string; secret: string }) => ({ requestId: clean(d.requestId, 40), secret: clean(d.secret, 80) }))
+  .validator((d: { requestId: string; secret: string }) => ({ requestId: clean(d.requestId, 40), secret: clean(d.secret, 80) }))
   .handler(async ({ data }) => {
     const { r } = await loadReset(data.requestId, data.secret);
     if (!r) return { status: "expired" as const, code: null };
@@ -1067,7 +1067,7 @@ export const checkPasswordReset = createServerFn({ method: "POST" })
   });
 
 export const completePasswordReset = createServerFn({ method: "POST" })
-  .inputValidator((d: { requestId: string; secret: string; code: string; password: string }) => ({
+  .validator((d: { requestId: string; secret: string; code: string; password: string }) => ({
     requestId: clean(d.requestId, 40),
     secret: clean(d.secret, 80),
     code: clean(d.code, 10),
@@ -1104,7 +1104,7 @@ export const adminListResets = createServerFn({ method: "POST" })
 
 export const adminDecideReset = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { id: string; approve: boolean }) => ({ id: clean(d.id, 40), approve: !!d.approve }))
+  .validator((d: { id: string; approve: boolean }) => ({ id: clean(d.id, 40), approve: !!d.approve }))
   .handler(async ({ data, context }) => {
     await requireAdmin(context);
     const db = await admin();

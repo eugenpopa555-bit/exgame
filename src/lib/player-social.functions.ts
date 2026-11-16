@@ -7,7 +7,7 @@ const target = z.object({ userId: z.string().uuid().nullish(), uid: z.string().r
 
 export const getPlayerSocial = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => target.parse(input))
+  .validator((input) => target.parse(input))
   .handler(async ({ data, context }) => {
     const { data: rows, error } = await context.supabase.rpc("player_social_link", { ...(data.userId ? { _user: data.userId } : {}), ...(data.uid ? { _uid: data.uid } : {}) });
     if (error) throw error;
@@ -17,7 +17,7 @@ export const getPlayerSocial = createServerFn({ method: "POST" })
 /** Saves the caller's single social account (one platform only); empty handle removes it. */
 export const setMySocial = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ platform: z.enum(SOCIALS), handle: z.string().max(200) }).parse(input))
+  .validator((input) => z.object({ platform: z.enum(SOCIALS), handle: z.string().max(200) }).parse(input))
   .handler(async ({ data, context }) => {
     const handle = data.handle.trim();
     const table = context.supabase.from("player_socials");

@@ -12,7 +12,7 @@ async function sha256(s: string) {
 /** Code unlocks the admin page only for accounts that already hold the superadmin role. */
 export const verifyAdminCode = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { code: string }) => ({ code: String(d.code ?? "").replace(/\D/g, "").slice(0, 12) }))
+  .validator((d: { code: string }) => ({ code: String(d.code ?? "").replace(/\D/g, "").slice(0, 12) }))
   .handler(async ({ data, context }) => {
     const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "superadmin" });
     if (!isAdmin) return { ok: false as const, error: "not_admin" };

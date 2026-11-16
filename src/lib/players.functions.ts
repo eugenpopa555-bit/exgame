@@ -48,7 +48,7 @@ async function publicRows(ids: string[]) {
 
 export const searchPlayers = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { q: string }) => ({ q: clean(d.q, 30) }))
+  .validator((d: { q: string }) => ({ q: clean(d.q, 30) }))
   .handler(async ({ data, context }) => {
     const db = await admin();
     const q = data.q;
@@ -85,7 +85,7 @@ export const searchPlayers = createServerFn({ method: "POST" })
 
 export const getPlayer = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { id: string }) => ({ id: uuid(d.id) }))
+  .validator((d: { id: string }) => ({ id: uuid(d.id) }))
   .handler(async ({ data, context }) => {
     const db = await admin();
     const player = (await publicRows([data.id])).get(data.id) ?? null;
@@ -103,7 +103,7 @@ export const getPlayer = createServerFn({ method: "POST" })
 
 export const sendFriendRequest = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { id: string }) => ({ id: uuid(d.id) }))
+  .validator((d: { id: string }) => ({ id: uuid(d.id) }))
   .handler(async ({ data, context }) => {
     if (data.id === context.userId) return { ok: false as const, error: "invalid" };
     const db = await admin();
@@ -131,7 +131,7 @@ export const sendFriendRequest = createServerFn({ method: "POST" })
 
 export const respondFriendRequest = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { friendshipId: string; accept: boolean }) => ({ friendshipId: uuid(d.friendshipId), accept: !!d.accept }))
+  .validator((d: { friendshipId: string; accept: boolean }) => ({ friendshipId: uuid(d.friendshipId), accept: !!d.accept }))
   .handler(async ({ data, context }) => {
     const db = await admin();
     const { data: f } = await db.from("friendships").select("*").eq("id", data.friendshipId).eq("addressee_id", context.userId).maybeSingle();
@@ -147,7 +147,7 @@ export const respondFriendRequest = createServerFn({ method: "POST" })
 // CS career stats are not offered by the provider (HTTP 403) — cs is always null, never faked.
 export const ffProfile = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { uid?: string | null; userId?: string | null; friendshipId?: string | null; region?: string | null }) => ({
+  .validator((d: { uid?: string | null; userId?: string | null; friendshipId?: string | null; region?: string | null }) => ({
     uid: d.uid ? clean(d.uid, 15) : null,
     userId: d.userId ? uuid(d.userId) : null,
     friendshipId: d.friendshipId ? uuid(d.friendshipId) : null,
@@ -197,7 +197,7 @@ export const listExPlayers = createServerFn({ method: "POST" })
 /** Active EX members of a caller-visible clan; private profile rows stay closed. */
 export const listClanPlayers = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { clanId: string }) => ({ clanId: uuid(d.clanId) }))
+  .validator((d: { clanId: string }) => ({ clanId: uuid(d.clanId) }))
   .handler(async ({ data, context }) => {
     const { data: clan, error: clanError } = await context.supabase.from("clans")
       .select("id, name, leader_id").eq("id", data.clanId).maybeSingle();
@@ -222,7 +222,7 @@ export type SearchMeta = { mutual: number; online: boolean; friendship: "none" |
 /** Search-row extras for registered players: mutual friends count, online flag and friendship state with the caller. */
 export const playerSearchMeta = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { ids: string[] }) => ({ ids: (Array.isArray(d.ids) ? d.ids : []).slice(0, 10).map(uuid) }))
+  .validator((d: { ids: string[] }) => ({ ids: (Array.isArray(d.ids) ? d.ids : []).slice(0, 10).map(uuid) }))
   .handler(async ({ data, context }) => {
     const db = await admin();
     const me = context.userId;
@@ -253,7 +253,7 @@ export const playerSearchMeta = createServerFn({ method: "POST" })
 /** Players who are friends with both the caller and the target (public projection only). */
 export const mutualFriends = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { id: string }) => ({ id: uuid(d.id) }))
+  .validator((d: { id: string }) => ({ id: uuid(d.id) }))
   .handler(async ({ data, context }) => {
     const db = await admin();
     const [mine, theirs] = await Promise.all([friendIdsOf(db, context.userId), friendIdsOf(db, data.id)]);

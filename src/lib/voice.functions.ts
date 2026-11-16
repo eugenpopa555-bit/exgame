@@ -7,7 +7,7 @@ const input = z.object({ action: z.enum(['start','poll','accept','decline','end'
 
 export const voiceAction = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((value: z.input<typeof input>) => input.parse(value))
+  .validator((value: z.input<typeof input>) => input.parse(value))
   .handler(async ({ data, context }) => {
     const appId = process.env['AGORA_APP_ID'];
     const certificate = process.env['AGORA_APP_CERTIFICATE'];

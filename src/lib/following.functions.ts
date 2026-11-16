@@ -6,7 +6,7 @@ const target = z.object({ userId: z.string().uuid().nullish(), uid: z.string().r
 
 export const getFollowState = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => target.parse(input))
+  .validator((input) => target.parse(input))
   .handler(async ({ data, context }) => {
     const { data: rows, error } = await context.supabase.rpc("player_follow_state", { ...(data.userId ? { _user: data.userId } : {}), ...(data.uid ? { _uid: data.uid } : {}) });
     if (error) throw error;
@@ -15,7 +15,7 @@ export const getFollowState = createServerFn({ method: "POST" })
 
 export const setPlayerFollow = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ userId: z.string().uuid(), follow: z.boolean() }).parse(input))
+  .validator((input) => z.object({ userId: z.string().uuid(), follow: z.boolean() }).parse(input))
   .handler(async ({ data, context }) => {
     if (data.userId === context.userId) throw new Error("invalid_player");
     const { data: rows, error: stateError } = await context.supabase.rpc("player_follow_state", { _user: data.userId });

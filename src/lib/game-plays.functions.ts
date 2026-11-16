@@ -8,7 +8,7 @@ const gameInput = z.object({ game: z.enum(GAME_IDS) });
 /** Records that the caller opened a game; the database broadcasts at most once per 24h per game. */
 export const recordGamePlay = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => gameInput.parse(d))
+  .validator((d: unknown) => gameInput.parse(d))
   .handler(async ({ data, context }) => {
     const { data: sent, error } = await context.supabase.rpc('record_game_play', { _game: data.game });
     if (error) throw new Error('Game play could not be recorded');

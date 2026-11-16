@@ -4,7 +4,7 @@ import { isRaceFinishJpeg, raceFinishPhotoPath } from './race-finish';
 
 /** Only the database-confirmed winner can attach the actual car capture to this rematch. */
 export const uploadRaceFinishPhoto = createServerFn({ method: 'POST' })
-  .inputValidator((data: FormData) => {
+  .validator((data: FormData) => {
     if (!(data instanceof FormData)) throw new Error('Invalid photo');
     return data;
   })
