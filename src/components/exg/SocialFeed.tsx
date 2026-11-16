@@ -45,6 +45,8 @@ import { StoredAvatar } from "./Img";
 import { useFfProfile } from "./FfProfile";
 import { useNotifications } from "@/lib/notifications";
 import { resumableUpload } from "@/lib/resumable-upload";
+import { startUpload, uploadBusy } from "@/lib/upload-queue";
+import { UploadProgressRow } from "./UploadProgress";
 import { ShareButton } from "./SocialShare";
 const words = {
   ro: {
@@ -572,45 +574,31 @@ export function SocialComposer() {
       input.current.click();
     }
   }
-  const [pct, setPct] = useState<number | null>(null);
   async function submit() {
     if (!file || busy) return;
-    setBusy(true);
-    try {
-      const data =
-        draft ??
-        (await begin({ data: { kind, mime: socialMime.parse(socialFileMime(file)), bytes: file.size } }));
-      setDraft(data);
-      if (!uploaded) {
-        setPct(0);
-        await resumableUpload("social-media", data.path, file, socialFileMime(file), setPct);
-        setUploaded(true);
-      }
-      await publish({
-        data: { id: data.id, kind, description: kind === "post" ? description : "" },
-      });
-      setFile(null);
-      setDraft(null);
-      setUploaded(false);
-      await qc.invalidateQueries({ queryKey: ["social"] });
-      toast.success(text.sent);
-    } catch {
-      toast.error(text.error);
-    } finally {
-      setBusy(false);
-      setPct(null);
-    }
+    if (uploadBusy()) { toast.error("Așteaptă să se termine încărcarea curentă"); return; }
+    const f = file, k = kind, desc = k === "post" ? description : "";
+    const mime = socialFileMime(f);
+    setFile(null);
+    setDraft(null);
+    setUploaded(false);
+    startUpload({
+      kind: k,
+      file: f,
+      video: mime.startsWith("video/"),
+      run: async (signal, onPct, onPublishing) => {
+        const data = await begin({ data: { kind: k, mime: socialMime.parse(mime), bytes: f.size } });
+        if (signal.aborted) throw new Error("aborted");
+        await resumableUpload("social-media", data.path, f, mime, onPct, signal);
+        onPublishing();
+        await publish({ data: { id: data.id, kind: k, description: desc } });
+      },
+      onDone: () => { void qc.invalidateQueries({ queryKey: ["social"] }); toast.success(text.sent); },
+      onError: () => toast.error(text.error),
+    });
   }
   return (
     <>
-      {pct !== null && (
-        <div className="fixed inset-0 z-[130] grid place-items-center bg-background/80 backdrop-blur-sm">
-          <div className="text-center">
-            <p className="font-display text-4xl text-primary">{pct}%</p>
-            <p className="mt-2 text-sm text-muted-foreground">Se încarcă videoul… nu închide aplicația</p>
-          </div>
-        </div>
-      )}
       {intro && (
         <div
           role="dialog"
@@ -827,6 +815,7 @@ export function SocialFeed() {
           </p>
         )}
       </div>
+      <UploadProgressRow />
       <main className="social-post-list">
         {q.isError && (
           <Button variant="outline" onClick={() => q.refetch()}>

@@ -2,7 +2,7 @@ import { Upload } from "tus-js-client";
 import { supabase } from "@/integrations/supabase/client";
 
 /** Chunked (6 MB) resumable upload so large videos are not rejected as one huge request. */
-export async function resumableUpload(bucket: string, path: string, file: File, contentType: string, onProgress?: (pct: number) => void) {
+export async function resumableUpload(bucket: string, path: string, file: File, contentType: string, onProgress?: (pct: number) => void, signal?: AbortSignal) {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
   if (!token) throw new Error("Not signed in");
@@ -20,6 +20,7 @@ export async function resumableUpload(bucket: string, path: string, file: File, 
       onProgress: (sent, total) => onProgress?.(Math.round((sent / total) * 100)),
       onSuccess: () => resolve(),
     });
+    signal?.addEventListener("abort", () => { void up.abort(true); reject(new Error("aborted")); });
     void up.findPreviousUploads().then((prev) => { if (prev[0]) up.resumeFromPreviousUpload(prev[0]); up.start(); });
   });
 }

@@ -18,6 +18,7 @@ import { AppFrame } from "../components/exg/AppFrame";
 import { AuthProvider } from "../lib/auth";
 import { ClanConfirmation } from "../components/exg/ClanConfirmation";
 import { Toaster } from "../components/ui/sonner";
+import { UploadProgressBanner } from "../components/exg/UploadProgress";
 import { KwInvitePopup } from "../components/exg/KwInvitePopup";
 import { RaceInvitePopup } from "../components/exg/RaceInvitePopup";
 import { PhonePush } from "../components/exg/PhonePush";
@@ -161,6 +162,7 @@ function RootComponent() {
             <PhonePush />
             <AppUpdate />
           </>}
+          <UploadProgressBanner />
           <Toaster position="top-center" />
         </AuthProvider>
         </SeasonProvider>
