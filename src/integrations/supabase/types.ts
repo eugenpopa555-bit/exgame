@@ -887,6 +887,7 @@ export type Database = {
           body: string
           created_at: string
           id: string
+          image_path: string | null
           user_id: string
           war_id: string
         }
@@ -894,6 +895,7 @@ export type Database = {
           body: string
           created_at?: string
           id?: string
+          image_path?: string | null
           user_id: string
           war_id: string
         }
@@ -901,6 +903,7 @@ export type Database = {
           body?: string
           created_at?: string
           id?: string
+          image_path?: string | null
           user_id?: string
           war_id?: string
         }
@@ -2683,9 +2686,17 @@ export type Database = {
         Returns: boolean
       }
       kw_lobby_can_close: { Args: { _war: string }; Returns: boolean }
+      kw_lobby_photo_access: {
+        Args: { _path: string; _upload?: boolean }
+        Returns: boolean
+      }
       kw_lobby_read: { Args: { _war: string }; Returns: Json }
       kw_lobby_send: {
         Args: { _body: string; _war: string }
+        Returns: undefined
+      }
+      kw_lobby_send_photo: {
+        Args: { _body?: string; _path: string; _war: string }
         Returns: undefined
       }
       kw_lobby_set_closed: {

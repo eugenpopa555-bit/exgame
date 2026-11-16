@@ -463,6 +463,13 @@
       "when": 1794844213537,
       "tag": "0065_social_repost_telegram_previews",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1794847938486,
+      "tag": "0066_kw_lobby_photos",
+      "breakpoints": true
     }
   ]
 }

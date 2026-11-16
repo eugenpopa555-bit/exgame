@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
+- KW lobby uses the shared chat frame/composer and caller-bound photo RPC; refresh only expired-session failures before one retry, never replay ambiguous successful sends, to avoid duplicate messages and false reconnect prompts.
 - Telegram repost previews use bounded browser JPEG captures in private social storage and service-only delivery projection; recheck accepted friendship, active repost and post visibility before signing, preventing private media leaks or forged recipients.
 - Camera images use browser-decoded JPEGs and authenticated upload progress; publish only after storage confirms completion, preserving private chat access checks.
 - Social post comments open in place over the mounted feed/reel; why: writing and closing comments must not unmount or restart the playing video.
