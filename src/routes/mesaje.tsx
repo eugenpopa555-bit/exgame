@@ -18,6 +18,7 @@ import { useFfProfile } from "@/components/exg/FfProfile";
 import { Button } from "@/components/ui/button";
 import { Paperclip, Smile, Send } from "lucide-react";
 import { NewYearGarland } from "@/components/exg/NewYearDecor";
+import { DmInbox, DmThread } from "@/components/exg/DirectMessages";
 
 type Msg = Database["public"]["Tables"]["messages"]["Row"];
 type Author = { id: string; ff_nickname: string | null; avatar_url: string | null };
@@ -33,37 +34,65 @@ export const Route = createFileRoute("/mesaje")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  validateSearch: (s: Record<string, unknown>): { kw?: string } => (typeof s["kw"] === "string" && s["kw"] ? { kw: s["kw"] } : {}),
+  validateSearch: (s: Record<string, unknown>): { kw?: string; dm?: string; tab?: "clan" } => ({
+    ...(typeof s["kw"] === "string" && s["kw"] ? { kw: s["kw"] } : {}),
+    ...(typeof s["dm"] === "string" && /^[0-9a-f-]{36}$/i.test(s["dm"]) ? { dm: s["dm"] } : {}),
+    ...(s["tab"] === "clan" ? { tab: "clan" as const } : {}),
+  }),
   component: Messages,
 });
 
 const EMOJI = ["😀", "😂", "😍", "😎", "🔥", "👍", "👏", "🙏", "💪", "🎉", "🏆", "💎", "❤️", "😢", "😡", "🤝", "✅", "⚔️", "🎯", "👑"];
 
 function Messages() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { ready, userId, membership } = useAuth();
+  const search = Route.useSearch();
+  const nav = Route.useNavigate();
   if (!ready) return <MessagesHeader />;
-  const active = membership?.status === "active" && membership.clan?.status === "approved";
-  if (!userId || !active)
+  if (!userId)
     return (
       <div className="flex h-full flex-col">
         <MessagesHeader />
         <main className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 overflow-y-auto px-4 py-6">
           <ChatPlaneIcon className="h-16 w-16 text-secondary" />
-          <EmptyState title={membership?.status === "pending" ? t("pendingJoin") : t("chatLocked")} />
-          {!userId ? (
-            <Link to="/auth" search={{ next: "/mesaje" }} className="text-sm text-secondary">
-              {t("signIn")}
-            </Link>
-          ) : (
-            <Link to="/clanuri" className="text-sm text-secondary">
-              {t("clans")} ›
-            </Link>
-          )}
+          <Link to="/auth" search={{ next: "/mesaje" }} className="text-sm text-secondary">
+            {t("signIn")}
+          </Link>
         </main>
       </div>
     );
-  return <ClanMessages clanId={membership!.clan_id} />;
+  if (search.dm) return <DmThread peerId={search.dm} onBack={() => nav({ search: {} })} />;
+  const active = membership?.status === "active" && membership.clan?.status === "approved";
+  const clanTab = search.tab === "clan" || !!search.kw;
+  return (
+    <div className="flex h-full flex-col">
+      <MessagesHeader />
+      <div className="grid shrink-0 grid-cols-2 gap-1 border-b border-border bg-card/80 px-3 py-1.5 text-xs font-semibold">
+        <button onClick={() => nav({ search: {} })} className={`rounded-full py-2 ${!clanTab ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
+          💬 {lang === "ru" ? "Диалоги" : "Conversații"}
+        </button>
+        <button onClick={() => nav({ search: { tab: "clan" } })} className={`rounded-full py-2 ${clanTab ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
+          🛡️ {t("clanChat")}
+        </button>
+      </div>
+      <div className={`min-h-0 flex-1 ${!clanTab ? "overflow-y-auto" : ""}`}>
+        {!clanTab ? (
+          <DmInbox />
+        ) : active ? (
+          <ClanMessages clanId={membership!.clan_id} />
+        ) : (
+          <div className="flex h-full flex-col items-center justify-center gap-4 px-4 py-6">
+            <ChatPlaneIcon className="h-16 w-16 text-secondary" />
+            <EmptyState title={membership?.status === "pending" ? t("pendingJoin") : t("chatLocked")} />
+            <Link to="/clanuri" className="text-sm text-secondary">
+              {t("clans")} ›
+            </Link>
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }
 
 /** Clan chat plus, while a KW is active, the clan-vs-clan conversation as a second tab. */
@@ -104,7 +133,7 @@ function ClanMessages({ clanId }: { clanId: string }) {
     <div className="flex h-full flex-col">
       {w && (
         <div className="grid shrink-0 grid-cols-2 gap-1 border-b border-border bg-card/80 px-3 pb-1.5 pt-[calc(0.375rem+env(safe-area-inset-top))] text-xs font-semibold">
-          <button onClick={() => nav({ search: {} })} className={`rounded-full py-1.5 ${!showKw ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>{t("clanChat")}</button>
+          <button onClick={() => nav({ search: { tab: "clan" } })} className={`rounded-full py-1.5 ${!showKw ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>{t("clanChat")}</button>
           <button onClick={() => nav({ search: { kw: w.id } })} className={`truncate rounded-full px-2 py-1.5 ${showKw ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>⚔️ KW · {w.other?.name ?? "?"}</button>
         </div>
       )}

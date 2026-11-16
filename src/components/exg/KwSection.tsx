@@ -50,7 +50,7 @@ export function errText(t: (k: any) => string, e: string) {
 
 export function KwSection() {
   const winter = useWinter();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const nav = useNavigate();
   const { userId, ledClan, membership } = useAuth();
   const myClan = ledClan?.status === "approved" ? ledClan : null;
@@ -147,9 +147,8 @@ export function KwSection() {
             <p className="truncate text-sm font-semibold">{c?.name ?? t("unnamed")}</p>
             <p className="text-[11px] text-muted-foreground">{w.format}{c?.guild_id ? ` · ID ${c.guild_id}` : ""}</p>
           </div>
-          {own ? (
-            <Link to="/kwroom/$id" params={{ id: w.id }} className="shrink-0 text-xs text-secondary">{t("kwOpenChat")} ›</Link>
-          ) : myClan ? (
+          <Link to="/kwchat/$id" params={{ id: w.id }} className="shrink-0 text-xs font-semibold text-secondary">{lang === "ru" ? "Открыть чат" : "Deschide chat"} ›</Link>
+          {own ? null : myClan ? (
             <button aria-label={t("accept")} disabled={busy} onClick={() => { setPickFor(pickFor === key ? null : key); setAccPlayers([]); }} className={`grid h-10 w-10 shrink-0 place-items-center rounded-full text-2xl font-bold shadow-glow transition-transform active:scale-90 ${pickFor === key ? "bg-secondary text-secondary-foreground" : "bg-primary text-primary-foreground"}`}>{pickFor === key ? "×" : "+"}</button>
           ) : (
             <button aria-label="+" onClick={() => { toast.message(t("kwPlusLeader")); nav({ to: "/kw/$id", params: { id: w.id } }); }} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-primary/60 bg-primary/20 text-2xl font-bold text-primary transition-transform active:scale-90">+</button>

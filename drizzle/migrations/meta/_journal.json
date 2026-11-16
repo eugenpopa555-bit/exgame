@@ -386,6 +386,13 @@
       "when": 1794822069546,
       "tag": "0054_social_edit_and_comment_likes",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1794822987056,
+      "tag": "0055_direct_messages_and_kw_lobby_chat",
+      "breakpoints": true
     }
   ]
 }

@@ -28,6 +28,7 @@ import { Route as GamingDiamondRacingRouteImport } from './routes/gaming.diamond
 import { Route as GamingRoataNoroculuiRouteImport } from './routes/gaming.roata-norocului'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as KwIdRouteImport } from './routes/kw.$id'
+import { Route as KwchatIdRouteImport } from './routes/kwchat.$id'
 import { Route as KwroomIdRouteImport } from './routes/kwroom.$id'
 import { Route as PlayerUidRouteImport } from './routes/player.$uid'
 import { Route as StiriIndexRouteImport } from './routes/stiri.index'
@@ -137,6 +138,11 @@ const KwIdRoute = KwIdRouteImport.update({
   path: '/kw/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const KwchatIdRoute = KwchatIdRouteImport.update({
+  id: '/kwchat/$id',
+  path: '/kwchat/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const KwroomIdRoute = KwroomIdRouteImport.update({
   id: '/kwroom/$id',
   path: '/kwroom/$id',
@@ -227,6 +233,7 @@ export interface FileRoutesByFullPath {
   '/gaming/roata-norocului': typeof GamingRoataNoroculuiRoute
   '/invite/$token': typeof InviteTokenRoute
   '/kw/$id': typeof KwIdRoute
+  '/kwchat/$id': typeof KwchatIdRoute
   '/kwroom/$id': typeof KwroomIdRoute
   '/player/$uid': typeof PlayerUidRoute
   '/gaming/': typeof GamingIndexRoute
@@ -260,6 +267,7 @@ export interface FileRoutesByTo {
   '/gaming/roata-norocului': typeof GamingRoataNoroculuiRoute
   '/invite/$token': typeof InviteTokenRoute
   '/kw/$id': typeof KwIdRoute
+  '/kwchat/$id': typeof KwchatIdRoute
   '/kwroom/$id': typeof KwroomIdRoute
   '/player/$uid': typeof PlayerUidRoute
   '/gaming': typeof GamingIndexRoute
@@ -295,6 +303,7 @@ export interface FileRoutesById {
   '/gaming/roata-norocului': typeof GamingRoataNoroculuiRoute
   '/invite/$token': typeof InviteTokenRoute
   '/kw/$id': typeof KwIdRoute
+  '/kwchat/$id': typeof KwchatIdRoute
   '/kwroom/$id': typeof KwroomIdRoute
   '/player/$uid': typeof PlayerUidRoute
   '/gaming/': typeof GamingIndexRoute
@@ -331,6 +340,7 @@ export interface FileRouteTypes {
     | '/gaming/roata-norocului'
     | '/invite/$token'
     | '/kw/$id'
+    | '/kwchat/$id'
     | '/kwroom/$id'
     | '/player/$uid'
     | '/gaming/'
@@ -364,6 +374,7 @@ export interface FileRouteTypes {
     | '/gaming/roata-norocului'
     | '/invite/$token'
     | '/kw/$id'
+    | '/kwchat/$id'
     | '/kwroom/$id'
     | '/player/$uid'
     | '/gaming'
@@ -398,6 +409,7 @@ export interface FileRouteTypes {
     | '/gaming/roata-norocului'
     | '/invite/$token'
     | '/kw/$id'
+    | '/kwchat/$id'
     | '/kwroom/$id'
     | '/player/$uid'
     | '/gaming/'
@@ -433,6 +445,7 @@ export interface RootRouteChildren {
   GamingRoataNoroculuiRoute: typeof GamingRoataNoroculuiRoute
   InviteTokenRoute: typeof InviteTokenRoute
   KwIdRoute: typeof KwIdRoute
+  KwchatIdRoute: typeof KwchatIdRoute
   KwroomIdRoute: typeof KwroomIdRoute
   PlayerUidRoute: typeof PlayerUidRoute
   GamingIndexRoute: typeof GamingIndexRoute
@@ -580,6 +593,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof KwIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/kwchat/$id': {
+      id: '/kwchat/$id'
+      path: '/kwchat/$id'
+      fullPath: '/kwchat/$id'
+      preLoaderRoute: typeof KwchatIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/kwroom/$id': {
       id: '/kwroom/$id'
       path: '/kwroom/$id'
@@ -709,6 +729,7 @@ const rootRouteChildren: RootRouteChildren = {
   GamingRoataNoroculuiRoute: GamingRoataNoroculuiRoute,
   InviteTokenRoute: InviteTokenRoute,
   KwIdRoute: KwIdRoute,
+  KwchatIdRoute: KwchatIdRoute,
   KwroomIdRoute: KwroomIdRoute,
   PlayerUidRoute: PlayerUidRoute,
   GamingIndexRoute: GamingIndexRoute,

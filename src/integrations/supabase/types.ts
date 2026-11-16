@@ -220,6 +220,7 @@ export type Database = {
           from_ready: boolean
           from_result: string | null
           id: string
+          lobby_closed: boolean
           requested_by: string | null
           roster: Json
           rules: string
@@ -240,6 +241,7 @@ export type Database = {
           from_ready?: boolean
           from_result?: string | null
           id?: string
+          lobby_closed?: boolean
           requested_by?: string | null
           roster?: Json
           rules?: string
@@ -260,6 +262,7 @@ export type Database = {
           from_ready?: boolean
           from_result?: string | null
           id?: string
+          lobby_closed?: boolean
           requested_by?: string | null
           roster?: Json
           rules?: string
@@ -361,6 +364,94 @@ export type Database = {
           status?: Database["public"]["Enums"]["clan_status"]
         }
         Relationships: []
+      }
+      direct_message_likes: {
+        Row: {
+          message_id: string
+          user_id: string
+        }
+        Insert: {
+          message_id: string
+          user_id: string
+        }
+        Update: {
+          message_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "direct_message_likes_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "direct_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "direct_message_likes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      direct_messages: {
+        Row: {
+          body: string
+          created_at: string
+          deleted: boolean
+          edited_at: string | null
+          id: string
+          read_at: string | null
+          recipient_id: string
+          reply_to: string | null
+          sender_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          deleted?: boolean
+          edited_at?: string | null
+          id?: string
+          read_at?: string | null
+          recipient_id: string
+          reply_to?: string | null
+          sender_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          deleted?: boolean
+          edited_at?: string | null
+          id?: string
+          read_at?: string | null
+          recipient_id?: string
+          reply_to?: string | null
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "direct_messages_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "direct_messages_reply_to_fkey"
+            columns: ["reply_to"]
+            isOneToOne: false
+            referencedRelation: "direct_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "direct_messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       friendships: {
         Row: {
@@ -667,6 +758,45 @@ export type Database = {
           sort?: number
         }
         Relationships: []
+      }
+      kw_lobby_messages: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          user_id: string
+          war_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          user_id: string
+          war_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+          war_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kw_lobby_messages_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kw_lobby_messages_war_id_fkey"
+            columns: ["war_id"]
+            isOneToOne: false
+            referencedRelation: "clan_wars"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       kw_messages: {
         Row: {
@@ -2285,6 +2415,40 @@ export type Database = {
         Returns: boolean
       }
       create_race_room: { Args: never; Returns: string }
+      dm_allowed: { Args: { _a: string; _b: string }; Returns: boolean }
+      dm_delete: { Args: { _id: string }; Returns: undefined }
+      dm_edit: { Args: { _body: string; _id: string }; Returns: undefined }
+      dm_inbox: {
+        Args: never
+        Returns: {
+          avatar: string
+          clan_name: string
+          last_at: string
+          last_body: string
+          last_mine: boolean
+          level: number
+          nickname: string
+          peer_id: string
+          unread: number
+        }[]
+      }
+      dm_like: { Args: { _id: string }; Returns: boolean }
+      dm_mark_read: { Args: { _peer: string }; Returns: undefined }
+      dm_peer: {
+        Args: { _peer: string }
+        Returns: {
+          allowed: boolean
+          avatar: string
+          clan_name: string
+          id: string
+          level: number
+          nickname: string
+        }[]
+      }
+      dm_send: {
+        Args: { _body: string; _reply?: string; _to: string }
+        Returns: string
+      }
       end_race_room: { Args: { _room: string }; Returns: string }
       enqueue_scheduled_gaming_alerts: { Args: never; Returns: number }
       finish_race_room: { Args: { _room: string }; Returns: string }
@@ -2319,6 +2483,16 @@ export type Database = {
       is_race_member: {
         Args: { _room: string; _user: string }
         Returns: boolean
+      }
+      kw_lobby_can_close: { Args: { _war: string }; Returns: boolean }
+      kw_lobby_read: { Args: { _war: string }; Returns: Json }
+      kw_lobby_send: {
+        Args: { _body: string; _war: string }
+        Returns: undefined
+      }
+      kw_lobby_set_closed: {
+        Args: { _closed: boolean; _war: string }
+        Returns: undefined
       }
       leave_race_room: { Args: { _room: string }; Returns: string }
       lucky_wheel_status: { Args: never; Returns: Json }

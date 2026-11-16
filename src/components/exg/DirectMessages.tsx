@@ -1,0 +1,297 @@
+import { useEffect, useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { ChevronLeft, Heart, MessageCircle, MoreVertical, Pencil, Send, Trash2, X } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
+import { useI18n } from "@/lib/i18n";
+import { StoredAvatar } from "./Img";
+import { useFfProfile } from "./FfProfile";
+
+export type DmPeer = { id: string; nickname: string | null; avatar: string | null; level: number | null; clanName: string | null };
+
+const W = {
+  ro: { chats: "Conversații", empty: "Urmărește sau adaugă prieteni ca să le poți scrie.", write: "Scrie un mesaj…", start: "Scrie primul mesaj", like: "Apreciază", reply: "Răspunde", edit: "Editează", remove: "Șterge", cancel: "Anulează", edited: "editat", you: "Tu: ", locked: "Nu mai poți scrie acestui jucător.", error: "Nu s-a putut", noClan: "Fără clan", replying: "Răspunzi lui", editing: "Editezi mesajul" },
+  ru: { chats: "Диалоги", empty: "Подпишись или добавь друзей, чтобы им писать.", write: "Напиши сообщение…", start: "Напиши первое сообщение", like: "Нравится", reply: "Ответить", edit: "Изменить", remove: "Удалить", cancel: "Отмена", edited: "изменено", you: "Ты: ", locked: "Ты больше не можешь писать этому игроку.", error: "Не удалось", noClan: "Без клана", replying: "Ответ для", editing: "Изменение сообщения" },
+};
+function useW() {
+  return W[useI18n().lang === "ru" ? "ru" : "ro"];
+}
+function ago(iso: string, ru: boolean) {
+  const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (m < 1) return ru ? "сейчас" : "acum";
+  if (m < 60) return `${m} min`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h} h`;
+  return `${Math.round(h / 24)}${ru ? " д" : " z"}`;
+}
+
+export function PlayerSquareRow({ p, sub, right, onClick }: { p: DmPeer; sub?: React.ReactNode; right?: React.ReactNode; onClick?: () => void }) {
+  const w = useW();
+  return (
+    <div className="ff-search-game-row dm-row">
+      <button onClick={onClick} className="ff-search-profile" aria-label={p.nickname ?? "—"}>
+        <span className="ff-search-avatar">
+          <StoredAvatar bucket="avatars" path={p.avatar} fallback={(p.nickname ?? "EX").slice(0, 2).toUpperCase()} className="ff-search-avatar-image" />
+        </span>
+        <span className="ff-search-copy">
+          <b className="ff-search-name">{p.nickname ?? "—"}</b>
+          <span className="ff-search-details">
+            <span className="ff-search-clan">{sub ?? p.clanName ?? w.noClan}</span>
+            <span className="ff-search-level">Nv.{p.level ?? "—"}</span>
+          </span>
+        </span>
+      </button>
+      {right}
+    </div>
+  );
+}
+
+export function DmInbox() {
+  const w = useW();
+  const { lang } = useI18n();
+  const q = useQuery({
+    queryKey: ["dm-inbox"],
+    refetchInterval: 8000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("dm_inbox");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  if (q.isPending) return <p className="p-6 text-center text-muted-foreground">…</p>;
+  if (!q.data?.length) return <p className="p-6 text-center text-sm text-muted-foreground">{w.empty}</p>;
+  return (
+    <ul className="space-y-2 p-3">
+      {q.data.map((r) => (
+        <li key={r.peer_id} className="ff-search-result">
+          <Link to="/mesaje" search={{ dm: r.peer_id }} className="block">
+            <PlayerSquareRow
+              p={{ id: r.peer_id, nickname: r.nickname, avatar: r.avatar, level: r.level, clanName: r.clan_name }}
+              sub={
+                r.last_body ? (
+                  <span className={Number(r.unread) ? "font-bold text-foreground" : ""}>
+                    {r.last_mine ? w.you : ""}
+                    {r.last_body.slice(0, 40)} · {ago(r.last_at!, lang === "ru")}
+                  </span>
+                ) : undefined
+              }
+              right={Number(r.unread) ? <span className="dm-unread">{Number(r.unread)}</span> : <MessageCircle className="mr-3 h-5 w-5 shrink-0 text-secondary" />}
+            />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+type Dm = { id: string; sender_id: string; body: string; reply_to: string | null; edited_at: string | null; deleted: boolean; created_at: string };
+
+export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => void }) {
+  const w = useW();
+  const { userId, profile: me } = useAuth();
+  const qc = useQueryClient();
+  const profile = useFfProfile();
+  const [body, setBody] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [replyTo, setReplyTo] = useState<Dm | null>(null);
+  const [editing, setEditing] = useState<Dm | null>(null);
+  const [menu, setMenu] = useState<Dm | null>(null);
+  const lastTap = useRef<{ id: string; t: number } | null>(null);
+  const end = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const peer = useQuery({
+    queryKey: ["dm-peer", peerId],
+    queryFn: async () => {
+      const { data } = await supabase.rpc("dm_peer", { _peer: peerId });
+      return data?.[0] ?? null;
+    },
+  });
+  const msgs = useQuery({
+    queryKey: ["dm-thread", peerId, userId],
+    enabled: !!userId,
+    refetchInterval: 4000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("direct_messages")
+        .select("id,sender_id,body,reply_to,edited_at,deleted,created_at")
+        .or(`and(sender_id.eq.${userId},recipient_id.eq.${peerId}),and(sender_id.eq.${peerId},recipient_id.eq.${userId})`)
+        .order("created_at", { ascending: false })
+        .limit(200);
+      if (error) throw error;
+      const list = ((data ?? []) as Dm[]).reverse();
+      const ids = list.map((m) => m.id);
+      const likes = ids.length ? (await supabase.from("direct_message_likes").select("message_id,user_id").in("message_id", ids)).data ?? [] : [];
+      return { list, likes };
+    },
+  });
+  const count = msgs.data?.list.length ?? 0;
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "end" });
+    if (count) supabase.rpc("dm_mark_read", { _peer: peerId }).then(() => qc.invalidateQueries({ queryKey: ["dm-inbox"] }));
+  }, [count, peerId, qc]);
+  const refresh = () => qc.invalidateQueries({ queryKey: ["dm-thread", peerId] });
+  async function like(id: string) {
+    const { error } = await supabase.rpc("dm_like", { _id: id });
+    if (error) toast.error(w.error);
+    refresh();
+  }
+  function tap(id: string) {
+    const now = Date.now();
+    if (lastTap.current?.id === id && now - lastTap.current.t < 350) {
+      lastTap.current = null;
+      like(id);
+    } else lastTap.current = { id, t: now };
+  }
+  async function send() {
+    if (!body.trim() || busy) return;
+    setBusy(true);
+    const { error } = editing
+      ? await supabase.rpc("dm_edit", { _id: editing.id, _body: body })
+      : await supabase.rpc("dm_send", { _to: peerId, _body: body, ...(replyTo ? { _reply: replyTo.id } : {}) });
+    setBusy(false);
+    if (error) {
+      toast.error(w.error);
+      return;
+    }
+    setBody("");
+    setEditing(null);
+    setReplyTo(null);
+    refresh();
+    qc.invalidateQueries({ queryKey: ["dm-inbox"] });
+  }
+  const p = peer.data;
+  const byId = new Map(msgs.data?.list.map((m) => [m.id, m]) ?? []);
+  const nick = (id: string) => (id === userId ? me?.ff_nickname : p?.nickname) ?? "EX";
+  return (
+    <div className="dm-thread flex h-full flex-col">
+      <header className="flex shrink-0 items-center gap-2 border-b border-border bg-background/90 px-2 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))] backdrop-blur">
+        <button onClick={onBack} aria-label="Înapoi" className="dm-round grid h-11 w-11 shrink-0 place-items-center rounded-full border border-border bg-card">
+          <ChevronLeft />
+        </button>
+        <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => profile.open({ userId: peerId, nickname: p?.nickname ?? null })}>
+          <StoredAvatar bucket="avatars" path={p?.avatar ?? null} fallback={(p?.nickname ?? "EX").slice(0, 2)} className="h-11 w-11 shrink-0 rounded-md" />
+          <span className="min-w-0">
+            <b className="block truncate text-gold">{p?.nickname ?? "…"}</b>
+            <span className="block truncate text-xs text-muted-foreground">
+              {p?.clan_name ?? w.noClan} · Nv.{p?.level ?? "—"}
+            </span>
+          </span>
+        </button>
+      </header>
+      <main className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 py-4">
+        {msgs.data && !msgs.data.list.length && <p className="mt-10 text-center text-sm text-muted-foreground">{w.start}</p>}
+        {msgs.data?.list.map((m) => {
+          const mine = m.sender_id === userId;
+          const ls = msgs.data!.likes.filter((l) => l.message_id === m.id);
+          const liked = ls.some((l) => l.user_id === userId);
+          const rep = m.reply_to ? byId.get(m.reply_to) : null;
+          if (m.deleted) return null;
+          return (
+            <div key={m.id} className={`flex items-end gap-1 ${mine ? "flex-row-reverse" : ""}`}>
+              <div
+                className={`dm-bubble relative max-w-[78%] select-none rounded-2xl px-3.5 py-2 text-sm ${mine ? "bg-primary text-primary-foreground" : "bg-card border border-border"}`}
+                onClick={() => tap(m.id)}
+              >
+                {rep && (
+                  <div className="mb-1 border-l-2 border-current/50 pl-2 text-xs opacity-75">
+                    <b>{nick(rep.sender_id)}</b> {rep.deleted ? "…" : rep.body.slice(0, 60)}
+                  </div>
+                )}
+                <p className="whitespace-pre-wrap break-words">{m.body}</p>
+                <span className="mt-0.5 block text-[10px] opacity-60">
+                  {new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                  {m.edited_at ? ` · ${w.edited}` : ""}
+                </span>
+                {!!ls.length && (
+                  <span className={`absolute -bottom-2 ${mine ? "left-2" : "right-2"} rounded-full border border-border bg-background px-1.5 text-[11px]`}>
+                    ❤️{ls.length > 1 ? ls.length : ""}
+                  </span>
+                )}
+              </div>
+              <button aria-label="…" className="grid h-8 w-6 shrink-0 place-items-center text-muted-foreground" onClick={() => setMenu(m)}>
+                <MoreVertical size={16} />
+              </button>
+              {liked && <span className="sr-only">{w.like}</span>}
+            </div>
+          );
+        })}
+        <div ref={end} />
+      </main>
+      <footer className="shrink-0 border-t border-border bg-background/95 px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2">
+        {(replyTo || editing) && (
+          <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
+            <span className="truncate">
+              {editing ? <><Pencil size={12} className="mr-1 inline" />{w.editing}</> : <>↩ {w.replying} <b>{nick(replyTo!.sender_id)}</b>: {replyTo!.body.slice(0, 40)}</>}
+            </span>
+            <button aria-label={w.cancel} onClick={() => { setReplyTo(null); if (editing) { setEditing(null); setBody(""); } }}>
+              <X size={16} />
+            </button>
+          </div>
+        )}
+        {p && !p.allowed && !editing ? (
+          <p className="py-2 text-center text-sm text-muted-foreground">{w.locked}</p>
+        ) : (
+          <form className="flex items-center gap-3" onSubmit={(e) => { e.preventDefault(); send(); }}>
+            <StoredAvatar bucket="avatars" path={me?.avatar_url ?? null} fallback={me?.ff_nickname ?? "EX"} className="h-11 w-11 shrink-0 rounded-lg" />
+            <div className="flex min-w-0 flex-1 items-center rounded-full border border-border bg-muted/60 pl-5 pr-1.5">
+              <textarea
+                ref={input}
+                rows={1}
+                value={body}
+                maxLength={2000}
+                placeholder={w.write}
+                aria-label={w.write}
+                onChange={(e) => setBody(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
+                className="max-h-28 min-w-0 flex-1 resize-none bg-transparent py-3 text-base outline-none placeholder:text-muted-foreground"
+              />
+              {body.trim() && (
+                <button type="submit" disabled={busy} aria-label="Send" className="grid h-10 w-10 place-items-center rounded-full text-primary">
+                  <Send size={20} />
+                </button>
+              )}
+            </div>
+          </form>
+        )}
+      </footer>
+      {menu && (
+        <div className="social-dialog-shade" onClick={() => setMenu(null)}>
+          <section role="dialog" aria-modal="true" className="social-choice" onClick={(e) => e.stopPropagation()}>
+            <button className="dm-menu-btn" onClick={() => { like(menu.id); setMenu(null); }}><Heart size={18} /> {w.like}</button>
+            <button className="dm-menu-btn" onClick={() => { setEditing(null); setReplyTo(menu); setMenu(null); input.current?.focus(); }}><MessageCircle size={18} /> {w.reply}</button>
+            {menu.sender_id === userId && (
+              <>
+                <button className="dm-menu-btn" onClick={() => { setReplyTo(null); setEditing(menu); setBody(menu.body); setMenu(null); input.current?.focus(); }}><Pencil size={18} /> {w.edit}</button>
+                <button
+                  className="dm-menu-btn text-destructive"
+                  onClick={async () => {
+                    const id = menu.id;
+                    setMenu(null);
+                    const { error } = await supabase.rpc("dm_delete", { _id: id });
+                    if (error) toast.error(w.error);
+                    refresh();
+                  }}
+                >
+                  <Trash2 size={18} /> {w.remove}
+                </button>
+              </>
+            )}
+            <button className="dm-menu-btn text-muted-foreground" onClick={() => setMenu(null)}>{w.cancel}</button>
+          </section>
+        </div>
+      )}
+      {profile.node}
+    </div>
+  );
+}
+
+/** Chat button for any player: opens the private conversation. */
+export function DmButton({ userId, className }: { userId: string; className?: string }) {
+  return (
+    <Link to="/mesaje" search={{ dm: userId }} className={className ?? "text-xs text-secondary"}>
+      💬
+    </Link>
+  );
+}
