@@ -110,7 +110,7 @@ export function DmInbox({ archived = false }: { archived?: boolean }) {
   );
 }
 
-type Dm = { id: string; sender_id: string; body: string; image_path: string | null; reply_to: string | null; edited_at: string | null; deleted: boolean; created_at: string };
+type Dm = { id: string; sender_id: string; body: string; image_path: string | null; reply_to: string | null; edited_at: string | null; deleted: boolean; created_at: string; read_at: string | null };
 
 export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => void }) {
   const w = useW();
@@ -141,7 +141,7 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
     queryFn: async () => {
       const { data, error } = await supabase
         .from("direct_messages")
-        .select("id,sender_id,body,image_path,reply_to,edited_at,deleted,created_at")
+        .select("id,sender_id,body,image_path,reply_to,edited_at,deleted,created_at,read_at")
         .or(`and(sender_id.eq.${userId},recipient_id.eq.${peerId}),and(sender_id.eq.${peerId},recipient_id.eq.${userId})`)
         .order("created_at", { ascending: false })
         .limit(200);
@@ -158,6 +158,33 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
     if (count) supabase.rpc("dm_mark_read", { _peer: peerId }).then(() => qc.invalidateQueries({ queryKey: ["dm-inbox"] }));
   }, [count, peerId, qc]);
   const refresh = () => qc.invalidateQueries({ queryKey: ["dm-thread", peerId] });
+  // Typing indicator: only a "typing" flag travels over a per-conversation broadcast, never message text.
+  const [peerTyping, setPeerTyping] = useState(false);
+  const typingChan = useRef<ReturnType<typeof supabase.channel> | null>(null);
+  const lastTyping = useRef(0);
+  useEffect(() => {
+    if (!userId) return;
+    const key = [userId, peerId].sort().join(":");
+    let clear: ReturnType<typeof setTimeout> | undefined;
+    const ch = supabase.channel(`dm-typing:${key}`, { config: { broadcast: { self: false } } });
+    ch.on("broadcast", { event: "typing" }, ({ payload }) => {
+      if (payload?.from !== peerId) return;
+      setPeerTyping(!!payload.on);
+      clearTimeout(clear);
+      if (payload.on) clear = setTimeout(() => setPeerTyping(false), 4000);
+    }).subscribe();
+    typingChan.current = ch;
+    return () => { clearTimeout(clear); typingChan.current = null; void supabase.removeChannel(ch); };
+  }, [userId, peerId]);
+  function onType(v: string) {
+    setBody(v);
+    const now = Date.now();
+    if (v && now - lastTyping.current < 1500) return;
+    lastTyping.current = v ? now : 0;
+    void typingChan.current?.send({ type: "broadcast", event: "typing", payload: { from: userId, on: !!v } });
+  }
+  const [, tick] = useState(0);
+  useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 30000); return () => clearInterval(t); }, []);
   async function like(id: string) {
     const { error } = await supabase.rpc("dm_like", { _id: id });
     if (error) toast.error(w.error);
@@ -183,7 +210,7 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
       toast.error(w.error);
       return;
     }
-    setBody("");
+    onType("");
     setEditing(null);
     setReplyTo(null);
     refresh();
@@ -260,6 +287,21 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
             </div>
           );
         })}
+        {(() => {
+          const list = msgs.data?.list.filter((m) => !m.deleted) ?? [];
+          const last = list[list.length - 1];
+          if (!last || last.sender_id !== userId) return null;
+          const label = last.read_at
+            ? (Date.now() - new Date(last.read_at).getTime() < 60000 ? "Văzut acum" : `Văzut acum ${ago(last.read_at, false)}`)
+            : "Trimis";
+          return <p className="pr-1 text-right text-[11px] text-muted-foreground">{label}</p>;
+        })()}
+        {peerTyping && (
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <span className="rounded-2xl border border-border bg-card px-3 py-2 tracking-widest animate-pulse">•••</span>
+            {p?.nickname ?? "EX"} scrie…
+          </div>
+        )}
         <div ref={end} />
       </main>
       <footer className="shrink-0 border-t border-border bg-background/95 px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2">
@@ -276,7 +318,7 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
         {p && !p.allowed && !editing ? (
           <p className="py-2 text-center text-sm text-muted-foreground">{w.locked}</p>
         ) : (
-          <ChatComposer value={body} onChange={setBody} onSend={() => void send()} onPhoto={editing ? undefined : f => void onPhoto(f)} uploadProgress={uploadProgress} disabled={busy} />
+          <ChatComposer value={body} onChange={onType} onSend={() => void send()} onPhoto={editing ? undefined : f => void onPhoto(f)} uploadProgress={uploadProgress} disabled={busy} />
         )}
       </footer>
       <ChatReportDialog target={report} onClose={() => setReport(null)} />

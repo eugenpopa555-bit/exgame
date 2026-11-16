@@ -960,6 +960,11 @@ export function SocialStory({ id }: { id: string }) {
   const [index, setIndex] = useState(0);
   const [elapsed, setElapsed] = useState(0);
   const [paused, setPaused] = useState(false);
+  const act = useServerFn(actSocial);
+  const qcStory = useQueryClient();
+  const [reply, setReply] = useState("");
+  const [sending, setSending] = useState(false);
+  const [likedNow, setLikedNow] = useState<Record<string, boolean>>({});
   const start = q.data?.[0]?.kind === "story" ? q.data[0] : undefined;
   const items = start
     ? [
@@ -988,8 +993,37 @@ export function SocialStory({ id }: { id: string }) {
   useEffect(() => {
     if (elapsed >= duration) next();
   }, [elapsed, duration]);
+  const mineStory = item?.author.id === userId;
+  const isLiked = item ? (likedNow[item.id] ?? item.liked) : false;
+  async function likeStory() {
+    if (!item) return;
+    setLikedNow((v) => ({ ...v, [item.id]: !isLiked }));
+    try {
+      await act({ data: { id: item.id, action: "like" } });
+    } catch {
+      setLikedNow((v) => ({ ...v, [item.id]: isLiked }));
+      toast.error(text.error);
+    }
+  }
+  async function sendReply() {
+    if (!item || !reply.trim() || sending) return;
+    setSending(true);
+    const { error } = await supabase.rpc("dm_send", {
+      _to: item.author.id,
+      _body: `↩ A răspuns la story-ul tău: ${reply.trim()}`.slice(0, 2000),
+    });
+    setSending(false);
+    if (error) {
+      toast.error("Nu poți scrie acestui jucător încă — urmărește-l mai întâi.");
+      return;
+    }
+    setReply("");
+    setPaused(false);
+    void qcStory.invalidateQueries({ queryKey: ["dm-inbox"] });
+    toast.success("Răspuns trimis în Mesaje");
+  }
   return (
-    <div className="social-fullscreen social-story">
+    <div className="social-fullscreen social-story social-story-ig">
       <div className="social-story-progress">
         {items.map((i, n) => (
           <progress
@@ -1048,6 +1082,29 @@ export function SocialStory({ id }: { id: string }) {
         >
           <ChevronRight />
         </Button>
+      )}
+      {item && !mineStory && (
+        <footer className="social-story-reply">
+          <input
+            value={reply}
+            onChange={(e) => setReply(e.target.value)}
+            onFocus={() => setPaused(true)}
+            onBlur={() => !reply && setPaused(false)}
+            onKeyDown={(e) => e.key === "Enter" && void sendReply()}
+            placeholder="Trimite un mesaj..."
+            maxLength={500}
+            enterKeyHint="send"
+          />
+          {reply.trim() ? (
+            <Button variant="ghost" size="icon" aria-label="Trimite" disabled={sending} onClick={() => void sendReply()}>
+              <Send />
+            </Button>
+          ) : (
+            <Button variant="ghost" size="icon" aria-label="Apreciază" aria-pressed={isLiked} className={isLiked ? "text-destructive" : ""} onClick={() => void likeStory()}>
+              <Heart fill={isLiked ? "currentColor" : "none"} />
+            </Button>
+          )}
+        </footer>
       )}
     </div>
   );
