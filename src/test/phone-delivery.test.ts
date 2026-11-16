@@ -24,6 +24,15 @@ describe('Android alert delivery', () => {
     expect(payload.message.notification.image).toBe('https://example.com/photo.jpg');
     expect(payload.message.android.notification.image).toBe('https://example.com/photo.jpg');
   });
+  it('incoming call alerts expire quickly and open the correct conversation without answering', () => {
+    const id = '11111111-1111-4111-8111-111111111111';
+    const payload = phoneMessage({ token: 'test-device', kind: 'global', lang: 'ro', voice_call_id: id }, undefined, `/mesaje?dm=${id}`);
+    expect(payload.message.android.ttl).toBe('30s');
+    expect(payload.message.android.notification.channel_id).toBe('exgame_calls_v1');
+    expect(payload.message.android.notification.sound).toBe('exgame_call.mp3');
+    expect(payload.message.data.path).toBe(`/mesaje?dm=${id}`);
+    expect(payload.message.data).not.toHaveProperty('accept');
+  });
   it('sends other recipients without waiting for one slow device, at most ten at once', async () => {
     let active = 0;
     let peak = 0;

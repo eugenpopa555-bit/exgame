@@ -1,0 +1,3 @@
+CREATE FUNCTION public.voice_delivery_allowed(_call uuid,_user uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$ SELECT EXISTS(SELECT 1 FROM public.voice_calls c JOIN public.profiles p ON p.id=c.recipient_id JOIN public.profiles a ON a.id=c.caller_id WHERE c.id=_call AND c.recipient_id=_user AND c.status='ringing' AND c.created_at>now()-interval '60 seconds' AND NOT p.banned AND NOT a.banned AND public.dm_allowed(c.caller_id,c.recipient_id)) $$;
+REVOKE ALL ON FUNCTION public.voice_delivery_allowed(uuid,uuid) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.voice_delivery_allowed(uuid,uuid) TO service_role;

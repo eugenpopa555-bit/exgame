@@ -4,6 +4,8 @@ import { gamingAlertPath } from './gaming-alerts';
 // A new channel avoids inheriting the old fallback channel's silent defaults.
 export const PHONE_ALERT_CHANNEL = 'exgame_alerts_v3';
 export const PHONE_ALERT_SOUND = 'exgame_notification.wav';
+export const PHONE_CALL_CHANNEL = 'exgame_calls_v1';
+export const PHONE_CALL_SOUND = 'exgame_call.mp3';
 export const PHONE_ALERT_CHANNEL_OPTIONS = {
   id: PHONE_ALERT_CHANNEL,
   name: 'EX GAMING',
@@ -17,6 +19,7 @@ export const PHONE_ALERT_CHANNEL_OPTIONS = {
 export function phoneMessage(item: {
   token: string; kind: PushKind; lang: string;
   body_ro?: string | null; body_ru?: string | null; war_id?: string | null;
+  voice_call_id?: string | null;
 }, image?: string, destination?: string | null) {
   return {
     message: {
@@ -25,11 +28,11 @@ export function phoneMessage(item: {
       data: { path: gamingAlertPath(destination, pushPath(item.kind, item.war_id)) },
       android: {
         priority: 'HIGH',
-        ttl: '3600s',
+        ttl: item.voice_call_id ? '30s' : '3600s',
         notification: {
-          channel_id: PHONE_ALERT_CHANNEL,
+          channel_id: item.voice_call_id ? PHONE_CALL_CHANNEL : PHONE_ALERT_CHANNEL,
           notification_priority: 'PRIORITY_HIGH',
-          sound: PHONE_ALERT_SOUND,
+          sound: item.voice_call_id ? PHONE_CALL_SOUND : PHONE_ALERT_SOUND,
           default_vibrate_timings: true,
           ...(image ? { image } : {}),
         },

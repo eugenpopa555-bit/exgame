@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Archive, Flag, MoreVertical, Star, Trash2, Pencil, Send, X, Phone, Video } from "lucide-react";
 import { useVoiceCalls } from './VoiceCalls';
+import { CallHistory } from './CallHistory';
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
@@ -254,6 +255,7 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
         <Button variant="ghost" size="icon" disabled={!p?.allowed || calls.busy} aria-label={lang === 'ru' ? 'Видеозвонок' : 'Apel video'} title={lang === 'ru' ? 'Видеозвонок' : 'Apel video'} onClick={() => calls.start(peerId, 'video')}><Video className="size-5 text-secondary" /></Button>
       </header>
       <main className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 py-4">
+        <CallHistory peerId={peerId} />
         {msgs.data && !msgs.data.list.length && <p className="mt-10 text-center text-sm text-muted-foreground">{w.start}</p>}
         {msgs.data?.list.map((m) => {
           const mine = m.sender_id === userId;

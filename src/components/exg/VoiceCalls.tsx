@@ -153,6 +153,7 @@ export function VoiceCallsProvider({ children }: { children: ReactNode }) {
         if (result.access.proxy) client.startProxyServer(5);
         client.on('user-published', async (remote, media) => {
           if (stopped || (media !== 'audio' && media !== 'video')) return;
+          console.info('[EX call remote]', media);
           try {
             await client.subscribe(remote, media);
             if (stopped) return;
@@ -168,6 +169,7 @@ export function VoiceCallsProvider({ children }: { children: ReactNode }) {
         });
         client.on('connection-state-change', (state, _previous, reason) => {
           if (stopped) return;
+          console.info('[EX call state]', state, reason ?? '');
           if (state === 'RECONNECTING' || state === 'DISCONNECTING') { setConnected(false); setReconnecting(true); }
           if (state === 'CONNECTED') ready();
           if (state === 'DISCONNECTED' && reason) { toast.error(errorText(null)); terminate(); }
@@ -179,12 +181,15 @@ export function VoiceCallsProvider({ children }: { children: ReactNode }) {
         client.on('token-privilege-will-expire', renew);
         client.on('token-privilege-did-expire', renew);
         await client.join(result.access.appId, result.access.channel, result.access.token, result.access.uid);
+        console.info('[EX call joined]');
         if (stopped) { await client.leave(); return; }
         localMic = await Agora.createMicrophoneAudioTrack({ encoderConfig: 'speech_standard', AEC: true, AGC: true, ANS: true });
+        console.info('[EX call microphone]');
         if (stopped) { localMic.close(); await client.leave(); return; }
         mic.current = localMic;
         setNoiseSupported('noiseSuppression' in localMic.getMediaStreamTrack().getSettings());
         await client.publish(localMic);
+        console.info('[EX call published]');
         if (stopped) return;
         published = true; ready();
         if (call.mediaKind === 'video') {
@@ -194,7 +199,7 @@ export function VoiceCallsProvider({ children }: { children: ReactNode }) {
           await client.publish(localCamera);
         }
         if ('setSinkId' in HTMLMediaElement.prototype) setOutputs(await Agora.getPlaybackDevices());
-      } catch (error) { if (!stopped) { toast.error(errorText(error)); terminate(); } }
+      } catch (error) { if (!stopped) { const code = typeof error === 'object' && error && 'code' in error ? String(error.code) : 'UNKNOWN'; console.warn('[EX call failure]', /^[A-Z_0-9]+$/.test(code) ? code : 'UNKNOWN'); toast.error(errorText(error)); terminate(); } }
     };
     void connect();
     return dispose;
@@ -289,7 +294,7 @@ export function VoiceCallsProvider({ children }: { children: ReactNode }) {
           {outputs.length > 0 && call.status === 'accepted' && <select aria-label={ru ? 'Аудиовыход' : 'Ieșire audio'} value={output} className="max-w-full rounded-md border border-border bg-background px-3 py-2 text-sm" onChange={async e => { const next = e.target.value; try { if (!audio.current) return; await audio.current.setPlaybackDevice(next); setOutput(next); } catch { toast(ru ? 'Выбери аудиовыход в настройках телефона.' : 'Alege ieșirea audio din setările telefonului.'); } }}><option value="default">{ru ? 'Звук устройства' : 'Sunetul dispozitivului'}</option>{outputs.filter(d => d.deviceId !== 'default').map(d => <option key={d.deviceId} value={d.deviceId}>{d.label || (ru ? 'Аудиовыход' : 'Ieșire audio')}</option>)}</select>}
           <div className="flex items-center gap-16">
             {call.status === 'ringing' && receiving && <Button disabled={busy} size="icon" className="h-16 w-16 rounded-full bg-secondary text-secondary-foreground" {...control(ru ? 'Ответить' : 'Răspunde')} onClick={() => void change('accept')}><Phone className="size-7" /></Button>}
-            <Button disabled={busy} variant="destructive" size="icon" className="h-16 w-16 rounded-full" {...control(call.status === 'ringing' && receiving ? (ru ? 'Отклонить' : 'Refuză') : (ru ? 'Завершить' : 'Închide apelul'))} onClick={() => void change(call.status === 'ringing' && receiving ? 'decline' : 'end')}><PhoneOff className="size-7" /></Button>
+            <Button disabled={locked.current} variant="destructive" size="icon" className="h-16 w-16 rounded-full" {...control(call.status === 'ringing' && receiving ? (ru ? 'Отклонить' : 'Refuză') : (ru ? 'Завершить' : 'Închide apelul'))} onClick={() => void change(call.status === 'ringing' && receiving ? 'decline' : 'end')}><PhoneOff className="size-7" /></Button>
           </div>
         </footer>
       </div>, document.body)}

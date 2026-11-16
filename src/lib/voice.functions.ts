@@ -26,8 +26,10 @@ export const voiceAction = createServerFn({ method: 'POST' })
       ? module.default as typeof import('agora-token')
       : module;
     const channel = `exg_${call.id}`;
-    const token = RtcTokenBuilder.buildTokenWithUserAccount(appId, certificate, channel, context.userId, RtcRole.PUBLISHER, 300, 300);
+    // Unique within this call's channel; never accept a caller-supplied Agora identity.
+    const uid = context.userId === call.callerId ? 1 : 2;
+    const token = RtcTokenBuilder.buildTokenWithUid(appId, certificate, channel, uid, RtcRole.PUBLISHER, 300, 300);
     if (!token) throw new Error('Agora: acces indisponibil / доступ недоступен');
     const proxy = process.env['AGORA_CLOUD_PROXY'] === 'tcp';
-    return { call, access: { appId, channel, uid: context.userId, token, proxy } };
+    return { call, access: { appId, channel, uid, token, proxy } };
   });

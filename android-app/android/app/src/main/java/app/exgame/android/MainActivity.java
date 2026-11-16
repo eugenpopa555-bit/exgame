@@ -32,6 +32,13 @@ public class MainActivity extends BridgeActivity {
                 new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build());
             NotificationManager manager = getSystemService(NotificationManager.class);
             if (manager != null) manager.createNotificationChannel(channel);
+            NotificationChannel calls = new NotificationChannel(
+                "exgame_calls_v1", "EX GAMING Calls", NotificationManager.IMPORTANCE_HIGH);
+            calls.enableVibration(true);
+            calls.setLockscreenVisibility(android.app.Notification.VISIBILITY_PRIVATE);
+            calls.setSound(Uri.parse("android.resource://" + getPackageName() + "/raw/exgame_call"),
+                new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).build());
+            if (manager != null) manager.createNotificationChannel(calls);
         }
         galleryLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
             if (galleryCallback != null) {

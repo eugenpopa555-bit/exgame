@@ -2980,6 +2980,10 @@ export type Database = {
         Args: { _action: string; _id?: string; _peer?: string }
         Returns: Json
       }
+      voice_delivery_allowed: {
+        Args: { _call: string; _user: string }
+        Returns: boolean
+      }
       voice_session: {
         Args: { _action: string; _id?: string; _kind?: string; _peer?: string }
         Returns: Json

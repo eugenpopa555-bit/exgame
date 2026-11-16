@@ -7,9 +7,10 @@
 .exg-call-screen { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); overflow: hidden; }
 .exg-call-header, .exg-call-footer { background: color-mix(in oklch, var(--background) 92%, transparent); }
 .exg-call-ringing { animation: call-ring 1.8s ease-in-out infinite; }
+.exg-call-screen main > img, .exg-call-screen main > span { border-radius: 50%; }
 @keyframes call-ring { 50% { box-shadow: 0 0 0 14px color-mix(in oklch, var(--secondary) 15%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .exg-call-ringing { animation: none; } }
-@media (max-height: 550px) { .exg-call-screen main { gap: 8px; } .exg-call-screen main > img { width: 72px; height: 72px; } .exg-call-footer { gap: 10px; padding-block: 8px; } .exg-call-header { padding-block: 8px; } .exg-call-preview { width: 80px; height: 110px; top: 50px; } }
+@media (max-height: 550px) { .exg-call-screen main { gap: 8px; } .exg-call-screen main > img, .exg-call-screen main > span { width: 72px; height: 72px; } .exg-call-footer { gap: 10px; padding-block: 8px; } .exg-call-header { padding-block: 8px; } .exg-call-preview { width: 80px; height: 110px; top: 50px; } }
 
 /*
  * Design system definition.

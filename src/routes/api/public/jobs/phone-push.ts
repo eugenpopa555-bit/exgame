@@ -21,8 +21,13 @@ export const Route = createFileRoute('/api/public/jobs/phone-push')({
     await deliverPhoneBatch(deliveries ?? [], async item => {
       try {
         const kind = item.kind as PushKind;
-        const { data: media, error: mediaError } = await db.from('push_deliveries').select('chat_source,chat_message_id,image_path,public_image_url,destination_path,social_notification_id,user_id').eq('id', item.id).eq('lease_id', item.lease_id).single();
+        const { data: media, error: mediaError } = await db.from('push_deliveries').select('voice_call_id,chat_source,chat_message_id,image_path,public_image_url,destination_path,social_notification_id,user_id').eq('id', item.id).eq('lease_id', item.lease_id).single();
         if (mediaError || !media) throw new Error('Delivery authorization unavailable');
+        if (media.voice_call_id) {
+          const allowed = await db.rpc('voice_delivery_allowed', { _call: media.voice_call_id, _user: media.user_id });
+          if (allowed.error) throw new Error('Call delivery unavailable');
+          if (!allowed.data) { await db.from('push_deliveries').update({status:'skipped'}).eq('id',item.id).eq('lease_id',item.lease_id); return; }
+        }
         if (media.chat_source && media.chat_message_id) {
           const allowed = await db.rpc('chat_alert_allowed', { _source: media.chat_source, _message: media.chat_message_id, _user: media.user_id });
           if (allowed.error) throw new Error('Chat delivery unavailable');
@@ -42,7 +47,7 @@ export const Route = createFileRoute('/api/public/jobs/phone-push')({
         const response = await fetch('https://connector-gateway.lovable.dev/firebase_messaging/v1/projects/_/messages:send', {
           method: 'POST', signal: AbortSignal.timeout(8000),
           headers: { Authorization: `Bearer ${apiKey}`, 'X-Connection-Api-Key': connectionKey, 'Content-Type': 'application/json' },
-          body: JSON.stringify(phoneMessage({ ...item, kind }, image, media?.destination_path)),
+          body: JSON.stringify(phoneMessage({ ...item, kind, voice_call_id: media.voice_call_id }, image, media?.destination_path)),
         });
         if (response.ok) {
           const { error: saveError } = await db.from('push_deliveries').update({ status: 'sent' }).eq('id', item.id).eq('lease_id', item.lease_id);

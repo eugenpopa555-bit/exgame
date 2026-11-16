@@ -1,7 +1,8 @@
 # Complete Agora audio/video audit
-- [ ] Audit and fix RTC lifecycle, secure video signaling, duration, reconnection and cleanup; add real video, camera switching, supported noise/audio controls and full-screen UI.
-- [ ] Add permitted incoming call delivery and caller-only history; test two authenticated accounts, declines, expiry, media and mobile layouts.
-- [ ] Report exact test evidence and browser/native locked-screen limitations; no native background guarantee without a native RTC engine.
+- [ ] Confirm remote audio/video, physical ringtone/noise/output and locked-screen behavior: unavailable physical phones, sandbox Agora publishes but never receives remote media. Native Android/iOS call engine/service and OS credentials are not implemented; web wrapper cannot guarantee background calls.
+- [x] Added secure video signaling, media-driven connection/duration, immediate capture cleanup, reconnect state, genuine camera/mic/noise/output controls, full-screen safe-area UI and minimization. Agora enters/publishes on both test accounts, but remote media remains unconfirmed.
+- [x] Added participant-only history and recipient-rechecked Android call alerts with original ringtone/channel and short TTL. Nineteen tests passed; two temporary authenticated accounts verified audio/video incoming state, accept synchronization, decline, cancellation and history at phone/desktop. Native delivery and actual remote audio/video require physical-device/network verification.
+- [x] Delivered exact audit report separating tested signaling/security from unverified remote media and native background requirements. No guaranteed browser locked-screen calling; current 45-second heartbeat timeout remains.
 
 # Agora audio calls
 - [x] Added secure two-person Agora calling in private conversations with supplied incoming/outgoing sound assets, accept/refuse/end, microphone mute, renewable participant-bound access and connection timeout. Thirteen targeted tests and build passed; two temporary authenticated players verified ringing, acceptance readback, decline and hangup at phone viewport; desktop screenshot inspected. Corrected Agora CommonJS token-builder import during real integration testing.

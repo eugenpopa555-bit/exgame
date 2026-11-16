@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useServerFn } from '@tanstack/react-start';
+import { useRouter } from '@tanstack/react-router';
 import { Bell } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -13,6 +14,7 @@ export function PhonePush() {
   const { userId } = useAuth();
   const { lang } = useI18n();
   const register = useServerFn(registerPhone);
+  const router = useRouter();
   useEffect(() => {
     if (!userId || !hasAndroidPush()) return;
     let live = true;
@@ -34,7 +36,7 @@ export function PhonePush() {
       handles.push(await PushNotifications.addListener('pushNotificationActionPerformed', action => {
         if (!live) return;
         const destination = safePushDestination(action.notification.data?.path);
-        if (destination) window.location.assign(destination);
+        if (destination) void router.history.push(destination);
       }));
       if (!live) { await Promise.all(handles.map(h => h.remove())); return; }
       const permission = await PushNotifications.checkPermissions();
@@ -42,7 +44,7 @@ export function PhonePush() {
     }
     void setup().catch(() => {});
     return () => { live = false; void Promise.all(handles.map(h => h.remove())); };
-  }, [userId, register, lang]);
+  }, [userId, register, lang, router]);
   return null;
 }
 
