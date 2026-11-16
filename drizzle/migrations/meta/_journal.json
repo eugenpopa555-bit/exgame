@@ -449,6 +449,13 @@
       "when": 1794840665989,
       "tag": "0063_social_upload_500mb",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1794841278165,
+      "tag": "0064_social_post_views",
+      "breakpoints": true
     }
   ]
 }

@@ -2845,6 +2845,7 @@ export type Database = {
         Returns: undefined
       }
       social_mark_story_view: { Args: { _id: string }; Returns: undefined }
+      social_mark_view: { Args: { _id: string }; Returns: undefined }
       social_moderate: {
         Args: { _remove: boolean; _report: string }
         Returns: undefined
@@ -2872,6 +2873,7 @@ export type Database = {
           viewed_at: string
         }[]
       }
+      social_view_count: { Args: { _id: string }; Returns: number }
       social_visible: { Args: { _id: string; _user: string }; Returns: boolean }
       spin_lucky_wheel: { Args: never; Returns: Json }
       spin_reward_wheel: { Args: never; Returns: Json }

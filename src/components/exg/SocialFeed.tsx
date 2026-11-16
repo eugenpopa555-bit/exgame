@@ -20,6 +20,7 @@ import {
   Bell,
   Pencil,
   MoreVertical,
+  Eye,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -864,8 +865,9 @@ export function SocialFeed() {
                   {item.description}
                 </p>
               )}
-              <p className="mt-2 px-4 text-xs text-muted-foreground">
-                {new Date(item.publishedAt).toLocaleString()}
+              <p className="mt-2 flex items-center justify-between gap-3 px-4 text-xs text-muted-foreground">
+                <span>{new Date(item.publishedAt).toLocaleString()}</span>
+                <ViewCount id={item.id} />
               </p>
             </article>
           ))
@@ -1574,5 +1576,34 @@ function SwipeReply({
         {children}
       </article>
     </div>
+  );
+}
+
+function ViewCount({ id }: { id: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const qc = useQueryClient();
+  const q = useQuery({
+    queryKey: ["social", "views", id],
+    staleTime: 30000,
+    queryFn: async () => Number((await supabase.rpc("social_view_count", { _id: id })).data ?? 0),
+  });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => {
+      if (e?.isIntersecting) {
+        io.disconnect();
+        void supabase.rpc("social_mark_view", { _id: id }).then(() => qc.invalidateQueries({ queryKey: ["social", "views", id] }));
+      }
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [id]);
+  const n = q.data ?? 0;
+  return (
+    <span ref={ref} className="flex shrink-0 items-center gap-1">
+      <Eye size={14} />
+      {n.toLocaleString("ro-RO")} {n === 1 ? "vizualizare" : "vizualizări"}
+    </span>
   );
 }
