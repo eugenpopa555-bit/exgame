@@ -43,6 +43,7 @@ import { getFollowState, setPlayerFollow } from "@/lib/following.functions";
 import { StoredAvatar } from "./Img";
 import { useFfProfile } from "./FfProfile";
 import { useNotifications } from "@/lib/notifications";
+import { resumableUpload } from "@/lib/resumable-upload";
 import { ShareButton } from "./SocialShare";
 const words = {
   ro: {
@@ -570,6 +571,7 @@ export function SocialComposer() {
       input.current.click();
     }
   }
+  const [pct, setPct] = useState<number | null>(null);
   async function submit() {
     if (!file || busy) return;
     setBusy(true);
@@ -579,10 +581,8 @@ export function SocialComposer() {
         (await begin({ data: { kind, mime: socialMime.parse(socialFileMime(file)), bytes: file.size } }));
       setDraft(data);
       if (!uploaded) {
-        const r = await supabase.storage
-          .from("social-media")
-          .upload(data.path, file, { contentType: socialFileMime(file), upsert: false });
-        if (r.error) throw new Error();
+        setPct(0);
+        await resumableUpload("social-media", data.path, file, socialFileMime(file), setPct);
         setUploaded(true);
       }
       await publish({
@@ -597,10 +597,19 @@ export function SocialComposer() {
       toast.error(text.error);
     } finally {
       setBusy(false);
+      setPct(null);
     }
   }
   return (
     <>
+      {pct !== null && (
+        <div className="fixed inset-0 z-[130] grid place-items-center bg-background/80 backdrop-blur-sm">
+          <div className="text-center">
+            <p className="font-display text-4xl text-primary">{pct}%</p>
+            <p className="mt-2 text-sm text-muted-foreground">Se încarcă videoul… nu închide aplicația</p>
+          </div>
+        </div>
+      )}
       {intro && (
         <div
           role="dialog"
