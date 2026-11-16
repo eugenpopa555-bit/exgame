@@ -45,6 +45,7 @@ import { getFollowState, setPlayerFollow } from "@/lib/following.functions";
 import { StoredAvatar } from "./Img";
 import { useFfProfile } from "./FfProfile";
 import { useNotifications } from "@/lib/notifications";
+import { ShareButton } from "./SocialShare";
 const words = {
   ro: {
     news: "Știri",
@@ -407,6 +408,7 @@ export function SocialActions({
         <Repeat2 />
         <span>{item.reposts}</span>
       </Button>
+      <ShareButton kind={item.kind === "story" ? "story" : "postare"} id={item.id} />
       {commentsOpen && createPortal(
         <SocialComments id={item.id} onClose={() => setCommentsOpen(false)} />,
         document.body,
@@ -1125,6 +1127,9 @@ export function SocialStory({ id }: { id: string }) {
           </span>
         </button>
       )}
+      {item && mineStory && (
+        <ShareButton kind="story" id={item.id} className="fixed bottom-4 right-4 z-20 mb-[env(safe-area-inset-bottom)]" onOpenChange={(o) => setPaused(o)} />
+      )}
       {viewersOpen && (
         <div className="social-viewers">
           <header>
@@ -1162,13 +1167,16 @@ export function SocialStory({ id }: { id: string }) {
             enterKeyHint="send"
           />
           {reply.trim() ? (
-            <Button variant="ghost" size="icon" aria-label="Trimite" disabled={sending} onClick={() => void sendReply()}>
+            <Button variant="ghost" size="icon" aria-label="Trimite răspuns" disabled={sending} onClick={() => void sendReply()}>
               <Send />
             </Button>
           ) : (
-            <Button variant="ghost" size="icon" aria-label="Apreciază" aria-pressed={isLiked} className={isLiked ? "text-destructive" : ""} onClick={() => void likeStory()}>
-              <Heart fill={isLiked ? "currentColor" : "none"} />
-            </Button>
+            <>
+              <Button variant="ghost" size="icon" aria-label="Apreciază" aria-pressed={isLiked} className={isLiked ? "text-destructive" : ""} onClick={() => void likeStory()}>
+                <Heart fill={isLiked ? "currentColor" : "none"} />
+              </Button>
+              <ShareButton kind="story" id={item.id} onOpenChange={(o) => setPaused(o)} />
+            </>
           )}
         </footer>
       )}

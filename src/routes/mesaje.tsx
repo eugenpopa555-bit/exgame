@@ -1,3 +1,4 @@
+import { SharedSocialCard } from "@/components/exg/SocialShare";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -469,7 +470,7 @@ function ChatRoom({ clanId }: { clanId: string }) {
                     ) : (
                       <>
                         {m.image_path && <ChatImage path={m.image_path} />}
-                        {m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
+                        {m.body && <SharedSocialCard body={m.body} />}{m.body && !/exgame\.app\/stiri\/(story|postare)\//.test(m.body) && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
                       </>
                     )}
                     <span className="mt-0.5 block text-right text-[10px] opacity-70">
