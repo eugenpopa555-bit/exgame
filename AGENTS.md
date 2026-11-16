@@ -48,3 +48,5 @@
 - Private messages and open-KW lobby chat go through caller-bound database functions (dm_*, kw_lobby_*); DMs require friendship, a follow in either direction or a prior incoming message, and only the KW requester or clan leader can close a lobby; why: no unsolicited or forged messages.
 - Chat message actions share a collision-aware anchored menu; private conversation photos use sender/recipient paths in the existing private chat bucket and caller-bound publication checks; why: menus remain beside messages and media never widens clan or player access.
 - Chat preferences are caller-owned and favorite changes lock the caller row; reasoned reports resolve only through a role-checked atomic decision with an inbox response, preventing concurrent favorite-limit bypass and forged bans.
+
+- All chat composers share a visual-viewport-aware input; offline chat alerts reserve service-only Telegram/Firebase deliveries and recheck account presence and conversation access without inbox rows, preventing duplicate foreground alerts and leaked messages.

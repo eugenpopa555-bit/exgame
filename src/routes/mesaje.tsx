@@ -16,7 +16,7 @@ import { StoredAvatar } from "@/components/exg/Img";
 import { useFfProfile } from "@/components/exg/FfProfile";
 import { Button } from "@/components/ui/button";
 import { ImagePlus, Smile, Send } from "lucide-react";
-import { NewYearGarland } from "@/components/exg/NewYearDecor";
+import { ChatComposer } from "@/components/exg/ChatComposer";
 import { ChatMessageMenu } from "@/components/exg/ChatMessageMenu";
 import { DmInbox, DmThread } from "@/components/exg/DirectMessages";
 import { ChatReportDialog, type ChatReportTarget } from '@/components/exg/ChatReports';
@@ -178,8 +178,7 @@ function KwChat({ war, clanId }: { war: Database["public"]["Tables"]["clan_wars"
   const otherClosed = side === "from" ? war.to_closed : war.from_closed;
   return (
     <div className="flex h-full flex-col">
-      <header className="winter-garland-header relative flex shrink-0 items-center gap-3 border-b border-border bg-background/90 px-3 py-2.5 backdrop-blur">
-        <NewYearGarland />
+      <header className="relative flex shrink-0 items-center gap-3 border-b border-border bg-background/90 px-3 py-2.5 backdrop-blur">
         <BackButton />
         <StoredAvatar bucket="clan-logos" path={war.other?.logo_url ?? null} fallback={war.other?.name ?? "CL"} />
         <div className="min-w-0 flex-1">
@@ -197,7 +196,7 @@ function KwChat({ war, clanId }: { war: Database["public"]["Tables"]["clan_wars"
           const ours = m.clan_id === clanId;
           return (
             <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-              <div className={`winter-message max-w-[80%] rounded-2xl px-3 py-2 text-sm ${mine ? "bg-primary text-primary-foreground" : ours ? "bg-muted" : "border border-secondary/50 bg-secondary/15"}`}>
+              <div className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm ${mine ? "bg-primary text-primary-foreground" : ours ? "bg-muted" : "border border-secondary/50 bg-secondary/15"}`}>
                 {!mine && (
                   <button type="button" className="block text-left" onClick={() => m.user_id && profile.open({ userId: m.user_id, nickname: m.author_name ?? null, clanName: war.other?.name ?? null })}>
                     <p className="text-[11px] font-semibold opacity-80">{m.author_name ?? "—"}{!ours && war.other?.name ? ` · ${war.other.name}` : ""}</p>
@@ -234,20 +233,12 @@ function KwChat({ war, clanId }: { war: Database["public"]["Tables"]["clan_wars"
         ) : (
           <p className="text-center text-[11px] text-muted-foreground">{t("kwLeaderClose")}</p>
         )}
-        <form
-          className="winter-panel flex gap-2 rounded-lg p-1.5"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            const body = text.trim();
-            if (!body) return;
-            setText("");
-            const r = await send({ data: { warId: war.id, body } });
-            if (!r.ok) toast.error(t("error"));
-          }}
-        >
-          <input className="min-w-0 flex-1 rounded-full border border-border bg-card px-4 py-2 text-sm" value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} placeholder={t("writeMessage")} />
-          <Button type="submit" size="icon" className="rounded-full" aria-label={t("send")}><Send className="h-4 w-4" /></Button>
-        </form>
+        <ChatComposer value={text} onChange={setText} maxLength={1000} onSend={async () => {
+          const body = text.trim(); if (!body || busy) return;
+          setBusy(true);
+          try { const r = await send({ data: { warId: war.id, body } }); if (r.ok) setText(""); else toast.error(t("error")); }
+          catch { toast.error(t("error")); } finally { setBusy(false); }
+        }} disabled={busy} />
       </div>
       {profile.node}
     </div>
@@ -257,8 +248,7 @@ function KwChat({ war, clanId }: { war: Database["public"]["Tables"]["clan_wars"
 function MessagesHeader() {
   const { t } = useI18n();
   return (
-    <header className="winter-chat-header winter-garland-header relative flex shrink-0 items-center gap-3 border-b border-border bg-background/90 px-3 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur">
-      <NewYearGarland />
+    <header className="relative flex shrink-0 items-center gap-3 border-b border-border bg-background/90 px-3 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur">
       <BackButton />
 
     </header>
@@ -337,9 +327,7 @@ function ChatRoom({ clanId }: { clanId: string }) {
           setMsgs((cur) => (cur.some((x) => x.id === m.id) ? cur : [...cur, m]));
           loadAuthors([m.user_id]);
           markRead();
-          if (m.user_id !== userId && document.hidden && typeof Notification !== "undefined" && Notification.permission === "granted") {
-            new Notification(`${clan?.name ?? "EX GAMING"} — ${t("newMessage")}`, { body: m.body ?? t("photo") });
-          }
+
         } else if (p.eventType === "UPDATE") {
           const m = p.new as Msg;
           setMsgs((cur) => cur.map((x) => (x.id === m.id ? m : x)));
@@ -503,47 +491,7 @@ function ChatRoom({ clanId }: { clanId: string }) {
           </button>
         </div>
       )}
-      {emojiOpen && (
-        <div className="mx-auto grid w-[calc(100%-2rem)] max-w-sm shrink-0 grid-cols-5 gap-1 rounded-lg border border-border bg-card px-3 py-2 text-xl sm:grid-cols-10">
-          {EMOJI.map((e) => (
-            <button key={e} onClick={() => setText((v) => v + e)}>
-              {e}
-            </button>
-          ))}
-        </div>
-      )}
-      <form
-        className="grid w-full shrink-0 grid-cols-[2.5rem_minmax(0,1fr)_2rem_2.5rem] items-center gap-1 border-t border-border bg-background px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          send();
-        }}
-      >
-        <Button type="button" variant="ghost" size="icon" disabled={sending || !!editing} onClick={() => fileRef.current?.click()} className="h-8 w-8 shrink-0 text-muted-foreground" aria-label={lang === "ru" ? "Отправить фото" : "Trimite poze"} title={t("photo")}>
-          <ImagePlus />
-        </Button>
-        <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => (onFile(e.target.files?.[0]), (e.target.value = ""))} />
-        <textarea
-          rows={1}
-          value={text}
-          maxLength={2000}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              send();
-            }
-          }}
-          placeholder={t("writeMessage")}
-          className="h-9 max-h-24 min-h-9 w-full min-w-0 resize-none rounded-xl border border-border bg-card px-2 py-1.5 text-base leading-5 outline-none focus:border-primary"
-        />
-        <Button type="button" variant="ghost" size="icon" onClick={() => setEmojiOpen((v) => !v)} className="h-8 w-8 shrink-0 text-gold" aria-label="Emoji" title="Emoji" aria-expanded={emojiOpen}>
-          <Smile />
-        </Button>
-        <Button type="submit" size="icon" disabled={sending || !text.trim()} className="h-8 w-8 shrink-0 rounded-full" aria-label="Send" title="Send">
-          <Send />
-        </Button>
-      </form>
+      <ChatComposer value={text} onChange={setText} onSend={() => void send()} onPhoto={editing ? undefined : f => void onFile(f)} disabled={sending} />
       {profile.node}
     </div>
   );

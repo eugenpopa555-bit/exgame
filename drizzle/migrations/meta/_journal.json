@@ -414,6 +414,20 @@
       "when": 1794828643457,
       "tag": "0058_chat_preferences_and_reports",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1794830339251,
+      "tag": "0059_offline_chat_alerts",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1794830420849,
+      "tag": "0060_chat_alert_trigger_record_safety",
+      "breakpoints": true
     }
   ]
 }

@@ -6,6 +6,7 @@ import { ChevronLeft, Lock, LockOpen, Send } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
+import { ChatComposer } from "@/components/exg/ChatComposer";
 import { StoredAvatar } from "@/components/exg/Img";
 import { useFfProfile } from "@/components/exg/FfProfile";
 
@@ -68,7 +69,7 @@ function KwLobbyChat() {
   }
   const d = q.data;
   return (
-    <div className="fixed inset-0 z-[80] flex flex-col bg-background">
+    <div className="chat-screen fixed inset-0 z-[80] flex flex-col bg-background">
       <header className="flex shrink-0 items-center gap-2 border-b border-border bg-background/90 px-2 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))]">
         <button onClick={() => (history.length > 1 ? history.back() : go({ to: "/" }))} aria-label={L("Înapoi", "Назад")} className="grid h-11 w-11 place-items-center rounded-full border border-border bg-card">
           <ChevronLeft />
@@ -108,23 +109,7 @@ function KwLobbyChat() {
         {d && !d.open ? (
           <p className="py-2 text-center text-sm text-muted-foreground">🔒 {L("Creatorul a închis chatul.", "Создатель закрыл чат.")}</p>
         ) : (
-          <form className="flex items-center gap-3" onSubmit={(e) => { e.preventDefault(); send(); }}>
-            <StoredAvatar bucket="avatars" path={me?.avatar_url ?? null} fallback={me?.ff_nickname ?? "EX"} className="h-11 w-11 shrink-0 rounded-lg" />
-            <div className="flex min-w-0 flex-1 items-center rounded-full border border-border bg-muted/60 pl-5 pr-1.5">
-              <input
-                value={body}
-                maxLength={1000}
-                onChange={(e) => setBody(e.target.value)}
-                placeholder={L("Scrie un mesaj…", "Напиши сообщение…")}
-                className="min-w-0 flex-1 bg-transparent py-3 text-base outline-none"
-              />
-              {body.trim() && (
-                <button type="submit" disabled={busy} aria-label="Send" className="grid h-10 w-10 place-items-center text-primary">
-                  <Send size={20} />
-                </button>
-              )}
-            </div>
-          </form>
+          <ChatComposer value={body} onChange={setBody} onSend={() => void send()} disabled={busy || !userId} maxLength={1000} />
         )}
       </footer>
       {profile.node}

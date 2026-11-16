@@ -12,6 +12,7 @@ import { ImagePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { prepareImage, uploadImage } from "@/lib/storage";
 import { ChatMessageMenu, ChatPhoto } from "./ChatMessageMenu";
+import { ChatComposer } from "./ChatComposer";
 import { BackButton } from './BackButton';
 import { ChatReportDialog, type ChatReportTarget } from './ChatReports';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -273,28 +274,7 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
         {p && !p.allowed && !editing ? (
           <p className="py-2 text-center text-sm text-muted-foreground">{w.locked}</p>
         ) : (
-          <form className="flex items-center gap-3" onSubmit={(e) => { e.preventDefault(); send(); }}>
-            <Button type="button" variant="ghost" size="icon" disabled={busy || !!editing} aria-label="Trimite poze" onClick={() => file.current?.click()}><ImagePlus /></Button>
-            <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { void onPhoto(e.target.files?.[0]); e.target.value = ""; }} />
-            <div className="flex min-w-0 flex-1 items-center rounded-full border border-border bg-muted/60 pl-5 pr-1.5">
-              <textarea
-                ref={input}
-                rows={1}
-                value={body}
-                maxLength={2000}
-                placeholder={w.write}
-                aria-label={w.write}
-                onChange={(e) => setBody(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
-                className="max-h-28 min-w-0 flex-1 resize-none bg-transparent py-3 text-base outline-none placeholder:text-muted-foreground"
-              />
-              {body.trim() && (
-                <button type="submit" disabled={busy} aria-label="Send" className="grid h-10 w-10 place-items-center rounded-full text-primary">
-                  <Send size={20} />
-                </button>
-              )}
-            </div>
-          </form>
+          <ChatComposer value={body} onChange={setBody} onSend={() => void send()} onPhoto={editing ? undefined : f => void onPhoto(f)} disabled={busy} />
         )}
       </footer>
       <ChatReportDialog target={report} onClose={() => setReport(null)} />

@@ -21,8 +21,13 @@ export const Route = createFileRoute('/api/public/jobs/phone-push')({
     await deliverPhoneBatch(deliveries ?? [], async item => {
       try {
         const kind = item.kind as PushKind;
-        const { data: media, error: mediaError } = await db.from('push_deliveries').select('image_path,public_image_url,destination_path,social_notification_id,user_id').eq('id', item.id).eq('lease_id', item.lease_id).single();
+        const { data: media, error: mediaError } = await db.from('push_deliveries').select('chat_source,chat_message_id,image_path,public_image_url,destination_path,social_notification_id,user_id').eq('id', item.id).eq('lease_id', item.lease_id).single();
         if (mediaError || !media) throw new Error('Delivery authorization unavailable');
+        if (media.chat_source && media.chat_message_id) {
+          const allowed = await db.rpc('chat_alert_allowed', { _source: media.chat_source, _message: media.chat_message_id, _user: media.user_id });
+          if (allowed.error) throw new Error('Chat delivery unavailable');
+          if (!allowed.data) { await db.from('push_deliveries').update({status:'skipped'}).eq('id',item.id).eq('lease_id',item.lease_id); return; }
+        }
         if (media?.social_notification_id) {
           const allowed = await db.rpc('social_delivery_allowed', { _notification: media.social_notification_id, _user: media.user_id });
           if (allowed.error) throw new Error('Social delivery unavailable');

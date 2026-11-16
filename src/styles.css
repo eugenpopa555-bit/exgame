@@ -681,3 +681,13 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 .chat-message-menu { background: var(--card); color: var(--card-foreground); }
 .dm-unread { margin-right:.75rem; min-width:1.5rem; height:1.5rem; display:grid; place-items:center; border-radius:999px; background:var(--primary); color:var(--primary-foreground); font-size:.75rem; font-weight:700; padding:0 .4rem; }
 .dm-menu-btn { display:flex; align-items:center; gap:.75rem; width:100%; padding:.85rem 1rem; border-radius:.75rem; border:1px solid var(--border); background:var(--background); font-weight:600; text-align:left; }
+
+/* Native keyboard stays below the shared composer on Safari and Android. */
+.chat-screen { top: var(--chat-top, 0px); bottom: auto; height: var(--chat-height, 100dvh); }
+.chat-composer-wrap { flex-shrink: 0; padding: 8px 10px max(8px, env(safe-area-inset-bottom)); background: var(--background); }
+.chat-composer { display:flex; align-items:center; gap:4px; min-height:52px; padding:4px 6px; border-radius:999px; background:var(--muted); }
+.chat-composer textarea { flex:1; min-width:0; min-height:40px; max-height:112px; resize:none; background:transparent; color:var(--foreground); padding:9px 6px; font-size:16px; line-height:22px; outline:none; }
+.chat-composer textarea::placeholder { color:var(--muted-foreground); }
+.chat-composer .chat-camera { border-radius:50%; flex-shrink:0; }
+.chat-composer button { flex-shrink:0; }
+.kw-normal::before, .kw-normal::after { display:none; }

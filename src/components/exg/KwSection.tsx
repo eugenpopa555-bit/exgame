@@ -12,10 +12,8 @@ import { StoredAvatar } from "./Img";
 import { RosterPicker, RosterView, rosterOf } from "./KwRoster";
 import { btnGhost, btnSm, field } from "./ui";
 import kwBg from "@/assets/kw-bg.jpg";
-import searchIce from "@/assets/winter-search-icon.png";
 import { Button } from "@/components/ui/button";
 import { Search } from 'lucide-react';
-import { useWinter } from '@/lib/season-provider';
 
 const FORMATS = ["1v1", "2v2", "4v4", "6v6"] as const;
 
@@ -49,7 +47,6 @@ export function errText(t: (k: any) => string, e: string) {
 }
 
 export function KwSection() {
-  const winter = useWinter();
   const { t, lang } = useI18n();
   const nav = useNavigate();
   const { userId, ledClan, membership } = useAuth();
@@ -140,7 +137,7 @@ export function KwSection() {
     const own = w.from_clan_id === memberClan?.id;
     const key = `${pre}-${w.id}`;
     return (
-      <div className="winter-panel winter-kw-controls kw-request-card rounded-xl border border-border bg-card/80 p-6">
+      <div className="kw-request-card rounded-xl border border-border bg-card/80 p-6">
         <div className="flex items-center gap-3">
           <StoredAvatar bucket="clan-logos" path={c?.logo_url ?? null} fallback={c?.name ?? "CL"} className="h-10 w-10 shrink-0" />
           <div className="min-w-0 flex-1">
@@ -178,7 +175,7 @@ export function KwSection() {
 
   return (
     <>
-    <section className="winter-framed winter-feature winter-kw-controls relative overflow-hidden rounded-2xl border border-border bg-card">
+    <section className="kw-normal relative overflow-hidden rounded-2xl border border-border bg-card">
       <img src={kwBg} alt="" loading="lazy" width={1280} height={720} className="absolute inset-0 h-full w-full object-cover" />
       <div className="absolute inset-0 bg-gradient-to-b from-background/60 via-background/75 to-background/90" />
       <div className="relative space-y-4 px-7 py-8">
@@ -228,7 +225,7 @@ export function KwSection() {
             <p className="text-[11px] text-muted-foreground">{t("kwSearchOnlyReq")}</p>
             <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); runSearch(); }}>
               <input className={`${field} min-w-0 flex-1 bg-background/70`} placeholder={t("kwSearchPh")} value={q} onChange={(e) => { setQ(e.target.value); setSearched(false); }} />
-              <Button type="submit" variant="ghost" size="icon" className="winter-search-action" aria-label={t("kwSearch")} disabled={progress !== null}>{winter ? <img src={searchIce} alt="" width={40} height={40} className="h-10 w-10 object-contain" /> : <Search className="h-5 w-5" />}</Button>
+              <Button type="submit" variant="ghost" size="icon" aria-label={t("kwSearch")} disabled={progress !== null}><Search className="h-5 w-5" /></Button>
             </form>
             {progress !== null && (
               <div className="space-y-1" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>

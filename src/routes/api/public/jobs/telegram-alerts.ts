@@ -20,8 +20,13 @@ export const Route = createFileRoute('/api/public/jobs/telegram-alerts')({
     for (const item of data ?? []) {
       const save = (status: string, seconds = 120) => db.from('telegram_deliveries').update({ status, available_at: new Date(Date.now() + seconds * 1000).toISOString() }).eq('id', item.id).eq('lease_id', item.lease_id);
       try {
-        const { data: media, error: mediaError } = await db.from('telegram_deliveries').select('image_path,public_image_url,destination_path,link_label,link_url,notification_id,user_id').eq('id', item.id).eq('lease_id', item.lease_id).single();
+        const { data: media, error: mediaError } = await db.from('telegram_deliveries').select('chat_source,chat_message_id,image_path,public_image_url,destination_path,link_label,link_url,notification_id,user_id').eq('id', item.id).eq('lease_id', item.lease_id).single();
         if (mediaError || !media) throw new Error('Delivery authorization unavailable');
+        if (media.chat_source && media.chat_message_id) {
+          const allowed = await db.rpc('chat_alert_allowed', { _source: media.chat_source, _message: media.chat_message_id, _user: media.user_id });
+          if (allowed.error) throw new Error('Chat delivery unavailable');
+          if (!allowed.data) { await db.from('telegram_deliveries').update({status:'skipped'}).eq('id',item.id).eq('lease_id',item.lease_id); continue; }
+        }
         if (media?.destination_path?.startsWith('/stiri/') && media.notification_id) {
           const allowed = await db.rpc('social_delivery_allowed', { _notification: media.notification_id, _user: media.user_id });
           if (allowed.error) throw new Error('Social delivery unavailable');

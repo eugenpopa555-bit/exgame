@@ -1420,6 +1420,8 @@ export type Database = {
           available_at: string
           body_ro: string | null
           body_ru: string | null
+          chat_message_id: string | null
+          chat_source: string | null
           clan_id: string | null
           created_at: string
           destination_path: string | null
@@ -1441,6 +1443,8 @@ export type Database = {
           available_at?: string
           body_ro?: string | null
           body_ru?: string | null
+          chat_message_id?: string | null
+          chat_source?: string | null
           clan_id?: string | null
           created_at?: string
           destination_path?: string | null
@@ -1462,6 +1466,8 @@ export type Database = {
           available_at?: string
           body_ro?: string | null
           body_ru?: string | null
+          chat_message_id?: string | null
+          chat_source?: string | null
           clan_id?: string | null
           created_at?: string
           destination_path?: string | null
@@ -2228,6 +2234,8 @@ export type Database = {
           body_ro: string
           body_ru: string
           chat_id: number
+          chat_message_id: string | null
+          chat_source: string | null
           created_at: string
           destination_path: string | null
           event_key: string
@@ -2249,6 +2257,8 @@ export type Database = {
           body_ro: string
           body_ru: string
           chat_id: number
+          chat_message_id?: string | null
+          chat_source?: string | null
           created_at?: string
           destination_path?: string | null
           event_key: string
@@ -2270,6 +2280,8 @@ export type Database = {
           body_ro?: string
           body_ru?: string
           chat_id?: number
+          chat_message_id?: string | null
+          chat_source?: string | null
           created_at?: string
           destination_path?: string | null
           event_key?: string
@@ -2470,6 +2482,10 @@ export type Database = {
       can_enter_kw: { Args: { _user: string; _war: string }; Returns: boolean }
       can_see_profile: {
         Args: { _target: string; _viewer: string }
+        Returns: boolean
+      }
+      chat_alert_allowed: {
+        Args: { _message: string; _source: string; _user: string }
         Returns: boolean
       }
       chat_preference: {

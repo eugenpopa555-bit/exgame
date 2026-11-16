@@ -18,5 +18,6 @@ export function pushCopy(kind: PushKind, lang: string, ro?: string | null, ru?: 
 export function safePushDestination(path: unknown): string | null {
   if (typeof path !== 'string') return null;
   if (socialDestination(path)) return path;
+  if (/^\/mesaje\?(?:tab=clan|(?:dm|kw)=[0-9a-f-]{36})$/i.test(path) || /^\/kwchat\/[0-9a-f-]{36}$/i.test(path)) return path;
   return /^\/(?:$|mesaje$|notificari$|gaming$|gaming\/roata-norocului$|kwroom\/[0-9a-f-]{36}$)/i.test(path) ? path : null;
 }
