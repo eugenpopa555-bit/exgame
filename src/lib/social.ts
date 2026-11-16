@@ -15,7 +15,7 @@ export const socialUpload = z.object({
     .number()
     .int()
     .positive()
-    .max(50 * 1024 * 1024),
+    .max(500 * 1024 * 1024),
 });
 export function socialDescription(kind: "story" | "post", text: string) {
   if (kind === "story" && text) throw new Error("Story has no description");
@@ -61,4 +61,12 @@ export function socialDestination(value: unknown) {
   return typeof value === "string" && /^\/stiri\/(story|postare)\/[0-9a-f-]{36}$/i.test(value)
     ? value
     : null;
+}
+
+/** Phones sometimes give saved videos an empty or generic type; infer from the file name. */
+export function socialFileMime(f: { type: string; name: string }) {
+  if (socialMime.safeParse(f.type).success) return f.type;
+  const ext = f.name.split(".").pop()?.toLowerCase() ?? "";
+  const map: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", mp4: "video/mp4", m4v: "video/mp4", webm: "video/webm", mov: "video/quicktime", qt: "video/quicktime" };
+  return map[ext] ?? f.type;
 }

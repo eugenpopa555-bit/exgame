@@ -37,7 +37,7 @@ import {
   editSocial,
   likeSocialComment,
 } from "@/lib/social.functions";
-import { socialUpload, socialMime, type SocialItem, type SocialAuthor, type SocialComment } from "@/lib/social";
+import { socialUpload, socialMime, socialFileMime, type SocialItem, type SocialAuthor, type SocialComment } from "@/lib/social";
 import { getPlayer, sendFriendRequest } from "@/lib/players.functions";
 import { getFollowState, setPlayerFollow } from "@/lib/following.functions";
 import { StoredAvatar } from "./Img";
@@ -576,12 +576,12 @@ export function SocialComposer() {
     try {
       const data =
         draft ??
-        (await begin({ data: { kind, mime: socialMime.parse(file.type), bytes: file.size } }));
+        (await begin({ data: { kind, mime: socialMime.parse(socialFileMime(file)), bytes: file.size } }));
       setDraft(data);
       if (!uploaded) {
         const r = await supabase.storage
           .from("social-media")
-          .upload(data.path, file, { contentType: file.type, upsert: false });
+          .upload(data.path, file, { contentType: socialFileMime(file), upsert: false });
         if (r.error) throw new Error();
         setUploaded(true);
       }
@@ -645,14 +645,14 @@ export function SocialComposer() {
       <input
         ref={input}
         type="file"
-        accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"
+        accept="image/*,video/*"
         className="hidden"
         onChange={(e) => {
           const f = e.target.files?.[0];
           if (!f) return;
-          const v = socialUpload.safeParse({ kind, mime: f.type, bytes: f.size });
+          const v = socialUpload.safeParse({ kind, mime: socialFileMime(f), bytes: f.size });
           if (!v.success) {
-            toast.error("JPEG, PNG, WebP, GIF, MP4, WebM, MOV · max. 50 MB");
+            toast.error("JPEG, PNG, WebP, GIF, MP4, WebM, MOV · max. 500 MB");
             return;
           }
           setFile(f);
@@ -713,7 +713,7 @@ export function SocialComposer() {
               </Button>
             </header>
             {preview &&
-              (file.type.startsWith("video/") ? (
+              (socialFileMime(file).startsWith("video/") ? (
                 <video src={preview} controls playsInline className="social-preview" />
               ) : (
                 <img src={preview} alt="" className="social-preview" />
