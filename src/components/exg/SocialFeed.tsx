@@ -83,7 +83,6 @@ const words = {
     edit: "Editează",
     save: "Salvează",
     edited: "editat",
-    cancel: "Anulează",
   },
   ru: {
     news: "Новости",
@@ -124,7 +123,6 @@ const words = {
     edit: "Изменить",
     save: "Сохранить",
     edited: "изменено",
-    cancel: "Отмена",
   },
 };
 function useWords() {
