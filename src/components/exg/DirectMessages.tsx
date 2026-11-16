@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Archive, Flag, MoreVertical, Star, Trash2, Pencil, Send, X, Phone, Video } from "lucide-react";
 import { useVoiceCalls } from './VoiceCalls';
-import { CallHistory } from './CallHistory';
+import { useCallHistory, CallRow } from './CallHistory';
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
@@ -118,6 +118,7 @@ type Dm = { id: string; sender_id: string; body: string; image_path: string | nu
 export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => void }) {
   const w = useW();
   const calls = useVoiceCalls();
+  const callLog = useCallHistory(peerId);
   const { lang } = useI18n();
   const [report, setReport] = useState<ChatReportTarget | null>(null);
   const { userId, profile: me } = useAuth();
@@ -255,16 +256,18 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
         <Button variant="ghost" size="icon" disabled={!p?.allowed || calls.busy} aria-label={lang === 'ru' ? 'Видеозвонок' : 'Apel video'} title={lang === 'ru' ? 'Видеозвонок' : 'Apel video'} onClick={() => calls.start(peerId, 'video')}><Video className="size-5 text-secondary" /></Button>
       </header>
       <main className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 py-4">
-        <CallHistory peerId={peerId} />
         {msgs.data && !msgs.data.list.length && <p className="mt-10 text-center text-sm text-muted-foreground">{w.start}</p>}
-        {msgs.data?.list.map((m) => {
+        {msgs.data?.list.map((m, i, arr) => {
+          const prevAt = i ? arr[i - 1].created_at : '';
+          const before = callLog.filter(c => c.at > prevAt && c.at <= m.created_at).sort((a, b) => a.at.localeCompare(b.at));
           const mine = m.sender_id === userId;
           const ls = msgs.data?.likes.filter((l) => l.message_id === m.id) ?? [];
           const liked = ls.some((l) => l.user_id === userId);
           const rep = m.reply_to ? byId.get(m.reply_to) : null;
-          if (m.deleted) return null;
+          if (m.deleted) return before.length ? <div key={m.id}>{before.map(c => <CallRow key={c.id} c={c} />)}</div> : null;
           return (
-            <div key={m.id} className={`flex items-end gap-1 ${mine ? "flex-row-reverse" : ""}`}>
+            <div key={m.id} className="space-y-2">{before.map(c => <CallRow key={c.id} c={c} />)}
+            <div className={`flex items-end gap-1 ${mine ? "flex-row-reverse" : ""}`}>
               <div
                 className={`dm-bubble relative max-w-[78%] select-none rounded-2xl px-3.5 py-2 text-sm ${mine ? "bg-primary text-primary-foreground" : "bg-card border border-border"}`}
                 onClick={() => tap(m.id)}
@@ -292,9 +295,10 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
                 onEdit={() => { setReplyTo(null); setEditing(m); setBody(m.body); input.current?.focus(); }}
                 onDelete={async () => { const { error } = await supabase.rpc("dm_delete", { _id: m.id }); if (error) toast.error(w.error); refresh(); }} />
               {liked && <span className="sr-only">{w.like}</span>}
-            </div>
+            </div></div>
           );
         })}
+        {(() => { const ms = msgs.data?.list ?? []; const lastAt = ms.length ? ms[ms.length - 1].created_at : ''; return callLog.filter(c => c.at > lastAt).sort((a, b) => a.at.localeCompare(b.at)).map(c => <CallRow key={c.id} c={c} />); })()}
         {(() => {
           const list = msgs.data?.list.filter((m) => !m.deleted) ?? [];
           const last = list[list.length - 1];
