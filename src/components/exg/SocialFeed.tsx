@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -347,11 +348,11 @@ export function SocialActions({
   item: SocialItem;
   vertical?: boolean;
 }) {
-  const go = useNavigate();
   const text = useWords();
   const act = useServerFn(actSocial);
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
+  const [commentsOpen, setCommentsOpen] = useState(false);
   async function toggle(action: "like" | "repost") {
     setBusy(true);
     try {
@@ -379,7 +380,7 @@ export function SocialActions({
       <Button
         variant="ghost"
         aria-label={text.comments}
-        onClick={() => go({ to: "/stiri/comentarii/$id", params: { id: item.id } })}
+        onClick={() => setCommentsOpen(true)}
       >
         <MessageCircle />
         <span>{item.comments}</span>
@@ -395,6 +396,10 @@ export function SocialActions({
         <Repeat2 />
         <span>{item.reposts}</span>
       </Button>
+      {commentsOpen && createPortal(
+        <SocialComments id={item.id} onClose={() => setCommentsOpen(false)} />,
+        document.body,
+      )}
     </div>
   );
 }
@@ -1000,7 +1005,7 @@ export function SocialStory({ id }: { id: string }) {
     </div>
   );
 }
-export function SocialComments({ id }: { id: string }) {
+export function SocialComments({ id, onClose }: { id: string; onClose?: () => void }) {
   const { userId, profile: me } = useAuth();
   const text = useWords();
   const go = useNavigate();
@@ -1067,14 +1072,14 @@ export function SocialComments({ id }: { id: string }) {
     }
   }
   return (
-    <div className="social-fullscreen social-comments">
+    <div className="social-fullscreen social-comments z-[100]" onClick={(event) => event.stopPropagation()}>
       <header className="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
         <h1 className="text-xl">{text.comments}</h1>
         <Button
           variant="ghost"
           size="icon"
           aria-label={text.close}
-          onClick={() => go({ to: "/stiri/postare/$id", params: { id } })}
+          onClick={() => onClose ? onClose() : go({ to: "/stiri/postare/$id", params: { id } })}
         >
           <X />
         </Button>
