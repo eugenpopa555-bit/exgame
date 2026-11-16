@@ -230,6 +230,7 @@ export function SettingsMenu({ children }: { children?: ReactNode }) {
                 </div>
               )}
               {children}
+              <Link to="/mesaje" search={{ archive:true }} onClick={() => setOpen(false)} className="block px-5 py-3.5 text-sm">{lang === 'ru' ? 'Архив чатов' : 'Arhiva chaturilor'}</Link>
               <Link to="/confidentialitate" className="block px-5 py-3.5 text-sm text-primary">{lang === 'ru' ? 'Конфиденциальность' : 'Confidențialitate'}</Link>
               <Link to="/stergere-cont" className="block px-5 py-3.5 text-sm text-muted-foreground">{lang === 'ru' ? 'Запросить удаление аккаунта' : 'Solicită ștergerea contului'}</Link>
               <PhonePushControl />

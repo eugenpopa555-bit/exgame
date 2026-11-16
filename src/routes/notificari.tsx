@@ -89,6 +89,7 @@ function NotificationsPage() {
         ) : (
           <ul className="space-y-2">
             {data.map((n) => {
+              if (n.type === 'chat_report_response') return <li key={n.id} className="glass-card space-y-2 p-4 text-sm"><p className="whitespace-pre-wrap">{announcementBody(n,lang)}</p><p className="text-xs text-muted-foreground">{fmtDate(n.created_at,lang)}</p></li>;
               if (n.type.startsWith('social_') && n.social_item_id) return <li key={n.id} className="glass-card space-y-2 p-4 text-sm"><p>{announcementBody(n,lang)}</p><Link to={n.social_kind==='story'?'/stiri/story/$id':'/stiri/postare/$id'} params={{id:n.social_item_id}} className="text-primary">{lang==='ru'?'Открыть':'Deschide'} ›</Link><p className="text-xs text-muted-foreground">{fmtDate(n.created_at,lang)}</p></li>;
               const link = n.type === 'global_announcement' ? announcementLink(n.link_label, n.link_url) : null;
               if (n.type === 'game_playing') return (

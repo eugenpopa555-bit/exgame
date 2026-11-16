@@ -91,6 +91,96 @@ export type Database = {
         }
         Relationships: []
       }
+      chat_preferences: {
+        Row: {
+          archived: boolean
+          favorite: boolean
+          hidden: boolean
+          peer_id: string
+          user_id: string
+        }
+        Insert: {
+          archived?: boolean
+          favorite?: boolean
+          hidden?: boolean
+          peer_id: string
+          user_id: string
+        }
+        Update: {
+          archived?: boolean
+          favorite?: boolean
+          hidden?: boolean
+          peer_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_preferences_peer_id_fkey"
+            columns: ["peer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_preferences_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_reports: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          message_id: string | null
+          reason: string
+          reporter_id: string
+          response: string | null
+          status: string
+          target_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: string
+          message_id?: string | null
+          reason: string
+          reporter_id: string
+          response?: string | null
+          status?: string
+          target_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          message_id?: string | null
+          reason?: string
+          reporter_id?: string
+          response?: string | null
+          status?: string
+          target_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_reports_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_reports_target_id_fkey"
+            columns: ["target_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       clan_invites: {
         Row: {
           clan_id: string
@@ -2381,6 +2471,23 @@ export type Database = {
       can_see_profile: {
         Args: { _target: string; _viewer: string }
         Returns: boolean
+      }
+      chat_preference: {
+        Args: { _action: string; _peer: string }
+        Returns: undefined
+      }
+      chat_report: {
+        Args: {
+          _kind: string
+          _message?: string
+          _reason: string
+          _target: string
+        }
+        Returns: string
+      }
+      chat_report_decide: {
+        Args: { _ban: boolean; _id: string; _response: string }
+        Returns: undefined
       }
       claim_game_reward_checks: {
         Args: never

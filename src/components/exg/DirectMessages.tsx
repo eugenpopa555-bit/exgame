@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ChevronLeft, Heart, MessageCircle, Pencil, Send, X } from "lucide-react";
+import { Archive, Flag, MoreVertical, Star, Trash2, Pencil, Send, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
@@ -12,6 +12,9 @@ import { ImagePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { prepareImage, uploadImage } from "@/lib/storage";
 import { ChatMessageMenu, ChatPhoto } from "./ChatMessageMenu";
+import { BackButton } from './BackButton';
+import { ChatReportDialog, type ChatReportTarget } from './ChatReports';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 export type DmPeer = { id: string; nickname: string | null; avatar: string | null; level: number | null; clanName: string | null };
 
@@ -52,7 +55,13 @@ export function PlayerSquareRow({ p, sub, right, onClick }: { p: DmPeer; sub?: R
   );
 }
 
-export function DmInbox() {
+export function DmInbox({ archived = false }: { archived?: boolean }) {
+  const navigate = useNavigate();
+  const [report, setReport] = useState<ChatReportTarget | null>(null);
+  const qc = useQueryClient();
+  const prefs = useQuery({ queryKey: ['chat-preferences'], queryFn: async () => { const { data, error } = await supabase.from('chat_preferences').select('*'); if(error) throw error; return data ?? []; } });
+  const change = async (peer: string, action: string) => { const { error } = await supabase.rpc('chat_preference', { _peer: peer, _action: action }); if(error) toast.error(action === 'favorite' ? 'Maximum 3 ★' : 'Eroare'); else void qc.invalidateQueries({ queryKey:['chat-preferences'] }); };
+
   const w = useW();
   const { lang } = useI18n();
   const q = useQuery({
@@ -64,15 +73,17 @@ export function DmInbox() {
       return data ?? [];
     },
   });
-  if (q.isPending) return <p className="p-6 text-center text-muted-foreground">…</p>;
+  if (q.isPending || prefs.isPending) return <p className="p-6 text-center text-muted-foreground">…</p>;
   if (!q.data?.length) return <p className="p-6 text-center text-sm text-muted-foreground">{w.empty}</p>;
-  return (
+  const list = q.data.filter(r => { const p = prefs.data?.find(p => p.peer_id === r.peer_id); return archived ? !!p?.archived : !p?.archived && !p?.hidden; }).sort((a,b) => Number(!!prefs.data?.find(p => p.peer_id === b.peer_id)?.favorite) - Number(!!prefs.data?.find(p => p.peer_id === a.peer_id)?.favorite));
+  const ru = lang === 'ru';
+  return (<>
     <ul className="space-y-2 p-3">
-      {q.data.map((r) => (
+      {list.map((r) => (
         <li key={r.peer_id} className="ff-search-result">
-          <Link to="/mesaje" search={{ dm: r.peer_id }} className="block">
             <PlayerSquareRow
               p={{ id: r.peer_id, nickname: r.nickname, avatar: r.avatar, level: r.level, clanName: r.clan_name }}
+              onClick={() => { void navigate({to:'/mesaje',search:{dm:r.peer_id}}); }}
               sub={
                 r.last_body ? (
                   <span className={Number(r.unread) ? "font-bold text-foreground" : ""}>
@@ -81,12 +92,20 @@ export function DmInbox() {
                   </span>
                 ) : undefined
               }
-              right={Number(r.unread) ? <span className="dm-unread">{Number(r.unread)}</span> : <MessageCircle className="mr-3 h-5 w-5 shrink-0 text-secondary" />}
+              right={<div className="flex shrink-0 items-center gap-1">
+                {prefs.data?.find(p => p.peer_id === r.peer_id)?.favorite && <Star size={16} className="fill-gold text-gold" />}
+                {!!Number(r.unread) && <span className="dm-unread">{Number(r.unread)}</span>}
+                <DropdownMenu modal={false}><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={ru?'Действия чата':'Opțiuni chat'}><MoreVertical /></Button></DropdownMenuTrigger><DropdownMenuContent side="bottom" align="end">
+                  <DropdownMenuItem onSelect={() => void change(r.peer_id, archived ? 'restore' : 'archive')}><Archive />{archived ? (ru?'Разархивировать':'Dezarhivează') : (ru?'Архивировать':'Arhivează')}</DropdownMenuItem>
+                  {!archived && <DropdownMenuItem onSelect={() => void change(r.peer_id,'favorite')}><Star />{prefs.data?.find(p => p.peer_id === r.peer_id)?.favorite ? (ru?'Убрать ★':'Scoate ★') : (ru?'В избранное ★':'Favorit ★')}</DropdownMenuItem>}
+                  <DropdownMenuItem onSelect={() => void change(r.peer_id,'hide')}><Trash2 />{ru?'Удалить чат':'Șterge chatul'}</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setReport({id:r.peer_id,kind:'conversation'})}><Flag />{ru?'Пожаловаться':'Raportează'}</DropdownMenuItem>
+                </DropdownMenuContent></DropdownMenu>
+              </div>}
             />
-          </Link>
         </li>
       ))}
-    </ul>
+    </ul><ChatReportDialog target={report} onClose={() => setReport(null)} /></>
   );
 }
 
@@ -94,6 +113,7 @@ type Dm = { id: string; sender_id: string; body: string; image_path: string | nu
 
 export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => void }) {
   const w = useW();
+  const [report, setReport] = useState<ChatReportTarget | null>(null);
   const { userId, profile: me } = useAuth();
   const qc = useQueryClient();
   const profile = useFfProfile();
@@ -186,9 +206,7 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
   return (
     <div className="dm-thread flex h-full flex-col">
       <header className="flex shrink-0 items-center gap-2 border-b border-border bg-background/90 px-2 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))] backdrop-blur">
-        <button onClick={onBack} aria-label="Înapoi" className="dm-round grid h-11 w-11 shrink-0 place-items-center rounded-full border border-border bg-card">
-          <ChevronLeft />
-        </button>
+        <BackButton onBack={onBack} />
         <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => profile.open({ userId: peerId, nickname: p?.nickname ?? null })}>
           <StoredAvatar bucket="avatars" path={p?.avatar ?? null} fallback={(p?.nickname ?? "EX").slice(0, 2)} className="h-11 w-11 shrink-0 rounded-md" />
           <span className="min-w-0">
@@ -231,7 +249,7 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
                   </span>
                 )}
               </div>
-              <ChatMessageMenu time={new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} mine={mine} canEdit={mine && !!m.body}
+              <ChatMessageMenu onReport={() => setReport({id:m.sender_id,kind:"dm",message:m.id})} time={new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} mine={mine} canEdit={mine && !!m.body}
                 onLike={() => like(m.id)} onReply={() => { setEditing(null); setReplyTo(m); input.current?.focus(); }}
                 onEdit={() => { setReplyTo(null); setEditing(m); setBody(m.body); input.current?.focus(); }}
                 onDelete={async () => { const { error } = await supabase.rpc("dm_delete", { _id: m.id }); if (error) toast.error(w.error); refresh(); }} />
@@ -279,6 +297,7 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
           </form>
         )}
       </footer>
+      <ChatReportDialog target={report} onClose={() => setReport(null)} />
       {profile.node}
     </div>
   );

@@ -19,6 +19,7 @@ import { ImagePlus, Smile, Send } from "lucide-react";
 import { NewYearGarland } from "@/components/exg/NewYearDecor";
 import { ChatMessageMenu } from "@/components/exg/ChatMessageMenu";
 import { DmInbox, DmThread } from "@/components/exg/DirectMessages";
+import { ChatReportDialog, type ChatReportTarget } from '@/components/exg/ChatReports';
 
 type Msg = Database["public"]["Tables"]["messages"]["Row"];
 type Author = { id: string; ff_nickname: string | null; avatar_url: string | null };
@@ -34,7 +35,8 @@ export const Route = createFileRoute("/mesaje")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  validateSearch: (s: Record<string, unknown>): { kw?: string; dm?: string; tab?: "clan" } => ({
+  validateSearch: (s: Record<string, unknown>): { kw?: string; dm?: string; tab?: "clan"; archive?: boolean } => ({
+    ...(s['archive'] === true || s['archive'] === 'true' ? { archive:true } : {}),
     ...(typeof s["kw"] === "string" && s["kw"] ? { kw: s["kw"] } : {}),
     ...(typeof s["dm"] === "string" && /^[0-9a-f-]{36}$/i.test(s["dm"]) ? { dm: s["dm"] } : {}),
     ...(s["tab"] === "clan" ? { tab: "clan" as const } : {}),
@@ -68,15 +70,15 @@ function Messages() {
   return (
     <div className="flex h-full flex-col">
       <header className="flex shrink-0 items-center gap-2 border-b border-border bg-background px-2 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))]">
-        <BackButton />
-        <div className="grid min-w-0 flex-1 grid-cols-2 gap-1 text-xs">
+        <BackButton onBack={clanTab || search.archive ? () => nav({ search:{} }) : undefined} />
+        {clanTab && active ? <><StoredAvatar bucket="clan-logos" path={membership?.clan?.logo_url} fallback={membership?.clan?.name ?? 'CL'} /><h1 className="min-w-0 flex-1 truncate text-base">{membership?.clan?.name}</h1></> : search.archive ? <h1 className="text-base">{lang === 'ru' ? 'Архив чатов' : 'Arhiva chaturilor'}</h1> : <div className="grid min-w-0 flex-1 grid-cols-2 gap-1 text-xs">
           <Button variant={!clanTab ? "default" : "ghost"} onClick={() => nav({ search: {} })} className="h-auto min-h-10 whitespace-normal">{lang === "ru" ? "Диалоги" : "Conversații"}</Button>
           <Button variant={clanTab ? "default" : "ghost"} onClick={() => nav({ search: { tab: "clan" } })} className="h-auto min-h-10 whitespace-normal">{t("clanChat")}</Button>
-        </div>
+        </div>}
       </header>
       <div className={`min-h-0 flex-1 ${!clanTab ? "overflow-y-auto" : ""}`}>
         {!clanTab ? (
-          <DmInbox />
+          <DmInbox archived={!!search.archive} />
         ) : active ? (
           <ClanMessages clanId={membership?.clan_id ?? ""} />
         ) : (
@@ -275,6 +277,7 @@ function ChatImage({ path }: { path: string }) {
 }
 
 function ChatRoom({ clanId }: { clanId: string }) {
+  const [report, setReport] = useState<ChatReportTarget | null>(null);
   const { t, lang } = useI18n();
   const { userId, membership, isAdmin } = useAuth();
   const clan = membership?.clan;
@@ -426,10 +429,7 @@ function ChatRoom({ clanId }: { clanId: string }) {
   if (!clan) return null;
   return (
     <div className="chat-normal flex h-full flex-col">
-      <header className="relative flex shrink-0 items-center gap-3 border-b border-border bg-background px-3 py-2">
-        <StoredAvatar bucket="clan-logos" path={clan.logo_url} fallback={clan.name ?? "CL"} />
-        <h1 className="min-w-0 truncate text-base">{clan.name ?? t("clanChat")}</h1>
-      </header>
+      <ChatReportDialog target={report} onClose={() => setReport(null)} />
       {(pinnedMsg || clan.announcement) && (
         <div className="border-b border-border bg-card/80 px-4 py-2 text-xs">
           <span className="text-primary">📌 {t("pinned")}: </span>
@@ -485,7 +485,7 @@ function ChatRoom({ clanId }: { clanId: string }) {
                     </span>
                     {!!likes.data?.filter(l => l.message_id === m.id).length && <span className="text-xs">❤️ {likes.data.filter(l => l.message_id === m.id).length}</span>}
                   </div>
-                  {!m.deleted && <ChatMessageMenu time={time(m.created_at)} mine={mine} canDelete={mine || isMod} canEdit={mine && !!m.body}
+                  {!m.deleted && <ChatMessageMenu onReport={() => setReport({id:m.user_id,kind:'clan',message:m.id})} time={time(m.created_at)} mine={mine} canDelete={mine || isMod} canEdit={mine && !!m.body}
                     onLike={() => void like(m.id)} onReply={() => void act(m, "reply")} onEdit={() => void act(m, "edit")} onDelete={() => void act(m, "delete")} />}
                 </div>
               </div>

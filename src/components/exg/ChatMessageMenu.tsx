@@ -1,4 +1,4 @@
-import { Heart, MoreVertical, Pencil, Reply, Trash2 } from "lucide-react";
+import { Flag, Heart, MoreVertical, Pencil, Reply, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useI18n } from "@/lib/i18n";
@@ -9,9 +9,9 @@ export function ChatPhoto({ path }: { path: string }) {
   return url ? <a href={url} target="_blank" rel="noreferrer"><img src={url} alt="Foto" className="my-1 max-h-72 max-w-full rounded-lg object-contain" /></a> : <div className="h-36 w-48 max-w-full animate-pulse rounded-lg bg-muted" />;
 }
 
-export function ChatMessageMenu({ time, mine, canDelete = mine, canEdit = mine, onLike, onReply, onEdit, onDelete }: {
+export function ChatMessageMenu({ time, mine, canDelete = mine, canEdit = mine, onLike, onReply, onEdit, onDelete, onReport }: {
   time: string; mine: boolean; canDelete?: boolean; canEdit?: boolean;
-  onLike: () => void; onReply: () => void; onEdit: () => void; onDelete: () => void;
+  onLike: () => void; onReply: () => void; onEdit: () => void; onDelete: () => void; onReport?: () => void;
 }) {
   const ru = useI18n().lang === "ru";
   return <DropdownMenu modal={false}>
@@ -22,6 +22,7 @@ export function ChatMessageMenu({ time, mine, canDelete = mine, canEdit = mine, 
       <DropdownMenuItem className="min-h-11" onSelect={onLike}><Heart />{ru ? "Нравится" : "Apreciază"}</DropdownMenuItem>
       {canEdit && <DropdownMenuItem className="min-h-11" onSelect={onEdit}><Pencil />{ru ? "Изменить" : "Editează"}</DropdownMenuItem>}
       {canDelete && <DropdownMenuItem className="min-h-11 text-destructive" onSelect={onDelete}><Trash2 />{ru ? "Удалить" : "Șterge"}</DropdownMenuItem>}
+      {onReport && !mine && <DropdownMenuItem className="min-h-11" onSelect={onReport}><Flag />{ru ? 'Пожаловаться' : 'Raportează'}</DropdownMenuItem>}
     </DropdownMenuContent>
   </DropdownMenu>;
 }
