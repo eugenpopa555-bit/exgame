@@ -143,8 +143,8 @@ function Clans() {
       </main>
       {selectedGuild && <ClanProfileDialog key={selectedGuild} guildId={selectedGuild} onClose={() => setSelectedGuild(null)} />}
       <Dialog modal={false} open={!!membersClan} onOpenChange={(open) => { if (!open) setMembersClan(null); }}>
-        <DialogContent aria-describedby={undefined} onInteractOutside={(e) => { if (e.target instanceof Element && e.target.closest(".ff-player-overlay")) e.preventDefault(); }} className="max-h-[85dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto">
-          <DialogTitle className="break-words pr-6 text-gold">{membersClan?.name ?? t("unnamed")}</DialogTitle>
+        <DialogContent aria-describedby={undefined} onInteractOutside={(e) => { if (e.target instanceof Element && e.target.closest(".ff-player-overlay")) e.preventDefault(); }} className="fixed inset-0 left-0 top-0 z-[60] flex h-[100dvh] max-h-none w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-3 overflow-y-auto rounded-none border-0 bg-background p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:rounded-none">
+          <DialogTitle className="sticky top-0 z-10 -mx-4 -mt-1 break-words bg-background/95 px-4 py-2 pr-12 text-xl text-gold backdrop-blur">{membersClan?.name ?? t("unnamed")}</DialogTitle>
           {membersClan && <ClanMembers key={membersClan.id} clanId={membersClan.id} clanName={membersClan.name} />}
         </DialogContent>
       </Dialog>
