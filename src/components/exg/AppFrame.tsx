@@ -1,3 +1,4 @@
+import { ArrowLeft } from "lucide-react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -29,10 +30,10 @@ const tabs: { to: "/" | "/turneu" | "/mesaje" | "/clanuri" | "/profil"; key: Key
   { to: "/profil", key: "profile" },
 ];
 
-export function LangSwitch() {
+export function LangSwitch({ plain = false }: { plain?: boolean }) {
   const { lang, setLang } = useI18n();
   return (
-    <div className="winter-lang-switch flex shrink-0 rounded-full border border-border bg-card p-0.5 text-xs font-semibold">
+    <div className={`${plain ? "" : "winter-lang-switch "}flex shrink-0 rounded-full border border-border bg-card p-0.5 text-xs font-semibold`}>
       {(["ro", "ru"] as const).map((l) => (
         <Button variant="ghost" size="sm"
           key={l}
@@ -205,20 +206,16 @@ export function SettingsMenu({ children }: { children?: ReactNode }) {
         <GearIcon className="h-5 w-5" />
       </button>
       {open && createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/70 p-4 backdrop-blur-sm" onClick={() => setOpen(false)}>
-          <div
-            role="dialog"
-            aria-label={t("settings")}
-            className="winter-settings glass-card max-h-[85dvh] w-full max-w-[320px] overflow-y-auto rounded-2xl pb-4 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between px-5 pb-2 pt-4">
+        <div className="fixed inset-0 z-50 flex flex-col bg-background">
+          <div role="dialog" aria-label={t("settings")} className="flex min-h-0 flex-1 flex-col">
+            <div className="flex items-center gap-3 border-b border-border px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+              <Button size="icon" variant="outline" className="shrink-0 rounded-full" aria-label={t("back")} onClick={() => setOpen(false)}><ArrowLeft /></Button>
               <h2 className="text-lg">{t("settings")}</h2>
-              <button aria-label="×" onClick={() => setOpen(false)} className="text-2xl leading-none text-muted-foreground">×</button>
             </div>
+            <div className="mx-auto w-full max-w-xl flex-1 overflow-y-auto pb-[max(1rem,env(safe-area-inset-bottom))]">
             <div className="divide-y divide-border">
               <div className="flex items-center justify-between px-5 py-3.5 text-sm">
-                {t("language")} <LangSwitch />
+                {t("language")} <LangSwitch plain />
               </div>
               <button className="flex w-full items-center justify-between px-5 py-3.5 text-sm" onClick={() => setShowRules((v) => !v)}>
                 {t("rules")} <span className={`text-muted-foreground transition-transform ${showRules ? "rotate-90" : ""}`}>›</span>
@@ -235,6 +232,7 @@ export function SettingsMenu({ children }: { children?: ReactNode }) {
               <Link to="/stergere-cont" className="block px-5 py-3.5 text-sm text-muted-foreground">{lang === 'ru' ? 'Запросить удаление аккаунта' : 'Solicită ștergerea contului'}</Link>
               <PhonePushControl />
               <TelegramConnect settings />
+            </div>
             </div>
           </div>
         </div>,
