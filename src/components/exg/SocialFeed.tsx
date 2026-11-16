@@ -529,6 +529,7 @@ export function SocialComposer() {
   const [draft, setDraft] = useState<{ id: string; path: string } | null>(null);
   const [uploaded, setUploaded] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [intro, setIntro] = useState(true);
   const input = useRef<HTMLInputElement>(null);
   const begin = useServerFn(beginSocial);
   const publish = useServerFn(publishSocial);
@@ -581,7 +582,37 @@ export function SocialComposer() {
   }
   return (
     <>
-      <Button variant="ghost" size="icon" aria-label={text.publish} onClick={() => setChoice(true)}>
+      {intro && (
+        <div
+          role="dialog"
+          aria-label="Ghid postare"
+          className="fixed inset-0 z-[90] flex flex-col items-center justify-center gap-4 bg-background/90 px-8 text-center backdrop-blur-sm animate-in fade-in"
+        >
+          <span className="text-5xl animate-bounce">🎬</span>
+          <p className="font-display text-xl text-foreground">Încearcă să postezi un video!</p>
+          <p className="text-base text-muted-foreground">
+            Acumulând <b className="text-primary">100 LIKE</b> primești{" "}
+            <b className="text-primary">1 VOUCHER</b> pe o săptămână 🙂
+          </p>
+          <p className="text-sm text-muted-foreground">Apasă pe ➕ de sus ca să pui story sau postare.</p>
+          <Button className="mt-2 w-48 rounded-full" onClick={() => setIntro(false)}>
+            Am înțeles
+          </Button>
+          <Button variant="ghost" className="text-muted-foreground" onClick={() => setIntro(false)}>
+            Skip
+          </Button>
+        </div>
+      )}
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label={text.publish}
+        className={intro ? "relative z-[95] rounded-full bg-primary text-primary-foreground ring-4 ring-primary/40 animate-pulse" : undefined}
+        onClick={() => {
+          setIntro(false);
+          setChoice(true);
+        }}
+      >
         <Plus size={29} />
       </Button>
       <input
