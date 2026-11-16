@@ -34,7 +34,7 @@ export function VoiceCallsProvider({ children }: { children: ReactNode }) {
   const update = (next: VoiceCall | null) => { current.current = next; setCall(next); };
   const errorText = (error: unknown) => {
     const code = typeof error === 'object' && error && 'code' in error ? String(error.code) : '';
-    if (/PERMISSION|NOT_ALLOWED/.test(code)) return ru ? 'Разреши доступ к микрофону в настройках телефона.' : 'Permite accesul la microfon în setările telefonului.';
+    if (/PERMISSION|NOT_ALLOWED/.test(code) || (error instanceof Error && error.name === 'NotAllowedError')) return ru ? 'Разреши доступ к микрофону в настройках телефона.' : 'Permite accesul la microfon în setările telefonului.';
     return error instanceof Error ? error.message : (ru ? 'Не удалось подключить звонок.' : 'Nu s-a putut conecta apelul.');
   };
 
@@ -80,6 +80,12 @@ export function VoiceCallsProvider({ children }: { children: ReactNode }) {
     let stopped = false;
     let localClient: IAgoraRTCClient | null = null;
     let localMic: IMicrophoneAudioTrack | null = null;
+    const timeout = setTimeout(() => {
+      if (stopped) return;
+      toast.error(ru ? 'Не удалось подключиться к Agora. Проверь интернет и настройки проекта.' : 'Nu s-a putut conecta la Agora. Verifică internetul și setările proiectului.');
+      void action({ data: { action: 'end', id } }).catch(() => {});
+      update(null);
+    }, 30000);
     setMuted(false); setConnected(false);
     const connect = async () => {
       try {
@@ -89,7 +95,7 @@ export function VoiceCallsProvider({ children }: { children: ReactNode }) {
         localClient = Agora.createClient({ mode: 'rtc', codec: 'vp8' });
         client.current = localClient;
         const rtc = localClient;
-        rtc.on('user-published', async (remote, media) => { if (media !== 'audio' || stopped) return; try { await rtc.subscribe(remote, media); if (!stopped) { remote.audioTrack?.play(); setConnected(true); } } catch { if (!stopped) toast.error(ru ? 'Не удалось воспроизвести звук' : 'Nu s-a putut reda sunetul'); } });
+        rtc.on('user-published', async (remote, media) => { if (media !== 'audio' || stopped) return; try { await rtc.subscribe(remote, media); if (!stopped) { clearTimeout(timeout); remote.audioTrack?.play(); setConnected(true); } } catch { if (!stopped) toast.error(ru ? 'Не удалось воспроизвести звук' : 'Nu s-a putut reda sunetul'); } });
         rtc.on('user-left', () => { if (!stopped) { void action({ data: { action: 'end', id } }).catch(() => {}); update(null); } });
         rtc.on('connection-state-change', state => { if (!stopped && state !== 'CONNECTED') setConnected(false); });
         rtc.on('token-privilege-will-expire', async () => {
@@ -106,7 +112,7 @@ export function VoiceCallsProvider({ children }: { children: ReactNode }) {
       }
     };
     void connect();
-    return () => { stopped = true; localMic?.close(); mic.current = null; localClient?.removeAllListeners(); void localClient?.leave().catch(() => {}); client.current = null; setConnected(false); };
+    return () => { stopped = true; clearTimeout(timeout); localMic?.close(); mic.current = null; localClient?.removeAllListeners(); void localClient?.leave().catch(() => {}); client.current = null; setConnected(false); };
   }, [call?.id, call?.status, userId, action]);
 
   useEffect(() => {
@@ -120,7 +126,13 @@ export function VoiceCallsProvider({ children }: { children: ReactNode }) {
     const id = current.current?.id;
     if (!id || locked.current) return;
     locked.current = true; setBusy(true);
-    try { const result = await action({ data: { action: kind, id } }); update(kind === 'accept' ? result.call : null); }
+    try {
+      if (kind === 'accept') {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach(track => track.stop());
+      }
+      const result = await action({ data: { action: kind, id } }); update(kind === 'accept' ? result.call : null);
+    }
     catch (error) { toast.error(errorText(error)); }
     finally { locked.current = false; setBusy(false); }
   }

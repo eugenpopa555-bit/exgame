@@ -15,12 +15,16 @@ export const voiceAction = createServerFn({ method: 'POST' })
       if (!appId || !certificate) throw new Error('Agora nu este configurat / Agora не настроен');
       if (!/^[a-f\d]{32}$/i.test(appId) || !/^[a-f\d]{32}$/i.test(certificate)) throw new Error('Verifică datele proiectului Agora / Проверь данные проекта Agora');
     }
-    const { data: row, error } = await context.supabase.rpc('voice_call', { _action: data.action, _id: data.id, _peer: data.peer });
+    const { data: row, error } = await context.supabase.rpc('voice_call', { _action: data.action, ...(data.id ? { _id: data.id } : {}), ...(data.peer ? { _peer: data.peer } : {}) });
     if (error) throw new Error(error.message === 'Busy' ? 'Jucătorul este deja într-un apel / Игрок уже в звонке' : error.message);
     const call = row as VoiceCall | null;
     if (data.action !== 'join' || !call || !appId || !certificate) return { call, access: null };
     // Only the accepted call's participant gets a token, bound to their own account.
-    const { RtcTokenBuilder, RtcRole } = await import('agora-token');
+    const module = await import('agora-token');
+    // Vite's external CommonJS interop exposes Agora's builders on default.
+    const { RtcTokenBuilder, RtcRole } = 'default' in module
+      ? module.default as typeof import('agora-token')
+      : module;
     const channel = `exg_${call.id}`;
     const token = RtcTokenBuilder.buildTokenWithUserAccount(appId, certificate, channel, context.userId, RtcRole.PUBLISHER, 300, 300);
     if (!token) throw new Error('Agora: acces indisponibil / доступ недоступен');
