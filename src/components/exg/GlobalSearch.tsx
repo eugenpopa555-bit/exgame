@@ -12,6 +12,7 @@ import { setPlayerFollow } from "@/lib/following.functions";
 import { useQueryClient } from "@tanstack/react-query";
 import { StoredAvatar } from "./Img";
 import { PrimeBadge } from "./PrimeBadge";
+import { PlayerClanName } from "./PlayerClanName";
 import { FfProfileDialog } from "./FfProfile";
 import { btn, btnGhost, btnSm, field } from "./ui";
 import { Button } from "@/components/ui/button";
@@ -207,7 +208,7 @@ export function GlobalSearch() {
                             <span className="ff-search-copy">
                               <b className="ff-search-name">{p.nickname ?? "—"}</b>
                               <span className="ff-search-details">
-                                <span className="ff-search-clan">{p.clanName ?? L("Fără clan", "Без клана")}</span>
+                                <PlayerClanName player={p} />
                                 <span className="ff-search-level">{L("Nv.", "Ур.")}{p.level ?? "—"}</span>
                               </span>
                             </span>

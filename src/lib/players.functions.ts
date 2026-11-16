@@ -22,6 +22,8 @@ export type PublicPlayer = {
   avatar: string | null;
   clanId: string | null;
   clanName: string | null;
+  guildId?: string | null;
+  clanStatus?: "known" | "none" | "unavailable";
   registered: boolean;
   prime?: number | null;
 };
@@ -31,8 +33,8 @@ async function publicRows(ids: string[]) {
   const db = await admin();
   if (!ids.length) return new Map<string, PublicPlayer>();
   const [{ data: ps }, { data: ms }] = await Promise.all([
-    db.from("profiles").select("id, ff_uid, ff_nickname, ff_level, ff_region, avatar_url, banned").in("id", ids),
-    db.from("clan_members").select("user_id, clan_id, clans(name)").in("user_id", ids).eq("status", "active"),
+    db.from("profiles").select("id, ff_uid, ff_nickname, ff_level, ff_region, ff_guild_id, ff_status, avatar_url, banned").in("id", ids),
+    db.from("clan_members").select("user_id, clan_id, clans(name, guild_id)").in("user_id", ids).eq("status", "active"),
   ]);
   const map = new Map<string, PublicPlayer>();
   for (const p of ps ?? []) {
@@ -40,11 +42,34 @@ async function publicRows(ids: string[]) {
     const m = (ms ?? []).find((x) => x.user_id === p.id) as any;
     map.set(p.id, {
       id: p.id, uid: p.ff_uid, nickname: p.ff_nickname, level: p.ff_level, region: p.ff_region, avatar: p.avatar_url,
-      clanId: m?.clan_id ?? null, clanName: m?.clans?.name ?? null, registered: true,
+      // Retain app identity only when it matches the last verified game guild.
+      clanId: p.ff_guild_id && p.ff_guild_id === m?.clans?.guild_id ? m.clan_id : null,
+      clanName: p.ff_guild_id && p.ff_guild_id === m?.clans?.guild_id ? m.clans.name : null,
+      guildId: p.ff_guild_id ?? null,
+      clanStatus: p.ff_guild_id ? "known" : p.ff_status === "verified" ? "none" : "unavailable",
+      registered: true,
     });
   }
   return map;
 }
+
+/** Fresh, minimal game affiliation for visible registered-player rows. No membership writes. */
+export const playerGameClan = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: { id: string }) => ({ id: uuid(d.id) }))
+  .handler(async ({ data }) => {
+    const db = await admin();
+    const { data: player, error } = await db.from("profiles")
+      .select("ff_uid, ff_region, banned").eq("id", data.id).maybeSingle();
+    if (error) throw error;
+    if (!player?.ff_uid || player.banned) return { status: "unavailable" as const, guildId: null, clanName: null };
+    const result = await lookupAccount(player.ff_region ?? "EU", player.ff_uid);
+    return {
+      status: result.status,
+      guildId: result.data?.guildId ?? null,
+      clanName: result.data?.clan?.name ?? null,
+    };
+  });
 
 export const searchPlayers = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -70,7 +95,9 @@ export const searchPlayers = createServerFn({ method: "POST" })
           region: ff.data?.serverRegion ?? reg?.region ?? null,
           avatar: reg?.avatar ?? null,
           clanId: reg?.clanId ?? null,
-          clanName: reg?.clanName ?? ff.data?.clan?.name ?? null,
+          clanName: ff.data ? ff.data.clan?.name ?? null : reg?.clanName ?? null,
+          guildId: ff.data ? ff.data.guildId : reg?.guildId ?? null,
+          clanStatus: ff.data ? ff.data.guildId ? "known" : "none" : "unavailable",
           registered: !!reg,
           prime: ff.data?.prime ?? null,
         }],

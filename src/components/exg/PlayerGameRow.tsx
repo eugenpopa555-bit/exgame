@@ -8,6 +8,7 @@ import { setPlayerFollow } from "@/lib/following.functions";
 import { mutualFriends, type PublicPlayer, type SearchMeta } from "@/lib/players.functions";
 import { StoredAvatar } from "./Img";
 import { PrimeBadge } from "./PrimeBadge";
+import { PlayerClanName } from "./PlayerClanName";
 
 /** Game-style player row shared by search-like lists: square photo, gold name, clan + level, follow and mutual friends. */
 export function PlayerGameRow({ p, meta, onMeta, onOpen }: {
@@ -51,7 +52,7 @@ export function PlayerGameRow({ p, meta, onMeta, onOpen }: {
           <span className="ff-search-copy">
             <b className="ff-search-name">{p.nickname ?? "—"}</b>
             <span className="ff-search-details">
-              <span className="ff-search-clan">{p.clanName ?? L("Fără clan", "Без клана")}</span>
+              <PlayerClanName player={p} />
               <span className="ff-search-level">{L("Nv.", "Ур.")}{p.level ?? "—"}</span>
             </span>
           </span>
