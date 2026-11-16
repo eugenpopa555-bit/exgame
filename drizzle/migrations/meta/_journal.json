@@ -505,6 +505,13 @@
       "when": 1794856445808,
       "tag": "0071_conversation_calls_and_missed_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1794859106469,
+      "tag": "0072_tighten_permissive_read_policies",
+      "breakpoints": true
     }
   ]
 }
