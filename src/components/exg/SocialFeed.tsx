@@ -199,17 +199,6 @@ export function SocialMedia({
       ) : (
         <span className="text-muted-foreground text-sm">{failed ? text.unavailable : "…"}</span>
       )}
-      {onOpen && (
-        <Button
-          size="icon"
-          variant="ghost"
-          className="social-expand"
-          aria-label={text.post}
-          onClick={onOpen}
-        >
-          <Film size={18} />
-        </Button>
-      )}
     </div>
   );
 }

@@ -149,7 +149,6 @@
 .social-media { position:relative; display:grid; place-items:center; width:100%; aspect-ratio:4/5; background:var(--background); overflow:hidden; }
 .social-media img,.social-media video { width:100%; height:100%; object-fit:contain; }
 .social-media-open { aspect-ratio:auto; height:100%; }
-.social-expand { position:absolute; left:12px; bottom:12px; background:var(--background); }
 .social-actions { display:flex; gap:8px; padding:8px; }
 .social-actions button { gap:6px; }
 .social-actions-vertical { flex-direction:column; padding:0; }
