@@ -886,7 +886,7 @@ export function SocialStory({ id }: { id: string }) {
   );
 }
 export function SocialComments({ id }: { id: string }) {
-  const { userId } = useAuth();
+  const { userId, profile: me } = useAuth();
   const text = useWords();
   const go = useNavigate();
   const qc = useQueryClient();
@@ -1027,29 +1027,48 @@ export function SocialComments({ id }: { id: string }) {
           ))}
         </div>
         <form
-          className="flex items-end gap-2"
+          className="flex items-center gap-3"
           onSubmit={(e) => {
             e.preventDefault();
             send();
           }}
         >
-          <textarea
-            ref={inputRef}
-            aria-label={text.comment}
-            placeholder={text.comment}
-            value={body}
-            maxLength={1000}
-            onChange={(e) => setBody(e.target.value)}
-            className="h-12 max-h-28 min-w-0 flex-1 resize-none rounded border border-border bg-muted p-3 text-sm"
+          <StoredAvatar
+            bucket="avatars"
+            path={me?.avatar_url ?? null}
+            fallback={me?.nickname ?? "EX"}
+            className="h-12 w-12 shrink-0 rounded-lg"
           />
-          <Button
-            type="submit"
-            size="icon"
-            disabled={busy || !body.trim()}
-            aria-label={text.comments}
-          >
-            <Send size={20} />
-          </Button>
+          <div className="flex min-w-0 flex-1 items-center rounded-full border border-border bg-muted/60 pl-5 pr-1.5">
+            <textarea
+              ref={inputRef}
+              rows={1}
+              aria-label={text.comment}
+              placeholder={text.comment}
+              value={body}
+              maxLength={1000}
+              onChange={(e) => setBody(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  send();
+                }
+              }}
+              className="max-h-28 min-w-0 flex-1 resize-none bg-transparent py-3.5 text-base outline-none placeholder:text-muted-foreground"
+            />
+            {body.trim() && (
+              <Button
+                type="submit"
+                size="icon"
+                variant="ghost"
+                className="h-10 w-10 shrink-0 rounded-full text-primary"
+                disabled={busy}
+                aria-label={text.comments}
+              >
+                <Send size={20} />
+              </Button>
+            )}
+          </div>
         </form>
       </footer>
       {guide && !!q.data?.pages.flat().length && (
