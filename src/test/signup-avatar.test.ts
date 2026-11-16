@@ -6,7 +6,7 @@ vi.mock("@tanstack/react-start", () => ({
     let validate = (input: unknown) => input;
     const builder = {
       middleware: () => builder,
-      inputValidator: (fn: typeof validate) => { validate = fn; return builder; },
+      validator: (fn: typeof validate) => { validate = fn; return builder; },
       handler: (fn: (args: { data: unknown }) => unknown) => (args: { data: unknown }) => fn({ data: validate(args.data) }),
     };
     return builder;

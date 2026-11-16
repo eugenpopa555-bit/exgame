@@ -5,7 +5,7 @@ vi.mock("@tanstack/react-start", () => ({
   createServerFn: () => {
     const builder = {
       middleware: () => builder,
-      inputValidator: () => builder,
+      validator: () => builder,
       handler: (handler: unknown) => handler,
     };
     return builder;

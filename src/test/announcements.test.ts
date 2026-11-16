@@ -6,7 +6,7 @@ vi.mock('@tanstack/react-start', () => ({ createServerFn: () => {
   let validate = (input: unknown) => input;
   const builder = {
     middleware: () => builder,
-    inputValidator: (fn: typeof validate) => { validate = fn; return builder; },
+    validator: (fn: typeof validate) => { validate = fn; return builder; },
     handler: (fn: (value: unknown) => unknown) => (input: { data: unknown }) => fn({ data: validate(input.data), context: { userId: '11111111-1111-4111-8111-111111111111', supabase: { rpc: mocks.role } } }),
   };
   return builder;

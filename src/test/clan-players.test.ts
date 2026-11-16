@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ visible: vi.fn(), adminFrom: vi.fn(), memberEq: vi.fn() }));
 vi.mock("@tanstack/react-start", () => ({ createServerFn: () => {
-  const builder = { middleware: () => builder, inputValidator: () => builder, handler: (fn: unknown) => fn };
+  const builder = { middleware: () => builder, validator: () => builder, handler: (fn: unknown) => fn };
   return builder;
 } }));
 vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: {} }));

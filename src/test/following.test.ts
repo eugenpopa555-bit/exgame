@@ -5,7 +5,7 @@ const viewer = "11111111-1111-4111-8111-111111111111";
 const target = "22222222-2222-4222-8222-222222222222";
 vi.mock("@tanstack/react-start", () => ({ createServerFn: () => {
   let validate = (v: unknown) => v;
-  const builder = { middleware: () => builder, inputValidator: (fn: typeof validate) => { validate = fn; return builder; }, handler: (fn: (v: unknown) => unknown) => (v: { data: unknown }) => fn({ data: validate(v.data), context: { userId: "11111111-1111-4111-8111-111111111111", supabase: { rpc: mock.rpc, from: () => ({ upsert: mock.upsert, delete: mock.delete }) } } }) };
+  const builder = { middleware: () => builder, validator: (fn: typeof validate) => { validate = fn; return builder; }, handler: (fn: (v: unknown) => unknown) => (v: { data: unknown }) => fn({ data: validate(v.data), context: { userId: "11111111-1111-4111-8111-111111111111", supabase: { rpc: mock.rpc, from: () => ({ upsert: mock.upsert, delete: mock.delete }) } } }) };
   return builder;
 } }));
 vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: {} }));
