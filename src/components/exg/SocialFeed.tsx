@@ -374,7 +374,7 @@ export function SocialActions({
   async function toggle(action: "like" | "repost") {
     setBusy(true);
     try {
-      const preview = action === "repost" && !item.reposted ? captureRepostPreview(item.id) : undefined;
+      const preview = action === "repost" && !item.reposted ? await captureRepostPreview(item.id) : undefined;
       await act({ data: { id: item.id, action, preview } });
       await qc.invalidateQueries({ queryKey: ["social"] });
     } catch {

@@ -11,9 +11,17 @@ export function decodeRepostPreview(value: string): Uint8Array {
 }
 
 /** Capture only the actual mounted post media, never another player's profile. */
-export function captureRepostPreview(id: string): string | undefined {
+export async function captureRepostPreview(id: string): Promise<string | undefined> {
   const elements = document.querySelectorAll<HTMLVideoElement | HTMLImageElement>(`[data-social-media="${id}"] video, [data-social-media="${id}"] img`);
   for (const media of elements) {
+    if (media instanceof HTMLVideoElement && (!media.videoWidth || media.readyState < 2)) {
+      await new Promise<void>((resolve) => {
+        const done = () => { clearTimeout(timer); media.removeEventListener('loadeddata', done); media.removeEventListener('error', done); resolve(); };
+        const timer = setTimeout(done, 5000);
+        media.addEventListener('loadeddata', done, { once: true });
+        media.addEventListener('error', done, { once: true });
+      });
+    }
     const width = media instanceof HTMLVideoElement ? media.videoWidth : media.naturalWidth;
     const height = media instanceof HTMLVideoElement ? media.videoHeight : media.naturalHeight;
     if (!width || !height) continue;
