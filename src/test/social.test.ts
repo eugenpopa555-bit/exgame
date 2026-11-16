@@ -13,12 +13,12 @@ describe("social content rules", () => {
     expect(storyAvailable(expiry, start + 86400000 - 1)).toBe(true);
     expect(storyAvailable(expiry, start + 86400000)).toBe(false);
   });
-  it("media is limited to photos and videos at 50 MB", () => {
+  it("media is limited to photos and videos at 500 MB", () => {
     expect(
-      socialUpload.safeParse({ kind: "post", mime: "video/mp4", bytes: 52428800 }).success,
+      socialUpload.safeParse({ kind: "post", mime: "video/mp4", bytes: 524288000 }).success,
     ).toBe(true);
     expect(
-      socialUpload.safeParse({ kind: "post", mime: "video/mp4", bytes: 52428801 }).success,
+      socialUpload.safeParse({ kind: "post", mime: "video/mp4", bytes: 524288001 }).success,
     ).toBe(false);
     expect(
       socialUpload.safeParse({ kind: "story", mime: "application/pdf", bytes: 10 }).success,
