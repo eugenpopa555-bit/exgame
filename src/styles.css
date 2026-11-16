@@ -665,3 +665,10 @@ body:not(.winter-app) .lucky-start { background: var(--primary); color: var(--pr
 .gaming-winners-footer { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
 @keyframes gaming-guide-glow { 50% { box-shadow: 0 0 20px var(--secondary), 0 0 36px color-mix(in oklch, var(--secondary) 75%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .gaming-guide-pulse { animation: none; } }
+
+.social-swipe-guide { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 1.5rem; background: color-mix(in oklab, var(--background) 70%, transparent); backdrop-filter: blur(4px); }
+.social-swipe-guide-card { width: min(320px, 100%); display: grid; gap: 1rem; padding: 1.5rem; border-radius: 1rem; border: 1px solid var(--border); background: var(--card); color: var(--card-foreground); }
+.social-swipe-hand { font-size: 2.5rem; text-align: center; animation: social-hand 1.4s ease-in-out infinite; }
+.social-swipe-nudge { animation: social-nudge 1.6s ease-in-out infinite; }
+@keyframes social-hand { 0%,100% { transform: translateX(-20px); } 50% { transform: translateX(20px); } }
+@keyframes social-nudge { 0%,60%,100% { transform: translateX(0); } 30% { transform: translateX(28px); } }

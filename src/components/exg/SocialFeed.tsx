@@ -20,6 +20,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ArrowLeft,
+  Bell,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -33,12 +34,12 @@ import {
   readSocial,
   readSocialComments,
   deleteSocialComment,
+  readLikedSocial,
 } from "@/lib/social.functions";
 import { socialUpload, socialMime, type SocialItem, type SocialAuthor } from "@/lib/social";
 import { getPlayer, sendFriendRequest } from "@/lib/players.functions";
 import { StoredAvatar } from "./Img";
 import { useFfProfile } from "./FfProfile";
-import { LangSwitch } from "./AppFrame";
 import { useNotifications } from "@/lib/notifications";
 const words = {
   ro: {
@@ -73,6 +74,12 @@ const words = {
     previousStory: "Story anterior",
     nextStory: "Story următor",
     notifications: "Notificări",
+    liked: "Postări apreciate",
+    noLiked: "Nu ai apreciat încă nicio postare",
+    swipeGuide: "Trage în dreapta pentru a răspunde la comentariu",
+    dontRemind: "Nu-mi mai aminti",
+    ok: "Am înțeles",
+    reply: "Răspunde",
   },
   ru: {
     news: "Новости",
@@ -106,6 +113,12 @@ const words = {
     previousStory: "Предыдущая история",
     nextStory: "Следующая история",
     notifications: "Уведомления",
+    liked: "Понравившиеся публикации",
+    noLiked: "Вы ещё не отметили ни одной публикации",
+    swipeGuide: "Проведите вправо, чтобы ответить на комментарий",
+    dontRemind: "Больше не напоминать",
+    ok: "Понятно",
+    reply: "Ответить",
   },
 };
 function useWords() {
@@ -582,6 +595,12 @@ export function SocialFeed() {
   const { userId } = useAuth();
   const go = useNavigate();
   const notifications = useNotifications();
+  const [likedOnly, setLikedOnly] = useState(false);
+  const liked = useQuery({
+    queryKey: ["social", "liked", userId],
+    enabled: !!userId && likedOnly,
+    queryFn: () => readLikedSocial(),
+  });
   const q = useInfiniteQuery({
     queryKey: ["social", "feed", userId],
     enabled: !!userId,
@@ -605,12 +624,24 @@ export function SocialFeed() {
       <header className="social-feed-header">
         <SocialComposer />
         <h1 className="font-display text-xl">{text.forYou}</h1>
-        <Link to="/notificari" className="relative p-2" aria-label={text.notifications}>
-          <Heart />
-          {notifications.unread > 0 && (
-            <span className="absolute right-0 top-0 h-2 w-2 rounded-full bg-destructive" />
-          )}
-        </Link>
+        <div className="flex items-center">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={text.liked}
+            aria-pressed={likedOnly}
+            className={likedOnly ? "text-destructive" : ""}
+            onClick={() => setLikedOnly((v) => !v)}
+          >
+            <Heart fill={likedOnly ? "currentColor" : "none"} />
+          </Button>
+          <Link to="/notificari" className="relative p-2" aria-label={text.notifications}>
+            <Bell />
+            {notifications.unread > 0 && (
+              <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-destructive" />
+            )}
+          </Link>
+        </div>
       </header>
       <div className="social-story-strip">
         {groups.map((i) => (
@@ -645,15 +676,16 @@ export function SocialFeed() {
             {text.error} ↻
           </Button>
         )}
-        {q.isPending ? (
+        {likedOnly && <h2 className="px-4 py-3 text-lg text-destructive">{text.liked}</h2>}
+        {(likedOnly ? liked.isPending : q.isPending) ? (
           <p className="p-6 text-center">…</p>
-        ) : !q.data?.pages.flat().length ? (
+        ) : !(likedOnly ? liked.data : q.data?.pages.flat())?.length ? (
           <div className="py-16 text-center">
             <Image className="mx-auto mb-4 h-12 w-12 text-secondary" />
-            <h2>{text.empty}</h2>
+            <h2>{likedOnly ? text.noLiked : text.empty}</h2>
           </div>
         ) : (
-          q.data.pages.flat().map((item) => (
+          (likedOnly ? (liked.data ?? []) : (q.data?.pages.flat() ?? [])).map((item) => (
             <article key={item.id} className="border-b border-border pb-4">
               {!!item.repostedBy?.length && (
                 <p className="px-4 py-2 text-xs text-secondary">
@@ -682,7 +714,7 @@ export function SocialFeed() {
             </article>
           ))
         )}
-        {q.hasNextPage && (
+        {!likedOnly && q.hasNextPage && (
           <Button
             variant="outline"
             className="m-4"
@@ -693,9 +725,6 @@ export function SocialFeed() {
           </Button>
         )}
       </main>
-      <div className="flex justify-center py-3">
-        <LangSwitch />
-      </div>
     </>
   );
 }
@@ -891,6 +920,20 @@ export function SocialComments({ id }: { id: string }) {
   const profile = useFfProfile();
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
+  const [guide, setGuide] = useState(false);
+  const [remember, setRemember] = useState(false);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    setGuide(localStorage.getItem("exg-swipe-guide-off") !== "1");
+  }, []);
+  function closeGuide() {
+    if (remember) localStorage.setItem("exg-swipe-guide-off", "1");
+    setGuide(false);
+  }
+  function replyTo(nick: string | null) {
+    setBody((b) => `@${nick ?? "EX"} ${b.replace(/^@\S+\s/, "")}`.slice(0, 1000));
+    inputRef.current?.focus();
+  }
   const q = useInfiniteQuery({
     queryKey: ["social", "comments", id, userId],
     enabled: !!userId,
@@ -930,8 +973,13 @@ export function SocialComments({ id }: { id: string }) {
         ) : q.isPending ? (
           <p>…</p>
         ) : (
-          q.data?.pages.flat().map((c) => (
-            <article key={c.id} className="flex items-start gap-3">
+          q.data?.pages.flat().map((c, idx) => (
+            <SwipeReply
+              key={c.id}
+              hint={guide && idx === 0}
+              label={text.reply}
+              onReply={() => replyTo(c.author.nickname)}
+            >
               <Button
                 variant="ghost"
                 className="h-auto shrink-0 p-0"
@@ -947,7 +995,13 @@ export function SocialComments({ id }: { id: string }) {
               </Button>
               <div className="min-w-0 flex-1">
                 <p className="text-sm">
-                  <strong className="text-gold">{c.author.nickname}</strong>
+                  <button
+                    type="button"
+                    className="font-bold text-gold"
+                    onClick={() => profile.open({ userId: c.author.id, nickname: c.author.nickname })}
+                  >
+                    {c.author.nickname}
+                  </button>
                   <span className="ml-2 text-xs text-muted-foreground">
                     {new Date(c.createdAt).toLocaleString()}
                   </span>
@@ -971,7 +1025,7 @@ export function SocialComments({ id }: { id: string }) {
                   <Trash2 size={16} />
                 </Button>
               )}
-            </article>
+            </SwipeReply>
           ))
         )}
         {q.hasNextPage && (
@@ -1005,6 +1059,7 @@ export function SocialComments({ id }: { id: string }) {
           }}
         >
           <textarea
+            ref={inputRef}
             aria-label={text.comment}
             placeholder={text.comment}
             value={body}
@@ -1022,7 +1077,75 @@ export function SocialComments({ id }: { id: string }) {
           </Button>
         </form>
       </footer>
+      {guide && !!q.data?.pages.flat().length && (
+        <div className="social-swipe-guide" role="dialog" aria-modal="true">
+          <div className="social-swipe-guide-card">
+            <div className="social-swipe-hand" aria-hidden>👉</div>
+            <p className="text-center text-lg font-bold">{text.swipeGuide}</p>
+            <label className="flex items-center justify-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={remember}
+                onChange={(e) => setRemember(e.target.checked)}
+                className="h-5 w-5 accent-primary"
+              />
+              {text.dontRemind}
+            </label>
+            <Button className="w-full" onClick={closeGuide}>
+              {text.ok}
+            </Button>
+          </div>
+        </div>
+      )}
       {profile.node}
+    </div>
+  );
+}
+
+function SwipeReply({
+  children,
+  hint,
+  label,
+  onReply,
+}: {
+  children: React.ReactNode;
+  hint: boolean;
+  label: string;
+  onReply: () => void;
+}) {
+  const [dx, setDx] = useState(0);
+  const start = useRef<{ x: number; y: number } | null>(null);
+  return (
+    <div className="relative overflow-hidden">
+      <span
+        className="absolute left-2 top-1/2 -translate-y-1/2 text-xs font-bold text-primary"
+        style={{ opacity: Math.min(1, dx / 60) }}
+        aria-hidden
+      >
+        ↩ {label}
+      </span>
+      <article
+        className={`flex items-start gap-3 bg-background ${hint ? "social-swipe-nudge" : ""}`}
+        style={{ transform: `translateX(${dx}px)`, transition: start.current ? "none" : "transform .25s" }}
+        onTouchStart={(e) => {
+          const t = e.touches[0];
+          if (t) start.current = { x: t.clientX, y: t.clientY };
+        }}
+        onTouchMove={(e) => {
+          const t = e.touches[0];
+          if (!start.current || !t) return;
+          const x = t.clientX - start.current.x;
+          if (Math.abs(t.clientY - start.current.y) > Math.abs(x)) return;
+          setDx(Math.max(0, Math.min(90, x)));
+        }}
+        onTouchEnd={() => {
+          if (dx > 60) onReply();
+          start.current = null;
+          setDx(0);
+        }}
+      >
+        {children}
+      </article>
     </div>
   );
 }

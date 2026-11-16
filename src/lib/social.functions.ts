@@ -102,3 +102,22 @@ export const moderateSocial = createServerFn({ method: "POST" })
     });
     if (r.error) throw new Error("Interzis");
   });
+export const readLikedSocial = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const likes = await context.supabase
+      .from("social_interactions")
+      .select("item_id,created_at")
+      .eq("user_id", context.userId)
+      .eq("kind", "like")
+      .order("created_at", { ascending: false })
+      .limit(40);
+    if (likes.error) throw new Error("Conținut indisponibil");
+    const items: SocialItem[] = [];
+    for (const l of likes.data ?? []) {
+      const r = await context.supabase.rpc("social_read", { _kind: "post", _id: l.item_id });
+      const found = ((r.data ?? []) as unknown as SocialItem[])[0];
+      if (!r.error && found && found.kind === "post") items.push(found);
+    }
+    return items;
+  });
