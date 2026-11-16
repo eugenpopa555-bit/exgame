@@ -2174,6 +2174,39 @@ export type Database = {
           },
         ]
       }
+      social_story_views: {
+        Row: {
+          item_id: string
+          viewed_at: string
+          viewer_id: string
+        }
+        Insert: {
+          item_id: string
+          viewed_at?: string
+          viewer_id: string
+        }
+        Update: {
+          item_id?: string
+          viewed_at?: string
+          viewer_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_story_views_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "social_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_story_views_viewer_id_fkey"
+            columns: ["viewer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sponsors: {
         Row: {
           category_id: string | null
@@ -2811,6 +2844,7 @@ export type Database = {
         Args: { _actor: string; _item: string; _kind: string }
         Returns: undefined
       }
+      social_mark_story_view: { Args: { _id: string }; Returns: undefined }
       social_moderate: {
         Args: { _remove: boolean; _report: string }
         Returns: undefined
@@ -2826,6 +2860,17 @@ export type Database = {
       social_read_comments: {
         Args: { _before?: string; _item: string }
         Returns: Json
+      }
+      social_story_viewers: {
+        Args: { _id: string }
+        Returns: {
+          avatar: string
+          level: number
+          liked: boolean
+          nickname: string
+          user_id: string
+          viewed_at: string
+        }[]
       }
       social_visible: { Args: { _id: string; _user: string }; Returns: boolean }
       spin_lucky_wheel: { Args: never; Returns: Json }

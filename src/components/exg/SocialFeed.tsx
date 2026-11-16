@@ -1006,6 +1006,21 @@ export function SocialStory({ id }: { id: string }) {
     if (!isVideo && elapsed >= duration) next();
   }, [elapsed, duration]);
   const mineStory = item?.author.id === userId;
+  const [viewersOpen, setViewersOpen] = useState(false);
+  const viewerProfile = useFfProfile();
+  useEffect(() => {
+    if (item && userId && item.author.id !== userId) void supabase.rpc("social_mark_story_view", { _id: item.id });
+  }, [item?.id, userId]);
+  const viewers = useQuery({
+    queryKey: ["social", "story-viewers", item?.id],
+    enabled: !!item && mineStory,
+    refetchInterval: 15000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("social_story_viewers", { _id: item!.id });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
   const isLiked = item ? (likedNow[item.id] ?? item.liked) : false;
   async function likeStory() {
     if (!item) return;
@@ -1094,6 +1109,45 @@ export function SocialStory({ id }: { id: string }) {
         >
           <ChevronRight />
         </Button>
+      )}
+      {item && mineStory && (
+        <button
+          className="social-story-reply social-story-activity"
+          onClick={() => { setPaused(true); setViewersOpen(true); }}
+        >
+          <span className="flex -space-x-2">
+            {(viewers.data ?? []).slice(0, 3).map((v) => (
+              <StoredAvatar key={v.user_id} bucket="avatars" path={v.avatar} fallback={(v.nickname ?? "EX").slice(0, 2)} className="h-8 w-8 rounded-full border-2 border-background" />
+            ))}
+          </span>
+          <span className="text-sm font-semibold">
+            Activitate{viewers.data?.length ? ` · ${viewers.data.length}` : ""}
+          </span>
+        </button>
+      )}
+      {viewersOpen && (
+        <div className="social-viewers">
+          <header>
+            <b>Cine a văzut · {viewers.data?.length ?? 0}</b>
+            <Button variant="ghost" size="icon" aria-label={text.close} onClick={() => { setViewersOpen(false); setPaused(false); }}>
+              <X />
+            </Button>
+          </header>
+          <main>
+            {!viewers.data?.length && <p className="mt-10 text-center text-sm text-muted-foreground">Nimeni încă</p>}
+            {viewers.data?.map((v) => (
+              <button key={v.user_id} className="social-viewer-row" onClick={() => viewerProfile.open({ userId: v.user_id, nickname: v.nickname })}>
+                <StoredAvatar bucket="avatars" path={v.avatar} fallback={(v.nickname ?? "EX").slice(0, 2)} className="h-12 w-12 shrink-0 rounded-md" />
+                <span className="min-w-0 flex-1 text-left">
+                  <b className="block truncate text-gold">{v.nickname ?? "EX"}</b>
+                  <span className="text-xs text-muted-foreground">Nv.{v.level ?? "—"}</span>
+                </span>
+                {v.liked && <Heart className="text-destructive" fill="currentColor" size={22} aria-label="A apreciat" />}
+              </button>
+            ))}
+          </main>
+          {viewerProfile.node}
+        </div>
       )}
       {item && !mineStory && (
         <footer className="social-story-reply">
