@@ -1,3 +1,6 @@
+# Shop recent transactions
+- [x] Added shop snowflake opening caller-owned purchase history with Gaming-style spotlight, repeat switch and X guidance, separately remembered per account. Fifteen tests passed; temporary signed-in player verified Test/Live empty history and skip/repeat reload; payment/delivery code unchanged. No real transaction created for testing; not published.
+
 # Purchase history
 - [x] Added caller-owned Settings history, product snapshots, authorized private images, safe optional receipts, details and separate Test/Live lists. Existing transaction 2225608303 verified signed-in: paid, USD 0.84, delivery not applicable; missing image/method/receipt displayed honestly.
 - [x] Added server-role-checked administrator search, UTC date/payment/delivery filters, paging, Realtime subscription and 15-second fallback refresh. Verified actual administrator transaction search/status filter, Live empty state and Russian at phone/desktop; a fresh incoming webhook while the screen is open was not exercised.

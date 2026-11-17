@@ -19,6 +19,7 @@ import { Plus } from 'lucide-react';
 import { useServerFn } from "@tanstack/react-start";
 import { createXsollaCheckout } from "@/lib/xsolla.functions";
 import { NewYearGarland } from '@/components/exg/NewYearDecor';
+import { ShopTransactions } from '@/components/exg/ShopTransactions';
 
 export const Route = createFileRoute("/shop")({
   head: () => ({
@@ -55,6 +56,7 @@ function Shop() {
         <NewYearGarland />
         <BackButton />
         <h1 className="flex-1 text-center text-2xl italic">FREE FIRE</h1>
+        <ShopTransactions />
         {winter && <WinterMusic />}
       </div>
       <p className="text-xs uppercase tracking-widest text-secondary">{L("Diamante Free Fire CIS", "Алмазы Free Fire CIS")} · {data?.length ?? 0}</p>
