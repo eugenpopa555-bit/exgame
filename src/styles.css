@@ -739,3 +739,9 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 .home-card-cta { margin-top: .35rem; display: inline-flex; align-items: center; gap: .2rem; font-family: 'Exo 2', sans-serif; font-weight: 800; font-size: clamp(.68rem, 3vw, .9rem); color: var(--primary-foreground); background: var(--primary); padding: .4rem .55rem .4rem .85rem; border-radius: 999px; box-shadow: 0 0 16px -2px color-mix(in oklab, var(--primary) 80%, transparent); animation: home-cta-pulse 1.8s ease-in-out infinite; }
 @keyframes home-cta-pulse { 50% { transform: scale(1.06); box-shadow: 0 0 24px 0 color-mix(in oklab, var(--primary) 90%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .home-card-cta { animation: none; } }
+/* Clip card corners cleanly (iOS Safari leaks overflow on scroll/transform) */
+.home-cards-track { border-radius: 1.1rem; clip-path: inset(0 round 1.1rem); }
+.home-card { clip-path: inset(0 round 1.1rem); isolation: isolate; transform: translateZ(0); border: 0; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--secondary) 45%, transparent); }
+.home-card:active { transform: translateZ(0) scale(.985); }
+.home-card img { border-radius: inherit; }
+.home-card::before, .home-card::after { display: none !important; }
