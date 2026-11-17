@@ -206,7 +206,7 @@ export const ffProfile = createServerFn({ method: "POST" })
       region = me?.ff_region ?? "EU";
     }
     const res = await lookupProfile(region, uid);
-    const guildId = res.account?.clan?.id;
+    const guildId = res.account?.guildId;
     const { data: appClan } = guildId ? await context.supabase.from("clans").select("id, guild_id, name, member_num, capacity").eq("guild_id", guildId).eq("status", "approved").maybeSingle() : { data: null };
     return { ...res, uid, registered: !!registeredPlayer, avatar: registeredPlayer?.avatar_url ?? null, banner: registeredPlayer?.banner_path ?? null, appClan };
   });

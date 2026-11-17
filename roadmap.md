@@ -1,3 +1,6 @@
+# App-wide real game clan display
+- [x] Updated shared labels in messages/member lists, fresh profile affiliation and public links; preserved approvals, historic KW participants/results and private access. Thirty-five tests passed; authenticated phone-sized list → player profile → unregistered live guild details verified. Physical devices and every account individually are not verified; provider outages show unavailable rather than verified absence.
+
 # KW closed-chat deletion
 - [x] Added creator/leader-authorized closed-lobby message deletion, confirmation and request cancellation; deleted lobbies cannot reopen and accepted matches cannot be deleted. Ten tests passed; temporary authenticated creator verified close → keep → delete → Home. Database readback: cancelled request, deletion timestamp, zero messages. Private photo objects remain inaccessible after message removal; physical-phone verification not performed.
 

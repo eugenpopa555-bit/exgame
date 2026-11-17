@@ -10,6 +10,7 @@ import { StoredAvatar } from "./Img";
 import { PrimeBadge } from "./PrimeBadge";
 import { useFfProfile } from "./FfProfile";
 import { RoleBadge } from "./RoleBadge";
+import { PlayerClanName } from "./PlayerClanName";
 
 export function ClanMembers({ clanId, clanName, action }: {
   clanId: string; clanName: string | null;
@@ -34,7 +35,7 @@ export function ClanMembers({ clanId, clanName, action }: {
             onClick={() => { setSelected(true); profile.open({ userId: p.id, uid: p.uid, nickname: p.nickname, level: p.level, region: p.region, avatar: p.avatar, clanName, registered: true }); }}>
             <span className="ff-search-avatar"><StoredAvatar bucket="avatars" path={p.avatar} fallback={(p.nickname ?? "EX").slice(0, 2)} className="ff-search-avatar-image" /><PrimeBadge level={p.prime} className="ff-search-prime" /></span>
             <span className="ff-search-copy"><b className="ff-search-name">{p.nickname ?? "—"}</b>
-              <span className="ff-search-details"><span className="ff-search-clan">{clanName ?? "—"}</span><span className="ff-search-level">{lang === "ru" ? "Ур." : "Nv."}{p.level ?? "—"}</span></span>
+              <span className="ff-search-details"><PlayerClanName player={p} /><span className="ff-search-level">{lang === "ru" ? "Ур." : "Nv."}{p.level ?? "—"}</span></span>
             </span>
           </Button>
         </div>

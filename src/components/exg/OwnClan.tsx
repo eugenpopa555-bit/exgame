@@ -17,7 +17,7 @@ export function OwnClan({ empty }: { empty?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const game = useQuery({ queryKey: ["my-current-game-clan", userId], enabled: ready && !!userId, queryFn: () => load(), refetchOnMount: "always", refetchOnWindowFocus: true, staleTime: 0 });
   const verified = game.data?.status === "verified";
-  const guildId = currentGuildId(verified, game.data?.clan?.id, profile?.ff_guild_id);
+  const guildId = currentGuildId(verified, game.data?.guildId, profile?.ff_guild_id);
   const app = useQuery({
     queryKey: ["my-current-app-clan", userId, guildId], enabled: !!userId && !!guildId,
     queryFn: async () => {
@@ -26,8 +26,7 @@ export function OwnClan({ empty }: { empty?: ReactNode }) {
       return data;
     },
   });
-  const fallback = !verified && !guildId ? membership?.clan ?? (ledClan?.status !== "rejected" && ledClan?.captain_match !== false ? ledClan : null) : null;
-  const clan = app.data ?? fallback;
+  const clan = app.data?.guild_id === guildId ? app.data : null;
   const live = game.data?.clan;
   const displayGuildId = guildId ?? clan?.guild_id;
   if (!ready || (userId && game.isPending)) return <p className="py-3 text-sm text-muted-foreground">{t("loading")}</p>;

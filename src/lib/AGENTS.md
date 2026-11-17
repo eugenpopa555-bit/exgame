@@ -1,4 +1,5 @@
 ## Free Fire data rules
+- Current player guilds come from fresh account lookups in profiles and visible shared clan labels; career-stat caching must not retain old affiliation, EX membership remains an access decision only, and missing provider data is unavailable rather than no clan.
 - Scheduled gaming reminders atomically reserve service-only per-user events using actual wheel eligibility and Chisinau daytime windows; managed delivery jobs retain recipient checks and allowlisted illustration/deep-link destinations, preventing duplicate reminders and forged redirects.
 - Direct schedule reads require a non-banned signed-in profile; shop storage reads additionally require an active catalog image reference, preserving displayed assets without exposing unused files.
 - Sandbox reward trials use a separate read-own table with one immutable attempt per account and a database-issued verification code; only a claimed server task submits the fictitious Nexus order, so tests cannot affect daily spins, real rewards or delivery activation.

@@ -219,10 +219,12 @@ export type FfProfileResult = {
 
 export async function lookupProfile(region: string, uid: string): Promise<FfProfileResult> {
   const fetchedAt = new Date().toISOString();
+  // Refresh affiliation on every open; only career statistics use the longer cache.
+  const acc = await lookupAccount(region, uid);
+  if (acc.status !== "verified" || !acc.data) return { status: "unavailable", account: null, br: null, cs: null, fetchedAt };
   const key = `profile:${region.toLowerCase()}:${uid}`;
   const fresh = await cached(key, async () => {
-    const acc = await lookupAccount(region, uid);
-    if (acc.status !== "verified" || !acc.data) return null;
+    if (!acc.data) return null;
     // Stats must be queried with the region that actually found the account (the SG cluster
     // serves CIS/RU/EU); the raw region would 404 for those players.
     const raw = (await call("api/v1/stats", { region: acc.data.queriedRegion, uid }).catch(() => null)) as any;
@@ -247,7 +249,7 @@ export async function lookupProfile(region: string, uid: string): Promise<FfProf
     };
   });
   if (!fresh) return { status: "unavailable", account: null, br: null, cs: null, fetchedAt };
-  return { status: "verified", account: fresh.account, br: fresh.br, cs: null, fetchedAt };
+  return { status: "verified", account: { ...fresh.account, ...acc.data }, br: fresh.br, cs: null, fetchedAt };
 }
 
 // lookupAccount currently strips rank fields, so keep raw basicInfo available to lookupProfile.

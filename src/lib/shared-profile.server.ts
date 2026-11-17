@@ -36,8 +36,9 @@ export async function readSharedProfile(uid: string) {
     uid: p.uid, nickname: game.data?.nickname ?? p.nickname,
     level: game.data?.level ?? p.level, region: game.data?.serverRegion ?? p.region,
     avatar: p.avatar, avatarUrl, banner: p.banner,
-    clanName: game.data?.clan?.name ?? p.clan_name,
-    guildId: game.data?.clan?.id ?? null,
+    clanName: game.data?.clan?.name ?? null,
+    guildId: game.data?.guildId ?? null,
+    clanVerified: game.status === "verified",
     likes: Number.isFinite(parsedLikes) && parsedLikes >= 0 ? parsedLikes : null,
   };
 }

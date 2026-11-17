@@ -38,7 +38,7 @@ function SharedPlayerPage() {
   return <>
     <PageHeader title={p.nickname ?? "Free Fire"} />
     <main className="space-y-4 px-4 pb-6">
-      <GameProfileHeader nickname={p.nickname} uid={p.uid} clanName={p.clanName} region={p.region} level={p.level} likes={p.likes} avatar={p.avatar} banner={p.banner} registered guildId={p.guildId} />
+      <GameProfileHeader clanVerified={p.clanVerified} nickname={p.nickname} uid={p.uid} clanName={p.clanName} region={p.region} level={p.level} likes={p.likes} avatar={p.avatar} banner={p.banner} registered guildId={p.guildId} />
       <img src={`/api/public/profile-image/${p.uid}`} alt={`${p.nickname ?? "Free Fire"} · UID ${p.uid} · LIKE ${p.likes ?? "—"}`} width={1200} height={630} className="w-full rounded border border-border" />
       {!userId && <Button asChild className="w-full"><Link to="/auth" search={{ next: `/player/${p.uid}` }}>{ru ? "Присоединиться к EX GAMING" : "Intră în EX GAMING"}</Link></Button>}
     </main>

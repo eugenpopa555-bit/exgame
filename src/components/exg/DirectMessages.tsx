@@ -17,6 +17,7 @@ import { prepareImage, uploadImage } from "@/lib/storage";
 import { ChatMessageMenu, ChatPhoto } from "./ChatMessageMenu";
 import { ChatComposer } from "./ChatComposer";
 import { BackButton } from './BackButton';
+import { PlayerClanName } from './PlayerClanName';
 import { ChatReportDialog, type ChatReportTarget } from './ChatReports';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
@@ -49,7 +50,7 @@ export function PlayerSquareRow({ p, sub, right, onClick }: { p: DmPeer; sub?: R
         <span className="ff-search-copy">
           <b className="ff-search-name">{p.nickname ?? "—"}</b>
           <span className="ff-search-details">
-            <span className="ff-search-clan">{sub ?? p.clanName ?? w.noClan}</span>
+            {sub ? <span className="ff-search-clan">{sub}</span> : <PlayerClanName player={{ id: p.id, clanName: null }} />}
             <span className="ff-search-level">Nv.{p.level ?? "—"}</span>
           </span>
         </span>
@@ -248,7 +249,7 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
           <span className="min-w-0">
             <b className="block truncate text-gold">{p?.nickname ?? "…"}</b>
             <span className="block truncate text-xs text-muted-foreground">
-              {p?.clan_name ?? w.noClan} · Nv.{p?.level ?? "—"}
+              <PlayerClanName player={{ id: peerId, clanName: null }} /> · Nv.{p?.level ?? "—"}
             </span>
           </span>
         </button>

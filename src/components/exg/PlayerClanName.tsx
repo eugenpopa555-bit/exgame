@@ -5,7 +5,7 @@ import { playerGameClan, type PublicPlayer } from "@/lib/players.functions";
 import { useI18n } from "@/lib/i18n";
 
 /** Check visible rows only; app membership is never evidence of game affiliation. */
-export function PlayerClanName({ player }: { player: PublicPlayer }) {
+export function PlayerClanName({ player }: { player: Pick<PublicPlayer, "id" | "clanName" | "guildId" | "clanStatus"> & { uid?: string | null } }) {
   const { lang } = useI18n();
   const ru = lang === "ru";
   const ref = useRef<HTMLSpanElement>(null);
@@ -31,9 +31,9 @@ export function PlayerClanName({ player }: { player: PublicPlayer }) {
     retry: false,
   });
   const result = query.data;
-  const name = result?.status === "verified" ? result.clanName : player.clanName;
+  const name = result?.status === "verified" ? result.clanName : player.guildId ? player.clanName : null;
   const guildId = result?.status === "verified" ? result.guildId : player.guildId;
-  const noClan = result?.status === "verified" ? !result.guildId : player.clanStatus === "none";
+  const noClan = result ? result.status === "verified" && !result.guildId : player.clanStatus === "none";
   const label = name ?? (guildId ? `ID ${guildId}` : noClan ? (ru ? "Без клана" : "Fără clan") : query.isFetching ? (ru ? "Проверяется…" : "Se verifică…") : (ru ? "Клан недоступен" : "Clan indisponibil"));
   return <span ref={ref} className="ff-search-clan">{label}</span>;
 }

@@ -17,10 +17,10 @@ export const myGameClan = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { data: me } = await context.supabase.from("profiles").select("ff_uid, ff_region, banned").eq("id", context.userId).single();
-    if (!me?.ff_uid || me.banned) return { status: "unavailable" as const, clan: null };
+    if (!me?.ff_uid || me.banned) return { status: "unavailable" as const, clan: null, guildId: null };
     const { lookupAccount } = await import("./ff.server");
     const r = await lookupAccount(me.ff_region ?? "EU", me.ff_uid);
-    return { status: r.status, clan: r.data?.clan ?? null };
+    return { status: r.status, clan: r.data?.clan ?? null, guildId: r.data?.guildId ?? null };
   });
 
 export const requestMyGameClan = createServerFn({ method: "POST" })

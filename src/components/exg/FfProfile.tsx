@@ -101,7 +101,7 @@ export function FfProfileDialog({ target, onClose, elevated = false, inline = fa
   const nickname = acc?.nickname ?? target.nickname ?? null;
   const level = acc?.level ?? target.level ?? null;
   const region = acc?.serverRegion ?? target.region ?? null;
-  const clanName = acc?.clan?.name ?? target.clanName ?? null;
+  const clanName = acc?.clan?.name ?? null;
   const ranks = acc?.ranks ?? null;
   const br = mode === "br" ? (squad === "total" ? (data?.br ? totals([data.br.solo, data.br.duo, data.br.squad]) : null) : data?.br?.[squad] ?? null) : null;
 
@@ -124,7 +124,7 @@ export function FfProfileDialog({ target, onClose, elevated = false, inline = fa
         onClick={(e) => e.stopPropagation()}
       >
         {inline ? <div className="flex items-center justify-between border-b border-border pb-2"><h2 className="text-sm">{L("Statistici Free Fire", "Статистика Free Fire")}</h2><Button variant="ghost" size="icon" aria-label={L("Închide statisticile", "Закрыть статистику")} onClick={onClose}><X className="h-4 w-4" /></Button></div> : <div className={landscape ? "w-[46%] shrink-0 self-start overflow-hidden rounded-xl" : "-mx-4 -mt-4 overflow-hidden"}>
-          <GameProfileHeader userId={target.userId} nickname={nickname} uid={shownUid} clanName={clanName} region={region} level={level} likes={acc?.likes ?? null} avatar={data?.avatar ?? target.avatar} banner={data?.banner} rank={acc?.ranks?.brRank} prime={(acc as any)?.prime ?? null} registered={data?.registered} clanId={data?.appClan?.id} guildId={acc?.clan?.id ?? data?.appClan?.guild_id} memberCount={acc?.clan?.memberNum ?? data?.appClan?.member_num} capacity={acc?.clan?.capacity ?? data?.appClan?.capacity} onClose={onClose} {...(landscape ? {} : { onView: () => setStatsOpen((o) => !o), statisticsOpen: statsOpen })} />
+          <GameProfileHeader clanVerified={data?.status === "verified"} gameClan={acc?.clan ?? undefined} userId={target.userId} nickname={nickname} uid={shownUid} clanName={clanName} region={region} level={level} likes={acc?.likes ?? null} avatar={data?.avatar ?? target.avatar} banner={data?.banner} rank={acc?.ranks?.brRank} prime={(acc as any)?.prime ?? null} registered={data?.registered} clanId={data?.appClan?.id} guildId={acc?.guildId} memberCount={acc?.clan?.memberNum ?? data?.appClan?.member_num} capacity={acc?.clan?.capacity ?? data?.appClan?.capacity} onClose={onClose} {...(landscape ? {} : { onView: () => setStatsOpen((o) => !o), statisticsOpen: statsOpen })} />
         </div>}
 
         <div className={landscape ? "no-scrollbar min-w-0 flex-1 overflow-y-auto" : showStats ? undefined : "hidden"}>

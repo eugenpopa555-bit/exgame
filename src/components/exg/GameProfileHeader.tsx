@@ -17,6 +17,8 @@ type Props = {
   uid: string | null;
   userId?: string | null | undefined;
   clanName: string | null;
+  clanVerified?: boolean;
+  gameClan?: { id: string; name: string; level: number | null; memberNum: number | null; capacity: number | null; captainId: string | null } | undefined;
   region: string | null;
   level: number | null;
   likes: number | null;
@@ -36,7 +38,7 @@ type Props = {
   prime?: number | null | undefined;
 };
 
-export function GameProfileHeader({ nickname, uid, userId, clanName, region, level, likes, avatar, registered, clanId, guildId, memberCount, capacity, onClose, onPhoto, onView, statisticsOpen, banner, onBanner, rank, prime }: Props) {
+export function GameProfileHeader({ nickname, uid, userId, clanName, clanVerified, gameClan, region, level, likes, avatar, registered, clanId, guildId, memberCount, capacity, onClose, onPhoto, onView, statisticsOpen, banner, onBanner, rank, prime }: Props) {
   const bannerUrl = catalogBannerUrl(banner);
   const { lang, t } = useI18n();
   const ru = lang === "ru";
@@ -67,10 +69,10 @@ export function GameProfileHeader({ nickname, uid, userId, clanName, region, lev
     <section className="ff-id-header" aria-label={ru ? "Игровой профиль" : "Profil de joc"}>
       <div className="ff-id-top">
         <span className="ff-id-brand">FREE FIRE</span>
-        <Button variant="ghost" className="ff-id-clan h-auto rounded-none p-0 text-left" disabled={!guildId && !clanId} aria-expanded={clanOpen} aria-label={ru ? "Посмотреть клан" : "Vezi clanul"} onClick={() => setClanOpen(!clanOpen)}><Shield className="h-4 w-4 shrink-0" aria-hidden /><span>{clanName ?? (ru ? "Без клана" : "Fără clan")}</span><ChevronDown className="h-3 w-3 shrink-0" /></Button>
+        <Button variant="ghost" className="ff-id-clan h-auto rounded-none p-0 text-left" disabled={!guildId} aria-expanded={clanOpen} aria-label={ru ? "Посмотреть клан" : "Vezi clanul"} onClick={() => setClanOpen(!clanOpen)}><Shield className="h-4 w-4 shrink-0" aria-hidden /><span>{clanName ?? (guildId ? `ID ${guildId}` : clanVerified ? (ru ? "Без клана" : "Fără clan") : (ru ? "Клан недоступен" : "Clan indisponibil"))}</span><ChevronDown className="h-3 w-3 shrink-0" /></Button>
         {onClose && <Button variant="ghost" size="icon" className="ff-id-close h-7 w-7 shrink-0" aria-label={ru ? "Закрыть" : "Închide"} onClick={onClose}><X className="h-4 w-4" /></Button>}
       </div>
-      {clanOpen && guildId && <ClanProfileDialog guildId={guildId} onClose={() => setClanOpen(false)} />}
+      {clanOpen && guildId && <ClanProfileDialog guildId={guildId} gameClan={gameClan} gameRegion={region ?? undefined} onClose={() => setClanOpen(false)} />}
       <div className="ff-id-body">
         <div className="ff-id-portrait relative">
           <PrimeBadge level={prime} size={30} className="absolute -right-2 -top-2 z-10 drop-shadow" />
