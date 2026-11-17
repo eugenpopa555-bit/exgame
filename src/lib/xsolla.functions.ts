@@ -10,7 +10,8 @@ export const createXsollaCheckout = createServerFn({ method: 'POST' })
   .handler(async ({ data, context }) => {
     const projectId = process.env['XSOLLA_PROJECT_ID'];
     const apiKey = process.env['XSOLLA_API_KEY'];
-    if (!projectId || !apiKey || !/^\d+$/.test(projectId)) return { error: 'Plata nu este configurată încă.' as const };
+    const merchantId = process.env['XSOLLA_MERCHANT_ID'];
+    if (!projectId || !apiKey || !merchantId || !/^\d+$/.test(projectId) || !/^\d+$/.test(merchantId)) return { error: 'Plata nu este configurată încă.' as const };
     const mode = xsollaMode(process.env['XSOLLA_MODE']);
     const sandbox = mode === 'sandbox';
     const ret = new URL(data.returnUrl);
@@ -23,13 +24,13 @@ export const createXsollaCheckout = createServerFn({ method: 'POST' })
     const { data: order, error } = await db.from('xsolla_orders').insert({ user_id: context.userId, product_id: p.id, diamonds: p.diamonds, recipient_uid: data.recipientUid, amount, sandbox }).select('id').single();
     if (error || !order) return { error: 'Comanda nu a putut fi creată.' as const };
     ret.search = `?order=${order.id}`;
-    const res = await fetch(`https://store.xsolla.com/api/v3/project/${projectId}/admin/payment/token`, {
+    const res = await fetch(`https://api.xsolla.com/merchant/v2/merchants/${merchantId}/token`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Basic ${btoa(`${projectId}:${apiKey}`)}` },
+      headers: { 'Content-Type': 'application/json', Authorization: `Basic ${btoa(`${merchantId}:${apiKey}`)}` },
       body: JSON.stringify({
         user: { id: { value: context.userId } },
         purchase: { checkout: { currency: 'USD', amount }, description: { value: `${p.diamonds} diamante Free Fire` } },
-        settings: { sandbox, return_url: ret.toString(), language: 'ro' },
+        settings: { project_id: Number(projectId), currency: 'USD', language: 'ro', return_url: ret.toString(), ...(sandbox ? { mode: 'sandbox' } : {}) },
         custom_parameters: { exg_order_id: order.id },
       }),
     });
