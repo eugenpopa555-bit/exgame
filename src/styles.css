@@ -722,3 +722,17 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 .social-reel:has(.is-portrait) > .relative,.social-reel:has(.is-portrait) .social-media-open { height:100dvh; }
 .social-reel:has(.is-portrait) .social-reel-actions { background:transparent; filter:drop-shadow(0 1px 3px color-mix(in oklab,var(--background) 80%,transparent)); }
 .social-reel:has(.is-portrait) .social-reel-author { background:linear-gradient(to top,color-mix(in oklab,var(--background) 85%,transparent),transparent); }
+
+/* Home swipeable promo cards */
+.home-cards-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; gap: 0; }
+.home-cards-track::-webkit-scrollbar { display: none; }
+.home-card { position: relative; flex: 0 0 100%; scroll-snap-align: center; aspect-ratio: 12 / 7; border-radius: 1.1rem; overflow: hidden; border: 1px solid color-mix(in oklab, var(--secondary) 45%, transparent); box-shadow: 0 0 22px -6px color-mix(in oklab, var(--secondary) 60%, transparent); background: var(--background); transition: transform .15s; }
+.home-card:active { transform: scale(.985); }
+.home-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; user-select: none; }
+.home-card-text { position: absolute; left: 6%; top: 12%; display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; max-width: 58%; z-index: 2; }
+.home-card-text small { font-family: 'Exo 2', sans-serif; font-weight: 800; letter-spacing: .12em; font-size: clamp(.6rem, 2.6vw, .8rem); color: var(--secondary); }
+.home-card-text strong { font-family: 'Russo One', sans-serif; font-style: italic; line-height: .95; font-size: clamp(1.6rem, 8.5vw, 2.6rem); color: var(--foreground); text-shadow: 0 2px 12px color-mix(in oklab, var(--background) 80%, transparent); }
+.home-card-text em { font-family: 'Exo 2', sans-serif; font-weight: 700; font-style: italic; font-size: clamp(.62rem, 2.8vw, .85rem); color: var(--foreground); padding: .3rem .7rem; border: 1px solid color-mix(in oklab, var(--secondary) 70%, transparent); border-radius: .35rem; transform: skewX(-10deg); background: color-mix(in oklab, var(--background) 70%, transparent); box-shadow: 0 0 12px -2px color-mix(in oklab, var(--secondary) 70%, transparent); }
+.home-cards-dots { display: flex; justify-content: center; gap: .45rem; margin-top: .55rem; }
+.home-cards-dots button { width: .5rem; height: .5rem; border-radius: 999px; background: color-mix(in oklab, var(--foreground) 30%, transparent); transition: all .2s; }
+.home-cards-dots button.is-active { width: 1.3rem; background: var(--secondary); }
