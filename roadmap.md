@@ -1,3 +1,8 @@
+# Purchase history
+- [x] Added caller-owned Settings history, product snapshots, authorized private images, safe optional receipts, details and separate Test/Live lists. Existing transaction 2225608303 verified signed-in: paid, USD 0.84, delivery not applicable; missing image/method/receipt displayed honestly.
+- [x] Added server-role-checked administrator search, UTC date/payment/delivery filters, paging, Realtime subscription and 15-second fallback refresh. Verified actual administrator transaction search/status filter, Live empty state and Russian at phone/desktop; a fresh incoming webhook while the screen is open was not exercised.
+- [x] Preserved signature validation and added webhook write-error responses plus database-enforced Sandbox non-delivery. Thirteen tests passed (ownership/RLS/admin access, no player writes, Sandbox separation/non-delivery, safe receipt links, latest-first pages). Build OK; no Live activation or Nexus delivery code added. Changes are not yet published.
+
 # Initial call permissions
 - [x] Added microphone/camera permission welcome after signed-in entry and clan confirmation, actual OS-state switches in Settings and immediate test-capture release. Eight tests passed; authenticated phone-sized browser verified OS grants, remembered dismissal, Settings and revoked-permission updates; build OK. Browser permission confirmation was simulated by Chromium, not a physical phone prompt.
 - [ ] Verify native permission prompts on a physical phone: needs a rebuilt APK with the new Kotlin permission methods and an Android device; no APK requested or produced here.

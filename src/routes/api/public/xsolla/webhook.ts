@@ -37,10 +37,13 @@ export const Route = createFileRoute('/api/public/xsolla/webhook')({
     if (!order.sandbox && dry) return err('INVALID_PARAMETER'); // test payment must never pay a live order
     const now = new Date().toISOString();
     if (n.notification_type === 'payment' || n.notification_type === 'order_paid') {
-      if (order.status === 'created' || order.status === 'failed')
-        await db.from('xsolla_orders').update({ status: 'paid', paid_at: now, updated_at: now, xsolla_transaction_id: n.transaction.id, delivery_status: deliveryFor(order.sandbox, dry) }).eq('id', order.id);
+      if (order.status === 'created' || order.status === 'failed') {
+        const { error } = await db.from('xsolla_orders').update({ status: 'paid', paid_at: now, updated_at: now, xsolla_transaction_id: n.transaction.id, delivery_status: deliveryFor(order.sandbox, dry) }).eq('id', order.id).in('status', ['created', 'failed']);
+        if (error) return err('INTERNAL_ERROR', 500);
+      }
     } else if (n.notification_type === 'refund' || n.notification_type === 'order_canceled') {
-      await db.from('xsolla_orders').update({ status: 'refunded', updated_at: now }).eq('id', order.id);
+      const { error } = await db.from('xsolla_orders').update({ status: 'refunded', updated_at: now }).eq('id', order.id);
+      if (error) return err('INTERNAL_ERROR', 500);
     }
     return new Response(null, { status: 204 });
   } } },

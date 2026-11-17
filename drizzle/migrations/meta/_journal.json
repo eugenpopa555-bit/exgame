@@ -526,6 +526,13 @@
       "when": 1794905451345,
       "tag": "0074_xsolla_sandbox_orders",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1794912345664,
+      "tag": "0075_xsolla_purchase_history",
+      "breakpoints": true
     }
   ]
 }

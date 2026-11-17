@@ -2583,7 +2583,12 @@ export type Database = {
           diamonds: number
           id: string
           paid_at: string | null
+          payment_method: string | null
           product_id: string
+          product_image_path: string | null
+          product_name: string | null
+          receipt_url: string | null
+          recipient_region: string | null
           recipient_uid: string
           sandbox: boolean
           status: string
@@ -2600,7 +2605,12 @@ export type Database = {
           diamonds: number
           id?: string
           paid_at?: string | null
+          payment_method?: string | null
           product_id: string
+          product_image_path?: string | null
+          product_name?: string | null
+          receipt_url?: string | null
+          recipient_region?: string | null
           recipient_uid: string
           sandbox?: boolean
           status?: string
@@ -2617,7 +2627,12 @@ export type Database = {
           diamonds?: number
           id?: string
           paid_at?: string | null
+          payment_method?: string | null
           product_id?: string
+          product_image_path?: string | null
+          product_name?: string | null
+          receipt_url?: string | null
+          recipient_region?: string | null
           recipient_uid?: string
           sandbox?: boolean
           status?: string

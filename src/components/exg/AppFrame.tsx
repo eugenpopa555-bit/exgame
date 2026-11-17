@@ -22,6 +22,7 @@ import { useWinter } from '@/lib/season-provider';
 import { useAppOnline } from '@/lib/app-online';
 import { SocialEntry } from './SocialEntry';
 import { CallPermissionSettings } from './CallPermissions';
+import { PurchaseHistory } from './PurchaseHistory';
 
 const tabs: { to: "/" | "/turneu" | "/mesaje" | "/clanuri" | "/profil"; key: Key }[] = [
   { to: "/", key: "home" },
@@ -194,6 +195,7 @@ export function SettingsMenu({ children }: { children?: ReactNode }) {
   const { data: settings } = useSettings();
   const [open, setOpen] = useState(false);
   const [showRules, setShowRules] = useState(false);
+  const [showPurchases, setShowPurchases] = useState(false);
   const rules = lang === "ru" ? settings?.rules_ru : settings?.rules_ro;
   useEffect(() => {
     if (!open) return;
@@ -214,7 +216,7 @@ export function SettingsMenu({ children }: { children?: ReactNode }) {
               <h2 className="text-lg">{t("settings")}</h2>
             </div>
             <div className="mx-auto w-full max-w-xl flex-1 overflow-y-auto pb-[max(1rem,env(safe-area-inset-bottom))]">
-            <div className="divide-y divide-border">
+            {showPurchases ? <PurchaseHistory onBack={() => setShowPurchases(false)} /> : <div className="divide-y divide-border">
               <div className="flex items-center justify-between px-5 py-3.5 text-sm">
                 {t("language")} <LangSwitch plain />
               </div>
@@ -228,13 +230,14 @@ export function SettingsMenu({ children }: { children?: ReactNode }) {
                 </div>
               )}
               {children}
+              <Button variant="ghost" className="h-auto w-full justify-between rounded-none px-5 py-3.5 text-sm" onClick={() => setShowPurchases(true)}>{lang === 'ru' ? 'История покупок' : 'Istoric cumpărături'}<span aria-hidden>›</span></Button>
               <Link to="/mesaje" search={{ archive:true }} onClick={() => setOpen(false)} className="block px-5 py-3.5 text-sm">{lang === 'ru' ? 'Архив чатов' : 'Arhiva chaturilor'}</Link>
               <Link to="/confidentialitate" className="block px-5 py-3.5 text-sm text-primary">{lang === 'ru' ? 'Конфиденциальность' : 'Confidențialitate'}</Link>
               <Link to="/stergere-cont" className="block px-5 py-3.5 text-sm text-muted-foreground">{lang === 'ru' ? 'Запросить удаление аккаунта' : 'Solicită ștergerea contului'}</Link>
               <PhonePushControl />
               <CallPermissionSettings />
               <TelegramConnect settings />
-            </div>
+            </div>}
             </div>
           </div>
         </div>,

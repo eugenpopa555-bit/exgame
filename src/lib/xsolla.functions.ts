@@ -16,12 +16,13 @@ export const createXsollaCheckout = createServerFn({ method: 'POST' })
     const sandbox = mode === 'sandbox';
     const ret = new URL(data.returnUrl);
     if (ret.protocol !== 'https:' && ret.hostname !== 'localhost') return { error: 'Adresă invalidă.' as const };
-    const { data: p } = await context.supabase.from('shop_products').select('id,diamonds,price_usd,active').eq('id', data.productId).maybeSingle();
+    const { data: p } = await context.supabase.from('shop_products').select('id,name,image_path,region,diamonds,price_usd,active').eq('id', data.productId).maybeSingle();
     if (!p?.active || p.price_usd == null) return { error: 'Pachet indisponibil.' as const };
     const { count } = await context.supabase.from('xsolla_orders').select('id', { count: 'exact', head: true }).eq('status', 'paid').eq('sandbox', false);
-    const amount = shopPricing(p.diamonds, Number(p.price_usd), (count ?? 0) > 0).price!;
+    const amount = shopPricing(p.diamonds, Number(p.price_usd), (count ?? 0) > 0).price;
+    if (amount == null) return { error: 'Pachet indisponibil.' as const };
     const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
-    const { data: order, error } = await db.from('xsolla_orders').insert({ user_id: context.userId, product_id: p.id, diamonds: p.diamonds, recipient_uid: data.recipientUid, amount, sandbox }).select('id').single();
+    const { data: order, error } = await db.from('xsolla_orders').insert({ user_id: context.userId, product_id: p.id, product_name: p.name, product_image_path: p.image_path, recipient_region: p.region, diamonds: p.diamonds, recipient_uid: data.recipientUid, amount, sandbox }).select('id').single();
     if (error || !order) return { error: 'Comanda nu a putut fi creată.' as const };
     ret.search = `?order=${order.id}`;
     const res = await fetch(`https://api.xsolla.com/merchant/v2/merchants/${merchantId}/token`, {

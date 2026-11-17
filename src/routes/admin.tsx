@@ -26,6 +26,7 @@ import { Brand, LangSwitch } from "@/components/exg/AppFrame";
 import { btnGhost, btnSm, field } from "@/components/exg/ui";
 import { SponsorsAdmin } from "@/components/exg/SponsorsAdmin";
 import { ShopAdmin } from "@/components/exg/ShopAdmin";
+import { PurchaseHistory } from '@/components/exg/PurchaseHistory';
 import { GameScheduleAdmin } from "@/components/exg/GameScheduleAdmin";
 import { GameRewardAdmin } from '@/components/exg/GameRewardAdmin';
 import { SocialModeration } from '@/components/exg/SocialModeration';
@@ -55,7 +56,7 @@ export const Route = createFileRoute("/admin")({
   component: Admin,
 });
 
-const TABS = ["admin_hero", "admin_notifications", "admin_apps", "admin_round", "admin_winners", "admin_users", "admin_resets", "admin_reports", "admin_rules", "admin_logs", "admin_sponsors", "admin_shop", "admin_games"] as const;
+const TABS = ["admin_hero", "admin_notifications", "admin_apps", "admin_round", "admin_winners", "admin_users", "admin_resets", "admin_reports", "admin_rules", "admin_logs", "admin_sponsors", "admin_shop", "admin_transactions", "admin_games"] as const;
 
 function Admin() {
   const { t, lang } = useI18n();
@@ -83,7 +84,7 @@ function Admin() {
           <nav className="mb-4 flex gap-2 overflow-x-auto pb-1">
             {TABS.map((k) => (
               <button key={k} onClick={() => setTab(k)} className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${tab === k ? "bg-primary text-primary-foreground" : "border border-border"}`}>
-                {k === "admin_notifications" ? (lang === "ru" ? "Уведомления" : "Notificări") : k === "admin_sponsors" ? (lang === "ru" ? "Информация" : "Informații") : t(k as Key)}
+                {k === 'admin_transactions' ? (lang === 'ru' ? 'Транзакции Xsolla' : 'Tranzacții Xsolla') : k === "admin_notifications" ? (lang === "ru" ? "Уведомления" : "Notificări") : k === "admin_sponsors" ? (lang === "ru" ? "Информация" : "Informații") : t(k as Key)}
               </button>
             ))}
           </nav>
@@ -99,6 +100,7 @@ function Admin() {
           {tab === "admin_logs" && <LogsTab />}
           {tab === "admin_sponsors" && <SponsorsAdmin />}
           {tab === "admin_shop" && <ShopAdmin />}
+          {tab === 'admin_transactions' && <PurchaseHistory admin />}
           {tab === "admin_games" && <><GameRewardAdmin /><GameScheduleAdmin /></>}
         </>
       )}
