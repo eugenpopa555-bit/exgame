@@ -43,6 +43,7 @@ import { Route as ApiPublicJobsTelegramAlertsRouteImport } from './routes/api/pu
 import { Route as ApiPublicProfileImageUidRouteImport } from './routes/api/public/profile-image.$uid'
 import { Route as ApiPublicRaceResultImageIdRouteImport } from './routes/api/public/race-result-image.$id'
 import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
+import { Route as ApiPublicXsollaWebhookRouteImport } from './routes/api/public/xsolla/webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -219,6 +220,11 @@ const ApiPublicTelegramWebhookRoute =
     path: '/api/public/telegram/webhook',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicXsollaWebhookRoute = ApiPublicXsollaWebhookRouteImport.update({
+  id: '/api/public/xsolla/webhook',
+  path: '/api/public/xsolla/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -255,6 +261,7 @@ export interface FileRoutesByFullPath {
   '/api/public/profile-image/$uid': typeof ApiPublicProfileImageUidRoute
   '/api/public/race-result-image/$id': typeof ApiPublicRaceResultImageIdRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
+  '/api/public/xsolla/webhook': typeof ApiPublicXsollaWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -290,6 +297,7 @@ export interface FileRoutesByTo {
   '/api/public/profile-image/$uid': typeof ApiPublicProfileImageUidRoute
   '/api/public/race-result-image/$id': typeof ApiPublicRaceResultImageIdRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
+  '/api/public/xsolla/webhook': typeof ApiPublicXsollaWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -327,6 +335,7 @@ export interface FileRoutesById {
   '/api/public/profile-image/$uid': typeof ApiPublicProfileImageUidRoute
   '/api/public/race-result-image/$id': typeof ApiPublicRaceResultImageIdRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
+  '/api/public/xsolla/webhook': typeof ApiPublicXsollaWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -365,6 +374,7 @@ export interface FileRouteTypes {
     | '/api/public/profile-image/$uid'
     | '/api/public/race-result-image/$id'
     | '/api/public/telegram/webhook'
+    | '/api/public/xsolla/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -400,6 +410,7 @@ export interface FileRouteTypes {
     | '/api/public/profile-image/$uid'
     | '/api/public/race-result-image/$id'
     | '/api/public/telegram/webhook'
+    | '/api/public/xsolla/webhook'
   id:
     | '__root__'
     | '/'
@@ -436,6 +447,7 @@ export interface FileRouteTypes {
     | '/api/public/profile-image/$uid'
     | '/api/public/race-result-image/$id'
     | '/api/public/telegram/webhook'
+    | '/api/public/xsolla/webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -469,6 +481,7 @@ export interface RootRouteChildren {
   ApiPublicProfileImageUidRoute: typeof ApiPublicProfileImageUidRoute
   ApiPublicRaceResultImageIdRoute: typeof ApiPublicRaceResultImageIdRoute
   ApiPublicTelegramWebhookRoute: typeof ApiPublicTelegramWebhookRoute
+  ApiPublicXsollaWebhookRoute: typeof ApiPublicXsollaWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -711,6 +724,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicTelegramWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/xsolla/webhook': {
+      id: '/api/public/xsolla/webhook'
+      path: '/api/public/xsolla/webhook'
+      fullPath: '/api/public/xsolla/webhook'
+      preLoaderRoute: typeof ApiPublicXsollaWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -761,6 +781,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicProfileImageUidRoute: ApiPublicProfileImageUidRoute,
   ApiPublicRaceResultImageIdRoute: ApiPublicRaceResultImageIdRoute,
   ApiPublicTelegramWebhookRoute: ApiPublicTelegramWebhookRoute,
+  ApiPublicXsollaWebhookRoute: ApiPublicXsollaWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

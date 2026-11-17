@@ -16,6 +16,8 @@ import { Button } from "@/components/ui/button";
 import { shopPricing } from "@/lib/shop-pricing";
 import { useWinter } from '@/lib/season-provider';
 import { Plus } from 'lucide-react';
+import { useServerFn } from "@tanstack/react-start";
+import { createXsollaCheckout } from "@/lib/xsolla.functions";
 import { NewYearGarland } from '@/components/exg/NewYearDecor';
 
 export const Route = createFileRoute("/shop")({
@@ -107,6 +109,20 @@ function Checkout({ product, onBack }: { product: ShopProduct; onBack: () => voi
   const [confirmed, setConfirmed] = useState(false);
   const [verified, setVerified] = useState(false);
 
+  const pay = useServerFn(createXsollaCheckout);
+  const [paying, setPaying] = useState(false);
+  const [payError, setPayError] = useState<string | null>(null);
+  const recipient = mode === "me" ? profile?.ff_uid : friendUid;
+  const startPay = async () => {
+    if (!recipient) return;
+    setPaying(true); setPayError(null);
+    try {
+      const r = await pay({ data: { productId: product.id, recipientUid: recipient, returnUrl: `${window.location.origin}/shop` } });
+      if ("url" in r && r.url) { window.location.href = r.url; return; }
+      setPayError(("error" in r && r.error) || "Eroare");
+    } catch { setPayError(L("Plata nu este disponibilă acum.", "Оплата сейчас недоступна.")); }
+    setPaying(false);
+  };
   const reset = (m: "me" | "friend" | null) => { setMode(m); setFriendUid(null); setUidInput(""); setConfirmed(false); setVerified(false); };
 
   return (
@@ -151,9 +167,11 @@ function Checkout({ product, onBack }: { product: ShopProduct; onBack: () => voi
           ) : (
             <p className="text-center text-xs text-secondary">✓ {L("Destinatar confirmat", "Получатель подтверждён")}</p>
           )}
-          <button className={btn} disabled={!confirmed || !SHOP_PAYMENTS_ENABLED || product.price_usd == null}>
-            {SHOP_PAYMENTS_ENABLED ? L("Continuă la plată", "Перейти к оплате") : L("Plata va fi activată curând", "Оплата скоро будет доступна")}
+          <button className={btn} onClick={startPay} disabled={!confirmed || paying || product.price_usd == null}>
+            {paying ? L("Se deschide plata…", "Открываем оплату…") : L("Plată de test (Sandbox)", "Тестовая оплата (Sandbox)")}
           </button>
+          <p className="text-center text-[11px] text-muted-foreground">{L("Mod test: nu se iau bani reali și nu se livrează diamante.", "Тестовый режим: деньги не списываются, алмазы не доставляются.")}</p>
+          {payError && <p className="text-center text-xs text-destructive">{payError}</p>}
         </div>
       )}
       <Button variant="outline" className="winter-shop-choice h-auto min-h-14 w-full whitespace-normal px-4 py-4" onClick={onBack}>{L("Înapoi la pachete", "Назад к пакетам")}</Button>

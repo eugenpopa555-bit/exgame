@@ -1,0 +1,45 @@
+import { createServerFn } from '@tanstack/react-start';
+import { z } from 'zod';
+import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
+import { shopPricing } from './shop-pricing';
+import { payStationUrl, xsollaMode } from './xsolla';
+
+export const createXsollaCheckout = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .validator((d: unknown) => z.object({ productId: z.string().uuid(), recipientUid: z.string().regex(/^\d{5,15}$/), returnUrl: z.string().url().max(300) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const projectId = process.env['XSOLLA_PROJECT_ID'];
+    const apiKey = process.env['XSOLLA_API_KEY'];
+    if (!projectId || !apiKey || !/^\d+$/.test(projectId)) return { error: 'Plata nu este configurată încă.' as const };
+    const mode = xsollaMode(process.env['XSOLLA_MODE']);
+    const sandbox = mode === 'sandbox';
+    const ret = new URL(data.returnUrl);
+    if (ret.protocol !== 'https:' && ret.hostname !== 'localhost') return { error: 'Adresă invalidă.' as const };
+    const { data: p } = await context.supabase.from('shop_products').select('id,diamonds,price_usd,active').eq('id', data.productId).maybeSingle();
+    if (!p?.active || p.price_usd == null) return { error: 'Pachet indisponibil.' as const };
+    const { count } = await context.supabase.from('xsolla_orders').select('id', { count: 'exact', head: true }).eq('status', 'paid').eq('sandbox', false);
+    const amount = shopPricing(p.diamonds, Number(p.price_usd), (count ?? 0) > 0).price!;
+    const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
+    const { data: order, error } = await db.from('xsolla_orders').insert({ user_id: context.userId, product_id: p.id, diamonds: p.diamonds, recipient_uid: data.recipientUid, amount, sandbox }).select('id').single();
+    if (error || !order) return { error: 'Comanda nu a putut fi creată.' as const };
+    ret.search = `?order=${order.id}`;
+    const res = await fetch(`https://store.xsolla.com/api/v3/project/${projectId}/admin/payment/token`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Basic ${btoa(`${projectId}:${apiKey}`)}` },
+      body: JSON.stringify({
+        user: { id: { value: context.userId } },
+        purchase: { checkout: { currency: 'USD', amount }, description: { value: `${p.diamonds} diamante Free Fire` } },
+        settings: { sandbox, return_url: ret.toString(), language: 'ro' },
+        custom_parameters: { exg_order_id: order.id },
+      }),
+    });
+    if (!res.ok) {
+      console.error('xsolla token failed', res.status, (await res.text()).slice(0, 300));
+      await db.from('xsolla_orders').update({ status: 'failed', updated_at: new Date().toISOString() }).eq('id', order.id);
+      return { error: 'Plata nu este disponibilă acum.' as const };
+    }
+    const json = (await res.json()) as { token?: string; order_id?: number };
+    if (!json.token) return { error: 'Plata nu este disponibilă acum.' as const };
+    if (json.order_id) await db.from('xsolla_orders').update({ xsolla_order_id: json.order_id }).eq('id', order.id);
+    return { url: payStationUrl(json.token, mode), orderId: order.id, sandbox };
+  });

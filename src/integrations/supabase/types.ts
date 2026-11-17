@@ -2574,6 +2574,60 @@ export type Database = {
           },
         ]
       }
+      xsolla_orders: {
+        Row: {
+          amount: number
+          created_at: string
+          currency: string
+          delivery_status: string
+          diamonds: number
+          id: string
+          paid_at: string | null
+          product_id: string
+          recipient_uid: string
+          sandbox: boolean
+          status: string
+          updated_at: string
+          user_id: string
+          xsolla_order_id: number | null
+          xsolla_transaction_id: number | null
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          currency?: string
+          delivery_status?: string
+          diamonds: number
+          id?: string
+          paid_at?: string | null
+          product_id: string
+          recipient_uid: string
+          sandbox?: boolean
+          status?: string
+          updated_at?: string
+          user_id: string
+          xsolla_order_id?: number | null
+          xsolla_transaction_id?: number | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          currency?: string
+          delivery_status?: string
+          diamonds?: number
+          id?: string
+          paid_at?: string | null
+          product_id?: string
+          recipient_uid?: string
+          sandbox?: boolean
+          status?: string
+          updated_at?: string
+          user_id?: string
+          xsolla_order_id?: number | null
+          xsolla_transaction_id?: number | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
