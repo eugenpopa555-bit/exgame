@@ -27,6 +27,7 @@ import { SeasonProvider } from '../lib/season-provider';
 import { isModuleLoadError, recoverModuleLoad } from '../lib/module-recovery';
 import { AppStartup } from '../components/exg/AppLoading';
 import { VoiceCallsProvider } from '../components/exg/VoiceCalls';
+import { CallPermissionWelcome } from '../components/exg/CallPermissions';
 
 function NotFoundComponent() {
   return (
@@ -159,6 +160,7 @@ function RootComponent() {
           </AppFrame>
           {!racing && <>
             <ClanConfirmation />
+            <CallPermissionWelcome />
             <KwInvitePopup />
             <RaceInvitePopup />
             <PhonePush />

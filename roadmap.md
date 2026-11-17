@@ -1,3 +1,7 @@
+# Initial call permissions
+- [x] Added microphone/camera permission welcome after signed-in entry and clan confirmation, actual OS-state switches in Settings and immediate test-capture release. Eight tests passed; authenticated phone-sized browser verified OS grants, remembered dismissal, Settings and revoked-permission updates; build OK. Browser permission confirmation was simulated by Chromium, not a physical phone prompt.
+- [ ] Verify native permission prompts on a physical phone: needs a rebuilt APK with the new Kotlin permission methods and an Android device; no APK requested or produced here.
+
 # App-wide real game clan display
 - [x] Updated shared labels in messages/member lists, fresh profile affiliation and public links; preserved approvals, historic KW participants/results and private access. Thirty-five tests passed; authenticated phone-sized list → player profile → unregistered live guild details verified. Physical devices and every account individually are not verified; provider outages show unavailable rather than verified absence.
 

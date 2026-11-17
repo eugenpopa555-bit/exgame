@@ -1,6 +1,12 @@
 package app.exgame.android.calls
 
 import android.content.Intent
+import android.Manifest
+import android.net.Uri
+import android.provider.Settings
+import com.getcapacitor.PermissionState
+import com.getcapacitor.annotation.Permission
+import com.getcapacitor.annotation.PermissionCallback
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
@@ -8,8 +14,27 @@ import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 
 /** Bridge between the web call logic (permissions, tokens) and the native call engine. */
-@CapacitorPlugin(name = "NativeCalls")
+@CapacitorPlugin(name = "NativeCalls", permissions = [
+    Permission(alias = "microphone", strings = [Manifest.permission.RECORD_AUDIO]),
+    Permission(alias = "camera", strings = [Manifest.permission.CAMERA])
+])
 class NativeCallsPlugin : Plugin(), CallEvents {
+    private fun capturePermissions(): JSObject = JSObject()
+        .put("microphone", if (getPermissionState("microphone") == PermissionState.GRANTED) "granted" else if (getPermissionState("microphone") == PermissionState.DENIED) "denied" else "prompt")
+        .put("camera", if (getPermissionState("camera") == PermissionState.GRANTED) "granted" else if (getPermissionState("camera") == PermissionState.DENIED) "denied" else "prompt")
+
+    @PluginMethod fun checkCapturePermissions(call: PluginCall) { call.resolve(capturePermissions()) }
+    @PluginMethod fun requestCapturePermissions(call: PluginCall) {
+        val kind = call.getString("kind")
+        if (kind != "microphone" && kind != "camera") { call.reject("Invalid permission"); return }
+        if (getPermissionState(kind) == PermissionState.GRANTED) call.resolve(capturePermissions())
+        else requestPermissionForAlias(kind, call, "capturePermissionResult")
+    }
+    @PermissionCallback private fun capturePermissionResult(call: PluginCall) { call.resolve(capturePermissions()) }
+    @PluginMethod fun openPermissionSettings(call: PluginCall) {
+        activity.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
+        call.resolve()
+    }
     override fun load() {
         CallEngine.bridge = this
         CallNotifier.ensureChannel(context)

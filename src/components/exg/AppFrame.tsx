@@ -21,6 +21,7 @@ import { Bell } from 'lucide-react';
 import { useWinter } from '@/lib/season-provider';
 import { useAppOnline } from '@/lib/app-online';
 import { SocialEntry } from './SocialEntry';
+import { CallPermissionSettings } from './CallPermissions';
 
 const tabs: { to: "/" | "/turneu" | "/mesaje" | "/clanuri" | "/profil"; key: Key }[] = [
   { to: "/", key: "home" },
@@ -231,6 +232,7 @@ export function SettingsMenu({ children }: { children?: ReactNode }) {
               <Link to="/confidentialitate" className="block px-5 py-3.5 text-sm text-primary">{lang === 'ru' ? 'Конфиденциальность' : 'Confidențialitate'}</Link>
               <Link to="/stergere-cont" className="block px-5 py-3.5 text-sm text-muted-foreground">{lang === 'ru' ? 'Запросить удаление аккаунта' : 'Solicită ștergerea contului'}</Link>
               <PhonePushControl />
+              <CallPermissionSettings />
               <TelegramConnect settings />
             </div>
             </div>
