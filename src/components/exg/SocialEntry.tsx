@@ -4,9 +4,11 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import artwork from "@/assets/social-entry.png.asset.json";
+import { useHomeButtons } from '@/lib/home-buttons';
 export function SocialEntry() {
   const { userId } = useAuth();
   const { lang } = useI18n();
+  const { hidden, revealed } = useHomeButtons();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const go = useNavigate();
   const [position, setPosition] = useState<{ x: number; y: number } | null>(null);
@@ -34,15 +36,7 @@ export function SocialEntry() {
     window.addEventListener("resize", resize);
     return () => window.removeEventListener("resize", resize);
   }, []);
-  if (
-    !userId ||
-    path.startsWith("/admin") ||
-    path === "/auth" ||
-    path.startsWith("/stiri") ||
-    path.startsWith("/gaming/") ||
-    path.startsWith("/mesaje") ||
-    path.startsWith("/kwroom")
-  )
+  if (!userId || path !== '/' || (hidden.social && !revealed))
     return null;
   return (
     <Button

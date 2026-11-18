@@ -40,6 +40,7 @@ import { Switch } from '@/components/ui/switch';
 import { useSettings } from '@/lib/data';
 import { winterEnabled } from '@/lib/season';
 import { NewYearGarland } from '@/components/exg/NewYearDecor';
+import { ActivityAdmin } from '@/components/exg/ActivityCalendar';
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -56,7 +57,7 @@ export const Route = createFileRoute("/admin")({
   component: Admin,
 });
 
-const TABS = ["admin_hero", "admin_notifications", "admin_apps", "admin_round", "admin_winners", "admin_users", "admin_resets", "admin_reports", "admin_rules", "admin_logs", "admin_sponsors", "admin_shop", "admin_transactions", "admin_games"] as const;
+const TABS = ["admin_hero", "admin_notifications", "admin_apps", "admin_round", "admin_winners", "admin_users", "admin_resets", "admin_reports", "admin_rules", "admin_logs", "admin_sponsors", "admin_shop", "admin_transactions", "admin_games", "admin_activity"] as const;
 
 function Admin() {
   const { t, lang } = useI18n();
@@ -84,7 +85,7 @@ function Admin() {
           <nav className="mb-4 flex gap-2 overflow-x-auto pb-1">
             {TABS.map((k) => (
               <button key={k} onClick={() => setTab(k)} className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${tab === k ? "bg-primary text-primary-foreground" : "border border-border"}`}>
-                {k === 'admin_transactions' ? (lang === 'ru' ? 'Транзакции Xsolla' : 'Tranzacții Xsolla') : k === "admin_notifications" ? (lang === "ru" ? "Уведомления" : "Notificări") : k === "admin_sponsors" ? (lang === "ru" ? "Информация" : "Informații") : t(k as Key)}
+                {k === 'admin_activity' ? (lang === 'ru' ? 'Календарь · Запросы' : 'Calendar · Revendicări') : k === 'admin_transactions' ? (lang === 'ru' ? 'Транзакции Xsolla' : 'Tranzacții Xsolla') : k === "admin_notifications" ? (lang === "ru" ? "Уведомления" : "Notificări") : k === "admin_sponsors" ? (lang === "ru" ? "Информация" : "Informații") : t(k as Key)}
               </button>
             ))}
           </nav>
@@ -102,6 +103,7 @@ function Admin() {
           {tab === "admin_shop" && <ShopAdmin />}
           {tab === 'admin_transactions' && <PurchaseHistory admin />}
           {tab === "admin_games" && <><GameRewardAdmin /><GameScheduleAdmin /></>}
+          {tab === 'admin_activity' && <ActivityAdmin />}
         </>
       )}
     </div>

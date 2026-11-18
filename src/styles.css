@@ -680,6 +680,11 @@ body:not(.winter-app) .lucky-start { background: var(--primary); color: var(--pr
 
 /* Catalog guidance highlights only the real snowflake control above a blocking shade. */
 .gaming-guide-shade { background: color-mix(in oklch, var(--background) 90%, transparent); touch-action: none; }
+.social-floating.activity-guide-button { z-index:61; overflow:visible; background:transparent; box-shadow:none; }
+.activity-guide-panel { position:absolute; left:20px; right:20px; top:50%; transform:translateY(-50%); max-height:calc(100dvh - 180px); overflow-y:auto; }
+.activity-celebration { animation:activity-reveal .7s ease-out both; }
+@keyframes activity-reveal { from { opacity:0; transform:scale(.8); } to { opacity:1; transform:scale(1); } }
+@media(prefers-reduced-motion:reduce) { .activity-celebration { animation:none; } }
 .gaming-guide-target { z-index: 45; }
 .gaming-guide-pulse { border-radius: 50%; outline: 2px solid var(--secondary); box-shadow: 0 0 12px var(--secondary), 0 0 26px color-mix(in oklch, var(--secondary) 65%, transparent); animation: gaming-guide-glow 1.4s ease-in-out infinite; }
 .gaming-guide-center { top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(340px, calc(100vw - 48px)); max-height: calc(100dvh - 120px); overflow-y: auto; font-size: 17px; }

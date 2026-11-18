@@ -1,3 +1,8 @@
+# Activity calendar and Home buttons
+- [x] Added server-timed 5-minute days from 18 November 2026, seven-day consecutive progress with missed-day reset and retained historical circles, one lifetime manual 110-diamond request and audited admin-only pending/review/delivered/rejected decisions. Registered accounts remain eligible during provider outages. No Nexus or supplier delivery path.
+- [x] Added uploaded draggable calendar icon, remembered spotlight checkbox, full-screen scrollable months and seventh-day celebration/claim control. Both floating entries are Home-only; independent Settings switches from Home/Profile and background double-tap reveal/hide verified.
+- [x] 24 targeted tests passed, including 12 database rules/security scenarios. Temporary signed-in player actually accumulated 300 foreground seconds, read back 1/7 and circled 18 November; drag, settings, double-tap, remembered guide and desktop/short-phone layouts verified. Build OK. Seven-day claim/admin decisions tested in isolated Postgres, not by fabricating real calendar days or delivering real diamonds. Human-attention/bot or multi-account detection is not guaranteed; no extra rate-limit system added without explicit agreement. Not published; no new APK.
+
 # Shop recent transactions
 - [x] Added shop snowflake opening caller-owned purchase history with Gaming-style spotlight, repeat switch and X guidance, separately remembered per account. Fifteen tests passed; temporary signed-in player verified Test/Live empty history and skip/repeat reload; payment/delivery code unchanged. No real transaction created for testing; not published.
 

@@ -533,6 +533,20 @@
       "when": 1794912345664,
       "tag": "0075_xsolla_purchase_history",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1794987458742,
+      "tag": "0076_activity_calendar_manual_rewards",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1794987756606,
+      "tag": "0077_activity_calendar_provider_outage_resilience",
+      "breakpoints": true
     }
   ]
 }

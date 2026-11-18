@@ -14,6 +14,131 @@ export type Database = {
   }
   public: {
     Tables: {
+      activity_audit: {
+        Row: {
+          action: string
+          actor_id: string
+          claim_id: string | null
+          created_at: string
+          id: string
+        }
+        Insert: {
+          action: string
+          actor_id: string
+          claim_id?: string | null
+          created_at?: string
+          id?: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          claim_id?: string | null
+          created_at?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activity_audit_claim_id_fkey"
+            columns: ["claim_id"]
+            isOneToOne: false
+            referencedRelation: "activity_claims"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      activity_claims: {
+        Row: {
+          decided_at: string | null
+          decided_by: string | null
+          delivery_reference: string | null
+          diamonds: number
+          ff_uid: string
+          id: string
+          requested_at: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          decided_at?: string | null
+          decided_by?: string | null
+          delivery_reference?: string | null
+          diamonds?: number
+          ff_uid: string
+          id?: string
+          requested_at?: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          decided_at?: string | null
+          decided_by?: string | null
+          delivery_reference?: string | null
+          diamonds?: number
+          ff_uid?: string
+          id?: string
+          requested_at?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activity_claims_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      activity_days: {
+        Row: {
+          day: string
+          seconds: number
+          user_id: string
+        }
+        Insert: {
+          day: string
+          seconds?: number
+          user_id: string
+        }
+        Update: {
+          day?: string
+          seconds?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activity_days_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      activity_presence: {
+        Row: {
+          seen_at: string
+          user_id: string
+        }
+        Insert: {
+          seen_at?: string
+          user_id: string
+        }
+        Update: {
+          seen_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activity_presence_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       api_sync_logs: {
         Row: {
           created_at: string
@@ -2648,6 +2773,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      activity_claim: { Args: never; Returns: string }
+      activity_decide: {
+        Args: { _id: string; _reference: string; _status: string }
+        Returns: undefined
+      }
+      activity_status: { Args: never; Returns: Json }
+      activity_streak: { Args: { _user: string }; Returns: number }
+      activity_tick: { Args: never; Returns: Json }
+      activity_today: { Args: never; Returns: string }
       begin_sandbox_reward_attempt: {
         Args: never
         Returns: {
