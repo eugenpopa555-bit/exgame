@@ -1,3 +1,6 @@
+# Calendar flame page
+- [x] Added transparent animated flame mascot with greeting, two-second slide, server-provided consecutive-day count, two-way swipes, page dots and separately remembered swipe guide. Nineteen targeted tests passed; signed-in temporary player verified actual 0-day readback, automatic transition, both swipes, back, guide opt-out/reopen, mascot loading and phone/desktop screenshots. Reward/delivery rules unchanged; build OK. No video, publishing or APK changes.
+
 # Activity calendar and Home buttons
 - [x] Added server-timed 5-minute days from 18 November 2026, seven-day consecutive progress with missed-day reset and retained historical circles, one lifetime manual 110-diamond request and audited admin-only pending/review/delivered/rejected decisions. Registered accounts remain eligible during provider outages. No Nexus or supplier delivery path.
 - [x] Added uploaded draggable calendar icon, remembered spotlight checkbox, full-screen scrollable months and seventh-day celebration/claim control. Both floating entries are Home-only; independent Settings switches from Home/Profile and background double-tap reveal/hide verified.
