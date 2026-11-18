@@ -1,4 +1,5 @@
 # Calendar flame page
+- [x] Replaced rigid image wobble with a generated 6.04-second looping character jump/hand-wave video, blended background, fixed media dimensions, hidden-page/background pause and reduced-motion/image fallback. Signed-in player verified decoded advancing playback, calendar pause/flame resume, short-phone scrolling and static fallback; screenshots inspected and 16 targeted tests passed. Build OK; rewards unchanged, not published.
 - [x] Added transparent animated flame mascot with greeting, two-second slide, server-provided consecutive-day count, two-way swipes, page dots and separately remembered swipe guide. Nineteen targeted tests passed; signed-in temporary player verified actual 0-day readback, automatic transition, both swipes, back, guide opt-out/reopen, mascot loading and phone/desktop screenshots. Reward/delivery rules unchanged; build OK. No video, publishing or APK changes.
 
 # Activity calendar and Home buttons

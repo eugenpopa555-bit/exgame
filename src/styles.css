@@ -692,8 +692,9 @@ body:not(.winter-app) .lucky-start { background: var(--primary); color: var(--pr
 .activity-journey-page { width:50%; height:100%; min-width:0; flex-shrink:0; overflow:hidden; }
 .activity-flame-page { overflow-y:auto; }
 .activity-flame-content { min-height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:20px 20px 24px; text-align:center; }
-.activity-flame-mascot { width:min(310px,75vw,42dvh); aspect-ratio:1; animation:activity-flame-hello 2.8s ease-in-out infinite; }
-.activity-flame-mascot img { width:100%; height:100%; object-fit:contain; user-select:none; filter:drop-shadow(0 0 12px color-mix(in oklch,var(--gold) 28%,transparent)); animation:activity-flame-burn 1.7s ease-in-out infinite alternate; }
+.activity-flame-mascot { width:min(310px,75vw,42dvh); height:min(310px,75vw,42dvh); flex-shrink:0; background:var(--background); isolation:isolate; }
+.activity-flame-mascot img,.activity-flame-mascot video { width:100%; height:100%; object-fit:contain; user-select:none; }
+.activity-flame-mascot video { mix-blend-mode:screen; }
 .activity-flame-count { font-size:64px; line-height:1; }
 .activity-flame-milestones { display:flex; gap:8px; margin-top:8px; }
 .activity-flame-milestones span { width:30px; height:30px; display:grid; place-items:center; border-radius:50%; border:1px solid var(--border); color:var(--muted-foreground); font-size:13px; }
@@ -701,8 +702,6 @@ body:not(.winter-app) .lucky-start { background: var(--primary); color: var(--pr
 .activity-journey-dot { width:7px; height:7px; border-radius:50%; background:var(--muted-foreground); transition:width .2s,background .2s; }
 .activity-journey-dot-active { width:19px; border-radius:5px; background:var(--gold); }
 .activity-journey-guide { position:absolute; inset:0; z-index:2; display:grid; place-items:center; padding:20px; background:color-mix(in oklch,var(--background) 78%,transparent); }
-@keyframes activity-flame-hello { 0%,100% { transform:translateY(0) rotate(-3deg); } 35% { transform:translateY(-8px) rotate(4deg); } 65% { transform:translateY(-3px) rotate(-2deg); } }
-@keyframes activity-flame-burn { from { transform:scaleX(.98) scaleY(1.01); } to { transform:scaleX(1.02) scaleY(.98); } }
 @media(prefers-reduced-motion:reduce) { .activity-journey-track { transition:none; } .activity-flame-mascot,.activity-flame-mascot img,.activity-journey-guide .social-swipe-hand { animation:none; } }
 @keyframes activity-reveal { from { opacity:0; transform:scale(.8); } to { opacity:1; transform:scale(1); } }
 @media(prefers-reduced-motion:reduce) { .activity-celebration { animation:none; } }
