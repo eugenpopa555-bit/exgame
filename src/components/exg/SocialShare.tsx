@@ -107,7 +107,7 @@ function ShareSheet({ kind, id, onClose }: { kind: ShareKind; id: string; onClos
         </label>
         <Button variant="ghost" size="icon" aria-label="Închide" onClick={onClose}><X /></Button>
       </header>
-      <main className="flex-1 overflow-y-auto px-3 pb-28">
+      <main className="flex-1 overflow-y-auto px-3 pb-56">
         {targets.isPending && <p className="mt-10 text-center text-muted-foreground">…</p>}
         {!targets.isPending && !list.length && <p className="mt-10 text-center text-sm text-muted-foreground">Nu urmărești pe nimeni încă</p>}
         <div className="grid grid-cols-3 gap-x-3 gap-y-5">
@@ -125,13 +125,48 @@ function ShareSheet({ kind, id, onClose }: { kind: ShareKind; id: string; onClos
           })}
         </div>
       </main>
-      {picked.size > 0 && (
-        <footer className="absolute inset-x-0 bottom-0 bg-background/95 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <Button className="w-full" size="lg" disabled={busy} onClick={() => void send()}>
+      <footer className="absolute inset-x-0 bottom-0 border-t border-border bg-background/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        {picked.size > 0 && (
+          <Button className="mb-3 w-full" size="lg" disabled={busy} onClick={() => void send()}>
             {busy ? "…" : `Trimite (${picked.size})`}
           </Button>
-        </footer>
-      )}
+        )}
+        <ExternalShareBar kind={kind} id={id} />
+      </footer>
+    </div>
+  );
+}
+
+const EXTERNAL: { key: string; label: string; bg: string; url?: (u: string, t: string) => string }[] = [
+  { key: "telegram", label: "Telegram", bg: "#229ED9", url: (u, t) => `https://t.me/share/url?url=${u}&text=${t}` },
+  { key: "whatsapp", label: "WhatsApp", bg: "#25D366", url: (u, t) => `https://wa.me/?text=${t}%20${u}` },
+  { key: "facebook", label: "Facebook", bg: "#1877F2", url: (u) => `https://www.facebook.com/sharer/sharer.php?u=${u}` },
+  { key: "vk", label: "VK", bg: "#0077FF", url: (u, t) => `https://vk.com/share.php?url=${u}&title=${t}` },
+  { key: "x", label: "X", bg: "#111111", url: (u, t) => `https://twitter.com/intent/tweet?url=${u}&text=${t}` },
+  { key: "instagram", label: "Instagram", bg: "#E1306C" },
+  { key: "tiktok", label: "TikTok", bg: "#000000" },
+  { key: "more", label: "Altele", bg: "#4B5563" },
+];
+
+/** Share a post/story outside the app; the link preview shows the post's photo/video frame. */
+function ExternalShareBar({ kind, id }: { kind: ShareKind; id: string }) {
+  const link = `https://exgame.app/stiri/${kind}/${id}`;
+  const text = kind === "story" ? "Uită-te la acest story pe EX GAMING" : "Uită-te la această postare pe EX GAMING";
+  async function go(e: (typeof EXTERNAL)[number]) {
+    if (e.url) { window.open(e.url(encodeURIComponent(link), encodeURIComponent(text)), "_blank", "noopener"); return; }
+    if (navigator.share) {
+      try { await navigator.share({ title: "EX GAMING", text, url: link }); return; } catch (err) { if ((err as Error).name === "AbortError") return; }
+    }
+    try { await navigator.clipboard.writeText(link); toast.success(`Link copiat — lipește-l în ${e.label}`); } catch { toast.error("Nu s-a putut copia linkul"); }
+  }
+  return (
+    <div className="flex gap-3 overflow-x-auto pb-1">
+      {EXTERNAL.map((e) => (
+        <button key={e.key} onClick={() => void go(e)} className="flex w-16 shrink-0 flex-col items-center gap-1">
+          <span className="grid h-12 w-12 place-items-center rounded-full text-sm font-bold" style={{ background: e.bg, color: "#fff" }}>{e.label === "Altele" ? "…" : e.label.slice(0, 2)}</span>
+          <span className="w-full truncate text-center text-xs">{e.label}</span>
+        </button>
+      ))}
     </div>
   );
 }
