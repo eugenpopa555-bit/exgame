@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ClanuriRouteImport } from './routes/clanuri'
 import { Route as ConfidentialitateRouteImport } from './routes/confidentialitate'
 import { Route as MesajeRouteImport } from './routes/mesaje'
+import { Route as MuzicaRouteImport } from './routes/muzica'
 import { Route as NotificariRouteImport } from './routes/notificari'
 import { Route as ProfilRouteImport } from './routes/profil'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -74,6 +75,11 @@ const ConfidentialitateRoute = ConfidentialitateRouteImport.update({
 const MesajeRoute = MesajeRouteImport.update({
   id: '/mesaje',
   path: '/mesaje',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MuzicaRoute = MuzicaRouteImport.update({
+  id: '/muzica',
+  path: '/muzica',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NotificariRoute = NotificariRouteImport.update({
@@ -239,6 +245,7 @@ export interface FileRoutesByFullPath {
   '/clanuri': typeof ClanuriRoute
   '/confidentialitate': typeof ConfidentialitateRoute
   '/mesaje': typeof MesajeRoute
+  '/muzica': typeof MuzicaRoute
   '/notificari': typeof NotificariRoute
   '/profil': typeof ProfilRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -277,6 +284,7 @@ export interface FileRoutesByTo {
   '/clanuri': typeof ClanuriRoute
   '/confidentialitate': typeof ConfidentialitateRoute
   '/mesaje': typeof MesajeRoute
+  '/muzica': typeof MuzicaRoute
   '/notificari': typeof NotificariRoute
   '/profil': typeof ProfilRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -315,6 +323,7 @@ export interface FileRoutesById {
   '/clanuri': typeof ClanuriRoute
   '/confidentialitate': typeof ConfidentialitateRoute
   '/mesaje': typeof MesajeRoute
+  '/muzica': typeof MuzicaRoute
   '/notificari': typeof NotificariRoute
   '/profil': typeof ProfilRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -355,6 +364,7 @@ export interface FileRouteTypes {
     | '/clanuri'
     | '/confidentialitate'
     | '/mesaje'
+    | '/muzica'
     | '/notificari'
     | '/profil'
     | '/reset-password'
@@ -393,6 +403,7 @@ export interface FileRouteTypes {
     | '/clanuri'
     | '/confidentialitate'
     | '/mesaje'
+    | '/muzica'
     | '/notificari'
     | '/profil'
     | '/reset-password'
@@ -430,6 +441,7 @@ export interface FileRouteTypes {
     | '/clanuri'
     | '/confidentialitate'
     | '/mesaje'
+    | '/muzica'
     | '/notificari'
     | '/profil'
     | '/reset-password'
@@ -469,6 +481,7 @@ export interface RootRouteChildren {
   ClanuriRoute: typeof ClanuriRoute
   ConfidentialitateRoute: typeof ConfidentialitateRoute
   MesajeRoute: typeof MesajeRoute
+  MuzicaRoute: typeof MuzicaRoute
   NotificariRoute: typeof NotificariRoute
   ProfilRoute: typeof ProfilRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -539,6 +552,13 @@ declare module '@tanstack/react-router' {
       path: '/mesaje'
       fullPath: '/mesaje'
       preLoaderRoute: typeof MesajeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/muzica': {
+      id: '/muzica'
+      path: '/muzica'
+      fullPath: '/muzica'
+      preLoaderRoute: typeof MuzicaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/notificari': {
@@ -777,6 +797,7 @@ const rootRouteChildren: RootRouteChildren = {
   ClanuriRoute: ClanuriRoute,
   ConfidentialitateRoute: ConfidentialitateRoute,
   MesajeRoute: MesajeRoute,
+  MuzicaRoute: MuzicaRoute,
   NotificariRoute: NotificariRoute,
   ProfilRoute: ProfilRoute,
   ResetPasswordRoute: ResetPasswordRoute,

@@ -107,6 +107,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
   if (path.startsWith("/mesaje") || path.startsWith("/kwchat/")) return <div className="chat-screen fixed inset-0 overflow-hidden">{children}</div>;
   if (path.startsWith("/turneu")) return <div className="mx-auto min-h-dvh max-w-md overflow-x-clip">{children}</div>;
   if (/^\/stiri\/(story|postare|comentarii)\//.test(path)) return <>{children}</>;
+  if (path === '/muzica') return <div className="mx-auto min-h-dvh max-w-md">{children}</div>;
   return (
     <div className="mx-auto min-h-dvh max-w-md pb-[calc(5.5rem+env(safe-area-inset-bottom))]" onPointerUp={(e) => {
       if(path !== '/' || (e.target as HTMLElement).closest('button,a,input,label,[role="dialog"]')) return;

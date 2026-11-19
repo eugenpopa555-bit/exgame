@@ -1312,6 +1312,30 @@ export type Database = {
           },
         ]
       }
+      music_favorites: {
+        Row: {
+          channel_title: string
+          created_at: string
+          title: string
+          user_id: string
+          video_id: string
+        }
+        Insert: {
+          channel_title: string
+          created_at?: string
+          title: string
+          user_id: string
+          video_id: string
+        }
+        Update: {
+          channel_title?: string
+          created_at?: string
+          title?: string
+          user_id?: string
+          video_id?: string
+        }
+        Relationships: []
+      }
       nexus_request_slots: {
         Row: {
           minute: string

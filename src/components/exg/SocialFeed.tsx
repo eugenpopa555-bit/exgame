@@ -21,6 +21,7 @@ import {
   Pencil,
   MoreVertical,
   Eye,
+  Music2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -776,6 +777,7 @@ export function SocialFeed() {
               <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-destructive" />
             )}
           </Link>
+          <Button variant="ghost" size="icon" asChild><Link to="/muzica" aria-label="YouTube Music"><Music2 /></Link></Button>
         </div>
       </header>
       <div className="social-story-strip">

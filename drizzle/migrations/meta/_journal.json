@@ -561,6 +561,13 @@
       "when": 1795088489691,
       "tag": "0079_manual_wheel_prize_status",
       "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1795094202492,
+      "tag": "0080_youtube_music_favorites",
+      "breakpoints": true
     }
   ]
 }
