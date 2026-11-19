@@ -40,6 +40,7 @@ import { Route as ApiPublicCallsDeclineRouteImport } from './routes/api/public/c
 import { Route as ApiPublicJobsGameRewardsRouteImport } from './routes/api/public/jobs/game-rewards'
 import { Route as ApiPublicJobsPhonePushRouteImport } from './routes/api/public/jobs/phone-push'
 import { Route as ApiPublicJobsTelegramAlertsRouteImport } from './routes/api/public/jobs/telegram-alerts'
+import { Route as ApiPublicPrizeImageIdRouteImport } from './routes/api/public/prize-image.$id'
 import { Route as ApiPublicProfileImageUidRouteImport } from './routes/api/public/profile-image.$uid'
 import { Route as ApiPublicRaceResultImageIdRouteImport } from './routes/api/public/race-result-image.$id'
 import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
@@ -202,6 +203,11 @@ const ApiPublicJobsTelegramAlertsRoute =
     path: '/api/public/jobs/telegram-alerts',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicPrizeImageIdRoute = ApiPublicPrizeImageIdRouteImport.update({
+  id: '/api/public/prize-image/$id',
+  path: '/api/public/prize-image/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicProfileImageUidRoute =
   ApiPublicProfileImageUidRouteImport.update({
     id: '/api/public/profile-image/$uid',
@@ -258,6 +264,7 @@ export interface FileRoutesByFullPath {
   '/api/public/jobs/game-rewards': typeof ApiPublicJobsGameRewardsRoute
   '/api/public/jobs/phone-push': typeof ApiPublicJobsPhonePushRoute
   '/api/public/jobs/telegram-alerts': typeof ApiPublicJobsTelegramAlertsRoute
+  '/api/public/prize-image/$id': typeof ApiPublicPrizeImageIdRoute
   '/api/public/profile-image/$uid': typeof ApiPublicProfileImageUidRoute
   '/api/public/race-result-image/$id': typeof ApiPublicRaceResultImageIdRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
@@ -294,6 +301,7 @@ export interface FileRoutesByTo {
   '/api/public/jobs/game-rewards': typeof ApiPublicJobsGameRewardsRoute
   '/api/public/jobs/phone-push': typeof ApiPublicJobsPhonePushRoute
   '/api/public/jobs/telegram-alerts': typeof ApiPublicJobsTelegramAlertsRoute
+  '/api/public/prize-image/$id': typeof ApiPublicPrizeImageIdRoute
   '/api/public/profile-image/$uid': typeof ApiPublicProfileImageUidRoute
   '/api/public/race-result-image/$id': typeof ApiPublicRaceResultImageIdRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
@@ -332,6 +340,7 @@ export interface FileRoutesById {
   '/api/public/jobs/game-rewards': typeof ApiPublicJobsGameRewardsRoute
   '/api/public/jobs/phone-push': typeof ApiPublicJobsPhonePushRoute
   '/api/public/jobs/telegram-alerts': typeof ApiPublicJobsTelegramAlertsRoute
+  '/api/public/prize-image/$id': typeof ApiPublicPrizeImageIdRoute
   '/api/public/profile-image/$uid': typeof ApiPublicProfileImageUidRoute
   '/api/public/race-result-image/$id': typeof ApiPublicRaceResultImageIdRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
@@ -371,6 +380,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/game-rewards'
     | '/api/public/jobs/phone-push'
     | '/api/public/jobs/telegram-alerts'
+    | '/api/public/prize-image/$id'
     | '/api/public/profile-image/$uid'
     | '/api/public/race-result-image/$id'
     | '/api/public/telegram/webhook'
@@ -407,6 +417,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/game-rewards'
     | '/api/public/jobs/phone-push'
     | '/api/public/jobs/telegram-alerts'
+    | '/api/public/prize-image/$id'
     | '/api/public/profile-image/$uid'
     | '/api/public/race-result-image/$id'
     | '/api/public/telegram/webhook'
@@ -444,6 +455,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/game-rewards'
     | '/api/public/jobs/phone-push'
     | '/api/public/jobs/telegram-alerts'
+    | '/api/public/prize-image/$id'
     | '/api/public/profile-image/$uid'
     | '/api/public/race-result-image/$id'
     | '/api/public/telegram/webhook'
@@ -478,6 +490,7 @@ export interface RootRouteChildren {
   ApiPublicJobsGameRewardsRoute: typeof ApiPublicJobsGameRewardsRoute
   ApiPublicJobsPhonePushRoute: typeof ApiPublicJobsPhonePushRoute
   ApiPublicJobsTelegramAlertsRoute: typeof ApiPublicJobsTelegramAlertsRoute
+  ApiPublicPrizeImageIdRoute: typeof ApiPublicPrizeImageIdRoute
   ApiPublicProfileImageUidRoute: typeof ApiPublicProfileImageUidRoute
   ApiPublicRaceResultImageIdRoute: typeof ApiPublicRaceResultImageIdRoute
   ApiPublicTelegramWebhookRoute: typeof ApiPublicTelegramWebhookRoute
@@ -703,6 +716,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsTelegramAlertsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/prize-image/$id': {
+      id: '/api/public/prize-image/$id'
+      path: '/api/public/prize-image/$id'
+      fullPath: '/api/public/prize-image/$id'
+      preLoaderRoute: typeof ApiPublicPrizeImageIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/profile-image/$uid': {
       id: '/api/public/profile-image/$uid'
       path: '/api/public/profile-image/$uid'
@@ -778,6 +798,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicJobsGameRewardsRoute: ApiPublicJobsGameRewardsRoute,
   ApiPublicJobsPhonePushRoute: ApiPublicJobsPhonePushRoute,
   ApiPublicJobsTelegramAlertsRoute: ApiPublicJobsTelegramAlertsRoute,
+  ApiPublicPrizeImageIdRoute: ApiPublicPrizeImageIdRoute,
   ApiPublicProfileImageUidRoute: ApiPublicProfileImageUidRoute,
   ApiPublicRaceResultImageIdRoute: ApiPublicRaceResultImageIdRoute,
   ApiPublicTelegramWebhookRoute: ApiPublicTelegramWebhookRoute,

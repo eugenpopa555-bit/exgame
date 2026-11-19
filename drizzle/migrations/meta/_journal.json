@@ -547,6 +547,13 @@
       "when": 1794987756606,
       "tag": "0077_activity_calendar_provider_outage_resilience",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1795075632683,
+      "tag": "0078_manual_game_prizes",
+      "breakpoints": true
     }
   ]
 }

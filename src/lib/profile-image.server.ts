@@ -25,7 +25,7 @@ async function bitmap(url: string) {
 }
 
 /** CPU-only rendering: no native binaries, subprocesses, WASM compilation or filesystem reads. */
-export async function renderProfileImage(p: Profile) {
+export async function renderProfileImage(p: Profile, prize?: { diamonds: number; game: string }) {
   const font = P.registerFont("", "EXProfile");
   font.font = parse(await (await fetch(new URL(fontAsset.url, getRequest().url))).arrayBuffer());
   // Legacy PureImage's OpenType parser does not support variable-font GPOS kerning.
@@ -71,7 +71,13 @@ export async function renderProfileImage(p: Profile) {
   ctx.fillStyle = theme.dark; ctx.fillRect(41, 489, 1118, 70);
   ctx.fillStyle = theme.text; ctx.font = "32px EXProfile"; ctx.fillText(`UID: ${p.uid}`, 665, 536);
   ctx.fillStyle = theme.gold; ctx.font = "31px EXProfile"; ctx.fillText("EX GAMING · exgame.app", 40, 48);
-  ctx.fillStyle = theme.text; ctx.font = "25px EXProfile"; ctx.fillText("Te invit în EX GAMING!", 41, 607);
+  ctx.fillStyle = theme.text; ctx.font = "25px EXProfile";
+  if (prize) {
+    ctx.fillStyle = theme.dark; ctx.fillRect(300, 157, 859, 70);
+    ctx.fillStyle = theme.gold; ctx.font = "44px EXProfile"; ctx.fillText(`CASTIGATOR: ${prize.diamonds} DIAMANTE`, 320, 210);
+    ctx.fillStyle = banner ? theme.text : theme.ink; ctx.font = "40px EXNames"; ctx.fillText(name.slice(0, 30), 328, 285);
+    ctx.fillStyle = theme.gold; ctx.font = "28px EXProfile"; ctx.fillText(prize.game, 41, 607);
+  } else ctx.fillText("Te invit în EX GAMING!", 41, 607);
   const chunks: Uint8Array[] = [];
   const output = new Writable({ write(chunk, _encoding, callback) { chunks.push(new Uint8Array(chunk)); callback(); } });
   await P.encodeJPEGToStream(image, output, 85);

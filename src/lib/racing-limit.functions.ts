@@ -23,3 +23,11 @@ export const startRacingAttempt = createServerFn({ method: 'POST' }).middleware(
   if (error) throw new Error('Racing unavailable');
   return parse(data);
 });
+
+export const reportRacingPrize = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .validator((input: { collected: number }) => ({ collected: Math.floor(Number(input.collected)) }))
+  .handler(async ({ data, context }) => {
+    const { data: result, error } = await context.supabase.rpc('report_racing_prize', { _collected: data.collected });
+    if (error) throw new Error('Prize unavailable');
+    return { recorded: (result as { recorded?: boolean } | null)?.recorded === true };
+  });

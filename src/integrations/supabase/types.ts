@@ -775,6 +775,56 @@ export type Database = {
           },
         ]
       }
+      game_prizes: {
+        Row: {
+          created_at: string
+          delivered_at: string | null
+          delivered_by: string | null
+          diamonds: number
+          ff_uid: string | null
+          game: string
+          id: string
+          nickname: string | null
+          source_key: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          delivered_at?: string | null
+          delivered_by?: string | null
+          diamonds: number
+          ff_uid?: string | null
+          game: string
+          id?: string
+          nickname?: string | null
+          source_key: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          delivered_at?: string | null
+          delivered_by?: string | null
+          diamonds?: number
+          ff_uid?: string | null
+          game?: string
+          id?: string
+          nickname?: string | null
+          source_key?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_prizes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       game_reward_controls: {
         Row: {
           daily_limit_usd: number
@@ -2645,6 +2695,38 @@ export type Database = {
           },
         ]
       }
+      wheel_prize_slots: {
+        Row: {
+          day: string
+          diamonds: number
+          slot: number
+          winner_id: string | null
+          won_at: string | null
+        }
+        Insert: {
+          day: string
+          diamonds: number
+          slot: number
+          winner_id?: string | null
+          won_at?: string | null
+        }
+        Update: {
+          day?: string
+          diamonds?: number
+          slot?: number
+          winner_id?: string | null
+          won_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wheel_prize_slots_winner_id_fkey"
+            columns: ["winner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       winners: {
         Row: {
           clan_id: string
@@ -2996,6 +3078,7 @@ export type Database = {
       }
       leave_race_room: { Args: { _room: string }; Returns: string }
       lucky_wheel_status: { Args: never; Returns: Json }
+      mark_game_prize_delivered: { Args: { _id: string }; Returns: undefined }
       missed_call_delivery_allowed: {
         Args: { _call: string; _user: string }
         Returns: boolean
@@ -3053,7 +3136,17 @@ export type Database = {
       }
       racing_status: { Args: never; Returns: Json }
       record_game_play: { Args: { _game: string }; Returns: boolean }
+      record_game_prize: {
+        Args: {
+          _diamonds: number
+          _game: string
+          _source: string
+          _user: string
+        }
+        Returns: string
+      }
       register_push_device: { Args: { _token: string }; Returns: undefined }
+      report_racing_prize: { Args: { _collected: number }; Returns: Json }
       reserve_game_reward: {
         Args: { _id: string; _price: number; _product: string }
         Returns: string

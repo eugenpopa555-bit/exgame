@@ -61,8 +61,10 @@ export const Route = createFileRoute('/api/public/jobs/telegram-alerts')({
           }
         }
         const raceResult = !!media?.image_path && /^https:\/\/exgame\.app\/api\/public\/race-result-image\/[0-9a-f-]{36}$/i.test(media.image_path);
+        const prizeImage = !!media?.image_path && /^https:\/\/exgame\.app\/api\/public\/prize-image\/[0-9a-f-]{36}$/i.test(media.image_path);
         if (media?.image_path) {
-          if (raceResult) {
+          if (prizeImage) photo = media.image_path;
+          else if (raceResult) {
             const resultId = media.image_path.split('/').pop();
             const { data: result, error: resultError } = await db.from('race_results').select('finish_image_path').eq('id', resultId ?? '').maybeSingle();
             if (resultError || !result?.finish_image_path) throw new Error('Finish photo not yet available');

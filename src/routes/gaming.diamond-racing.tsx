@@ -13,7 +13,7 @@ import { useWinter } from '@/lib/season-provider';
 import { DiamondScene, type RaceHud } from '@/game/diamond-racing/scene';
 import { RaceStartCeremony } from '@/game/diamond-racing/ceremony';
 import { Pedal, SteeringArrows, SteeringWheel, TiltSteering, requestTiltPermission } from '@/game/diamond-racing/controls';
-import { getRacingStatus, startRacingAttempt } from '@/lib/racing-limit.functions';
+import { getRacingStatus, reportRacingPrize, startRacingAttempt } from '@/lib/racing-limit.functions';
 import { createRaceAudio, type RaceAudio } from '@/game/diamond-racing/audio';
 import iceSnowflakeWheel from '@/assets/racing-ice-snowflake-wheel.png';
 import {
@@ -253,6 +253,14 @@ function DiamondRacingPage() {
 
   const seconds = Math.max(0, Math.ceil(hud.timeLeft));
   const demoPrize = finishPrize(game.current);
+  const reported = useRef(false);
+  const [prizeRecorded, setPrizeRecorded] = useState(false);
+  useEffect(() => {
+    if (hud.phase !== 'won' || demoPrize <= 0) { if (hud.phase === 'ready') { reported.current = false; setPrizeRecorded(false); } return; }
+    if (reported.current) return;
+    reported.current = true;
+    reportRacingPrize({ data: { collected: demoPrize } }).then(r => setPrizeRecorded(r.recorded)).catch(() => setPrizeRecorded(false));
+  }, [hud.phase, demoPrize]);
   const time = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
   const speed = Math.round(hud.speed * 3.6);
   const progress = Math.min(100, hud.progress / TRACK_LENGTH * 100);
@@ -328,8 +336,8 @@ function DiamondRacingPage() {
       <div className="race-result" role="dialog" aria-modal="true" aria-label={L('Rezultat cursă', 'Результат гонки')}>
         {hud.phase === 'won' && demoPrize > 0 ? <Trophy /> : <RotateCcw />}
         <h2>{hud.phase === 'won' ? demoPrize > 0 ? L('FELICITĂRI!', 'ПОЗДРАВЛЯЕМ!') : L('FINIȘ FĂRĂ PREMIU', 'ФИНИШ БЕЗ ПРИЗА') : L('TIMP EXPIRAT!', 'ВРЕМЯ ВЫШЛО!')}</h2>
-        <p className={demoPrize === 0 ? 'is-zero' : ''}>{hud.phase === 'won' ? `${L('REZULTAT DEMO', 'ДЕМО-РЕЗУЛЬТАТ')}: ${demoPrize} 💎` : `${L('PREMIU DEMO', 'ДЕМО-ПРИЗ')}: 0 💎`}</p>
-        <span>{hud.phase === 'won' && demoPrize === 0 ? L(`MOD DEMO: Ai strâns doar ${game.current.collected} 💎. Sunt necesare minimum ${MIN_PRIZE_DIAMONDS} 💎, deci nu ai câștigat nimic și nu primești diamante reale.`, `ДЕМО: Ты собрал только ${game.current.collected} 💎. Нужно минимум ${MIN_PRIZE_DIAMONDS} 💎, поэтому ты ничего не выиграл и реальные алмазы не получаешь.`) : L('Niciun diamant real nu a fost acordat sau trimis în Free Fire.', 'Реальные алмазы не начислены и не отправлены в Free Fire.')}</span>
+        <p className={demoPrize === 0 ? 'is-zero' : ''}>{hud.phase === 'won' ? `${demoPrize > 0 ? L('PREMIU', 'ПРИЗ') : L('REZULTAT', 'РЕЗУЛЬТАТ')}: ${demoPrize} 💎` : `${L('PREMIU DEMO', 'ДЕМО-ПРИЗ')}: 0 💎`}</p>
+        <span>{hud.phase === 'won' && demoPrize === 0 ? L(`MOD DEMO: Ai strâns doar ${game.current.collected} 💎. Sunt necesare minimum ${MIN_PRIZE_DIAMONDS} 💎, deci nu ai câștigat nimic și nu primești diamante reale.`, `ДЕМО: Ты собрал только ${game.current.collected} 💎. Нужно минимум ${MIN_PRIZE_DIAMONDS} 💎, поэтому ты ничего не выиграл и реальные алмазы не получаешь.`) : hud.phase === 'won' && demoPrize > 0 ? (prizeRecorded ? L('Premiul a fost înregistrat! Administratorul EX GAMING îți va trimite diamantele pe ID-ul tău Free Fire.', 'Приз записан! Администратор EX GAMING отправит алмазы на твой Free Fire ID.') : L('Se verifică premiul…', 'Проверяем приз…')) : L('Nu ai câștigat diamante de data asta.', 'В этот раз алмазы не выиграны.')}</span>
         <div><Button className="race-resume" onClick={restart}><RotateCcw />{lockedMs > 0 ? L('ÎNAPOI', 'НАЗАД') : L('CURSĂ NOUĂ', 'НОВАЯ ГОНКА')}</Button><Button asChild variant="ghost"><Link to="/gaming">{L('JOCURI', 'ИГРЫ')}</Link></Button></div>
       </div>
     </section>}
