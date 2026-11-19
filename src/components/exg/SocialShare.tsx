@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { StoredAvatar } from "./Img";
+import { siTelegram, siWhatsapp, siFacebook, siVk, siX, siInstagram, siTiktok } from "simple-icons";
 
 export type ShareKind = "story" | "postare";
 const SHARE_RE = /https:\/\/exgame\.app\/stiri\/(story|postare)\/([0-9a-f-]{36})/i;
@@ -137,14 +138,14 @@ function ShareSheet({ kind, id, onClose }: { kind: ShareKind; id: string; onClos
   );
 }
 
-const EXTERNAL: { key: string; label: string; bg: string; url?: (u: string, t: string) => string }[] = [
-  { key: "telegram", label: "Telegram", bg: "#229ED9", url: (u, t) => `https://t.me/share/url?url=${u}&text=${t}` },
-  { key: "whatsapp", label: "WhatsApp", bg: "#25D366", url: (u, t) => `https://wa.me/?text=${t}%20${u}` },
-  { key: "facebook", label: "Facebook", bg: "#1877F2", url: (u) => `https://www.facebook.com/sharer/sharer.php?u=${u}` },
-  { key: "vk", label: "VK", bg: "#0077FF", url: (u, t) => `https://vk.com/share.php?url=${u}&title=${t}` },
-  { key: "x", label: "X", bg: "#111111", url: (u, t) => `https://twitter.com/intent/tweet?url=${u}&text=${t}` },
-  { key: "instagram", label: "Instagram", bg: "#E1306C" },
-  { key: "tiktok", label: "TikTok", bg: "#000000" },
+const EXTERNAL: { key: string; label: string; bg: string; icon?: { path: string }; url?: (u: string, t: string) => string }[] = [
+  { key: "telegram", icon: siTelegram, label: "Telegram", bg: "#229ED9", url: (u, t) => `https://t.me/share/url?url=${u}&text=${t}` },
+  { key: "whatsapp", icon: siWhatsapp, label: "WhatsApp", bg: "#25D366", url: (u, t) => `https://wa.me/?text=${t}%20${u}` },
+  { key: "facebook", icon: siFacebook, label: "Facebook", bg: "#1877F2", url: (u) => `https://www.facebook.com/sharer/sharer.php?u=${u}` },
+  { key: "vk", icon: siVk, label: "VK", bg: "#0077FF", url: (u, t) => `https://vk.com/share.php?url=${u}&title=${t}` },
+  { key: "x", icon: siX, label: "X", bg: "#111111", url: (u, t) => `https://twitter.com/intent/tweet?url=${u}&text=${t}` },
+  { key: "instagram", icon: siInstagram, label: "Instagram", bg: "radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285AEB 90%)" },
+  { key: "tiktok", icon: siTiktok, label: "TikTok", bg: "#000000" },
   { key: "more", label: "Altele", bg: "#4B5563" },
 ];
 
@@ -163,7 +164,7 @@ function ExternalShareBar({ kind, id }: { kind: ShareKind; id: string }) {
     <div className="flex gap-3 overflow-x-auto pb-1">
       {EXTERNAL.map((e) => (
         <button key={e.key} onClick={() => void go(e)} className="flex w-16 shrink-0 flex-col items-center gap-1">
-          <span className="grid h-12 w-12 place-items-center rounded-full text-sm font-bold" style={{ background: e.bg, color: "#fff" }}>{e.label === "Altele" ? "…" : e.label.slice(0, 2)}</span>
+          <span className="grid h-12 w-12 place-items-center rounded-full text-sm font-bold" style={{ background: e.bg, color: "#fff" }}>{e.icon ? <svg viewBox="0 0 24 24" width={24} height={24} fill="currentColor" aria-hidden><path d={e.icon.path} /></svg> : "…"}</span>
           <span className="w-full truncate text-center text-xs">{e.label}</span>
         </button>
       ))}
