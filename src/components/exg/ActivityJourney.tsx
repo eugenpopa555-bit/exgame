@@ -5,7 +5,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useI18n } from '@/lib/i18n';
 import { ACTIVITY_FLAME_DELAY, activityJourneyGuideKey, activitySwipePage } from '@/lib/activity-journey';
 import flame from '@/assets/activity-flame.png';
-import greeting from '@/assets/activity-flame-greeting.mp4.asset.json';
+import greeting from '@/assets/activity-flame-waving-full.mp4.asset.json';
 
 export function ActivityJourney({ children, userId, streak, loaded, onBack }: {
   children: ReactNode; userId: string | null; streak: number; loaded: boolean; onBack: () => void;
