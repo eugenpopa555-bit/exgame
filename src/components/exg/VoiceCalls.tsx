@@ -58,25 +58,16 @@ export function VoiceCallsProvider({ children }: { children: ReactNode }) {
     if (next && pendingAccept.current === next.id && next.status === 'ringing') { pendingAccept.current = null; void change('accept'); }
   };
   useEffect(() => { setNative(hasNativeCalls()); }, []);
-  // Prepare the same media element on an earlier app gesture, before an incoming call.
-  // Safari still controls autoplay; native Android notifications ring independently.
+  // Preload the ringtone without playing it: a silent warm-up play is still
+  // audible on iOS (element volume does not silence it), so the ring must only
+  // start when a call is actually ringing. If autoplay blocks it, the
+  // "Pornește soneria" button appears instead.
   useEffect(() => {
     if (native || !userId) return;
-    let prepared = false;
-    const prepare = () => {
-      if (prepared || current.current) return;
-      const player = ring.current ?? new Audio(incoming.url);
-      ring.current = player;
-      player.src = incoming.url; player.volume = 0;
-      void player.play().then(() => {
-        prepared = true;
-        if (!current.current) { player.pause(); player.currentTime = 0; }
-        player.volume = 1;
-      }).catch(() => { player.volume = 1; });
-    };
-    window.addEventListener('pointerdown', prepare);
-    window.addEventListener('keydown', prepare);
-    return () => { window.removeEventListener('pointerdown', prepare); window.removeEventListener('keydown', prepare); };
+    const player = ring.current ?? new Audio();
+    ring.current = player;
+    player.preload = 'auto';
+    player.src = incoming.url;
   }, [native, userId]);
   const stopRing = () => { ring.current?.pause(); if (ring.current) ring.current.currentTime = 0; };
   const errorText = (error: unknown) => {
@@ -295,9 +286,10 @@ export function VoiceCallsProvider({ children }: { children: ReactNode }) {
     locked.current = true; setBusy(true);
     try {
       if (native) { const result = await action({ data: { action: 'start', peer, kind } }); setMinimized(false); update(result.call); return; }
-      const ringing = ring.current ?? new Audio(outgoing.url); ring.current = ringing;
-      // Unlock the supplied ringtone from the initiating gesture, before awaiting permissions.
-      ringing.volume = 0; void ringing.play().then(() => { ringing.pause(); ringing.currentTime = 0; ringing.volume = 1; }).catch(() => { ringing.volume = 1; });
+      const ringing = ring.current ?? new Audio(); ring.current = ringing;
+      // Preload the outgoing tone from the initiating gesture; the ring itself
+      // starts only once the call reaches the ringing state.
+      ringing.preload = 'auto'; ringing.src = outgoing.url;
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: kind === 'video' });
       stream.getTracks().forEach(track => track.stop());
       const result = await action({ data: { action: 'start', peer, kind } }); setMinimized(false); update(result.call);
