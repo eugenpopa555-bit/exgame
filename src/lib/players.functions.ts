@@ -296,8 +296,8 @@ export const listWheelWinners = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async () => {
     const db = await admin();
-    const { data, error } = await db.from("lucky_wheel_spins").select("user_id, spun_at, diamonds")
-      .gt("diamonds", 0).order("spun_at", { ascending: false }).limit(40);
+    const { data, error } = await db.from("game_prizes").select("id, user_id, game, created_at, diamonds")
+      .gt("diamonds", 0).order("created_at", { ascending: false }).limit(80);
     if (error) throw error;
     // Only identity/result summaries leave this boundary; private race photos and rosters do not.
     const [{ data: races, error: raceError }, { data: rewards, error: rewardError }] = await Promise.all([
@@ -308,7 +308,7 @@ export const listWheelWinners = createServerFn({ method: "GET" })
     if (rewardError) throw rewardError;
     const rows = await publicRows([...new Set([...(data ?? []).map((r) => r.user_id), ...(races ?? []).map((r) => r.winner_id), ...(rewards ?? []).map((r) => r.user_id)])]);
     const winners: WheelWinner[] = [];
-    for (const r of data ?? []) { const p = rows.get(r.user_id); if (p) winners.push({ id: `wheel:${r.user_id}:${r.spun_at}`, spunAt: r.spun_at, diamonds: r.diamonds, player: p, game: "wheel", opponents: [] }); }
+    for (const r of data ?? []) { const p = rows.get(r.user_id); if (p) winners.push({ id: `prize:${r.id}`, spunAt: r.created_at, diamonds: r.diamonds, player: p, game: r.game === "lucky-wheel" ? "wheel" : "diamond-race", opponents: [] }); }
     for (const r of races ?? []) {
       const p = rows.get(r.winner_id);
       const opponents = Array.isArray(r.players) ? r.players.flatMap((v) => v && typeof v === "object" && !Array.isArray(v) && v['user_id'] !== r.winner_id && typeof v['nickname'] === "string" ? [clean(v['nickname'])] : []) : [];

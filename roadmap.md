@@ -1,3 +1,8 @@
+# Game prize visibility and Telegram
+- [x] Corrected manual-prize status, restored missing daily wheel slots and removed obsolete solo demo warnings; automatic supplier delivery remains off.
+- [x] Snowflake and caller-owned prizes read recorded manual wins; authenticated phone/desktop checks showed RMD ITACHI's actual 106-diamond win. Added a racing snowflake and immediate list refresh; 47 targeted tests passed.
+- [x] Existing Telegram queue contains seven sent entries for this winner; published JPEG returned 200 image/jpeg at 1200×630. No provider logs were available for the past hour and recipient viewing cannot be confirmed. No successful notifications resent; removed overlapping prize-card text. Web changes need publishing.
+
 # Racing cinematic videos
 - [x] Landscape videos generated and integrated with unchanged rewards/readiness and no automatic replay. Full race end-to-end verification remains unavailable; no real prize attempt consumed.
 - [x] Filled the landscape viewport, removed sound control and enabled audible playback attempts with browser-blocked fallback. Real intro fixture decoded 1280×720 video, advanced with muted=false, displayed only SKIP and completed on skip; 31 racing tests passed. Physical-phone audible autoplay may still be restricted by the browser.

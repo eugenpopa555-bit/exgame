@@ -63,8 +63,10 @@ export async function renderProfileImage(p: Profile, prize?: { diamonds: number;
   let fontSize = 46;
   ctx.font = `${fontSize}px EXNames`;
   while (ctx.measureText(name).width > 790 && fontSize > 18) { fontSize -= 2; ctx.font = `${fontSize}px EXNames`; }
-  ctx.fillText(name, 328, 229);
-  ctx.font = "29px EXProfile"; ctx.fillText(p.region ?? "—", 328, 287);
+  if (!prize) {
+    ctx.fillText(name, 328, 229);
+    ctx.font = "29px EXProfile"; ctx.fillText(p.region ?? "—", 328, 287);
+  }
   ctx.font = "27px EXProfile"; ctx.fillText("EX GAMING", 328, 442);
   ctx.font = "31px EXProfile"; ctx.fillText("LIKE", 755, 388);
   ctx.font = "53px EXProfile"; ctx.fillText(p.likes === null ? "—" : p.likes.toLocaleString("en-US"), 755, 449);

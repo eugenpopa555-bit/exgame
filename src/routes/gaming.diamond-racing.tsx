@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Flag, Gauge, Gem, Pause, Play, RotateCcw, Settings, Trophy } from 'lucide-react';
 import { GamePlayTracker } from '@/components/exg/GamePlayTracker';
 import { BackButton } from '@/components/exg/BackButton';
+import { WheelWinners } from '@/components/exg/WheelWinners';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
@@ -41,7 +42,7 @@ export const Route = createFileRoute('/gaming/diamond-racing')({
   ssr: false,
   head: () => ({ meta: [
     { title: 'EX Diamond Racing 3D | EX GAMING' },
-    { name: 'description', content: 'Cursă 3D de iarnă de 60 de secunde: colectează minimum 100 dintre cele 160 de diamante demonstrative și ajunge la finiș.' },
+    { name: 'description', content: 'Cursă 3D de 60 de secunde: colectează minimum 100 dintre cele 160 de diamante și ajunge la finiș. Premiile sunt livrate manual de EX GAMING.' },
     { property: 'og:title', content: 'EX Diamond Racing 3D | EX GAMING' },
     { property: 'og:description', content: 'Condu pe traseul de cristal, colectează diamante și ajunge la finiș înainte de expirarea timpului.' },
     { property: 'og:type', content: 'website' },
@@ -287,6 +288,7 @@ function DiamondRacingPage() {
 
     <div className="race-topbar">
       <div className="race-top-left"><BackButton to="/gaming" /><span className="race-brand">EX <b>DIAMOND</b> RACING</span></div>
+      {userId && <WheelWinners />}
       {(racing || hud.phase === 'paused') && <button className="race-icon-button" onClick={openSettings} aria-label={L('Setări și pauză', 'Настройки и пауза')}><Settings /></button>}
     </div>
 
@@ -302,14 +304,14 @@ function DiamondRacingPage() {
     {racing && <>
       {controls}
       <RaceMinimap progress={hud.progress} lateral={game.current.lateral} bots={hud.bots} />
-      <div className="race-demo-chip">{L('MOD DEMO · FĂRĂ PREMII REALE', 'ДЕМО · БЕЗ РЕАЛЬНЫХ ПРИЗОВ')}</div>
+      <div className="race-demo-chip">{L('PREMII REALE · LIVRARE MANUALĂ', 'РЕАЛЬНЫЕ ПРИЗЫ · РУЧНАЯ ДОСТАВКА')}</div>
     </>}
 
     {hud.phase === 'ready' && landscape && !introActive && <section className="race-start-panel">
       <p className="race-kicker">EX GAMING · WINTERLANDS</p>
       <h1>EX DIAMOND<br /><span>RACING</span></h1>
       <p className="race-start-copy">{L(`60 secunde. Colectează minimum ${MIN_PRIZE_DIAMONDS} din ${DIAMOND_COUNT} de diamante și ajunge la finiș. Sub 100 primești 0.`, `60 секунд. Собери минимум ${MIN_PRIZE_DIAMONDS} из ${DIAMOND_COUNT} алмазов и финишируй. Меньше 100 — приз 0.`)}</p>
-      <p className="race-demo-note">{L('Mod demonstrativ: diamantele colectate nu sunt livrate în Free Fire. Premiile reale rămân indisponibile până la activarea magazinului și a furnizorului.', 'Демо-режим: собранные алмазы не выдаются в Free Fire. Реальные призы недоступны до подключения магазина и поставщика.')}</p>
+      <p className="race-demo-note">{L('DIAMOND: premii reale de 100–160 💎, înregistrate la finiș și trimise manual de administrator pe ID-ul Free Fire. DEMO cu prietenii rămâne fără premii reale.', 'DIAMOND: реальные призы 100–160 💎, записанные на финише и отправленные администратором вручную на Free Fire ID. ДЕМО с друзьями остаётся без реальных призов.')}</p>
       {(hasSavedSteering === false || showSteeringSetup) && <SteeringPicker value={settings.current.steering} onChange={steering => updateSettings({ steering })} lang={lang} />}
       {hasSavedSteering === true && !showSteeringSetup && <button type="button" className="race-change-controls" onClick={() => setShowSteeringSetup(true)}><Settings />{L('Comenzi', 'Управление')}: <b>{settings.current.steering === 'arrows' ? L('Săgeți', 'Стрелки') : settings.current.steering === 'tilt' ? L('Telefon', 'Телефон') : L('Volan', 'Руль')}</b> · {L('Schimbă', 'Изменить')}</button>}
       {!userId && ready ? <Button asChild className="race-start-button"><Link to="/auth" search={{ next: '/gaming/diamond-racing' }}>{L('AUTENTIFICĂ-TE', 'ВОЙТИ')}</Link></Button> : <div className="race-mode-choice">
@@ -344,8 +346,8 @@ function DiamondRacingPage() {
       <div className="race-result" role="dialog" aria-modal="true" aria-label={L('Rezultat cursă', 'Результат гонки')}>
         {hud.phase === 'won' && demoPrize > 0 ? <Trophy /> : <RotateCcw />}
         <h2>{hud.phase === 'won' ? demoPrize > 0 ? L('FELICITĂRI!', 'ПОЗДРАВЛЯЕМ!') : L('FINIȘ FĂRĂ PREMIU', 'ФИНИШ БЕЗ ПРИЗА') : L('TIMP EXPIRAT!', 'ВРЕМЯ ВЫШЛО!')}</h2>
-        <p className={demoPrize === 0 ? 'is-zero' : ''}>{hud.phase === 'won' ? `${demoPrize > 0 ? L('PREMIU', 'ПРИЗ') : L('REZULTAT', 'РЕЗУЛЬТАТ')}: ${demoPrize} 💎` : `${L('PREMIU DEMO', 'ДЕМО-ПРИЗ')}: 0 💎`}</p>
-        <span>{hud.phase === 'won' && demoPrize === 0 ? L(`MOD DEMO: Ai strâns doar ${game.current.collected} 💎. Sunt necesare minimum ${MIN_PRIZE_DIAMONDS} 💎, deci nu ai câștigat nimic și nu primești diamante reale.`, `ДЕМО: Ты собрал только ${game.current.collected} 💎. Нужно минимум ${MIN_PRIZE_DIAMONDS} 💎, поэтому ты ничего не выиграл и реальные алмазы не получаешь.`) : hud.phase === 'won' && demoPrize > 0 ? (prizeRecorded ? L('Premiul a fost înregistrat! Administratorul EX GAMING îți va trimite diamantele pe ID-ul tău Free Fire.', 'Приз записан! Администратор EX GAMING отправит алмазы на твой Free Fire ID.') : L('Se verifică premiul…', 'Проверяем приз…')) : L('Nu ai câștigat diamante de data asta.', 'В этот раз алмазы не выиграны.')}</span>
+        <p className={demoPrize === 0 ? 'is-zero' : ''}>{hud.phase === 'won' ? `${demoPrize > 0 ? L('PREMIU', 'ПРИЗ') : L('REZULTAT', 'РЕЗУЛЬТАТ')}: ${demoPrize} 💎` : `${L('PREMIU', 'ПРИЗ')}: 0 💎`}</p>
+        <span>{hud.phase === 'won' && demoPrize === 0 ? L(`Ai strâns ${game.current.collected} 💎. Sunt necesare minimum ${MIN_PRIZE_DIAMONDS} 💎 pentru un premiu.`, `Ты собрал ${game.current.collected} 💎. Для приза нужно минимум ${MIN_PRIZE_DIAMONDS} 💎.`) : hud.phase === 'won' && demoPrize > 0 ? (prizeRecorded ? L('Premiul a fost înregistrat! Administratorul EX GAMING îți va trimite diamantele pe ID-ul tău Free Fire.', 'Приз записан! Администратор EX GAMING отправит алмазы на твой Free Fire ID.') : L('Se verifică premiul…', 'Проверяем приз…')) : L('Nu ai câștigat diamante de data asta.', 'В этот раз алмазы не выиграны.')}</span>
         <div><Button className="race-resume" onClick={restart}><RotateCcw />{lockedMs > 0 ? L('ÎNAPOI', 'НАЗАД') : L('CURSĂ NOUĂ', 'НОВАЯ ГОНКА')}</Button><Button asChild variant="ghost"><Link to="/gaming">{L('JOCURI', 'ИГРЫ')}</Link></Button></div>
       </div>
     </section>}

@@ -22,7 +22,7 @@ import snowCap from '@/assets/winter-snow-cap.png';
 export const Route = createFileRoute('/gaming/')({
   head: () => ({ meta: [
     { title: 'Jocuri de iarnă | EX GAMING' },
-    { name: 'description', content: 'Alege jocul EX GAMING și intră în Roata norocului de iarnă pentru o rotire demonstrativă gratuită.' },
+    { name: 'description', content: 'Jocuri EX GAMING cu participare gratuită, câștigători și premii Free Fire livrate manual.' },
     { property: 'og:title', content: 'Jocuri de iarnă | EX GAMING' },
     { property: 'og:description', content: 'Descoperă jocurile EX GAMING și deschide Roata norocului din cartonașul său de cristal.' },
     { property: 'og:type', content: 'website' },

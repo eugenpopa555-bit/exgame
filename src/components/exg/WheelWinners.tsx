@@ -65,7 +65,7 @@ export function WheelWinners({ guided = false }: { guided?: boolean }) {
   const closeList = () => { savePreference(repeat); setSkip(!repeat); setOpen(false); setCompleted(true); trigger.current?.focus(); };
   const changeRepeat = (value: boolean) => { setRepeat(value); savePreference(value); };
   const { q, unseen, markSeen } = useWheelWinners();
-  const openList = () => { setOpen(true); markSeen(); };
+  const openList = () => { setOpen(true); markSeen(); void q.refetch(); };
   return <>
     <span className={`relative shrink-0 ${promptOpen ? "gaming-guide-target" : ""}`}>
       <Button ref={trigger} variant="ghost" size="icon" aria-hidden={promptOpen && !!position ? true : undefined} tabIndex={promptOpen ? -1 : undefined} className="relative text-secondary" aria-label={L("Câștigători", "Победители")} onClick={openList}><Snowflake className="h-6 w-6" />{unseen > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[11px] font-bold leading-none text-destructive-foreground">{unseen > 9 ? "9+" : unseen}</span>}</Button>

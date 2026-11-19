@@ -10,7 +10,7 @@ const KEY = "exg-wheel-winners-seen";
 export function useWheelWinners() {
   const { userId } = useAuth();
   const load = useServerFn(listWheelWinners);
-  const q = useQuery({ queryKey: ["wheel-winners", userId], enabled: !!userId, queryFn: () => load(), refetchInterval: 60_000 });
+  const q = useQuery({ queryKey: ["wheel-winners", userId], enabled: !!userId, queryFn: () => load(), refetchInterval: 15_000 });
   const [seen, setSeen] = useState<number | null>(null);
   useEffect(() => {
     const sync = () => { try { setSeen(Number(localStorage.getItem(`${KEY}:${userId}`) ?? 0)); } catch { setSeen(0); } };

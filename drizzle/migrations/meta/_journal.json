@@ -554,6 +554,13 @@
       "when": 1795075632683,
       "tag": "0078_manual_game_prizes",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1795088489691,
+      "tag": "0079_manual_wheel_prize_status",
+      "breakpoints": true
     }
   ]
 }
