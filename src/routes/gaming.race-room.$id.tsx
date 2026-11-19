@@ -19,7 +19,8 @@ import { NewYearGarland } from '@/components/exg/NewYearDecor';
 import { uploadRaceFinishPhoto } from '@/lib/race-finish.functions';
 import { createRaceFinishConfirmation } from '@/lib/race-finish-flow';
 import { DiamondScene, type RaceHud } from '@/game/diamond-racing/scene';
-import { RaceStartCeremony } from '@/game/diamond-racing/ceremony';
+import { RaceVideo, type RaceClip } from '@/game/diamond-racing/cinematic';
+import { finishCinematic } from '@/game/diamond-racing/cinematic-rules';
 import { Pedal, SteeringArrows, SteeringWheel, TiltSteering } from '@/game/diamond-racing/controls';
 import { createRaceAudio, type RaceAudio } from '@/game/diamond-racing/audio';
 import racingCover from '@/assets/diamond-racing-cover.jpg';
@@ -357,6 +358,8 @@ function RaceView({ room, members, userId, L, onBack }: { room: Room; members: M
   if (amPlayer && game.current.phase === 'ready') Object.assign(game.current, grid[myGridIndex] ?? versusGridPosition(0, players.length));
   const intro = useRef<RaceCinematic | null>(null);
   const [introActive, setIntroActive] = useState(() => Date.now() < startsAt);
+  const [clip, setClip] = useState<RaceClip | null>(() => Date.now() < startsAt ? 'friends' : null);
+  const finishPlayed = useRef(false);
   if (introActive && !intro.current) {
     const total = raceIntroMilliseconds(players.length);
     intro.current = {
@@ -482,6 +485,13 @@ function RaceView({ room, members, userId, L, onBack }: { room: Room; members: M
     if (amPlayer) finishRequest.current = confirmFinish(next.phase);
     setHud(next);
   }, [amPlayer, confirmFinish]);
+  useEffect(() => {
+    if (!amPlayer) return;
+    const ending = finishCinematic(hud.phase, 0, true, room.winner_id, userId);
+    if (!ending || finishPlayed.current) return;
+    finishPlayed.current = true;
+    setClip(ending);
+  }, [amPlayer, hud.phase, room.winner_id, userId]);
   const noop = useCallback(() => undefined, []);
   const place = 1 + others.filter(o => (remotes.current.get(o.user_id)?.p ?? 0) > hud.progress).length;
   const speed = Math.round(hud.speed * 3.6);
@@ -497,7 +507,7 @@ function RaceView({ room, members, userId, L, onBack }: { room: Room; members: M
 
   return <main ref={wrapper} className={`racing-game ${winter ? 'is-winter' : ''}`} data-scene-ready="false">
     <DiamondScene game={game} input={input} keys={keys} settings={settings} audio={audio} quality={quality} winter={winter} onHud={onHud} onReady={noop} wrapper={wrapper} beforeStep={beforeStep} intro={intro} onIntroDone={() => setIntroActive(false)} />
-    {introActive && intro.current && <RaceStartCeremony intro={intro.current} lang={lang} />}
+    {clip && <RaceVideo key={clip} clip={clip} lang={lang} deadline={clip === 'friends' ? startsAt : undefined} onDone={() => setClip(null)} />}
     <div className="race-topbar">
       <div className="race-top-left"><span className="race-brand">EX <b>VERSUS</b> DEMO</span></div>
       <div className="ml-auto flex gap-2">
@@ -529,7 +539,7 @@ function RaceView({ room, members, userId, L, onBack }: { room: Room; members: M
     </div>}
 
     {room.winner_name && <div className="race-winner-banner">🏆 {room.winner_name} {L('a ajuns primul!', 'финишировал первым!')}</div>}
-    {amPlayer && (hud.phase === 'won' || hud.phase === 'lost') && <section className="race-modal-backdrop">
+    {!clip && amPlayer && (hud.phase === 'won' || hud.phase === 'lost') && <section className="race-modal-backdrop">
       <div className="race-result" role="dialog" aria-modal="true">
         <h2>{room.winner_id === userId ? L('AI CÂȘTIGAT!', 'ТЫ ПОБЕДИЛ!') : hud.phase === 'won' ? L('FINIȘ!', 'ФИНИШ!') : L('TIMP EXPIRAT!', 'ВРЕМЯ ВЫШЛО!')}</h2>
         {finishPhoto && <figure className="race-finish-photo">

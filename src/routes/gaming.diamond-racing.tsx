@@ -11,7 +11,8 @@ import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { useWinter } from '@/lib/season-provider';
 import { DiamondScene, type RaceHud } from '@/game/diamond-racing/scene';
-import { RaceStartCeremony } from '@/game/diamond-racing/ceremony';
+import { RaceVideo, type RaceClip } from '@/game/diamond-racing/cinematic';
+import { finishCinematic } from '@/game/diamond-racing/cinematic-rules';
 import { Pedal, SteeringArrows, SteeringWheel, TiltSteering, requestTiltPermission } from '@/game/diamond-racing/controls';
 import { getRacingStatus, reportRacingPrize, startRacingAttempt } from '@/lib/racing-limit.functions';
 import { createRaceAudio, type RaceAudio } from '@/game/diamond-racing/audio';
@@ -77,6 +78,8 @@ function DiamondRacingPage() {
   const game = useRef<RaceState>(createRaceState());
   const intro = useRef<RaceCinematic | null>(null);
   const [introActive, setIntroActive] = useState(false);
+  const [clip, setClip] = useState<RaceClip | null>(null);
+  const finishPlayed = useRef(false);
   const input = useRef<RaceInput>({ ...emptyInput });
   const keys = useRef(new Set<string>());
   const settings = useRef<RaceSettings>({ ...DEFAULT_RACE_SETTINGS });
@@ -107,16 +110,10 @@ function DiamondRacingPage() {
   const onHud = useCallback((next: RaceHud) => setHud(next), []);
   const onReady = useCallback(() => setAssetsReady(true), []);
   const launchIntro = useCallback(() => {
-    const state = game.current;
-    intro.current = {
-      startedAt: performance.now(),
-      racers: [
-        { id: 'player', name: profile?.ff_nickname ?? 'TU', progress: state.progress, lateral: state.lateral },
-        ...state.bots.map((bot, index) => ({ id: `bot-${bot.id}`, name: `RIVAL ${index + 1}`, progress: bot.progress, lateral: bot.lateral })),
-      ],
-    };
+    intro.current = null;
+    setClip('solo');
     setIntroActive(true);
-  }, [profile?.ff_nickname]);
+  }, []);
 
   useEffect(() => {
     try {
@@ -231,6 +228,8 @@ function DiamondRacingPage() {
   };
 
   const restart = () => {
+    finishPlayed.current = false;
+    setClip(null);
     game.current = createRaceState();
     intro.current = null;
     setIntroActive(false);
@@ -253,6 +252,12 @@ function DiamondRacingPage() {
 
   const seconds = Math.max(0, Math.ceil(hud.timeLeft));
   const demoPrize = finishPrize(game.current);
+  useEffect(() => {
+    const ending = finishCinematic(hud.phase, demoPrize, false, null, userId ?? '');
+    if (!ending || finishPlayed.current) return;
+    finishPlayed.current = true;
+    setClip(ending);
+  }, [hud.phase, demoPrize, userId]);
   const reported = useRef(false);
   const [prizeRecorded, setPrizeRecorded] = useState(false);
   useEffect(() => {
@@ -275,7 +280,10 @@ function DiamondRacingPage() {
 
   return <main ref={wrapper} className={`racing-game ${winter ? 'is-winter' : ''}`} data-scene-ready="false">
     <DiamondScene game={game} input={input} keys={keys} settings={settings} audio={audio} quality={quality} winter={winter} onHud={onHud} onReady={onReady} wrapper={wrapper} intro={intro} onIntroDone={() => setIntroActive(false)} />
-    {introActive && intro.current && <RaceStartCeremony intro={intro.current} lang={lang} />}
+    {clip && landscape && <RaceVideo key={clip} clip={clip} lang={lang} onDone={() => {
+      setClip(null);
+      if (clip === 'solo') { input.current = { ...emptyInput }; keys.current.clear(); setIntroActive(false); startRace(game.current); }
+    }} />}
 
     <div className="race-topbar">
       <div className="race-top-left"><BackButton to="/gaming" /><span className="race-brand">EX <b>DIAMOND</b> RACING</span></div>
@@ -332,7 +340,7 @@ function DiamondRacingPage() {
       </div>
     </section>}
 
-    {(hud.phase === 'won' || hud.phase === 'lost') && <section className="race-modal-backdrop">
+    {!clip && (hud.phase === 'won' || hud.phase === 'lost') && <section className="race-modal-backdrop">
       <div className="race-result" role="dialog" aria-modal="true" aria-label={L('Rezultat cursă', 'Результат гонки')}>
         {hud.phase === 'won' && demoPrize > 0 ? <Trophy /> : <RotateCcw />}
         <h2>{hud.phase === 'won' ? demoPrize > 0 ? L('FELICITĂRI!', 'ПОЗДРАВЛЯЕМ!') : L('FINIȘ FĂRĂ PREMIU', 'ФИНИШ БЕЗ ПРИЗА') : L('TIMP EXPIRAT!', 'ВРЕМЯ ВЫШЛО!')}</h2>
