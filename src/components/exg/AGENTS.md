@@ -9,3 +9,4 @@
 
 ## YouTube music
 - Root music state mounts the official YouTube player into the music page only; leaving destroys playback and hidden/covered documents or calls pause it. Account-scoped validated device history retains recent searches/results; authenticated gateway search and caller-owned RLS favorites protect keys and collections; why: no obstructing overlays or prohibited hidden playback.
+- YouTube teardown releases its reference first, independently guards pause/destroy and removes iframe children; why: detached or loading player errors must not break Back or leave audio running.

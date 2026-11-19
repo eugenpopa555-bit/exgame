@@ -37,3 +37,10 @@ export function rememberMusicSearch(recent: string[], query: string) {
   const value = query.trim();
   return value ? [value, ...recent.filter(item => item.toLocaleLowerCase() !== value.toLocaleLowerCase())].slice(0, 12) : recent;
 }
+
+// External iframe methods can throw after React detaches the host during navigation.
+export function disposeMusicPlayer(player: { pauseVideo: () => void; destroy: () => void } | null, host: HTMLElement | null) {
+  try { player?.pauseVideo(); } catch { /* Already detached or not ready. */ }
+  try { player?.destroy(); } catch { /* Still remove the iframe below. */ }
+  host?.replaceChildren();
+}

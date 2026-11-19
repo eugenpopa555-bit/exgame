@@ -3,7 +3,7 @@ import { Pause, Play, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
-import { mayPlayYouTube, recommendedMusic, type MusicTrack } from '@/lib/music';
+import { disposeMusicPlayer, mayPlayYouTube, recommendedMusic, type MusicTrack } from '@/lib/music';
 import { useVoiceCalls } from './VoiceCalls';
 
 type Player = { loadVideoById: (id: string) => void; playVideo: () => void; pauseVideo: () => void; destroy: () => void };
@@ -38,6 +38,7 @@ export function MusicVideo() {
   const selected = !!track;
   useEffect(() => {
     if (!selected) return;
+    const playerHost = container.current;
     let disposed = false; setError(false); setReady(false); setPlaying(false);
     void loadApi().then(api => {
       if (disposed || !container.current || !current.current) return;
@@ -52,7 +53,11 @@ export function MusicVideo() {
         },
       });
     }).catch(() => { if (!disposed) setError(true); });
-    return () => { disposed = true; player.current?.pauseVideo(); player.current?.destroy(); player.current = null; };
+    return () => {
+      disposed = true;
+      const previous = player.current; player.current = null;
+      disposeMusicPlayer(previous, playerHost);
+    };
   }, [selected]);
   const loadedId = useRef<string | null>(null);
   useEffect(() => {
@@ -65,7 +70,9 @@ export function MusicVideo() {
       const box = container.current?.getBoundingClientRect();
       const target = box ? document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) : null;
       const visible = document.visibilityState === 'visible' && !!target && !!container.current?.contains(target);
-      if (!mayPlayYouTube(visible, userId, '/muzica', callActive)) player.current?.pauseVideo();
+      if (!mayPlayYouTube(visible, userId, '/muzica', callActive)) {
+        try { player.current?.pauseVideo(); } catch { /* A loading/detached player cannot block navigation. */ }
+      }
     };
     enforce(); document.addEventListener('visibilitychange', enforce);
     const timer = window.setInterval(enforce, 500);

@@ -1,3 +1,6 @@
+# Music Back error
+- [x] Reproduced a detached-player pause exception in a regression test, then guarded pause/destroy independently and removed remaining iframe children. Five tests passed; authenticated Back during loading and actual playback reached /stiri with zero YouTube iframes, error pages or browser errors. Build OK. Exact physical-iPhone failure is not independently reproduced; changes need publishing.
+
 # Music page refinement
 - [x] Remember recent searches/results per account on this device; show real YouTube thumbnails, all four requested recommendations and an in-page official player styled after the supplied reference.
 - [x] Temporary authenticated player searched JONY Камин, reloaded results, saved/read back a favorite and played decoded video at 0:03; navigating to feed removed the iframe and returning retained searches. Phone/desktop screenshots inspected, no overflow or browser errors; four tests passed and build OK. Hidden/out-of-app YouTube playback is not supported; leaving the music page stops playback. Not published; physical-phone audio not verified.
