@@ -1,3 +1,7 @@
+# Social share photo
+- [x] Attach the actual photo/video frame and exact post/story link through supported phone sharing, with a visible preview and explicit link-only fallback; private storage stays private.
+- [x] Three tests passed and build OK; signed-in sharing attached a 2920-byte JPEG and the exact post URL with no browser errors using a mounted image fixture and simulated native share. Existing video had no decoded video dimensions in Chromium, so its real frame and physical Instagram/Telegram rendering remain unverified; unsupported capture explicitly falls back to link-only sharing.
+
 # Shared music playlist
 - [x] Added a single-row shared playlist readable by every signed-in player and writable only by the administrator, accepting YouTube and YouTube Music playlist links, plus a Playlist tab with the shared tracks, per-player favorites and an administrator link field.
 - [x] Temporary signed-in administrator pasted a YouTube Music link, twelve tracks appeared and played in the official visible player; after the administrator right was removed the same account still heard the playlist with no link field; Back reached the feed with no leftover player or console errors. Six music tests passed. Build check pending.

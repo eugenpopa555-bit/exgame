@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -9,6 +9,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { StoredAvatar } from "./Img";
 import { siTelegram, siWhatsapp, siFacebook, siVk, siX, siInstagram, siTiktok } from "simple-icons";
+import { captureRepostPreview } from "@/lib/social-repost";
+import { socialShareData, socialShareUrl } from "@/lib/social-share";
 
 export type ShareKind = "story" | "postare";
 const SHARE_RE = /https:\/\/exgame\.app\/stiri\/(story|postare)\/([0-9a-f-]{36})/i;
@@ -65,6 +67,14 @@ function ShareSheet({ kind, id, onClose }: { kind: ShareKind; id: string; onClos
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
+  const [preview, setPreview] = useState<string>();
+  const [capturing, setCapturing] = useState(true);
+  useEffect(() => {
+    let active = true;
+    void captureRepostPreview(id).then((image) => { if (active) setPreview(image); })
+      .catch(() => {}).finally(() => { if (active) setCapturing(false); });
+    return () => { active = false; };
+  }, [id]);
   const targets = useQuery({
     queryKey: ["share-targets", userId, membership?.clan_id],
     enabled: !!userId,
@@ -109,6 +119,13 @@ function ShareSheet({ kind, id, onClose }: { kind: ShareKind; id: string; onClos
         <Button variant="ghost" size="icon" aria-label="Închide" onClick={onClose}><X /></Button>
       </header>
       <main className="flex-1 overflow-y-auto px-3 pb-56">
+        {preview && <div className="mb-4 flex items-center gap-3 border-b border-border pb-3">
+          <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-md bg-muted">
+            <img src={preview} alt="Poza postării distribuite" className="h-full w-full object-cover" />
+            <Play size={20} className="absolute bottom-1 right-1 text-primary-foreground drop-shadow" />
+          </div>
+          <span className="min-w-0 break-words text-sm text-muted-foreground">{kind === "story" ? "Story" : "Postare"} · EX GAMING</span>
+        </div>}
         {targets.isPending && <p className="mt-10 text-center text-muted-foreground">…</p>}
         {!targets.isPending && !list.length && <p className="mt-10 text-center text-sm text-muted-foreground">Nu urmărești pe nimeni încă</p>}
         <div className="grid grid-cols-3 gap-x-3 gap-y-5">
@@ -132,7 +149,7 @@ function ShareSheet({ kind, id, onClose }: { kind: ShareKind; id: string; onClos
             {busy ? "…" : `Trimite (${picked.size})`}
           </Button>
         )}
-        <ExternalShareBar kind={kind} id={id} />
+        <ExternalShareBar kind={kind} id={id} preview={preview} capturing={capturing} />
       </footer>
     </div>
   );
@@ -149,11 +166,19 @@ const EXTERNAL: { key: string; label: string; bg: string; icon?: { path: string 
   { key: "more", label: "Altele", bg: "#4B5563" },
 ];
 
-/** Share a post/story outside the app; the link preview shows the post's photo/video frame. */
-function ExternalShareBar({ kind, id }: { kind: ShareKind; id: string }) {
-  const link = `https://exgame.app/stiri/${kind}/${id}`;
+/** Native file sharing preserves private storage; URL-only sites cannot attach files. */
+function ExternalShareBar({ kind, id, preview, capturing }: { kind: ShareKind; id: string; preview: string | undefined; capturing: boolean }) {
+  const link = socialShareUrl(kind, id);
   const text = kind === "story" ? "Uită-te la acest story pe EX GAMING" : "Uită-te la această postare pe EX GAMING";
   async function go(e: (typeof EXTERNAL)[number]) {
+    if (preview && navigator.share) {
+      const data = socialShareData(kind, id, preview);
+      if (data.files && navigator.canShare?.({ files: data.files })) {
+        try { await navigator.share(data); return; }
+        catch (err) { if ((err as Error).name === "AbortError") return; }
+      }
+    }
+    toast.info("Pe acest dispozitiv se trimite doar linkul, fără poză.");
     if (e.url) { window.open(e.url(encodeURIComponent(link), encodeURIComponent(text)), "_blank", "noopener"); return; }
     if (navigator.share) {
       try { await navigator.share({ title: "EX GAMING", text, url: link }); return; } catch (err) { if ((err as Error).name === "AbortError") return; }
@@ -163,10 +188,10 @@ function ExternalShareBar({ kind, id }: { kind: ShareKind; id: string }) {
   return (
     <div className="flex gap-3 overflow-x-auto pb-1">
       {EXTERNAL.map((e) => (
-        <button key={e.key} onClick={() => void go(e)} className="flex w-16 shrink-0 flex-col items-center gap-1">
+        <Button variant="ghost" disabled={capturing} key={e.key} aria-label={`Distribuie pe ${e.label}`} onClick={() => void go(e)} className="flex h-auto w-16 shrink-0 flex-col items-center gap-1 p-0">
           <span className="grid h-12 w-12 place-items-center rounded-full text-sm font-bold" style={{ background: e.bg, color: "#fff" }}>{e.icon ? <svg viewBox="0 0 24 24" width={24} height={24} fill="currentColor" aria-hidden><path d={e.icon.path} /></svg> : "…"}</span>
           <span className="w-full truncate text-center text-xs">{e.label}</span>
-        </button>
+        </Button>
       ))}
     </div>
   );
