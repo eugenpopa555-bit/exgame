@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
-import { mayPlayYouTube, musicTrackSchema, youtubeVideoId, rememberMusicSearch, musicHistorySchema } from '@/lib/music';
+import { mayPlayYouTube, musicTrackSchema, youtubeVideoId, youtubePlaylistId, rememberMusicSearch, musicHistorySchema } from '@/lib/music';
 
 it('pauses YouTube outside the visible authenticated app and during calls/racing', () => {
   expect(mayPlayYouTube(true, 'player', '/muzica', false)).toBe(true);
@@ -22,6 +22,48 @@ it('validates video identifiers and rejects foreign or credential-bearing links'
   expect(youtubeVideoId('https://evil.example/watch?v=jfKfPfyJRdk')).toBeNull();
   expect(youtubeVideoId('https://user:pass@youtube.com/watch?v=jfKfPfyJRdk')).toBeNull();
   expect(musicTrackSchema.safeParse({ videoId: '../bad', title: 'song', channelTitle: '' }).success).toBe(false);
+});
+it('accepts shared playlist links from YouTube and YouTube Music only', () => {
+  const id = 'PLPsZHoZ0uuorKaKyE69ShxwAj4X1Goa_U';
+  expect(youtubePlaylistId(`https://music.youtube.com/playlist?list=${id}`)).toBe(id);
+  expect(youtubePlaylistId(`https://www.youtube.com/playlist?list=${id}&si=share`)).toBe(id);
+  expect(youtubePlaylistId(id)).toBe(id);
+  expect(youtubePlaylistId('https://music.youtube.com/playlist?list=RDCLAK5uy_kb7EBi6y3GrtJri4')).toBeNull();
+  expect(youtubePlaylistId(`https://evil.example/playlist?list=${id}`)).toBeNull();
+  expect(youtubePlaylistId(`https://user:pass@music.youtube.com/playlist?list=${id}`)).toBeNull();
+  expect(youtubePlaylistId('https://music.youtube.com/playlist?list=')).toBeNull();
+});
+describe('shared playlist access', () => {
+  it('lets every signed-in player read the chosen playlist but only the administrator changes or removes it', async () => {
+    const db = new PGlite();
+    const leader = '11111111-1111-4111-8111-111111111111';
+    const member = '22222222-2222-4222-8222-222222222222';
+    try {
+      await db.exec(`CREATE ROLE authenticated; CREATE ROLE anon; CREATE ROLE service_role; CREATE SCHEMA auth;
+        CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT nullif(current_setting('test.uid',true),'')::uuid $$;
+        CREATE FUNCTION public.has_role(uuid,text) RETURNS boolean LANGUAGE sql AS $$ SELECT current_setting('test.admin',true)='true' $$;
+        GRANT USAGE ON SCHEMA public,auth TO authenticated; GRANT EXECUTE ON FUNCTION auth.uid(), public.has_role(uuid,text) TO authenticated;
+        CREATE TABLE public.profiles(id uuid PRIMARY KEY); INSERT INTO public.profiles VALUES('${leader}');`);
+      await db.exec(readFileSync('drizzle/migrations/0081_music_shared_playlist.sql', 'utf8'));
+      await db.exec(readFileSync('drizzle/migrations/0082_music_shared_playlist_delete.sql', 'utf8'));
+      await db.exec(`GRANT SELECT, INSERT, UPDATE, DELETE ON public.music_playlist TO authenticated;`);
+      await db.exec(`SET ROLE authenticated; SET test.uid='${leader}'; SET test.admin='true';`);
+      await db.exec(`INSERT INTO public.music_playlist(id,playlist_id,updated_by) VALUES(true,'PLPsZHoZ0uuorKaKyE69ShxwAj4X1Goa_U','${leader}')`);
+      await db.exec(`SET test.admin='false';`);
+      expect((await db.query('SELECT playlist_id FROM public.music_playlist')).rows).toEqual([{ playlist_id: 'PLPsZHoZ0uuorKaKyE69ShxwAj4X1Goa_U' }]);
+      await db.exec(`UPDATE public.music_playlist SET playlist_id='PLAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'`);
+      expect((await db.query('SELECT playlist_id FROM public.music_playlist')).rows).toEqual([{ playlist_id: 'PLPsZHoZ0uuorKaKyE69ShxwAj4X1Goa_U' }]);
+      await db.exec(`DELETE FROM public.music_playlist`);
+      expect((await db.query('SELECT playlist_id FROM public.music_playlist')).rows).toEqual([{ playlist_id: 'PLPsZHoZ0uuorKaKyE69ShxwAj4X1Goa_U' }]);
+      await db.exec(`SET test.uid='${member}';`);
+      expect((await db.query('SELECT playlist_id FROM public.music_playlist')).rows).toEqual([{ playlist_id: 'PLPsZHoZ0uuorKaKyE69ShxwAj4X1Goa_U' }]);
+      await db.exec(`DELETE FROM public.music_playlist; UPDATE public.music_playlist SET playlist_id='PLAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'`);
+      await db.exec(`SET test.uid='${leader}'; SET test.admin='true'; DELETE FROM public.music_playlist`);
+      await expect(db.exec(`SET test.uid='${member}'; SET test.admin='false'; INSERT INTO public.music_playlist(id,playlist_id) VALUES(true,'PLBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB')`)).rejects.toThrow();
+      await db.exec(`SET test.uid='${leader}'; SET test.admin='true'; INSERT INTO public.music_playlist(id,playlist_id) VALUES(true,'PLCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC')`);
+      expect((await db.query('SELECT playlist_id FROM public.music_playlist')).rows).toEqual([{ playlist_id: 'PLCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC' }]);
+    } finally { await db.close(); }
+  });
 });
 describe('music favorites ownership', () => {
   it('only lets each authenticated player read/add/delete their own favorite and rejects duplicates', async () => {

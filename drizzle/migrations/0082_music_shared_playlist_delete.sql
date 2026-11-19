@@ -1,0 +1,1 @@
+CREATE POLICY music_playlist_delete ON public.music_playlist FOR DELETE TO authenticated USING (public.has_role(auth.uid(), 'superadmin'));

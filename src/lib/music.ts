@@ -17,6 +17,20 @@ export function youtubeVideoId(value: string): string | null {
   } catch { return null; }
 }
 
+// YouTube Music share links carry the same playlist id as youtube.com, so both hosts are accepted.
+export function youtubePlaylistId(value: string): string | null {
+  const raw = value.trim();
+  if (/^(?:PL|UU|OU)[A-Za-z0-9_-]{10,60}$/.test(raw)) return raw;
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== 'https:' || url.username || url.password) return null;
+    const host = url.hostname.toLowerCase();
+    if (!['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtu.be'].includes(host)) return null;
+    const list = url.searchParams.get('list');
+    return list && /^(?:PL|UU|OU)[A-Za-z0-9_-]{10,60}$/.test(list) ? list : null;
+  } catch { return null; }
+}
+
 export function mayPlayYouTube(visible: boolean, userId: string | null, path: string, callActive: boolean) {
   return visible && !!userId && path === '/muzica' && !callActive;
 }

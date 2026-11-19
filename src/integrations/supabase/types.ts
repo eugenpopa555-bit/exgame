@@ -1336,6 +1336,35 @@ export type Database = {
         }
         Relationships: []
       }
+      music_playlist: {
+        Row: {
+          id: boolean
+          playlist_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          id?: boolean
+          playlist_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          id?: boolean
+          playlist_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "music_playlist_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       nexus_request_slots: {
         Row: {
           minute: string

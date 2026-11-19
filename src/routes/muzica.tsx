@@ -2,11 +2,11 @@ import { createFileRoute, Link, Navigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { ArrowLeft, Heart, Music2, Play, Search, Loader2, History, X } from 'lucide-react';
+import { ArrowLeft, Heart, Music2, Play, Search, Loader2, History, X, ListMusic, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
-import { listMusicFavorites, saveMusicFavorite, searchMusic } from '@/lib/music.functions';
+import { getMusicPlaylist, listMusicFavorites, saveMusicFavorite, searchMusic, setMusicPlaylist } from '@/lib/music.functions';
 import { MusicVideo, useMusic } from '@/components/exg/MusicPlayer';
 import { musicHistorySchema, rememberMusicSearch, recommendedMusic, type MusicTrack } from '@/lib/music';
 
@@ -16,9 +16,9 @@ function titleText(value: string) {
 
 export const Route = createFileRoute('/muzica')({
   head: () => ({ meta: [
-    { title: 'EX GAMING — Muzică YouTube' }, { name: 'description', content: 'Caută videoclipuri YouTube și păstrează piesele favorite în EX GAMING.' },
-    { property: 'og:title', content: 'EX GAMING — Muzică YouTube' }, { property: 'og:description', content: 'Videoclipuri YouTube și colecția ta de muzică favorită.' },
-    { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' },
+    { title: 'EX GAMING — Muzică YouTube' }, { name: 'description', content: 'Ascultă playlistul comun EX GAMING, caută videoclipuri YouTube și păstrează piesele favorite.' },
+    { property: "og:title", content: 'EX GAMING — Muzică YouTube' }, { property: "og:description", content: 'Playlist comun, căutare YouTube și colecția ta de piese favorite.' },
+    { property: "og:type", content: 'website' }, { name: "twitter:card", content: 'summary_large_image' },
   ] }),
   component: MusicGate,
 });
@@ -29,17 +29,19 @@ function MusicGate() {
   return <MusicPage />;
 }
 function MusicPage() {
-  const { userId } = useAuth(); const { lang } = useI18n(); const ru = lang === 'ru';
+  const { userId, isAdmin } = useAuth(); const { lang } = useI18n(); const ru = lang === 'ru';
   const { track, select } = useMusic();
-  const search = useServerFn(searchMusic); const save = useServerFn(saveMusicFavorite);
+  const search = useServerFn(searchMusic); const save = useServerFn(saveMusicFavorite); const choose = useServerFn(setMusicPlaylist);
   const client = useQueryClient();
   const favorites = useQuery({ queryKey: ['music-favorites', userId], queryFn: () => listMusicFavorites(), enabled: !!userId });
+  const playlist = useQuery({ queryKey: ['music-playlist'], queryFn: () => getMusicPlaylist() });
   const [input, setInput] = useState(''); const [query, setQuery] = useState('');
   const [items, setItems] = useState<MusicTrack[]>([]); const [next, setNext] = useState<string | null>(null);
   const [busy, setBusy] = useState(false); const [saving, setSaving] = useState<string | null>(null);
-  const [error, setError] = useState(''); const [tab, setTab] = useState<'search' | 'favorites'>('search');
+  const [error, setError] = useState(''); const [tab, setTab] = useState<'playlist' | 'search' | 'favorites'>('playlist');
   const [recent, setRecent] = useState<string[]>([]);
   const [restored, setRestored] = useState(false);
+  const [link, setLink] = useState(''); const [linkBusy, setLinkBusy] = useState(false);
   const historyKey = `exg-music-history:${userId}`;
   useEffect(() => {
     setRestored(false);
@@ -72,7 +74,14 @@ function MusicPage() {
     catch { setError(ru ? 'Не удалось сохранить избранное.' : 'Nu s-au putut salva favoritele.'); }
     finally { setSaving(null); }
   }
-  const shown = tab === 'favorites' ? favorites.data ?? [] : query ? items : recommendedMusic;
+  async function choosePlaylist(value: string) {
+    if (linkBusy) return; setLinkBusy(true); setError('');
+    try { await choose({ data: { link: value } }); setLink(''); await client.invalidateQueries({ queryKey: ['music-playlist'] }); }
+    catch { setError(ru ? 'Плейлист не сохранён. Проверьте ссылку.' : 'Playlistul nu s-a salvat. Verifică linkul.'); }
+    finally { setLinkBusy(false); }
+  }
+  const playlistTracks = playlist.data?.tracks ?? [];
+  const shown = tab === 'favorites' ? favorites.data ?? [] : tab === 'playlist' ? (playlistTracks.length ? playlistTracks : recommendedMusic) : query ? items : recommendedMusic;
   return <main className="min-h-dvh bg-background pb-8">
     <header className="sticky top-0 z-50 flex h-16 items-center gap-3 border-b border-border bg-background px-4">
       <Button variant="ghost" size="icon" asChild><Link to="/stiri" aria-label={ru ? 'Назад' : 'Înapoi'}><ArrowLeft /></Link></Button>
@@ -80,6 +89,7 @@ function MusicPage() {
     </header>
     <div className="px-4 pt-4">
       <div className="mb-4 flex gap-2 border-b border-border pb-3">
+        <Button variant={tab === 'playlist' ? 'secondary' : 'ghost'} onClick={() => setTab('playlist')}><ListMusic />{ru ? 'Плейлист' : 'Playlist'}</Button>
         <Button variant={tab === 'search' ? 'secondary' : 'ghost'} onClick={() => setTab('search')}><Search />{ru ? 'Поиск' : 'Caută'}</Button>
         <Button variant={tab === 'favorites' ? 'secondary' : 'ghost'} onClick={() => setTab('favorites')}><Heart />{ru ? 'Избранное' : 'Favorite'}{favorites.data?.length ? ` · ${favorites.data.length}` : ''}</Button>
       </div>
@@ -91,10 +101,20 @@ function MusicPage() {
         <div className="mb-2 flex items-center gap-2"><History className="h-4 w-4 text-secondary" /><h2 className="text-sm font-semibold">{ru ? 'Недавние поиски' : 'Căutări recente'}</h2><Button variant="ghost" size="icon" className="ml-auto h-8 w-8" aria-label={ru ? 'Очистить недавние поиски' : 'Șterge căutările recente'} onClick={() => { setRecent([]); setItems([]); setQuery(''); setInput(''); setNext(null); }}><X className="h-4 w-4" /></Button></div>
         <div className="flex flex-wrap gap-2">{recent.map(value => <Button key={value} variant="outline" className="h-auto max-w-full whitespace-normal break-words py-1.5 text-xs" disabled={busy} onClick={() => void run(undefined, value)}>{value}</Button>)}</div>
       </section>}
+      {tab === 'playlist' && isAdmin && <section className="mb-5 rounded-lg border border-border bg-card p-3" aria-label={ru ? 'Настройки общего плейлиста' : 'Setări playlist comun'}>
+        <h2 className="mb-2 text-sm font-semibold">{ru ? 'Общий плейлист' : 'Playlist comun'}</h2>
+        <p className="mb-3 text-xs text-muted-foreground">{ru ? 'Вставьте ссылку на плейлист YouTube или YouTube Music. Её слышат все игроки.' : 'Lipește linkul unui playlist YouTube sau YouTube Music. Toți jucătorii îl vor asculta.'}</p>
+        <form className="flex gap-2" onSubmit={event => { event.preventDefault(); void choosePlaylist(link); }}>
+          <input aria-label={ru ? 'Ссылка плейлиста' : 'Link playlist'} placeholder="https://music.youtube.com/playlist?list=…" value={link} maxLength={300} onChange={event => setLink(event.target.value)} className="h-11 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+          <Button type="submit" disabled={linkBusy || !link.trim()}>{linkBusy ? <Loader2 className="animate-spin" /> : ru ? 'Сохранить' : 'Salvează'}</Button>
+        </form>
+        {playlist.data?.playlistId && <Button variant="outline" className="mt-3 w-full" disabled={linkBusy} onClick={() => void choosePlaylist('')}><Trash2 />{ru ? 'Удалить общий плейлист' : 'Șterge playlistul comun'}</Button>}
+      </section>}
       <MusicVideo />
-      <div className="mb-2 flex items-center gap-2"><Music2 className="h-5 w-5 text-primary" /><h2 className="text-lg font-semibold">{tab === 'favorites' ? (ru ? 'Избранное' : 'Favorite') : query ? (ru ? 'Результаты' : 'Rezultate') : (ru ? 'Рекомендуемые песни' : 'Piese recomandate')}</h2>{query && tab === 'search' && <Button variant="ghost" size="icon" className="ml-auto" aria-label={ru ? 'Показать рекомендации' : 'Arată recomandările'} onClick={() => { setQuery(''); setItems([]); setInput(''); setNext(null); }}><X /></Button>}</div>
+      <div className="mb-2 flex items-center gap-2"><Music2 className="h-5 w-5 text-primary" /><h2 className="text-lg font-semibold">{tab === 'favorites' ? (ru ? 'Избранное' : 'Favorite') : tab === 'playlist' ? (playlistTracks.length ? (ru ? 'Общий плейлист' : 'Playlist comun') : (ru ? 'Рекомендуемые песни' : 'Piese recomandate')) : query ? (ru ? 'Результаты' : 'Rezultate') : (ru ? 'Рекомендуемые песни' : 'Piese recomandate')}</h2>{query && tab === 'search' && <Button variant="ghost" size="icon" className="ml-auto" aria-label={ru ? 'Показать рекомендации' : 'Arată recomandările'} onClick={() => { setQuery(''); setItems([]); setInput(''); setNext(null); }}><X /></Button>}</div>
       {error && <p role="alert" className="mb-4 text-sm text-destructive">{error}</p>}
       {favorites.isError && tab === 'favorites' && <p role="alert" className="text-destructive">{ru ? 'Избранное недоступно.' : 'Favoritele nu sunt disponibile.'}</p>}
+      {tab === 'playlist' && playlist.isPending && <p className="mb-4 text-sm text-muted-foreground">{ru ? 'Загрузка плейлиста…' : 'Se încarcă playlistul…'}</p>}
       <div className="divide-y divide-border">
         {shown.map(item => { const liked = favorites.data?.some(f => f.videoId === item.videoId); return <article key={item.videoId} className="flex items-center gap-3 py-4">
           <Button variant="ghost" className="relative h-auto w-32 shrink-0 overflow-hidden rounded-lg p-0" aria-label={`${ru ? 'Воспроизвести' : 'Ascultă'} ${item.title}`} onClick={() => select(item)}><img src={`https://i.ytimg.com/vi/${item.videoId}/mqdefault.jpg`} alt="" loading="lazy" className="aspect-video w-full object-cover" /><span className="absolute bottom-1 right-1 grid h-7 w-7 place-items-center rounded-full border border-foreground bg-background/80 text-foreground"><Play className="h-4 w-4" fill="currentColor" /></span></Button>

@@ -1,3 +1,8 @@
+# Shared music playlist
+- [x] Added a single-row shared playlist readable by every signed-in player and writable only by the administrator, accepting YouTube and YouTube Music playlist links, plus a Playlist tab with the shared tracks, per-player favorites and an administrator link field.
+- [x] Temporary signed-in administrator pasted a YouTube Music link, twelve tracks appeared and played in the official visible player; after the administrator right was removed the same account still heard the playlist with no link field; Back reached the feed with no leftover player or console errors. Six music tests passed. Build check pending.
+- [ ] Administrator must choose the real playlist: paste a YouTube or YouTube Music playlist link in Muzică → Playlist, or send the link; the demo playlist was removed.
+
 # Music Back error
 - [x] Reproduced a detached-player pause exception in a regression test, then guarded pause/destroy independently and removed remaining iframe children. Five tests passed; authenticated Back during loading and actual playback reached /stiri with zero YouTube iframes, error pages or browser errors. Build OK. Exact physical-iPhone failure is not independently reproduced; changes need publishing.
 
