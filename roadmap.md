@@ -1,6 +1,6 @@
 # Racing cinematic videos
-- [ ] Generate landscape solo/friends introductions and happy/disappointed finish clips using the existing woman.
-- [ ] Integrate skippable videos without automatic replay or changes to rewards/readiness; verify playback and result return.
+- [x] Landscape videos generated and integrated with unchanged rewards/readiness and no automatic replay. Full race end-to-end verification remains unavailable; no real prize attempt consumed.
+- [x] Filled the landscape viewport, removed sound control and enabled audible playback attempts with browser-blocked fallback. Real intro fixture decoded 1280×720 video, advanced with muted=false, displayed only SKIP and completed on skip; 31 racing tests passed. Physical-phone audible autoplay may still be restricted by the browser.
 
 # Calendar flame page
 - [x] Replaced rigid image wobble with a generated 6.04-second looping character jump/hand-wave video, blended background, fixed media dimensions, hidden-page/background pause and reduced-motion/image fallback. Signed-in player verified decoded advancing playback, calendar pause/flame resume, short-phone scrolling and static fallback; screenshots inspected and 16 targeted tests passed. Build OK; rewards unchanged, not published.

@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { SkipForward, Volume2, VolumeX } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { SkipForward } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import solo from '@/assets/race-solo-intro.mp4.asset.json';
 import friends from '@/assets/race-friends-intro.mp4.asset.json';
@@ -14,7 +14,6 @@ export function RaceVideo({ clip, lang, onDone, deadline }: { clip: RaceClip; la
   const done = useRef(false);
   const callback = useRef(onDone);
   callback.current = onDone;
-  const [muted, setMuted] = useState(true);
   const complete = () => {
     if (done.current) return;
     done.current = true;
@@ -24,13 +23,32 @@ export function RaceVideo({ clip, lang, onDone, deadline }: { clip: RaceClip; la
   useEffect(() => {
     const timeout = window.setTimeout(complete, deadline ? Math.max(0, deadline - Date.now()) : 14000);
     const media = video.current;
-    if (media) void media.play().catch(() => { /* skip remains available */ });
-    return () => { clearTimeout(timeout); media?.pause(); };
+    let disposed = false;
+    const playWithSound = () => {
+      if (!media || disposed || done.current) return;
+      media.muted = false;
+      void media.play().catch(() => {
+        if (disposed || done.current) return;
+        // Some phone browsers block audible autoplay even after an earlier START.
+        // Keep the clip moving and retry sound on the next ordinary gesture.
+        media.muted = true;
+        void media.play().catch(() => { /* SKIP remains available */ });
+      });
+    };
+    playWithSound();
+    window.addEventListener('pointerdown', playWithSound);
+    window.addEventListener('keydown', playWithSound);
+    return () => {
+      disposed = true;
+      clearTimeout(timeout);
+      window.removeEventListener('pointerdown', playWithSound);
+      window.removeEventListener('keydown', playWithSound);
+      media?.pause();
+    };
   }, [deadline]);
   return <section className="race-video-overlay" role="dialog" aria-modal="true" aria-label={lang === 'ru' ? 'Видео гонки' : 'Video cursă'} data-race-clip={clip}>
-    <video ref={video} src={clips[clip].url} autoPlay muted={muted} playsInline preload="auto" onEnded={complete} onError={complete} />
+    <video ref={video} src={clips[clip].url} autoPlay playsInline preload="auto" onEnded={complete} onError={complete} />
     <div className="race-video-actions">
-      <Button variant="secondary" size="icon" aria-label={lang === 'ru' ? 'Звук' : 'Sunet'} onClick={() => setMuted(value => !value)}>{muted ? <VolumeX /> : <Volume2 />}</Button>
       <Button variant="secondary" onClick={complete}><SkipForward />{lang === 'ru' ? 'Пропустить' : 'Sari peste'}</Button>
     </div>
   </section>;
