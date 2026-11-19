@@ -1,5 +1,5 @@
 # YouTube music
-- [ ] Add social music entry, search, per-player favorites and visible persistent YouTube playback; securely connect search credentials and verify signed-in flow.
+- [x] Added social music entry, authenticated YouTube gateway search, caller-owned cross-device favorites and root-mounted official visible player with pause/close; pause on hidden/covered player, calls, racing and sign-out. Secure connector app check HTTP 200; temporary signed-in player searched 15 real videos, saved favorites/read after reload, decoded official video and kept same iframe on feed. Phone/desktop screenshots inspected, three helper/RLS tests passed, build OK. Not published; physical-phone audio/background behavior not verified. YouTube forbids hidden/background playback; no audio extraction or locked-screen playback implemented.
 
 # Game prize visibility and Telegram
 - [x] Corrected manual-prize status, restored missing daily wheel slots and removed obsolete solo demo warnings; automatic supplier delivery remains off.
