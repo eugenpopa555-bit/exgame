@@ -1,3 +1,7 @@
+# Music page refinement
+- [x] Remember recent searches/results per account on this device; show real YouTube thumbnails, all four requested recommendations and an in-page official player styled after the supplied reference.
+- [x] Temporary authenticated player searched JONY Камин, reloaded results, saved/read back a favorite and played decoded video at 0:03; navigating to feed removed the iframe and returning retained searches. Phone/desktop screenshots inspected, no overflow or browser errors; four tests passed and build OK. Hidden/out-of-app YouTube playback is not supported; leaving the music page stops playback. Not published; physical-phone audio not verified.
+
 # YouTube music
 - [x] Added social music entry, authenticated YouTube gateway search, caller-owned cross-device favorites and root-mounted official visible player with pause/close; pause on hidden/covered player, calls, racing and sign-out. Secure connector app check HTTP 200; temporary signed-in player searched 15 real videos, saved favorites/read after reload, decoded official video and kept same iframe on feed. Phone/desktop screenshots inspected, three helper/RLS tests passed, build OK. Not published; physical-phone audio/background behavior not verified. YouTube forbids hidden/background playback; no audio extraction or locked-screen playback implemented.
 

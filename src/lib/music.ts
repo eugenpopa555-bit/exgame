@@ -18,5 +18,22 @@ export function youtubeVideoId(value: string): string | null {
 }
 
 export function mayPlayYouTube(visible: boolean, userId: string | null, path: string, callActive: boolean) {
-  return visible && !!userId && path !== '/auth' && !path.startsWith('/gaming/diamond-racing') && !path.startsWith('/gaming/race-room/') && !callActive;
+  return visible && !!userId && path === '/muzica' && !callActive;
+}
+
+export const recommendedMusic: MusicTrack[] = [
+  { videoId: 'nOeJuoFs6sM', title: 'EMIN feat. JONY — КАМИН', channelTitle: 'EminOfficial' },
+  { videoId: '6Tuh6ejKSek', title: 'Мэвл — Патамушка', channelTitle: 'Мэвл' },
+  { videoId: '_FcvmypiHg4', title: 'Грибы — Тает Лёд', channelTitle: 'ГРИБЫ' },
+  { videoId: 'kacHLh3fPpg', title: 'MATRANG — Медуза', channelTitle: 'Koala production' },
+];
+export const musicHistorySchema = z.object({
+  recent: z.array(z.string().trim().min(1).max(120)).max(12),
+  query: z.string().max(120),
+  items: z.array(musicTrackSchema).max(90),
+  next: z.string().max(200).nullable(),
+});
+export function rememberMusicSearch(recent: string[], query: string) {
+  const value = query.trim();
+  return value ? [value, ...recent.filter(item => item.toLocaleLowerCase() !== value.toLocaleLowerCase())].slice(0, 12) : recent;
 }

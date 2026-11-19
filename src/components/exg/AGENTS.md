@@ -8,4 +8,4 @@
 - SocialMedia uses one disposable browser playback controller for viewport, visibility and pause intent; why: competing play/pause effects freeze tall previews and stories after gestures or backgrounding.
 
 ## YouTube music
-- Root-mounted official YouTube player remains visible across navigation and pauses on hidden documents, calls, racing or sign-out; authenticated gateway search keeps keys server-only and caller-owned RLS favorites persist across devices; why: respect YouTube playback rules and prevent credential or collection leaks.
+- Root music state mounts the official YouTube player into the music page only; leaving destroys playback and hidden/covered documents or calls pause it. Account-scoped validated device history retains recent searches/results; authenticated gateway search and caller-owned RLS favorites protect keys and collections; why: no obstructing overlays or prohibited hidden playback.

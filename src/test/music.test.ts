@@ -1,15 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
-import { mayPlayYouTube, musicTrackSchema, youtubeVideoId } from '@/lib/music';
+import { mayPlayYouTube, musicTrackSchema, youtubeVideoId, rememberMusicSearch, musicHistorySchema } from '@/lib/music';
 
 it('pauses YouTube outside the visible authenticated app and during calls/racing', () => {
-  expect(mayPlayYouTube(true, 'player', '/stiri', false)).toBe(true);
+  expect(mayPlayYouTube(true, 'player', '/muzica', false)).toBe(true);
+  expect(mayPlayYouTube(true, 'player', '/stiri', false)).toBe(false);
   expect(mayPlayYouTube(false, 'player', '/stiri', false)).toBe(false);
   expect(mayPlayYouTube(true, null, '/stiri', false)).toBe(false);
   expect(mayPlayYouTube(true, 'player', '/auth', false)).toBe(false);
   expect(mayPlayYouTube(true, 'player', '/muzica', true)).toBe(false);
   expect(mayPlayYouTube(true, 'player', '/gaming/diamond-racing', false)).toBe(false);
+});
+it('keeps recent searches and results for restoring the music page', () => {
+  expect(rememberMusicSearch(['Meduza', 'Камин'], ' meduza ')).toEqual(['meduza', 'Камин']);
+  const history = { recent: ['Камин'], query: 'Камин', items: [{ videoId: 'nOeJuoFs6sM', title: 'КАМИН', channelTitle: 'EminOfficial' }], next: null };
+  expect(musicHistorySchema.parse(JSON.parse(JSON.stringify(history)))).toEqual(history);
 });
 it('validates video identifiers and rejects foreign or credential-bearing links', () => {
   expect(youtubeVideoId('https://youtu.be/jfKfPfyJRdk')).toBe('jfKfPfyJRdk');
