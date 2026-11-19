@@ -1,3 +1,6 @@
+# Wheel spin error
+- [x] Reproduced the exact error with an eligible temporary player; fixed the ambiguous prize-slot variable in migration 0083 without changing rewards, cooldowns or existing attempts. PostgreSQL regression reproduced the original failure, then recorded one 110-diamond win and blocked a duplicate for 24 hours; 17 tests passed, build OK. Signed-in browser START completed without error. No fake winner or Telegram alerts were created; temporary profile restored.
+
 # Social share photo
 - [x] Attach the actual photo/video frame and exact post/story link through supported phone sharing, with a visible preview and explicit link-only fallback; private storage stays private.
 - [x] Three tests passed and build OK; signed-in sharing attached a 2920-byte JPEG and the exact post URL with no browser errors using a mounted image fixture and simulated native share. Existing video had no decoded video dimensions in Chromium, so its real frame and physical Instagram/Telegram rendering remain unverified; unsupported capture explicitly falls back to link-only sharing.
