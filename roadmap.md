@@ -1,3 +1,6 @@
+# YouTube music
+- [ ] Add social music entry, search, per-player favorites and visible persistent YouTube playback; securely connect search credentials and verify signed-in flow.
+
 # Game prize visibility and Telegram
 - [x] Corrected manual-prize status, restored missing daily wheel slots and removed obsolete solo demo warnings; automatic supplier delivery remains off.
 - [x] Snowflake and caller-owned prizes read recorded manual wins; authenticated phone/desktop checks showed RMD ITACHI's actual 106-diamond win. Added a racing snowflake and immediate list refresh; 47 targeted tests passed.
