@@ -1504,9 +1504,12 @@ export type Database = {
           approved_at: string | null
           attempts: number
           code: string | null
+          code_hash: string | null
           created_at: string
+          expires_at: string | null
           ff_uid: string
           id: string
+          mode: string
           nickname: string | null
           secret_hash: string
           status: string
@@ -1516,9 +1519,12 @@ export type Database = {
           approved_at?: string | null
           attempts?: number
           code?: string | null
+          code_hash?: string | null
           created_at?: string
+          expires_at?: string | null
           ff_uid: string
           id?: string
+          mode?: string
           nickname?: string | null
           secret_hash: string
           status?: string
@@ -1528,9 +1534,12 @@ export type Database = {
           approved_at?: string | null
           attempts?: number
           code?: string | null
+          code_hash?: string | null
           created_at?: string
+          expires_at?: string | null
           ff_uid?: string
           id?: string
+          mode?: string
           nickname?: string | null
           secret_hash?: string
           status?: string
@@ -3027,11 +3036,19 @@ export type Database = {
         }[]
       }
       clan_message_like: { Args: { _id: string }; Returns: boolean }
+      consume_password_reset: {
+        Args: { _code: string; _hash: string; _id: string; _secret: string }
+        Returns: Json
+      }
       consume_telegram_link: {
         Args: { _chat: number; _hash: string }
         Returns: boolean
       }
       create_race_room: { Args: never; Returns: string }
+      create_telegram_reset: {
+        Args: { _code: string; _secret: string; _uid: string }
+        Returns: Json
+      }
       dm_allowed: { Args: { _a: string; _b: string }; Returns: boolean }
       dm_delete: { Args: { _id: string }; Returns: undefined }
       dm_edit: { Args: { _body: string; _id: string }; Returns: undefined }

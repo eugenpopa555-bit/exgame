@@ -5,9 +5,12 @@ import { useI18n } from "@/lib/i18n";
 import { checkPasswordReset, completePasswordReset, requestPasswordReset } from "@/lib/exg.functions";
 import { signInWithId } from "@/lib/device-account";
 import { btn, field } from "./ui";
+import { Button } from '@/components/ui/button';
+import { requestTelegramReset } from '@/lib/password-recovery.functions';
+import { recoverySeconds } from '@/lib/password-recovery';
 
 const STORE = "exg-reset-request";
-type Saved = { requestId: string; secret: string; uid: string };
+type Saved = { requestId: string; secret: string; uid: string; expiresAt?: string; mode?: 'telegram' | 'admin' };
 
 const TXT = {
   ro: {
@@ -54,6 +57,9 @@ export function ForgotPassword({ initialUid, onBack }: { initialUid: string; onB
   const request = useServerFn(requestPasswordReset);
   const check = useServerFn(checkPasswordReset);
   const complete = useServerFn(completePasswordReset);
+  const telegram = useServerFn(requestTelegramReset);
+  const [mode, setMode] = useState<'telegram' | 'admin'>('telegram');
+  const [seconds, setSeconds] = useState(60);
   const [uid, setUid] = useState(initialUid);
   const [req, setReq] = useState<Saved | null>(null);
   const [status, setStatus] = useState<string>("idle");
@@ -69,10 +75,23 @@ export function ForgotPassword({ initialUid, onBack }: { initialUid: string; onB
         const s = JSON.parse(raw) as Saved;
         setReq(s);
         setUid(s.uid);
-        setStatus("pending");
+        setMode(s.mode ?? 'admin');
+        setStatus(s.mode === 'telegram' ? 'approved' : 'pending');
       }
     } catch {}
   }, []);
+
+  useEffect(() => {
+    if (!req?.expiresAt || req.mode !== 'telegram' || status !== 'approved') return;
+    const tick = () => {
+      const remaining = recoverySeconds(req.expiresAt ?? '');
+      setSeconds(remaining);
+      if (!remaining) { setStatus('expired'); localStorage.removeItem(STORE); }
+    };
+    tick();
+    const timer = setInterval(tick, 250);
+    return () => clearInterval(timer);
+  }, [req, status]);
 
   // Poll until the admin decides; the code is auto-filled when approved.
   useEffect(() => {
@@ -104,9 +123,16 @@ export function ForgotPassword({ initialUid, onBack }: { initialUid: string; onB
     e.preventDefault();
     setBusy(true);
     try {
+      if (mode === 'telegram') {
+        const r = await telegram({ data: { uid } });
+        if (!r.ok) { toast.error(lang === 'ru' ? 'Не удалось отправить код. Попробуйте позже.' : 'Codul nu a putut fi trimis. Încearcă mai târziu.'); return; }
+        const s: Saved = { requestId: r.requestId, secret: r.secret, uid, mode, expiresAt: r.expiresAt };
+        localStorage.setItem(STORE, JSON.stringify(s)); setReq(s); setCode(''); setStatus('approved');
+        return;
+      }
       const r = await request({ data: { uid } });
       if (!r.ok) { toast.error(r.error === "not_found" ? L.notFound : t("invalid")); return; }
-      const s = { requestId: r.requestId, secret: r.secret, uid };
+      const s: Saved = { requestId: r.requestId, secret: r.secret, uid, mode: 'admin' };
       localStorage.setItem(STORE, JSON.stringify(s));
       setReq(s);
       setStatus("pending");
@@ -144,14 +170,22 @@ export function ForgotPassword({ initialUid, onBack }: { initialUid: string; onB
   return (
     <div className="glass-card space-y-3 p-5">
       <h1 className="text-xl">🔑 {L.title}</h1>
+      {status === 'idle' && <div className="grid grid-cols-2 gap-2">
+        <Button type="button" variant={mode === 'telegram' ? 'default' : 'outline'} onClick={() => setMode('telegram')}>Telegram</Button>
+        <Button type="button" variant={mode === 'admin' ? 'default' : 'outline'} onClick={() => setMode('admin')}>{lang === 'ru' ? 'Администратор' : 'Administrator'}</Button>
+      </div>}
       {status === "approved" ? (
         <form onSubmit={save} className="space-y-3">
+          {req?.mode === 'telegram' && <>
+            <p className="text-sm text-muted-foreground">{lang === 'ru' ? 'Если Telegram был подключён, код придёт туда. Введите его ниже.' : 'Dacă Telegram era conectat, codul ajunge acolo. Introdu-l mai jos.'}</p>
+            <p className="text-center font-display text-secondary" aria-live="polite">{seconds}s</p>
+          </>}
           <label className="block text-xs text-muted-foreground">{L.code}</label>
-          <input className={`${field} text-center font-display text-2xl tracking-[0.4em]`} inputMode="numeric" maxLength={6} required value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
+          <input className={`${field} text-center font-display text-2xl`} aria-label={L.code} autoComplete="one-time-code" inputMode="numeric" minLength={6} maxLength={6} required value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
           <input className={field} type="password" autoComplete="new-password" required minLength={6} maxLength={72} placeholder={L.newPw} value={pw} onChange={(e) => setPw(e.target.value)} />
           <input className={field} type="password" autoComplete="new-password" required minLength={6} maxLength={72} placeholder={L.newPw2} value={pw2} onChange={(e) => setPw2(e.target.value)} />
           {pw2 && pw !== pw2 && <p className="text-xs text-destructive">{t("pwMismatch")}</p>}
-          <button className={btn} disabled={busy}>{busy ? t("loading") : L.save}</button>
+          <Button className="w-full" disabled={busy}>{busy ? t("loading") : L.save}</Button>
         </form>
       ) : status === "pending" ? (
         <div className="space-y-3 text-center">
@@ -162,12 +196,13 @@ export function ForgotPassword({ initialUid, onBack }: { initialUid: string; onB
         </div>
       ) : (
         <form onSubmit={send} className="space-y-3">
-          <p className="text-sm text-muted-foreground">{status === "rejected" ? L.rejected : status === "expired" ? L.expired : L.hint}</p>
+          <p className="text-sm text-muted-foreground">{status === "rejected" ? L.rejected : status === "expired" ? L.expired : mode === 'telegram' ? (lang === 'ru' ? 'Код отправляется только в Telegram, подключённый заранее. Он действует 60 секунд. Без Telegram выберите администратора.' : 'Codul se trimite doar pe Telegram conectat anterior contului. Expiră după 60 de secunde. Fără Telegram, alege Administrator.') : L.hint}</p>
           <input className={field} inputMode="numeric" required minLength={5} placeholder={t("ffId")} value={uid} onChange={(e) => setUid(e.target.value.replace(/\D/g, ""))} />
-          <button className={btn} disabled={busy}>{busy ? t("loading") : L.send}</button>
+          <Button className="w-full" disabled={busy}>{busy ? t("loading") : mode === 'telegram' ? (lang === 'ru' ? 'Отправить код в Telegram' : 'Trimite cod pe Telegram') : L.send}</Button>
+          {status !== 'idle' && <Button type="button" variant="ghost" className="w-full" onClick={reset}>{L.again}</Button>}
         </form>
       )}
-      <button type="button" className="w-full text-center text-xs text-muted-foreground" onClick={onBack}>{L.back}</button>
+      <Button type="button" variant="ghost" className="w-full text-xs text-muted-foreground" onClick={onBack}>{L.back}</Button>
     </div>
   );
 }

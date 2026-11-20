@@ -300,3 +300,7 @@
 - [ ] Authenticated browser profile → catalog → saved avatar reload: blocked because no requesting-user account session can be minted; existing photos were not changed for testing.
 - [x] Added required girl/boy choice and original uploaded portraits; registration saves an allowlisted avatar token, shared photo resolver supports defaults while preserving personal photos. Eleven tests passed; desktop/320px selection and both images verified; build OK.
 - [ ] Live new-account registration → saved profile avatar: not exercised because this needs a new verified Free Fire identity; existing players and their photos were not changed.
+
+# Telegram password recovery
+- [x] Added previously-linked Telegram-only hashed codes, server-enforced 60-second expiry/resend, atomic consumption and five-attempt limit; preserved administrator-assisted recovery and added current-superadmin-only Telegram alerts with Admin link.
+- [x] Ten recovery/Telegram tests passed and build OK. Mobile unlinked-account path sends no code; browser admin-assisted request persisted, approved code changed the temporary account password and success appeared. Administrator alert recorded as sent. Temporary rows removed. Real linked-player Telegram code receipt/input remains unverified because no separate test Telegram account is linked; automatic ID login cannot be tested with the minted user's non-player email.

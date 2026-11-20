@@ -1038,7 +1038,9 @@ export const requestPasswordReset = createServerFn({ method: "POST" })
     const db = await admin();
     const { data: p } = await db.from("profiles").select("id, ff_nickname").eq("ff_uid", data.uid).maybeSingle();
     if (!p) return { ok: false as const, error: "not_found" as const };
-    await db.from("password_reset_requests").update({ status: "rejected" }).eq("user_id", p.id).eq("status", "pending");
+    const recent = await db.from('password_reset_requests').select('id').eq('user_id', p.id).gte('created_at', new Date(Date.now() - 60000).toISOString()).limit(1);
+    if (recent.data?.length) return { ok: false as const, error: 'invalid' as const };
+    await db.from("password_reset_requests").update({ status: "rejected" }).eq("user_id", p.id).eq('mode', 'admin').eq("status", "pending");
     const secret = Array.from(crypto.getRandomValues(new Uint8Array(24)), (x) => x.toString(16).padStart(2, "0")).join("");
     const { data: row, error } = await db
       .from("password_reset_requests")
@@ -1062,7 +1064,7 @@ export const checkPasswordReset = createServerFn({ method: "POST" })
   .validator((d: { requestId: string; secret: string }) => ({ requestId: clean(d.requestId, 40), secret: clean(d.secret, 80) }))
   .handler(async ({ data }) => {
     const { r } = await loadReset(data.requestId, data.secret);
-    if (!r) return { status: "expired" as const, code: null };
+    if (!r || r.mode !== 'admin') return { status: "expired" as const, code: null };
     return { status: r.status as "pending" | "approved" | "rejected" | "used", code: r.status === "approved" ? r.code : null };
   });
 
@@ -1075,16 +1077,15 @@ export const completePasswordReset = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }) => {
     if (data.password.length < 6) return { ok: false as const, error: "weak_password" as const };
-    const { db, r } = await loadReset(data.requestId, data.secret);
-    if (!r || r.status !== "approved" || r.attempts >= 5) return { ok: false as const, error: "expired" as const };
-    if (r.code !== data.code) {
-      await db.from("password_reset_requests").update({ attempts: r.attempts + 1 }).eq("id", r.id);
-      return { ok: false as const, error: "bad_code" as const };
-    }
-    const { error } = await db.auth.admin.updateUserById(r.user_id, { password: data.password });
+    if (!/^[0-9a-f-]{36}$/i.test(data.requestId) || !/^\d{6}$/.test(data.code)) return { ok: false as const, error: 'bad_code' as const };
+    const db = await admin();
+    const consumed = await db.rpc('consume_password_reset', { _id: data.requestId, _secret: await sha256(data.secret), _code: data.code, _hash: await sha256(data.code) });
+    if (consumed.error) throw new Error('Recovery unavailable');
+    const r = consumed.data as { userId?: string; uid?: string; error?: string };
+    if (!r.userId || !r.uid) return { ok: false as const, error: r.error === 'bad_code' ? 'bad_code' as const : 'expired' as const };
+    const { error } = await db.auth.admin.updateUserById(r.userId, { password: data.password });
     if (error) return { ok: false as const, error: "weak_password" as const };
-    await db.from("password_reset_requests").update({ status: "used" }).eq("id", r.id);
-    return { ok: true as const, uid: r.ff_uid };
+    return { ok: true as const, uid: r.uid };
   });
 
 export const adminListResets = createServerFn({ method: "POST" })
@@ -1095,7 +1096,7 @@ export const adminListResets = createServerFn({ method: "POST" })
     const since = new Date(Date.now() - RESET_TTL_MS).toISOString();
     const { data } = await db
       .from("password_reset_requests")
-      .select("id, ff_uid, nickname, status, created_at")
+      .select("id, ff_uid, nickname, status, created_at, mode, expires_at")
       .in("status", ["pending", "approved"])
       .gte("created_at", since)
       .order("created_at", { ascending: false });
@@ -1108,11 +1109,13 @@ export const adminDecideReset = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await requireAdmin(context);
     const db = await admin();
-    const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0]! % 900000));
+    const { randomInt } = await import('node:crypto');
+    const code = String(randomInt(100000, 1000000));
     await db
       .from("password_reset_requests")
       .update(data.approve ? { status: "approved", code, approved_at: new Date().toISOString(), attempts: 0 } : { status: "rejected" })
       .eq("id", data.id)
+      .eq('mode', 'admin')
       .eq("status", "pending");
     await audit(context.userId, data.approve ? "reset_approve" : "reset_reject", data.id, null);
     return { ok: true as const };

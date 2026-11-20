@@ -601,7 +601,9 @@ function ResetsTab() {
             <p className="truncate font-semibold">{r.nickname ?? "—"}</p>
             <p className="text-xs text-muted-foreground">ID {r.ff_uid} · {fmtDate(r.created_at, lang)}</p>
           </div>
-          {r.status === "approved" ? (
+          {r.mode === 'telegram' ? (
+            <span className="text-xs text-secondary">{ru ? 'Telegram · 60 с' : 'Telegram · 60s'}</span>
+          ) : r.status === "approved" ? (
             <span className="text-xs text-secondary">{ru ? "Код отправлен" : "Cod trimis"}</span>
           ) : (
             <div className="flex gap-2">

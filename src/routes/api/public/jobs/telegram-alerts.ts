@@ -22,8 +22,14 @@ export const Route = createFileRoute('/api/public/jobs/telegram-alerts')({
     for (const item of data ?? []) {
       const save = (status: string, seconds = 120) => db.from('telegram_deliveries').update({ status, available_at: new Date(Date.now() + seconds * 1000).toISOString() }).eq('id', item.id).eq('lease_id', item.lease_id);
       try {
-        const { data: media, error: mediaError } = await db.from('telegram_deliveries').select('chat_source,chat_message_id,image_path,public_image_url,destination_path,link_label,link_url,notification_id,user_id,missed_call_id').eq('id', item.id).eq('lease_id', item.lease_id).single();
+        const { data: media, error: mediaError } = await db.from('telegram_deliveries').select('chat_source,chat_message_id,image_path,public_image_url,destination_path,link_label,link_url,notification_id,user_id,missed_call_id,event_key').eq('id', item.id).eq('lease_id', item.lease_id).single();
         if (mediaError || !media) throw new Error('Delivery authorization unavailable');
+        const resetAlert = media.event_key.startsWith('password-reset:');
+        if (resetAlert) {
+          const allowed = await db.rpc('has_role', { _user_id: media.user_id, _role: 'superadmin' });
+          if (allowed.error) throw new Error('Administrator authorization unavailable');
+          if (!allowed.data) { await save('skipped'); continue; }
+        }
         if (media.missed_call_id) {
           const allowed = await db.rpc('missed_call_delivery_allowed', { _call: media.missed_call_id, _user: media.user_id });
           if (allowed.error) throw new Error('Call delivery unavailable');
@@ -82,7 +88,7 @@ export const Route = createFileRoute('/api/public/jobs/telegram-alerts')({
         const response = await fetch(`https://connector-gateway.lovable.dev/telegram/${photo ? 'sendPhoto' : 'sendMessage'}`, {
           method: 'POST', signal: AbortSignal.timeout(8000),
           headers: { Authorization: `Bearer ${appKey}`, 'X-Connection-Api-Key': key, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ chat_id: item.chat_id, ...(photo ? { photo, caption: text } : { text }), ...(raceResult ? {} : { reply_markup: { inline_keyboard: [...(link ? [[{ text: link.label, url: link.url }]] : []), [{ text: repost ? (item.lang === 'ru' ? 'Открыть публикацию' : 'Deschide postarea') : 'EX GAMING', url: `https://exgame.app${gamingAlertPath(media?.destination_path, item.war_id ? `/kw/${item.war_id}` : '/notificari')}` }]] } }) }),
+          body: JSON.stringify({ chat_id: item.chat_id, ...(photo ? { photo, caption: text } : { text }), ...(raceResult ? {} : { reply_markup: { inline_keyboard: [...(link ? [[{ text: link.label, url: link.url }]] : []), [{ text: repost ? (item.lang === 'ru' ? 'Открыть публикацию' : 'Deschide postarea') : resetAlert ? 'Admin' : 'EX GAMING', url: `https://exgame.app${resetAlert ? '/admin' : gamingAlertPath(media?.destination_path, item.war_id ? `/kw/${item.war_id}` : '/notificari')}` }]] } }) }),
         });
         const payload = await response.json() as { ok?: boolean; error_code?: number; description?: string; parameters?: { retry_after?: number } };
         if (response.ok && payload.ok) {
