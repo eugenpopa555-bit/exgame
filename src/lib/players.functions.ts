@@ -64,6 +64,9 @@ export const playerGameClan = createServerFn({ method: "POST" })
     if (error) throw error;
     if (!player?.ff_uid || player.banned) return { status: "unavailable" as const, guildId: null, clanName: null };
     const result = await lookupAccount(player.ff_region ?? "EU", player.ff_uid);
+    if (result.status === "verified" && result.data) {
+      await db.from("profiles").update({ ff_guild_id: result.data.guildId, ff_status: "verified", ff_checked_at: new Date().toISOString() }).eq("id", data.id);
+    }
     return {
       status: result.status,
       guildId: result.data?.guildId ?? null,
@@ -244,41 +247,52 @@ export const listClanPlayers = createServerFn({ method: "POST" })
   });
 
 /**
- * Live member counts per approved clan, matching the member list exactly:
- * each active member's guild is re-checked through the cached Free Fire lookup
- * and stale profile guilds are synced, so players who left in-game stop counting.
+ * Return saved verified counts without waiting for the game provider.
+ * A separate refresh checks account affiliation only, never career statistics.
  */
 export const clanMemberCounts = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async () => {
+  .validator((d?: { refresh?: boolean }) => ({ refresh: d?.refresh === true }))
+  .handler(async ({ data, context }) => {
     const db = await admin();
-    const { data: clans } = await db.from("clans").select("id, guild_id").eq("status", "approved");
+    const { data: clans, error: clanError } = await context.supabase.from("clans").select("id, guild_id").eq("status", "approved");
+    if (clanError) throw clanError;
     const counts: Record<string, number> = {};
-    for (const clan of clans ?? []) {
-      const { data: members } = await db.from("clan_members").select("user_id").eq("clan_id", clan.id).eq("status", "active");
-      const ids = (members ?? []).map((m: any) => m.user_id);
-      const { data: profs } = ids.length
-        ? await db.from("profiles").select("id, ff_uid, ff_region, ff_status, ff_guild_id, ff_checked_at").in("id", ids)
-        : { data: [] };
-      const fresh = Date.now() - 30 * 60_000;
-      const guilds = await Promise.all(((profs ?? []) as any[]).map(async (p) => {
-        let guild: string | null | undefined = p.ff_status === "verified" ? p.ff_guild_id : undefined;
-        const stale = !p.ff_checked_at || new Date(p.ff_checked_at).getTime() < fresh;
-        if (p.ff_uid && stale) {
-          const r = await lookupProfile(p.ff_region ?? "EU", p.ff_uid).catch(() => null);
-          if (r?.account) {
-            guild = r.account.guildId ?? null;
-            if (guild !== p.ff_guild_id || p.ff_status !== "verified") {
-              await db.from("profiles").update({ ff_guild_id: guild, ff_status: "verified", ff_checked_at: new Date().toISOString() }).eq("id", p.id);
-            }
-          }
-        }
-        return guild;
+    const clanIds = (clans ?? []).map((c) => c.id);
+    if (!clanIds.length) return { counts, needsRefresh: false };
+    const { data: members, error: memberError } = await db.from("clan_members")
+      .select("user_id, clan_id").in("clan_id", clanIds).eq("status", "active");
+    if (memberError) throw memberError;
+    const ids = [...new Set((members ?? []).map((m) => m.user_id))];
+    const { data: profs, error: profileError } = ids.length
+      ? await db.from("profiles").select("id, ff_uid, ff_region, ff_status, ff_guild_id, ff_checked_at, banned").in("id", ids)
+      : { data: [], error: null };
+    if (profileError) throw profileError;
+    const fresh = Date.now() - 30 * 60_000;
+    const stale = (profs ?? []).filter((p) => !p.banned && p.ff_uid && (!p.ff_checked_at || new Date(p.ff_checked_at).getTime() < fresh));
+    if (data.refresh) {
+      // Batch across all clans rather than serially waiting for each clan.
+      await Promise.all(stale.map(async (p) => {
+        if (!p.ff_uid) return;
+        const result = await lookupAccount(p.ff_region ?? "EU", p.ff_uid).catch(() => null);
+        if (result?.status !== "verified" || !result.data) return;
+        const checkedAt = new Date().toISOString();
+        const { error } = await db.from("profiles").update({ ff_guild_id: result.data.guildId, ff_status: "verified", ff_checked_at: checkedAt }).eq("id", p.id);
+        if (error) throw error;
+        p.ff_guild_id = result.data.guildId;
+        p.ff_status = "verified";
+        p.ff_checked_at = checkedAt;
       }));
-      // Unknown guild (lookup down) keeps the member counted, like the member list.
-      counts[clan.id] = guilds.filter((g) => g === undefined || g === clan.guild_id).length;
     }
-    return { counts };
+    const profiles = new Map((profs ?? []).map((p) => [p.id, p]));
+    const guilds = new Map((clans ?? []).map((c) => [c.id, c.guild_id]));
+    for (const id of clanIds) counts[id] = 0;
+    for (const member of members ?? []) {
+      const p = profiles.get(member.user_id);
+      if (!p || p.banned || (p.ff_status === "verified" && p.ff_guild_id !== guilds.get(member.clan_id))) continue;
+      counts[member.clan_id] = (counts[member.clan_id] ?? 0) + 1;
+    }
+    return { counts, needsRefresh: !data.refresh && stale.length > 0 };
   });
 
 async function friendIdsOf(db: any, userId: string) {

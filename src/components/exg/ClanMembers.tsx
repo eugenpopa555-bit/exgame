@@ -1,5 +1,5 @@
 import { useCallback, useState, type ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth";
@@ -22,7 +22,11 @@ export function ClanMembers({ clanId, clanName, action }: {
   const profile = useFfProfile();
   const [selected, setSelected] = useState(false);
   const [left, setLeft] = useState<Set<string>>(() => new Set());
-  const onLeft = useCallback((id: string) => setLeft((s) => s.has(id) ? s : new Set(s).add(id)), []);
+  const queryClient = useQueryClient();
+  const onLeft = useCallback((id: string) => {
+    setLeft((s) => s.has(id) ? s : new Set(s).add(id));
+    void queryClient.invalidateQueries({ queryKey: ["clan-counts"] });
+  }, [queryClient]);
   const q = useQuery({ queryKey: ["clan-players", clanId, userId], enabled: !!userId,
     queryFn: () => load({ data: { clanId } }) });
   const players = (q.data?.players ?? []).filter((p) => !p.id || !left.has(p.id));

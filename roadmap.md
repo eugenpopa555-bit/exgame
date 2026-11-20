@@ -1,3 +1,6 @@
+# Fast clan counts
+- [x] Saved verified counts use batched reads before separate account-only refresh; successful checks persist timestamps even when unchanged, visible leavers invalidate counts, and no false initial zero appears. Eleven tests passed, build OK; authenticated browser showed 3/1/1/4 and PRIME UP Membri (4), reload counts in 2.77s with no page errors. Real visitor clan-page vitals have only two readings (LCP p75 337ms), insufficient for a population speed claim; physical-phone latency remains unverified. Not published.
+
 # Wheel spin error
 - [x] Reproduced the exact error with an eligible temporary player; fixed the ambiguous prize-slot variable in migration 0083 without changing rewards, cooldowns or existing attempts. PostgreSQL regression reproduced the original failure, then recorded one 110-diamond win and blocked a duplicate for 24 hours; 17 tests passed, build OK. Signed-in browser START completed without error. No fake winner or Telegram alerts were created; temporary profile restored.
 

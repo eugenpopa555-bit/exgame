@@ -1,12 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { useRankedClans } from "@/lib/data";
 import { createOwnClan } from "@/lib/exg.functions";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { EmptyState, PageHeader } from "@/components/exg/AppFrame";
 import { StoredAvatar } from "@/components/exg/Img";
 import { btn, field } from "@/components/exg/ui";
@@ -84,11 +84,27 @@ function CreateClan() {
 function Clans() {
   const { t } = useI18n();
   const { data: clans, isLoading } = useRankedClans();
+  const { userId } = useAuth();
+  const queryClient = useQueryClient();
   const loadCounts = useServerFn(clanMemberCounts);
+  const refreshing = useRef(false);
   const counts = useQuery({
-    queryKey: ["clan-counts"],
-    queryFn: async () => new Map(Object.entries((await loadCounts()).counts)),
+    queryKey: ["clan-counts", userId],
+    enabled: !!userId,
+    queryFn: () => loadCounts({ data: { refresh: false } }),
+    staleTime: 60_000,
   });
+  useEffect(() => {
+    if (!userId || !counts.data?.needsRefresh || refreshing.current) return;
+    refreshing.current = true;
+    let live = true;
+    void loadCounts({ data: { refresh: true } }).then((result) => {
+      if (!live) return;
+      queryClient.setQueryData(["clan-counts", userId], result);
+      void queryClient.invalidateQueries({ queryKey: ["clan-players"] });
+    }).catch(() => { /* Keep the last verified counts on provider failure. */ }).finally(() => { refreshing.current = false; });
+    return () => { live = false; };
+  }, [userId, counts.data?.needsRefresh, loadCounts, queryClient]);
   const { lang } = useI18n();
   const ru = lang === "ru";
   const [tab, setTab] = useState<"clans" | "players">("clans");
@@ -131,7 +147,7 @@ function Clans() {
                   </button>
                 </div>
                 <div className="ff-search-extras">
-                  <span className="ff-search-mutual">👥 {counts.data?.get(c.id) ?? 0} {ru ? "в EX GAMING" : "în EX GAMING"}</span>
+                  <span className="ff-search-mutual">👥 {counts.data?.counts[c.id] ?? "—"} {ru ? "в EX GAMING" : "în EX GAMING"}</span>
                   <Button variant="ghost" className="ff-search-online h-auto rounded-none px-1 py-1 text-xs" aria-label={`${ru ? "Участники" : "Membrii"} ${c.name ?? c.guild_id}`} onClick={() => setMembersClan(c)}>{ru ? "Открыть ›" : "Deschide ›"}</Button>
                 </div>
               </li>

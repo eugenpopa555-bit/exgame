@@ -1,4 +1,5 @@
 ## Free Fire data rules
+- Clan counts return saved verified affiliations in batched reads, then refresh stale accounts separately without career stats; successful checks always persist their timestamp, so lists stay consistent without blocking first display.
 - Telegram recovery uses pre-linked private chats, hashed expiring codes and atomic service-only consumption; never expose Telegram codes to polling or retry ambiguous sends, and notify only current superadmins; why: knowing a player ID cannot grant account access.
 - Current player guilds come from fresh account lookups in profiles and visible shared clan labels; career-stat caching must not retain old affiliation, EX membership remains an access decision only, and missing provider data is unavailable rather than no clan.
 - Scheduled gaming reminders atomically reserve service-only per-user events using actual wheel eligibility and Chisinau daytime windows; managed delivery jobs retain recipient checks and allowlisted illustration/deep-link destinations, preventing duplicate reminders and forged redirects.
