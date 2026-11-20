@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
@@ -21,21 +21,24 @@ export function ClanMembers({ clanId, clanName, action }: {
   const load = useServerFn(listClanPlayers);
   const profile = useFfProfile();
   const [selected, setSelected] = useState(false);
+  const [left, setLeft] = useState<Set<string>>(() => new Set());
+  const onLeft = useCallback((id: string) => setLeft((s) => s.has(id) ? s : new Set(s).add(id)), []);
   const q = useQuery({ queryKey: ["clan-players", clanId, userId], enabled: !!userId,
     queryFn: () => load({ data: { clanId } }) });
+  const players = (q.data?.players ?? []).filter((p) => !p.id || !left.has(p.id));
   if (!userId) return <Link to="/auth" search={{ next: "/clanuri" }}>{t("signInFirst")}</Link>;
   return <>
-    <h2 className="mb-3 text-base">{t("members")}{q.data ? ` (${q.data.players.length})` : ""}</h2>
+    <h2 className="mb-3 text-base">{t("members")}{q.data ? ` (${players.length})` : ""}</h2>
     {q.isPending ? <p className="text-sm text-muted-foreground">{t("loading")}</p>
       : q.isError ? <div className="space-y-2"><p className="text-sm text-muted-foreground">{t("error")}</p><Button variant="outline" onClick={() => q.refetch()}>{lang === "ru" ? "Повторить" : "Reîncearcă"}</Button></div>
-      : !q.data?.players.length ? <p className="text-sm text-muted-foreground">{lang === "ru" ? "Нет участников в EX GAMING." : "Nu sunt membri în EX GAMING."}</p>
-      : <ul className="space-y-2">{q.data.players.map((p) => <li key={p.id} className="ff-search-result [content-visibility:auto] [contain-intrinsic-size:auto_120px]">
+      : !players.length ? <p className="text-sm text-muted-foreground">{lang === "ru" ? "Нет участников в EX GAMING." : "Nu sunt membri în EX GAMING."}</p>
+      : <ul className="space-y-2">{players.map((p) => <li key={p.id} className="ff-search-result [content-visibility:auto] [contain-intrinsic-size:auto_120px]">
         <div className="ff-search-game-row">
           <Button variant="ghost" className="ff-search-profile h-auto justify-start whitespace-normal rounded-none" aria-label={p.nickname ?? p.uid ?? "EX"}
             onClick={() => { setSelected(true); profile.open({ userId: p.id, uid: p.uid, nickname: p.nickname, level: p.level, region: p.region, avatar: p.avatar, clanName, registered: true }); }}>
             <span className="ff-search-avatar"><StoredAvatar bucket="avatars" path={p.avatar} fallback={(p.nickname ?? "EX").slice(0, 2)} className="ff-search-avatar-image" /><PrimeBadge level={p.prime} className="ff-search-prime" /></span>
             <span className="ff-search-copy"><b className="ff-search-name">{p.nickname ?? "—"}</b>
-              <span className="ff-search-details"><PlayerClanName player={p} /><span className="ff-search-level">{lang === "ru" ? "Ур." : "Nv."}{p.level ?? "—"}</span></span>
+              <span className="ff-search-details"><PlayerClanName player={p} expectGuild={q.data.guildId} onLeft={onLeft} /><span className="ff-search-level">{lang === "ru" ? "Ур." : "Nv."}{p.level ?? "—"}</span></span>
             </span>
           </Button>
         </div>

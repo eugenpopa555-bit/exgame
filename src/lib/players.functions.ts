@@ -227,7 +227,7 @@ export const listClanPlayers = createServerFn({ method: "POST" })
   .validator((d: { clanId: string }) => ({ clanId: uuid(d.clanId) }))
   .handler(async ({ data, context }) => {
     const { data: clan, error: clanError } = await context.supabase.from("clans")
-      .select("id, name, leader_id").eq("id", data.clanId).maybeSingle();
+      .select("id, name, leader_id, guild_id").eq("id", data.clanId).maybeSingle();
     if (clanError) throw clanError;
     if (!clan) throw new Error("Clan unavailable");
     const db = await admin();
@@ -235,8 +235,12 @@ export const listClanPlayers = createServerFn({ method: "POST" })
       .select("user_id").eq("clan_id", clan.id).eq("status", "active")
       .order("created_at", { ascending: true });
     if (error) throw error;
-    const players = await publicRows((members ?? []).map((m) => m.user_id));
-    return { players: [...players.values()], leaderId: clan.leader_id };
+    const ids = (members ?? []).map((m) => m.user_id);
+    // Hide players whose verified Free Fire account has left this clan's guild.
+    const { data: profs } = ids.length ? await db.from("profiles").select("id, ff_status, ff_guild_id").in("id", ids) : { data: [] };
+    const left = new Set((profs ?? []).filter((p: any) => p.ff_status === "verified" && p.ff_guild_id !== clan.guild_id).map((p: any) => p.id));
+    const players = await publicRows(ids.filter((id) => !left.has(id)));
+    return { players: [...players.values()], leaderId: clan.leader_id, guildId: clan.guild_id as string };
   });
 
 async function friendIdsOf(db: any, userId: string) {
