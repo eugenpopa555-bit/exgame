@@ -589,6 +589,13 @@
       "when": 1795124499336,
       "tag": "0083_wheel_prize_slot_disambiguation",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1795136325952,
+      "tag": "0084_clan_member_counts_exclude_left",
+      "breakpoints": true
     }
   ]
 }

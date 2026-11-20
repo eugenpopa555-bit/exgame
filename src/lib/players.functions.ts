@@ -243,6 +243,44 @@ export const listClanPlayers = createServerFn({ method: "POST" })
     return { players: [...players.values()], leaderId: clan.leader_id, guildId: clan.guild_id as string };
   });
 
+/**
+ * Live member counts per approved clan, matching the member list exactly:
+ * each active member's guild is re-checked through the cached Free Fire lookup
+ * and stale profile guilds are synced, so players who left in-game stop counting.
+ */
+export const clanMemberCounts = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async () => {
+    const db = await admin();
+    const { data: clans } = await db.from("clans").select("id, guild_id").eq("status", "approved");
+    const counts: Record<string, number> = {};
+    for (const clan of clans ?? []) {
+      const { data: members } = await db.from("clan_members").select("user_id").eq("clan_id", clan.id).eq("status", "active");
+      const ids = (members ?? []).map((m: any) => m.user_id);
+      const { data: profs } = ids.length
+        ? await db.from("profiles").select("id, ff_uid, ff_region, ff_status, ff_guild_id, ff_checked_at").in("id", ids)
+        : { data: [] };
+      const fresh = Date.now() - 30 * 60_000;
+      const guilds = await Promise.all(((profs ?? []) as any[]).map(async (p) => {
+        let guild: string | null | undefined = p.ff_status === "verified" ? p.ff_guild_id : undefined;
+        const stale = !p.ff_checked_at || new Date(p.ff_checked_at).getTime() < fresh;
+        if (p.ff_uid && stale) {
+          const r = await lookupProfile(p.ff_region ?? "EU", p.ff_uid).catch(() => null);
+          if (r?.account) {
+            guild = r.account.guildId ?? null;
+            if (guild !== p.ff_guild_id || p.ff_status !== "verified") {
+              await db.from("profiles").update({ ff_guild_id: guild, ff_status: "verified", ff_checked_at: new Date().toISOString() }).eq("id", p.id);
+            }
+          }
+        }
+        return guild;
+      }));
+      // Unknown guild (lookup down) keeps the member counted, like the member list.
+      counts[clan.id] = guilds.filter((g) => g === undefined || g === clan.guild_id).length;
+    }
+    return { counts };
+  });
+
 async function friendIdsOf(db: any, userId: string) {
   const { data } = await db.from("friendships").select("requester_id, addressee_id").eq("status", "accepted").or(`requester_id.eq.${userId},addressee_id.eq.${userId}`).limit(1000);
   return new Set<string>((data ?? []).map((f: any) => (f.requester_id === userId ? f.addressee_id : f.requester_id)));

@@ -7,11 +7,10 @@ import { useAuth } from "@/lib/auth";
 import { useRankedClans } from "@/lib/data";
 import { createOwnClan } from "@/lib/exg.functions";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { EmptyState, PageHeader } from "@/components/exg/AppFrame";
 import { StoredAvatar } from "@/components/exg/Img";
 import { btn, field } from "@/components/exg/ui";
-import { listExPlayers, playerSearchMeta, type SearchMeta } from "@/lib/players.functions";
+import { clanMemberCounts, listExPlayers, playerSearchMeta, type SearchMeta } from "@/lib/players.functions";
 import { PlayerGameRow } from "@/components/exg/PlayerGameRow";
 import { useFfProfile } from "@/components/exg/FfProfile";
 import { ClanProfileDialog } from "@/components/exg/ClanProfileDialog";
@@ -85,9 +84,10 @@ function CreateClan() {
 function Clans() {
   const { t } = useI18n();
   const { data: clans, isLoading } = useRankedClans();
+  const loadCounts = useServerFn(clanMemberCounts);
   const counts = useQuery({
     queryKey: ["clan-counts"],
-    queryFn: async () => new Map(((await supabase.rpc("clan_member_counts")).data ?? []).map((r) => [r.clan_id, Number(r.members)])),
+    queryFn: async () => new Map(Object.entries((await loadCounts()).counts)),
   });
   const { lang } = useI18n();
   const ru = lang === "ru";
