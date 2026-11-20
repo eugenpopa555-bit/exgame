@@ -1,3 +1,7 @@
+# Varied flame animations
+- [x] Added eight rotating RO/RU speech scenes, leftward step-like motion, sparkling diamond lift/disappearance, dance/jump/peek/cheer using the existing image and waving clip; removed the fixed greeting. New generated clips could not be created because media credits were exhausted; limb-specific walking/pickup/head motion is approximated with whole-character animation, not newly animated footage.
+- [x] Signed-in temporary player verified decoded advancing video, raised diamond then opacity zero, speech/scene rotation, calendar pause/resume, Russian via Settings and reduced-motion fallback with no page errors. Phone/short-phone/desktop screenshots inspected; short screen scrolls. Sixteen calendar tests passed, build OK; activity rewards unchanged. Not published; physical-phone performance unverified.
+
 # Recovery code copy
 - [x] Added official Telegram copy_text button carrying only the six-digit code, explicit in-app clipboard paste with manual fallback, RO/RU warnings (red in app; Telegram does not support red text), unchanged 60-second/device-binding checks. Seven tests passed and build OK; browser recovery fixture pasted six digits through the real clipboard and displayed the red warning without page errors. Physical Telegram copy-button delivery and phone clipboard permissions remain unverified; no real recovery message sent. Requires publishing.
 

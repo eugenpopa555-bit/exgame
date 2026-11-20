@@ -3,6 +3,7 @@
 
 ## Seasonal presentation
 - Shared winter selectors and a pointer-inert atmosphere decorate existing surfaces; why: seasonal visuals must not alter access, content, click targets or layout dimensions.
+- FlameMascot sequences localized speech and presentation-only motion independently of calendar data; pause off-page/hidden and respect reduced motion so decorative diamonds never create rewards or background work.
 
 ## Social playback
 - SocialMedia uses one disposable browser playback controller for viewport, visibility and pause intent; why: competing play/pause effects freeze tall previews and stories after gestures or backgrounding.

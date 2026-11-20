@@ -4,8 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useI18n } from '@/lib/i18n';
 import { ACTIVITY_FLAME_DELAY, activityJourneyGuideKey, activitySwipePage } from '@/lib/activity-journey';
-import flame from '@/assets/activity-flame.png';
-import greeting from '@/assets/activity-flame-waving-full.mp4.asset.json';
+import { FlameMascot } from './FlameMascot';
 
 export function ActivityJourney({ children, userId, streak, loaded, onBack }: {
   children: ReactNode; userId: string | null; streak: number; loaded: boolean; onBack: () => void;
@@ -18,25 +17,6 @@ export function ActivityJourney({ children, userId, streak, loaded, onBack }: {
   const interacted = useRef(false);
   const pointer = useRef<{ x: number; y: number } | null>(null);
   const key = activityJourneyGuideKey(userId ?? '');
-  const video = useRef<HTMLVideoElement>(null);
-  const [reducedMotion, setReducedMotion] = useState(false);
-  const [videoFailed, setVideoFailed] = useState(false);
-  useEffect(() => {
-    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const update = () => setReducedMotion(preference.matches);
-    update(); preference.addEventListener('change', update);
-    return () => preference.removeEventListener('change', update);
-  }, []);
-  useEffect(() => {
-    const sync = () => {
-      const player = video.current;
-      if (!player) return;
-      if (page !== 1 || guide || reducedMotion || document.visibilityState !== 'visible') player.pause();
-      else void player.play().catch(() => setVideoFailed(true));
-    };
-    sync(); document.addEventListener('visibilitychange', sync);
-    return () => { document.removeEventListener('visibilitychange', sync); video.current?.pause(); };
-  }, [page, guide, reducedMotion]);
   useEffect(() => {
     const timer = window.setTimeout(() => {
       if (interacted.current) return;
@@ -60,10 +40,7 @@ export function ActivityJourney({ children, userId, streak, loaded, onBack }: {
         <section className="activity-journey-page" inert={page !== 0} aria-hidden={page !== 0}>{children}</section>
         <section className="activity-journey-page activity-flame-page" inert={page !== 1} aria-hidden={page !== 1}>
           <div className="activity-flame-content">
-            <p className="text-xl font-display">{L('Salut! 👋', 'Привет! 👋')}</p>
-            <div className="activity-flame-mascot">
-              {reducedMotion || videoFailed ? <img src={flame} alt={L('Flacără prietenoasă care salută', 'Дружелюбное пламя приветствует тебя')} width={1024} height={1024} draggable={false} /> : <video ref={video} src={greeting.url} poster={flame} muted loop playsInline preload="auto" disablePictureInPicture aria-label={L('Flacăra sare și salută cu mâna', 'Пламя прыгает и машет рукой')} onError={() => setVideoFailed(true)} />}
-            </div>
+            <FlameMascot active={page === 1 && !guide} />
             {loaded ? <><strong className="activity-flame-count font-display text-gold">{streak}</strong><p className="text-base text-muted-foreground">{streak === 1 ? L('zi activă consecutivă', 'активный день подряд') : L('zile active consecutive', 'активных дней подряд')}</p><div className="activity-flame-milestones" aria-label={L('Progres spre 7 zile', 'Прогресс до 7 дней')}>{Array.from({ length: 7 }, (_, i) => <span key={i} className={i < streak ? 'activity-flame-day-done' : ''}>{i + 1}</span>)}</div></> : <p className="text-muted-foreground">{L('Se verifică activitatea…', 'Проверяем активность…')}</p>}
             <Button variant="ghost" onClick={() => go(0)} className="gap-2"><CalendarDays className="h-4 w-4" />{L('Calendarul meu', 'Мой календарь')}<ArrowLeft className="h-4 w-4" /></Button>
           </div>
