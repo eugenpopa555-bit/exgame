@@ -6,3 +6,19 @@ export const recoveryRequest = z.object({ requestId: z.uuid(), secret: z.string(
 export function recoverySeconds(expiresAt: string, now = Date.now()) {
   return Math.max(0, Math.ceil((Date.parse(expiresAt) - now) / 1000));
 }
+
+export function copiedRecoveryCode(text: string): string | null {
+  const value = text.trim();
+  return /^\d{6}$/.test(value) ? value : null;
+}
+
+export function telegramRecoveryMessage(code: string, lang: string) {
+  if (!copiedRecoveryCode(code)) throw new Error('Invalid recovery code');
+  const ru = lang === 'ru';
+  return {
+    text: ru
+      ? `EX GAMING · Восстановление пароля\n\nКод: ${code}\nДействует 60 секунд с момента запроса.\n\n🚨 ВНИМАНИЕ: если вы не запрашивали восстановление, НЕ нажимайте «Скопировать код». Никому не сообщайте код. Игнорируйте это сообщение. Копирование не меняет пароль.`
+      : `EX GAMING · Recuperarea parolei\n\nCod: ${code}\nValabil 60 de secunde de la cerere.\n\n🚨 ATENȚIE: dacă nu ai cerut tu recuperarea, NU apăsa „Copiază codul”. Nu transmite codul nimănui. Ignoră acest mesaj. Copierea nu schimbă parola.`,
+    reply_markup: { inline_keyboard: [[{ text: ru ? '📋 Скопировать код' : '📋 Copiază codul', copy_text: { text: code } }]] },
+  };
+}

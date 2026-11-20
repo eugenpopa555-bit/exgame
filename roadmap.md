@@ -1,3 +1,6 @@
+# Recovery code copy
+- [x] Added official Telegram copy_text button carrying only the six-digit code, explicit in-app clipboard paste with manual fallback, RO/RU warnings (red in app; Telegram does not support red text), unchanged 60-second/device-binding checks. Seven tests passed and build OK; browser recovery fixture pasted six digits through the real clipboard and displayed the red warning without page errors. Physical Telegram copy-button delivery and phone clipboard permissions remain unverified; no real recovery message sent. Requires publishing.
+
 # Fast clan counts
 - [x] Saved verified counts use batched reads before separate account-only refresh; successful checks persist timestamps even when unchanged, visible leavers invalidate counts, and no false initial zero appears. Eleven tests passed, build OK; authenticated browser showed 3/1/1/4 and PRIME UP Membri (4), reload counts in 2.77s with no page errors. Real visitor clan-page vitals have only two readings (LCP p75 337ms), insufficient for a population speed claim; physical-phone latency remains unverified. Not published.
 

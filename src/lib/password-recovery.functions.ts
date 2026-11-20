@@ -1,6 +1,6 @@
 import { createServerFn } from '@tanstack/react-start';
 import { createHash, randomBytes, randomInt } from 'node:crypto';
-import { recoveryIdentity } from './password-recovery';
+import { recoveryIdentity, telegramRecoveryMessage } from './password-recovery';
 
 const hash = (s: string) => createHash('sha256').update(s).digest('hex');
 
@@ -22,9 +22,7 @@ export const requestTelegramReset = createServerFn({ method: 'POST' })
       const response = await fetch('https://connector-gateway.lovable.dev/telegram/sendMessage', {
         method: 'POST', signal: AbortSignal.timeout(8000),
         headers: { Authorization: `Bearer ${appKey}`, 'X-Connection-Api-Key': key, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: row.chat, text: row.lang === 'ru'
-          ? `EX GAMING: код восстановления ${code}. Действует 60 секунд с момента запроса. Никому не сообщайте код. Если вы не запрашивали его, проигнорируйте сообщение.`
-          : `EX GAMING: cod de recuperare ${code}. Valabil 60 de secunde de la cerere. Nu transmite codul nimănui. Dacă nu l-ai cerut tu, ignoră mesajul.` }),
+        body: JSON.stringify({ chat_id: row.chat, ...telegramRecoveryMessage(code, row.lang) }),
       });
       const body = await response.text();
       if (!response.ok) { console.error('Telegram recovery delivery failed', response.status); throw new Error('Delivery failed'); }

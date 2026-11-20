@@ -7,7 +7,8 @@ import { signInWithId } from "@/lib/device-account";
 import { btn, field } from "./ui";
 import { Button } from '@/components/ui/button';
 import { requestTelegramReset } from '@/lib/password-recovery.functions';
-import { recoverySeconds } from '@/lib/password-recovery';
+import { copiedRecoveryCode, recoverySeconds } from '@/lib/password-recovery';
+import { ClipboardPaste } from 'lucide-react';
 
 const STORE = "exg-reset-request";
 type Saved = { requestId: string; secret: string; uid: string; expiresAt?: string; mode?: 'telegram' | 'admin' };
@@ -182,6 +183,19 @@ export function ForgotPassword({ initialUid, onBack }: { initialUid: string; onB
           </>}
           <label className="block text-xs text-muted-foreground">{L.code}</label>
           <input className={`${field} text-center font-display text-2xl`} aria-label={L.code} autoComplete="one-time-code" inputMode="numeric" minLength={6} maxLength={6} required value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
+          {req?.mode === 'telegram' && <>
+            <Button type="button" variant="outline" className="w-full" onClick={async () => {
+              try {
+                const value = copiedRecoveryCode(await navigator.clipboard.readText());
+                if (!value) { toast.error(L.badCode); return; }
+                if (!req.expiresAt || recoverySeconds(req.expiresAt) <= 0) { setStatus('expired'); localStorage.removeItem(STORE); return; }
+                setCode(value);
+              } catch {
+                toast.error(lang === 'ru' ? 'Нажмите на поле кода и выберите «Вставить».' : 'Apasă în câmpul codului și alege „Lipește”.');
+              }
+            }}><ClipboardPaste className="h-4 w-4" />{lang === 'ru' ? 'Вставить код' : 'Lipește codul'}</Button>
+            <p className="text-xs text-destructive" role="note">{lang === 'ru' ? 'Если вы не запрашивали восстановление, не копируйте и не вводите код. Никому его не сообщайте.' : 'Dacă nu ai cerut tu recuperarea, nu copia și nu introduce codul. Nu îl transmite nimănui.'}</p>
+          </>}
           <input className={field} type="password" autoComplete="new-password" required minLength={6} maxLength={72} placeholder={L.newPw} value={pw} onChange={(e) => setPw(e.target.value)} />
           <input className={field} type="password" autoComplete="new-password" required minLength={6} maxLength={72} placeholder={L.newPw2} value={pw2} onChange={(e) => setPw2(e.target.value)} />
           {pw2 && pw !== pw2 && <p className="text-xs text-destructive">{t("pwMismatch")}</p>}
