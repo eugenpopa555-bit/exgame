@@ -1,3 +1,7 @@
+# Continuous flame playback
+- [x] Joined existing character clips into one 52.33-second CDN video with 0.5-second blended transitions and a blended loop seam; one mounted looping video synchronizes RO/RU bubbles to playback without source swaps. Calendar rules unchanged. Blending briefly overlaps poses; it is not newly generated continuous motion.
+- [x] Signed-in temporary player verified scene transition and loop wrap with same video element, zero reloads, advancing decoded frames, calendar pause/resume and reduced-motion fallback; no browser errors, 16 tests passed, build OK. Inspected phone screenshots and transition frames; no black/frozen runs detected. Physical-phone smoothness remains unverified; requires publishing.
+
 # Real character flame motion
 - [x] Generated and inspected three actual articulated character clips: 10.04-second walking/pickup/hand-held diamond/disappearance, 6.04-second jumping/dance and 6.04-second head/mouth/hand gestures. Integrated compressed square CDN clips, localized RO/RU bubbles and video-completion sequencing; removed whole-image transforms and fake gem overlays. Clips are silent, not spoken RO/RU audio; calendar rewards unchanged.
 - [x] Temporary signed-in player verified advancing decoded 720px video, actual hand-held gem, scene rotation, calendar pause/resume, Russian through Settings and reduced-motion static fallback; 16 calendar tests passed and build OK. Desktop/phone/short-phone screenshots inspected; short screen scrolls. Physical-phone smoothness remains unverified; not published.
