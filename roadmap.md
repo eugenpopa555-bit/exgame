@@ -1,3 +1,6 @@
+# Real character flame motion
+- [ ] Generate and inspect actual walking/pickup/hand-held diamond animation, then integrate it with existing RO/RU speech and unchanged calendar rewards. Blocked: both CLI Seedance (about 9.25 credits) and fallback Omni (about 3.25 credits) refused for insufficient workspace credits; no new clip generated or app changes made. Do not substitute whole-image motion for the requested articulated character animation.
+
 # Varied flame animations
 - [x] Added eight rotating RO/RU speech scenes, leftward step-like motion, sparkling diamond lift/disappearance, dance/jump/peek/cheer using the existing image and waving clip; removed the fixed greeting. New generated clips could not be created because media credits were exhausted; limb-specific walking/pickup/head motion is approximated with whole-character animation, not newly animated footage.
 - [x] Signed-in temporary player verified decoded advancing video, raised diamond then opacity zero, speech/scene rotation, calendar pause/resume, Russian via Settings and reduced-motion fallback with no page errors. Phone/short-phone/desktop screenshots inspected; short screen scrolls. Sixteen calendar tests passed, build OK; activity rewards unchanged. Not published; physical-phone performance unverified.
