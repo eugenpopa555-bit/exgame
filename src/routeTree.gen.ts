@@ -31,6 +31,7 @@ import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as KwIdRouteImport } from './routes/kw.$id'
 import { Route as KwchatIdRouteImport } from './routes/kwchat.$id'
 import { Route as KwroomIdRouteImport } from './routes/kwroom.$id'
+import { Route as PiesaIdRouteImport } from './routes/piesa.$id'
 import { Route as PlayerUidRouteImport } from './routes/player.$uid'
 import { Route as StiriIndexRouteImport } from './routes/stiri.index'
 import { Route as GamingRaceRoomIdRouteImport } from './routes/gaming.race-room.$id'
@@ -157,6 +158,11 @@ const KwroomIdRoute = KwroomIdRouteImport.update({
   path: '/kwroom/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PiesaIdRoute = PiesaIdRouteImport.update({
+  id: '/piesa/$id',
+  path: '/piesa/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PlayerUidRoute = PlayerUidRouteImport.update({
   id: '/player/$uid',
   path: '/player/$uid',
@@ -260,6 +266,7 @@ export interface FileRoutesByFullPath {
   '/kw/$id': typeof KwIdRoute
   '/kwchat/$id': typeof KwchatIdRoute
   '/kwroom/$id': typeof KwroomIdRoute
+  '/piesa/$id': typeof PiesaIdRoute
   '/player/$uid': typeof PlayerUidRoute
   '/gaming/': typeof GamingIndexRoute
   '/stiri/': typeof StiriIndexRoute
@@ -298,6 +305,7 @@ export interface FileRoutesByTo {
   '/kw/$id': typeof KwIdRoute
   '/kwchat/$id': typeof KwchatIdRoute
   '/kwroom/$id': typeof KwroomIdRoute
+  '/piesa/$id': typeof PiesaIdRoute
   '/player/$uid': typeof PlayerUidRoute
   '/gaming': typeof GamingIndexRoute
   '/stiri': typeof StiriIndexRoute
@@ -338,6 +346,7 @@ export interface FileRoutesById {
   '/kw/$id': typeof KwIdRoute
   '/kwchat/$id': typeof KwchatIdRoute
   '/kwroom/$id': typeof KwroomIdRoute
+  '/piesa/$id': typeof PiesaIdRoute
   '/player/$uid': typeof PlayerUidRoute
   '/gaming/': typeof GamingIndexRoute
   '/stiri/': typeof StiriIndexRoute
@@ -379,6 +388,7 @@ export interface FileRouteTypes {
     | '/kw/$id'
     | '/kwchat/$id'
     | '/kwroom/$id'
+    | '/piesa/$id'
     | '/player/$uid'
     | '/gaming/'
     | '/stiri/'
@@ -417,6 +427,7 @@ export interface FileRouteTypes {
     | '/kw/$id'
     | '/kwchat/$id'
     | '/kwroom/$id'
+    | '/piesa/$id'
     | '/player/$uid'
     | '/gaming'
     | '/stiri'
@@ -456,6 +467,7 @@ export interface FileRouteTypes {
     | '/kw/$id'
     | '/kwchat/$id'
     | '/kwroom/$id'
+    | '/piesa/$id'
     | '/player/$uid'
     | '/gaming/'
     | '/stiri/'
@@ -496,6 +508,7 @@ export interface RootRouteChildren {
   KwIdRoute: typeof KwIdRoute
   KwchatIdRoute: typeof KwchatIdRoute
   KwroomIdRoute: typeof KwroomIdRoute
+  PiesaIdRoute: typeof PiesaIdRoute
   PlayerUidRoute: typeof PlayerUidRoute
   GamingIndexRoute: typeof GamingIndexRoute
   GamingRaceRoomIdRoute: typeof GamingRaceRoomIdRoute
@@ -666,6 +679,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof KwroomIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/piesa/$id': {
+      id: '/piesa/$id'
+      path: '/piesa/$id'
+      fullPath: '/piesa/$id'
+      preLoaderRoute: typeof PiesaIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/player/$uid': {
       id: '/player/$uid'
       path: '/player/$uid'
@@ -812,6 +832,7 @@ const rootRouteChildren: RootRouteChildren = {
   KwIdRoute: KwIdRoute,
   KwchatIdRoute: KwchatIdRoute,
   KwroomIdRoute: KwroomIdRoute,
+  PiesaIdRoute: PiesaIdRoute,
   PlayerUidRoute: PlayerUidRoute,
   GamingIndexRoute: GamingIndexRoute,
   GamingRaceRoomIdRoute: GamingRaceRoomIdRoute,

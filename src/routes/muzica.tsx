@@ -10,12 +10,14 @@ import { getMusicPlaylist, listMusicFavorites, saveMusicFavorite, searchMusic, s
 import { MusicVideo, useMusic } from '@/components/exg/MusicPlayer';
 import { MusicShare } from '@/components/exg/MusicShare';
 import { musicHistorySchema, rememberMusicSearch, recommendedMusic, type MusicTrack } from '@/lib/music';
+import { musicPlaybackPath, musicShareSearch } from '@/lib/music-share';
 
 function titleText(value: string) {
   return value.replace(/&(?:amp|quot|apos|lt|gt|#39|#x27);/g, entity => ({ '&amp;': '&', '&quot;': '"', '&apos;': "'", '&lt;': '<', '&gt;': '>', '&#39;': "'", '&#x27;': "'" })[entity] ?? entity);
 }
 
 export const Route = createFileRoute('/muzica')({
+  validateSearch: musicShareSearch,
   head: () => ({ meta: [
     { title: 'EX GAMING — Muzică YouTube' }, { name: 'description', content: 'Ascultă playlistul comun EX GAMING, caută videoclipuri YouTube și păstrează piesele favorite.' },
     { property: "og:title", content: 'EX GAMING — Muzică YouTube' }, { property: "og:description", content: 'Playlist comun, căutare YouTube și colecția ta de piese favorite.' },
@@ -25,13 +27,18 @@ export const Route = createFileRoute('/muzica')({
 });
 function MusicGate() {
   const { ready, userId } = useAuth();
+  const shared = Route.useSearch();
   if (!ready) return null;
-  if (!userId) return <Navigate to="/auth" search={{ next: '/muzica' }} replace />;
+  if (!userId) return <Navigate to="/auth" search={{ next: shared.song ? musicPlaybackPath({ videoId: shared.song, title: shared.title ?? 'Muzică', channelTitle: shared.artist ?? '' }) : '/muzica' }} replace />;
   return <MusicPage />;
 }
 function MusicPage() {
   const { userId, isAdmin } = useAuth(); const { lang } = useI18n(); const ru = lang === 'ru';
   const { track, select } = useMusic();
+  const shared = Route.useSearch();
+  useEffect(() => {
+    if (shared.song) select({ videoId: shared.song, title: shared.title ?? 'Muzică', channelTitle: shared.artist ?? '' });
+  }, [shared.song, shared.title, shared.artist, select]);
   const search = useServerFn(searchMusic); const save = useServerFn(saveMusicFavorite); const choose = useServerFn(setMusicPlaylist);
   const client = useQueryClient();
   const favorites = useQuery({ queryKey: ['music-favorites', userId], queryFn: () => listMusicFavorites(), enabled: !!userId });

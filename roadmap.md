@@ -1,3 +1,7 @@
+# Music EX GAMING sharing
+- [x] Song cover/title and EX GAMING link in share sheet; public per-song cover preview and exact-song navigation preserved through sign-in.
+- [x] Twelve tests passed; signed-out public cover and SSR image tags, preserved song through sign-in, temporary signed-in exact-song iframe and share sheet cover/link verified without page errors or phone overflow. Physical Telegram/WhatsApp previews depend on their crawlers and publication; no actual message sent.
+
 # Music reference layout
 - [x] Heart opens a small confirmation window containing the exact song link and Add to Favorites; no fake conversion or download progress.
 - [x] Temporary signed-in player confirmed exact link, saved favorite, automatic Favorites selection, persistence after reload, share picker and mobile/desktop controls; eight tests passed and build OK. Physical-phone playback unverified; not published.
