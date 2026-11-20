@@ -72,6 +72,22 @@ public class MainActivity extends BridgeActivity {
                 return true;
             }
         });
+        openMusicLink(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        openMusicLink(intent);
+    }
+
+    private void openMusicLink(Intent intent) {
+        Uri uri = intent == null ? null : intent.getData();
+        if (uri == null || !"https".equals(uri.getScheme()) || !"exgame.app".equals(uri.getHost()) || uri.getUserInfo() != null) return;
+        String path = uri.getPath();
+        if (path == null || !(path.equals("/muzica") || path.matches("/piesa/[A-Za-z0-9_-]{11}"))) return;
+        if (bridge != null) bridge.getWebView().post(() -> bridge.getWebView().loadUrl(uri.toString()));
     }
 
     @Override

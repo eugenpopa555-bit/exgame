@@ -1,4 +1,5 @@
 # Music EX GAMING sharing
+- [x] Full-screen song picker matches reference search/cover/three-column recipient grid/colored platform footer, uses existing caller-scoped allowed-DM/clan writes and shows song cover cards in chats. Android manual intent targets the exact song with HTTPS browser fallback; native manifest/handler prepared. Fourteen tests and signed-in cover/player/picker checks passed with no page errors; Android button/fallback and short-phone footer verified. No recipient available on temporary account, so real send/readback is unverified. App-install detection is not reliable; Android launch needs a rebuilt APK and physical phone. No APK or iOS binary produced.
 - [x] Song cover/title and EX GAMING link in share sheet; public per-song cover preview and exact-song navigation preserved through sign-in.
 - [x] Twelve tests passed; signed-out public cover and SSR image tags, preserved song through sign-in, temporary signed-in exact-song iframe and share sheet cover/link verified without page errors or phone overflow. Physical Telegram/WhatsApp previews depend on their crawlers and publication; no actual message sent.
 

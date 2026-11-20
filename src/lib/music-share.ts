@@ -23,3 +23,12 @@ export function musicPlaybackPath(track: MusicTrack) {
   const valid = musicTrackSchema.parse(track);
   return `/muzica?${new URLSearchParams({ song: valid.videoId, title: valid.title, artist: valid.channelTitle })}`;
 }
+export function sharedMusicTrack(body: string): MusicTrack | null {
+  const value = body.match(/https:\/\/exgame\.app\/piesa\/[A-Za-z0-9_-]{11}(?:\?[^\s]*)?/u)?.[0];
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    const parsed = musicTrackSchema.safeParse({ videoId: url.pathname.slice('/piesa/'.length), title: url.searchParams.get('title') ?? 'Muzică', channelTitle: url.searchParams.get('artist') ?? '' });
+    return parsed.success ? parsed.data : null;
+  } catch { return null; }
+}

@@ -5,6 +5,12 @@
 @custom-variant dark (&:is(.dark *));
 
 .exg-call-screen { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); overflow: hidden; }
+.music-share-brand { color: var(--share-ink); background: var(--share-dark); }
+.music-share-telegram { background: var(--share-telegram); }
+.music-share-whatsapp { background: var(--share-whatsapp); }
+.music-share-facebook { background: var(--share-facebook); }
+.music-share-vk { background: var(--share-vk); }
+.music-share-instagram { background: var(--share-instagram); }
 .exg-call-header, .exg-call-footer { background: color-mix(in oklch, var(--background) 92%, transparent); }
 .exg-call-ringing { animation: call-ring 1.8s ease-in-out infinite; }
 .exg-call-screen main > img, .exg-call-screen main > span { border-radius: 50%; }
@@ -78,6 +84,13 @@
 }
 
 :root {
+  --share-telegram: #229ed9;
+  --share-whatsapp: #25d366;
+  --share-facebook: #1877f2;
+  --share-vk: #0077ff;
+  --share-dark: #111111;
+  --share-ink: #ffffff;
+  --share-instagram: linear-gradient(40deg, #fdf497, #fd5949, #d6249f, #285aeb);
   --boot-grid: oklch(0.7 0.15 250 / 9%);
   --boot-glow: 0 0 30px oklch(0.7 0.15 250 / 45%);
   --boot-energy: linear-gradient(90deg, transparent, var(--secondary), var(--primary), transparent);

@@ -1,4 +1,5 @@
 import { SharedSocialCard } from "./SocialShare";
+import { SharedMusicCard } from './SharedMusicCard';
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -280,7 +281,7 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
                 )}
                 <Button variant="ghost" className="h-auto max-w-full justify-start p-0 text-xs text-secondary" onClick={(e) => { e.stopPropagation(); profile.open({ userId: m.sender_id, nickname: nick(m.sender_id) }); }}>{nick(m.sender_id)}</Button>
                 {m.image_path && <ChatPhoto path={m.image_path} />}
-                {/exgame\.app\/stiri\/(story|postare)\//.test(m.body) ? <SharedSocialCard body={m.body} /> : <p className="whitespace-pre-wrap break-words">{m.body}</p>}
+                {/exgame\.app\/piesa\//.test(m.body) ? <SharedMusicCard body={m.body} /> : /exgame\.app\/stiri\/(story|postare)\//.test(m.body) ? <SharedSocialCard body={m.body} /> : <p className="whitespace-pre-wrap break-words">{m.body}</p>}
                 <span className="mt-0.5 block text-[10px] opacity-60">
                   {new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                   {m.edited_at ? ` · ${w.edited}` : ""}

@@ -1,1 +1,2 @@
 - Calls ring via data-only FCM sent at call start; Kotlin shows lock-screen UI, declines through a server-signed endpoint and runs Agora with web-issued tokens; why: ring with app closed, no forgeable declines.
+- Music link intents accept only HTTPS exgame.app song/music paths and load them on cold/warm launch; why: explicit app opening preserves the song without allowing arbitrary external WebView destinations.
