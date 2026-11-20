@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Pause, Play, X, Heart, SkipBack, SkipForward, Shuffle, Repeat } from 'lucide-react';
+import { Pause, Play, X, Heart, SkipBack, SkipForward, Shuffle, Repeat, Maximize2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
@@ -94,6 +94,22 @@ export function MusicVideo({ queue = [], liked = false, saving = false, onFavori
     const timer = window.setInterval(enforce, 500);
     return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', enforce); };
   }, [userId, ready, callActive]);
+  // Headphone/headset buttons route through media session actions; switching output must never pause the song.
+  useEffect(() => {
+    const session = navigator.mediaSession;
+    if (!session) return;
+    const ignore = () => {};
+    try {
+      session.setActionHandler('pause', ignore);
+      session.setActionHandler('stop', ignore);
+      session.setActionHandler('play', () => { try { player.current?.playVideo(); } catch { /* Loading player. */ } });
+      session.setActionHandler('previoustrack', () => advance.current(-1));
+      session.setActionHandler('nexttrack', () => advance.current(1));
+    } catch { /* Browsers without full media-session actions keep their own behavior. */ }
+    return () => {
+      try { for (const action of ['pause', 'stop', 'play', 'previoustrack', 'nexttrack'] as const) session.setActionHandler(action, null); } catch { /* Ignore. */ }
+    };
+  }, []);
   useEffect(() => {
     const orientation = screen.orientation as ScreenOrientation & { lock?: (value: string) => Promise<void>; unlock?: () => void };
     let released = false;
@@ -123,6 +139,7 @@ export function MusicVideo({ queue = [], liked = false, saving = false, onFavori
     </Button>}
     <div className="flex min-h-16 items-center gap-2 px-3 py-2">
       <div className="min-w-0 flex-1"><h2 className="break-words text-sm font-semibold">{preview.title}</h2><p className="text-xs text-muted-foreground">{preview.channelTitle}</p></div>
+      {track && <Button variant="ghost" size="icon" aria-label={ru ? 'Во весь экран' : 'Ecran mare'} onClick={() => { const box = container.current; if (!box) return; try { if (document.fullscreenElement) void document.exitFullscreen(); else void box.requestFullscreen(); } catch { /* Fullscreen refusals keep the inline player. */ } }}><Maximize2 /></Button>}
       {track && <Button variant="ghost" size="icon" aria-label={ru ? 'Закрыть плеер' : 'Închide playerul'} onClick={() => select(null)}><X /></Button>}
     </div>
     {error && <p role="alert" className="px-3 pb-3 text-sm text-destructive">{ru ? 'Видео недоступно. Выберите другое.' : 'Videoul nu este disponibil. Alege altul.'}</p>}
