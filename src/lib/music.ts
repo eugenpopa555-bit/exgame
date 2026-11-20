@@ -52,6 +52,12 @@ export function rememberMusicSearch(recent: string[], query: string) {
   return value ? [value, ...recent.filter(item => item.toLocaleLowerCase() !== value.toLocaleLowerCase())].slice(0, 12) : recent;
 }
 
+export function adjacentMusicTrack(queue: MusicTrack[], id: string, direction: number): MusicTrack | null {
+  if (!queue.length) return null;
+  const index = queue.findIndex(item => item.videoId === id);
+  return queue[((index < 0 ? 0 : index) + direction + queue.length) % queue.length] ?? null;
+}
+
 // External iframe methods can throw after React detaches the host during navigation.
 export function disposeMusicPlayer(player: { pauseVideo: () => void; destroy: () => void } | null, host: HTMLElement | null) {
   try { player?.pauseVideo(); } catch { /* Already detached or not ready. */ }

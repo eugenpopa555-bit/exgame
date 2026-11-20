@@ -1,3 +1,9 @@
+# Music reference layout
+- [x] Heart opens a small confirmation window containing the exact song link and Add to Favorites; no fake conversion or download progress.
+- [x] Temporary signed-in player confirmed exact link, saved favorite, automatic Favorites selection, persistence after reload, share picker and mobile/desktop controls; eight tests passed and build OK. Physical-phone playback unverified; not published.
+- [x] Compact scrollable song rows, bottom playback controls, sharing links and automatic Favorites view after a successful save; keep official YouTube video visible.
+- [ ] MP3 downloads, progress and independent/background playback await user-provided authorized audio source; no YouTube extraction or closed-app playback promised.
+
 # Continuous flame playback
 - [x] Joined existing character clips into one 52.33-second CDN video with 0.5-second blended transitions and a blended loop seam; one mounted looping video synchronizes RO/RU bubbles to playback without source swaps. Calendar rules unchanged. Blending briefly overlaps poses; it is not newly generated continuous motion.
 - [x] Signed-in temporary player verified scene transition and loop wrap with same video element, zero reloads, advancing decoded frames, calendar pause/resume and reduced-motion fallback; no browser errors, 16 tests passed, build OK. Inspected phone screenshots and transition frames; no black/frozen runs detected. Physical-phone smoothness remains unverified; requires publishing.

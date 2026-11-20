@@ -13,6 +13,7 @@ it('leaves music safely even when the YouTube iframe is detached and pause throw
   const pauseVideo = vi.fn(() => { throw new Error('The player iframe is not attached'); });
   window.YT = { Player: class {
     loadVideoById = vi.fn(); playVideo = vi.fn(); pauseVideo = pauseVideo; destroy = destroy;
+    getCurrentTime = vi.fn(() => 0); getDuration = vi.fn(() => 0); seekTo = vi.fn();
   } };
   let select: ReturnType<typeof useMusic>['select'] = () => {};
   function Scene() { select = useMusic().select; return <MusicVideo />; }

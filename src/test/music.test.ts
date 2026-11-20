@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
-import { mayPlayYouTube, musicTrackSchema, youtubeVideoId, youtubePlaylistId, rememberMusicSearch, musicHistorySchema } from '@/lib/music';
+import { adjacentMusicTrack, mayPlayYouTube, musicTrackSchema, youtubeVideoId, youtubePlaylistId, rememberMusicSearch, musicHistorySchema } from '@/lib/music';
+
+it('moves between songs and wraps the queue in both directions', () => {
+  const first = { videoId: 'nOeJuoFs6sM', title: 'First', channelTitle: 'Artist' };
+  const second = { videoId: '6Tuh6ejKSek', title: 'Second', channelTitle: 'Artist' };
+  expect(adjacentMusicTrack([first, second], first.videoId, 1)).toEqual(second);
+  expect(adjacentMusicTrack([first, second], first.videoId, -1)).toEqual(second);
+  expect(adjacentMusicTrack([first, second], second.videoId, 1)).toEqual(first);
+  expect(adjacentMusicTrack([], first.videoId, 1)).toBeNull();
+});
 
 it('pauses YouTube outside the visible authenticated app and during calls/racing', () => {
   expect(mayPlayYouTube(true, 'player', '/muzica', false)).toBe(true);

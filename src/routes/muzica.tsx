@@ -8,6 +8,7 @@ import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { getMusicPlaylist, listMusicFavorites, saveMusicFavorite, searchMusic, setMusicPlaylist } from '@/lib/music.functions';
 import { MusicVideo, useMusic } from '@/components/exg/MusicPlayer';
+import { MusicShare } from '@/components/exg/MusicShare';
 import { musicHistorySchema, rememberMusicSearch, recommendedMusic, type MusicTrack } from '@/lib/music';
 
 function titleText(value: string) {
@@ -42,6 +43,7 @@ function MusicPage() {
   const [recent, setRecent] = useState<string[]>([]);
   const [restored, setRestored] = useState(false);
   const [link, setLink] = useState(''); const [linkBusy, setLinkBusy] = useState(false);
+  const [confirmTrack, setConfirmTrack] = useState<MusicTrack | null>(null);
   const historyKey = `exg-music-history:${userId}`;
   useEffect(() => {
     setRestored(false);
@@ -68,9 +70,14 @@ function MusicPage() {
     } catch { setError(ru ? 'Поиск не выполнен.' : 'Căutarea nu a reușit.'); }
     finally { setBusy(false); }
   }
-  async function favorite(item: MusicTrack) {
+  function favorite(item: MusicTrack) {
+    if (favorites.data?.some(f => f.videoId === item.videoId)) void persistFavorite(item);
+    else setConfirmTrack(item);
+  }
+  async function persistFavorite(item: MusicTrack) {
     if (saving) return; setSaving(item.videoId); setError('');
-    try { await save({ data: { track: item, favorite: !favorites.data?.some(f => f.videoId === item.videoId) } }); await client.invalidateQueries({ queryKey: ['music-favorites', userId] }); }
+    const adding = !favorites.data?.some(f => f.videoId === item.videoId);
+    try { await save({ data: { track: item, favorite: adding } }); await client.invalidateQueries({ queryKey: ['music-favorites', userId] }); if (adding) { setTab('favorites'); setConfirmTrack(null); } }
     catch { setError(ru ? 'Не удалось сохранить избранное.' : 'Nu s-au putut salva favoritele.'); }
     finally { setSaving(null); }
   }
@@ -82,7 +89,7 @@ function MusicPage() {
   }
   const playlistTracks = playlist.data?.tracks ?? [];
   const shown = tab === 'favorites' ? favorites.data ?? [] : tab === 'playlist' ? (playlistTracks.length ? playlistTracks : recommendedMusic) : query ? items : recommendedMusic;
-  return <main className="min-h-dvh bg-background pb-8">
+  return <main className="min-h-dvh bg-background pb-64">
     <header className="sticky top-0 z-50 flex h-16 items-center gap-3 border-b border-border bg-background px-4">
       <Button variant="ghost" size="icon" asChild><Link to="/stiri" aria-label={ru ? 'Назад' : 'Înapoi'}><ArrowLeft /></Link></Button>
       <Music2 className="h-6 w-6 text-primary" /><h1 className="font-display text-xl">{ru ? 'Музыка' : 'Muzică'}</h1><span className="ml-auto flex items-center gap-1.5 text-sm font-semibold"><span className="grid h-6 w-9 place-items-center rounded-md bg-brand-red text-primary-foreground"><Play className="h-4 w-4" fill="currentColor" /></span>YouTube</span>
@@ -110,20 +117,30 @@ function MusicPage() {
         </form>
         {playlist.data?.playlistId && <Button variant="outline" className="mt-3 w-full" disabled={linkBusy} onClick={() => void choosePlaylist('')}><Trash2 />{ru ? 'Удалить общий плейлист' : 'Șterge playlistul comun'}</Button>}
       </section>}
-      <MusicVideo />
+      <MusicVideo queue={shown} liked={!!track && !!favorites.data?.some(f => f.videoId === track.videoId)} saving={saving !== null} onFavorite={item => void favorite(item)} />
       <div className="mb-2 flex items-center gap-2"><Music2 className="h-5 w-5 text-primary" /><h2 className="text-lg font-semibold">{tab === 'favorites' ? (ru ? 'Избранное' : 'Favorite') : tab === 'playlist' ? (playlistTracks.length ? (ru ? 'Общий плейлист' : 'Playlist comun') : (ru ? 'Рекомендуемые песни' : 'Piese recomandate')) : query ? (ru ? 'Результаты' : 'Rezultate') : (ru ? 'Рекомендуемые песни' : 'Piese recomandate')}</h2>{query && tab === 'search' && <Button variant="ghost" size="icon" className="ml-auto" aria-label={ru ? 'Показать рекомендации' : 'Arată recomandările'} onClick={() => { setQuery(''); setItems([]); setInput(''); setNext(null); }}><X /></Button>}</div>
       {error && <p role="alert" className="mb-4 text-sm text-destructive">{error}</p>}
       {favorites.isError && tab === 'favorites' && <p role="alert" className="text-destructive">{ru ? 'Избранное недоступно.' : 'Favoritele nu sunt disponibile.'}</p>}
       {tab === 'playlist' && playlist.isPending && <p className="mb-4 text-sm text-muted-foreground">{ru ? 'Загрузка плейлиста…' : 'Se încarcă playlistul…'}</p>}
       <div className="divide-y divide-border">
-        {shown.map(item => { const liked = favorites.data?.some(f => f.videoId === item.videoId); return <article key={item.videoId} className="flex items-center gap-3 py-4">
-          <Button variant="ghost" className="relative h-auto w-32 shrink-0 overflow-hidden rounded-lg p-0" aria-label={`${ru ? 'Воспроизвести' : 'Ascultă'} ${item.title}`} onClick={() => select(item)}><img src={`https://i.ytimg.com/vi/${item.videoId}/mqdefault.jpg`} alt="" loading="lazy" className="aspect-video w-full object-cover" /><span className="absolute bottom-1 right-1 grid h-7 w-7 place-items-center rounded-full border border-foreground bg-background/80 text-foreground"><Play className="h-4 w-4" fill="currentColor" /></span></Button>
+        {shown.map(item => { const liked = favorites.data?.some(f => f.videoId === item.videoId); return <article key={item.videoId} className="flex items-center gap-2 py-3">
+          <Button variant="ghost" className="relative h-14 w-14 shrink-0 overflow-hidden rounded-md p-0" aria-label={`${ru ? 'Воспроизвести' : 'Ascultă'} ${item.title}`} onClick={() => select(item)}><img src={`https://i.ytimg.com/vi/${item.videoId}/mqdefault.jpg`} alt="" loading="lazy" className="h-full w-full object-cover" /></Button>
           <div className="min-w-0 flex-1"><h2 className="break-words text-sm font-semibold leading-5">{titleText(item.title)}</h2><p className="mt-1 break-words text-xs text-muted-foreground">{titleText(item.channelTitle)}</p>{track?.videoId === item.videoId && <span className="text-xs text-primary">{ru ? 'В плеере' : 'În player'}</span>}</div>
           <Button variant="ghost" size="icon" className={liked ? 'shrink-0 text-destructive' : 'shrink-0'} aria-label={`${liked ? (ru ? 'Удалить из избранного' : 'Șterge din favorite') : (ru ? 'В избранное' : 'Adaugă la favorite')} ${item.title}`} aria-pressed={!!liked} disabled={saving !== null} onClick={() => void favorite(item)}>{saving === item.videoId ? <Loader2 className="animate-spin" /> : <Heart fill={liked ? 'currentColor' : 'none'} />}</Button>
+          <MusicShare track={item} />
         </article>; })}
       </div>
       {!shown.length && !busy && !error && <div className="py-12 text-center text-muted-foreground"><Music2 className="mx-auto mb-4 h-10 w-10 text-primary" /><p>{tab === 'favorites' ? (ru ? 'Пока нет избранных песен' : 'Nicio piesă favorită încă') : query ? (ru ? 'Ничего не найдено' : 'Niciun rezultat') : (ru ? 'YouTube · Музыка и видео' : 'YouTube · Muzică și videoclipuri')}</p></div>}
       {next && tab === 'search' && <Button variant="outline" className="mt-5 w-full" disabled={busy} onClick={() => void run(next)}>{busy ? <Loader2 className="animate-spin" /> : ru ? 'Больше результатов' : 'Mai multe rezultate'}</Button>}
     </div>
+    {confirmTrack && <div className="fixed inset-0 z-[110] grid place-items-center bg-background/80 p-4" onClick={() => { if (!saving) setConfirmTrack(null); }}>
+      <section role="dialog" aria-modal="true" aria-label={ru ? 'Добавить в избранное' : 'Adaugă la favorite'} className="w-full max-w-sm rounded-lg border border-border bg-card p-5" onClick={e => e.stopPropagation()}>
+        <div className="mb-3 flex items-start gap-2"><h2 className="min-w-0 flex-1 break-words font-semibold">{titleText(confirmTrack.title)}</h2><Button variant="ghost" size="icon" disabled={saving !== null} aria-label={ru ? 'Закрыть' : 'Închide'} onClick={() => setConfirmTrack(null)}><X /></Button></div>
+        <input readOnly aria-label={ru ? 'Ссылка песни' : 'Linkul piesei'} value={`https://www.youtube.com/watch?v=${confirmTrack.videoId}`} className="mb-3 w-full rounded-md border border-input bg-background p-3 text-sm" />
+        <p className="mb-4 text-sm text-muted-foreground">{ru ? 'Сохраняется ссылка YouTube, не MP3. Конвертация и офлайн-загрузка недоступны.' : 'Se salvează linkul YouTube, nu un MP3. Conversia și descărcarea offline nu sunt disponibile.'}</p>
+        {error && <p role="alert" className="mb-3 text-sm text-destructive">{error}</p>}
+        <Button className="w-full" disabled={saving !== null} onClick={() => void persistFavorite(confirmTrack)}>{saving ? <Loader2 className="animate-spin" /> : <Heart />}{ru ? 'Добавить в избранное' : 'Adaugă la favorite'}</Button>
+      </section>
+    </div>}
   </main>;
 }
