@@ -3,7 +3,7 @@ import { Pause, Play, X, Heart, SkipBack, SkipForward, Shuffle, Repeat } from 'l
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
-import { adjacentMusicTrack, disposeMusicPlayer, mayPlayYouTube, recommendedMusic, type MusicTrack } from '@/lib/music';
+import { adjacentMusicTrack, disposeMusicPlayer, mayPlayYouTube, musicOrientationLock, recommendedMusic, type MusicTrack } from '@/lib/music';
 import { useVoiceCalls } from './VoiceCalls';
 import { MusicShare } from './MusicShare';
 
@@ -94,6 +94,25 @@ export function MusicVideo({ queue = [], liked = false, saving = false, onFavori
     const timer = window.setInterval(enforce, 500);
     return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', enforce); };
   }, [userId, ready, callActive]);
+  useEffect(() => {
+    const orientation = screen.orientation as ScreenOrientation & { lock?: (value: string) => Promise<void>; unlock?: () => void };
+    let released = false;
+    const apply = async () => {
+      const mode = musicOrientationLock(document.fullscreenElement, container.current);
+      try {
+        if (mode === 'portrait') await orientation.lock?.('portrait');
+        else orientation.unlock?.();
+      } catch { /* Browsers that refuse orientation changes keep their own behavior. */ }
+      if (released && mode === 'portrait') { try { orientation.unlock?.(); } catch { /* Ignore. */ } }
+    };
+    void apply();
+    document.addEventListener('fullscreenchange', apply);
+    return () => {
+      released = true;
+      document.removeEventListener('fullscreenchange', apply);
+      try { orientation.unlock?.(); } catch { /* Leaving the page must never trap rotation. */ }
+    };
+  }, []);
   const preview = track ?? recommendedMusic[0];
   const time = (value: number) => `${Math.floor(value / 60)}:${String(Math.floor(value % 60)).padStart(2, '0')}`;
   if (!preview) return null;

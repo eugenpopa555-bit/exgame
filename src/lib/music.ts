@@ -35,6 +35,11 @@ export function mayPlayYouTube(visible: boolean, userId: string | null, path: st
   return visible && !!userId && path === '/muzica' && !callActive;
 }
 
+// The music page stays portrait; only the video's own fullscreen may rotate.
+export function musicOrientationLock(fullscreenElement: Element | null, host: HTMLElement | null): 'any' | 'portrait' {
+  return fullscreenElement && host?.contains(fullscreenElement) ? 'any' : 'portrait';
+}
+
 export const recommendedMusic: MusicTrack[] = [
   { videoId: 'nOeJuoFs6sM', title: 'EMIN feat. JONY — КАМИН', channelTitle: 'EminOfficial' },
   { videoId: '6Tuh6ejKSek', title: 'Мэвл — Патамушка', channelTitle: 'Мэвл' },

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
-import { adjacentMusicTrack, mayPlayYouTube, musicTrackSchema, youtubeVideoId, youtubePlaylistId, rememberMusicSearch, musicHistorySchema } from '@/lib/music';
+import { adjacentMusicTrack, mayPlayYouTube, musicOrientationLock, musicTrackSchema, youtubeVideoId, youtubePlaylistId, rememberMusicSearch, musicHistorySchema } from '@/lib/music';
 
 it('moves between songs and wraps the queue in both directions', () => {
   const first = { videoId: 'nOeJuoFs6sM', title: 'First', channelTitle: 'Artist' };
@@ -96,4 +96,14 @@ describe('music favorites ownership', () => {
       expect((await db.query('DELETE FROM music_favorites RETURNING video_id')).rows).toEqual([{ video_id: 'jfKfPfyJRdk' }]);
     } finally { await db.close(); }
   });
+});
+it('locks portrait on the music page and frees rotation only for the video fullscreen', () => {
+  const host = document.createElement('div');
+  const iframe = document.createElement('iframe');
+  host.appendChild(iframe);
+  const other = document.createElement('div');
+  expect(musicOrientationLock(null, host)).toBe('portrait');
+  expect(musicOrientationLock(iframe, host)).toBe('any');
+  expect(musicOrientationLock(other, host)).toBe('portrait');
+  expect(musicOrientationLock(iframe, null)).toBe('portrait');
 });
