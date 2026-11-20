@@ -692,19 +692,14 @@ body:not(.winter-app) .lucky-start { background: var(--primary); color: var(--pr
 .activity-journey-page { width:50%; height:100%; min-width:0; flex-shrink:0; overflow:hidden; }
 .activity-flame-page { overflow-y:auto; }
 .activity-flame-content { min-height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:20px 20px 24px; text-align:center; }
-.activity-flame-stage { width:min(360px,100%); flex-shrink:0; --flame-gem-glow:drop-shadow(0 0 8px var(--winter-ice)) drop-shadow(0 0 18px var(--secondary)); }
+.activity-flame-stage { width:min(360px,100%); flex-shrink:0; }
 .activity-flame-speech-space { height:88px; display:flex; align-items:center; justify-content:center; padding:6px 14px 16px; }
 .activity-flame-speech { position:relative; max-width:100%; padding:12px 18px; margin:0; font-size:16px; line-height:1.4; overflow-wrap:anywhere; color:var(--foreground); background:var(--card); border:1px solid var(--gold); border-radius:8px; animation:flame-speech-in .45s ease-out both; }
 .activity-flame-speech::after { content:""; position:absolute; bottom:-7px; left:52%; width:12px; height:12px; transform:rotate(45deg); background:var(--card); border-bottom:1px solid var(--gold); border-right:1px solid var(--gold); }
 .activity-flame-scene { position:relative; width:100%; height:min(340px,38dvh); min-height:170px; isolation:isolate; }
-.activity-flame-actor { position:absolute; width:72%; height:100%; left:14%; top:0; transform-origin:50% 90%; background:var(--background); }
+.activity-flame-actor { position:absolute; width:100%; height:100%; left:0; top:0; background:var(--background); }
 .activity-flame-actor img,.activity-flame-actor video { width:100%; height:100%; object-fit:contain; user-select:none; }
-.activity-flame-actor video { mix-blend-mode:screen; }
-.activity-flame-scene-diamond .activity-flame-actor { animation:flame-find 12s ease-in-out both; }
-.activity-flame-scene-curious .activity-flame-actor { animation:flame-curious 7s ease-in-out both; }
-.activity-flame-scene-dance .activity-flame-actor { animation:flame-dance 8s ease-in-out both; }
-.activity-flame-scene-cheer .activity-flame-actor { animation:flame-cheer 7s ease-in-out both; }
-.activity-flame-scene-peek .activity-flame-actor { animation:flame-peek 7s ease-in-out both; }
+.activity-flame-actor video { mix-blend-mode:screen; mask-image:radial-gradient(ellipse at center,var(--foreground) 53%,transparent 74%); }
 .activity-flame-gem { position:absolute; left:10%; top:79%; width:42px; height:42px; color:var(--winter-ice); filter:var(--flame-gem-glow); animation:flame-lift-gem 12s ease-in-out both; }
 .activity-flame-gem > svg:first-child { width:100%; height:100%; fill:color-mix(in oklch,var(--secondary) 45%,var(--background)); stroke-width:1.4; }
 .activity-flame-glint { position:absolute; right:-8px; top:-9px; width:24px; height:24px; color:var(--foreground); animation:flame-glint 1.1s ease-in-out infinite; }
