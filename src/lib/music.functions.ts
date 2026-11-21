@@ -39,6 +39,15 @@ export const listMusicFavorites = createServerFn({ method: 'POST' })
     return (result.data ?? []).map(row => ({ videoId: row.video_id, title: row.title, channelTitle: row.channel_title }));
   });
 
+export const listCommunityMusic = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => z.object({ offset: z.number().int().min(0).max(10000) }).parse(input))
+  .handler(async ({ context, data }) => {
+    const result = await context.supabase.rpc('music_community_tracks', { p_offset: data.offset });
+    if (result.error) throw new Error('Community playlist unavailable');
+    return (result.data ?? []).map(row => ({ videoId: row.video_id, title: row.title, channelTitle: row.channel_title }));
+  });
+
 export const saveMusicFavorite = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .validator((input: unknown) => z.object({ track: musicTrackSchema, favorite: z.boolean() }).parse(input))

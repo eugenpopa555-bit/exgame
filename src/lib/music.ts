@@ -58,6 +58,14 @@ export function rememberMusicSearch(recent: string[], query: string) {
   return value ? [value, ...recent.filter(item => item.toLocaleLowerCase() !== value.toLocaleLowerCase())].slice(0, 12) : recent;
 }
 
+export function musicRecommendationQuery(recent: string[], favorites: MusicTrack[]): string {
+  return (recent[0]?.trim() || favorites[0]?.channelTitle.trim() || '').slice(0, 120);
+}
+
+export function mergeMusicTracks(...groups: MusicTrack[][]): MusicTrack[] {
+  return [...new Map(groups.flat().map(item => [item.videoId, item])).values()];
+}
+
 export function adjacentMusicTrack(queue: MusicTrack[], id: string, direction: number): MusicTrack | null {
   if (!queue.length) return null;
   const index = queue.findIndex(item => item.videoId === id);

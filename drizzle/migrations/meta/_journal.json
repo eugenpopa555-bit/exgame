@@ -603,6 +603,13 @@
       "when": 1795137211861,
       "tag": "0085_telegram_password_recovery",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1795273937785,
+      "tag": "0086_music_community_playlist",
+      "breakpoints": true
     }
   ]
 }

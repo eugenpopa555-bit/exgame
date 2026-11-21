@@ -75,7 +75,7 @@ export function MusicVideo({ docked = false, onOpen }: { docked?: boolean; onOpe
       const host = document.createElement('div'); container.current.replaceChildren(host);
       player.current = new api.Player(host, {
         width: '100%', height: '100%', videoId: current.current.videoId,
-        playerVars: { autoplay: 0, playsinline: 1, controls: 1, origin: window.location.origin },
+        playerVars: { autoplay: 0, playsinline: 1, controls: 1, rel: 0, origin: window.location.origin },
         events: {
           onReady: () => { if (!disposed) setReady(true); },
           onStateChange: event => { if (!disposed) { setPlaying(event.data === 1); if (event.data === 0) { if (controlState.current.repeat) { player.current?.seekTo(0, true); player.current?.playVideo(); } else advance.current(1); } } },

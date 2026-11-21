@@ -1,15 +1,15 @@
 import { createFileRoute, Link, Navigate } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useMemo, useState } from 'react';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { ArrowLeft, Heart, Music2, Play, Search, Loader2, History, X, ListMusic, Trash2 } from 'lucide-react';
+import { ArrowLeft, Heart, Music2, Search, Loader2, History, X, ListMusic, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
-import { getMusicPlaylist, listMusicFavorites, saveMusicFavorite, searchMusic, setMusicPlaylist } from '@/lib/music.functions';
+import { getMusicPlaylist, listCommunityMusic, listMusicFavorites, saveMusicFavorite, searchMusic, setMusicPlaylist } from '@/lib/music.functions';
 import { MusicPreview, useMusic, useMusicControls } from '@/components/exg/MusicPlayer';
 import { MusicShare } from '@/components/exg/MusicShare';
-import { musicHistorySchema, rememberMusicSearch, recommendedMusic, type MusicTrack } from '@/lib/music';
+import { musicHistorySchema, rememberMusicSearch, recommendedMusic, mergeMusicTracks, musicRecommendationQuery, type MusicTrack } from '@/lib/music';
 import { musicPlaybackPath, musicShareSearch } from '@/lib/music-share';
 
 function titleText(value: string) {
@@ -42,6 +42,7 @@ function MusicPage() {
   const search = useServerFn(searchMusic); const save = useServerFn(saveMusicFavorite); const choose = useServerFn(setMusicPlaylist);
   const client = useQueryClient();
   const favorites = useQuery({ queryKey: ['music-favorites', userId], queryFn: () => listMusicFavorites(), enabled: !!userId });
+  const community = useInfiniteQuery({ queryKey: ['music-community'], initialPageParam: 0, queryFn: ({ pageParam }) => listCommunityMusic({ data: { offset: pageParam } }), getNextPageParam: (page, pages) => page.length === 100 && pages.length < 101 ? pages.length * 100 : undefined, staleTime: 60_000 });
   const playlist = useQuery({ queryKey: ['music-playlist'], queryFn: () => getMusicPlaylist() });
   const [input, setInput] = useState(''); const [query, setQuery] = useState('');
   const [items, setItems] = useState<MusicTrack[]>([]); const [next, setNext] = useState<string | null>(null);
@@ -64,6 +65,9 @@ function MusicPage() {
     if (!restored) return;
     try { localStorage.setItem(historyKey, JSON.stringify({ recent, query, items: items.slice(0, 90), next })); } catch { /* Search remains usable without storage. */ }
   }, [historyKey, restored, recent, query, items, next]);
+  const recommendationSeed = musicRecommendationQuery(recent, favorites.data ?? []);
+  const recommendations = useQuery({ queryKey: ['music-recommendations', userId, recommendationSeed], queryFn: () => search({ data: { query: recommendationSeed } }), enabled: restored && !!recommendationSeed, staleTime: 30 * 60_000 });
+  const suggestions = useMemo(() => (recommendations.data?.tracks ?? recommendedMusic).slice(0, 8), [recommendations.data?.tracks]);
   async function run(page?: string, requested?: string) {
     const value = page ? query : (requested ?? input).trim(); if (!value || busy) return;
     setBusy(true); setError(''); setTab('search');
@@ -84,7 +88,7 @@ function MusicPage() {
   async function persistFavorite(item: MusicTrack) {
     if (saving) return; setSaving(item.videoId); setError('');
     const adding = !favorites.data?.some(f => f.videoId === item.videoId);
-    try { await save({ data: { track: item, favorite: adding } }); await client.invalidateQueries({ queryKey: ['music-favorites', userId] }); if (adding) { setTab('favorites'); setConfirmTrack(null); } }
+    try { await save({ data: { track: item, favorite: adding } }); await Promise.all([client.invalidateQueries({ queryKey: ['music-favorites', userId] }), client.invalidateQueries({ queryKey: ['music-community'] })]); if (adding) { setTab('favorites'); setConfirmTrack(null); } }
     catch { setError(ru ? 'Не удалось сохранить избранное.' : 'Nu s-au putut salva favoritele.'); }
     finally { setSaving(null); }
   }
@@ -94,27 +98,35 @@ function MusicPage() {
     catch { setError(ru ? 'Плейлист не сохранён. Проверьте ссылку.' : 'Playlistul nu s-a salvat. Verifică linkul.'); }
     finally { setLinkBusy(false); }
   }
-  const playlistTracks = playlist.data?.tracks ?? [];
-  const shown = tab === 'favorites' ? favorites.data ?? [] : tab === 'playlist' ? (playlistTracks.length ? playlistTracks : recommendedMusic) : query ? items : recommendedMusic;
-  useMusicControls({ queue: shown, liked: !!track && !!favorites.data?.some(f => f.videoId === track.videoId), saving: saving !== null, onFavorite: item => void favorite(item) });
+  const playlistTracks = useMemo(() => mergeMusicTracks(community.data?.pages.flat() ?? [], playlist.data?.tracks ?? []), [community.data?.pages, playlist.data?.tracks]);
+  const shown = useMemo(() => tab === 'favorites' ? favorites.data ?? [] : tab === 'playlist' ? (playlistTracks.length ? playlistTracks : recommendedMusic) : query ? items : recommendedMusic, [tab, favorites.data, playlistTracks, query, items]);
+  const playbackQueue = useMemo(() => mergeMusicTracks(shown, suggestions), [shown, suggestions]);
+  useMusicControls({ queue: playbackQueue, liked: !!track && !!favorites.data?.some(f => f.videoId === track.videoId), saving: saving !== null, onFavorite: item => void favorite(item) });
   return <main className="min-h-dvh bg-background pb-64">
-    <header className="sticky top-0 z-50 flex h-16 items-center gap-3 border-b border-border bg-background px-4">
-      <Button variant="ghost" size="icon" asChild><Link to="/stiri" aria-label={ru ? 'Назад' : 'Înapoi'}><ArrowLeft /></Link></Button>
-      <Music2 className="h-6 w-6 text-primary" /><h1 className="font-display text-xl">{ru ? 'Музыка' : 'Muzică'}</h1><span className="ml-auto flex items-center gap-1.5 text-sm font-semibold"><span className="grid h-6 w-9 place-items-center rounded-md bg-brand-red text-primary-foreground"><Play className="h-4 w-4" fill="currentColor" /></span>YouTube</span>
+    <header className="sticky top-0 z-50 h-28 border-b border-border bg-background px-4 [@media(max-height:550px)]:static">
+      <div className="flex h-16 items-center gap-2">
+        <Button variant="ghost" size="icon" asChild><Link to="/stiri" aria-label={ru ? 'Назад' : 'Înapoi'}><ArrowLeft /></Link></Button>
+        <h1 className="sr-only">{ru ? 'Музыка' : 'Muzică'}</h1>
+        <form className="flex min-w-0 flex-1 gap-2" onSubmit={event => { event.preventDefault(); void run(); }}>
+          <input aria-label={ru ? 'Поиск музыки' : 'Caută muzică'} placeholder={ru ? 'Песня, исполнитель…' : 'Piesă, artist…'} value={input} maxLength={120} onChange={event => setInput(event.target.value)} className="h-11 min-w-0 flex-1 rounded-md border border-input bg-card px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+          <Button type="submit" size="icon" className="h-11 w-11 shrink-0" disabled={busy || !input.trim()} aria-label={ru ? 'Искать' : 'Caută'}>{busy ? <Loader2 className="animate-spin" /> : <Search />}</Button>
+        </form>
+      </div>
+      <section className="flex h-12 items-center gap-2" aria-label={ru ? 'Недавние поиски' : 'Căutări recente'}>
+        <History className="h-4 w-4 shrink-0 text-muted-foreground" />
+        <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto">{recent.length ? recent.map(value => <Button key={value} variant="ghost" className="h-8 shrink-0 text-xs" disabled={busy} onClick={() => void run(undefined, value)}>{value}</Button>) : <span className="text-xs text-muted-foreground">{ru ? 'Недавние поиски' : 'Căutări recente'}</span>}</div>
+        {!!recent.length && <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" aria-label={ru ? 'Очистить недавние поиски' : 'Șterge căutările recente'} onClick={() => setRecent([])}><X className="h-4 w-4" /></Button>}
+      </section>
     </header>
     <div className="px-4 pt-4">
-      <div className="mb-4 flex gap-2 border-b border-border pb-3">
+      {track ? <div aria-hidden="true" className="mb-6 h-[calc(max(200px,56.25vw)+64px)] max-h-[316px] w-full" /> : <MusicPreview />}
+      <div className="mb-4 grid grid-cols-2 gap-2 border-b border-border pb-3">
         <Button variant={tab === 'playlist' ? 'secondary' : 'ghost'} onClick={() => setTab('playlist')}><ListMusic />{ru ? 'Плейлист' : 'Playlist'}</Button>
-        <Button variant={tab === 'search' ? 'secondary' : 'ghost'} onClick={() => setTab('search')}><Search />{ru ? 'Поиск' : 'Caută'}</Button>
         <Button variant={tab === 'favorites' ? 'secondary' : 'ghost'} onClick={() => setTab('favorites')}><Heart />{ru ? 'Избранное' : 'Favorite'}{favorites.data?.length ? ` · ${favorites.data.length}` : ''}</Button>
       </div>
-      {tab === 'search' && <form className="mb-5 flex gap-2" onSubmit={event => { event.preventDefault(); void run(); }}>
-        <input aria-label={ru ? 'Поиск музыки' : 'Caută muzică'} placeholder={ru ? 'Песня, исполнитель…' : 'Piesă, artist…'} value={input} maxLength={120} onChange={event => setInput(event.target.value)} className="h-11 min-w-0 flex-1 rounded-md border border-input bg-card px-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-        <Button type="submit" size="icon" className="h-11 w-11" disabled={busy || !input.trim()} aria-label={ru ? 'Искать' : 'Caută'}>{busy ? <Loader2 className="animate-spin" /> : <Search />}</Button>
-      </form>}
-      {tab === 'search' && recent.length > 0 && <section className="mb-5" aria-label={ru ? 'Недавние поиски' : 'Căutări recente'}>
-        <div className="mb-2 flex items-center gap-2"><History className="h-4 w-4 text-secondary" /><h2 className="text-sm font-semibold">{ru ? 'Недавние поиски' : 'Căutări recente'}</h2><Button variant="ghost" size="icon" className="ml-auto h-8 w-8" aria-label={ru ? 'Очистить недавние поиски' : 'Șterge căutările recente'} onClick={() => { setRecent([]); setItems([]); setQuery(''); setInput(''); setNext(null); }}><X className="h-4 w-4" /></Button></div>
-        <div className="flex flex-wrap gap-2">{recent.map(value => <Button key={value} variant="outline" className="h-auto max-w-full whitespace-normal break-words py-1.5 text-xs" disabled={busy} onClick={() => void run(undefined, value)}>{value}</Button>)}</div>
+      {tab === 'playlist' && <section className="mb-5" aria-label={ru ? 'Для вас' : 'Pentru tine'}>
+        <h2 className="mb-3 text-sm font-semibold">{ru ? 'Для вас' : 'Pentru tine'}</h2>
+        <div className="flex gap-3 overflow-x-auto pb-2">{suggestions.map(item => <Button key={item.videoId} variant="ghost" className="h-auto w-28 shrink-0 flex-col items-start gap-2 whitespace-normal p-0 text-left" aria-label={`${ru ? 'Воспроизвести' : 'Ascultă'} ${item.title}`} onClick={() => select(item)}><img src={`https://i.ytimg.com/vi/${item.videoId}/mqdefault.jpg`} alt="" loading="lazy" className="aspect-video w-full rounded-md object-cover" /><span className="line-clamp-2 text-xs">{titleText(item.title)}</span></Button>)}</div>
       </section>}
       {tab === 'playlist' && isAdmin && <section className="mb-5 rounded-lg border border-border bg-card p-3" aria-label={ru ? 'Настройки общего плейлиста' : 'Setări playlist comun'}>
         <h2 className="mb-2 text-sm font-semibold">{ru ? 'Общий плейлист' : 'Playlist comun'}</h2>
@@ -125,11 +137,11 @@ function MusicPage() {
         </form>
         {playlist.data?.playlistId && <Button variant="outline" className="mt-3 w-full" disabled={linkBusy} onClick={() => void choosePlaylist('')}><Trash2 />{ru ? 'Удалить общий плейлист' : 'Șterge playlistul comun'}</Button>}
       </section>}
-      {track ? <div aria-hidden="true" className="mb-6 h-[max(200px,56.25vw)] max-h-[252px] w-full border-b border-border" /> : <MusicPreview />}
       <div className="mb-2 flex items-center gap-2"><Music2 className="h-5 w-5 text-primary" /><h2 className="text-lg font-semibold">{tab === 'favorites' ? (ru ? 'Избранное' : 'Favorite') : tab === 'playlist' ? (playlistTracks.length ? (ru ? 'Общий плейлист' : 'Playlist comun') : (ru ? 'Рекомендуемые песни' : 'Piese recomandate')) : query ? (ru ? 'Результаты' : 'Rezultate') : (ru ? 'Рекомендуемые песни' : 'Piese recomandate')}</h2>{query && tab === 'search' && <Button variant="ghost" size="icon" className="ml-auto" aria-label={ru ? 'Показать рекомендации' : 'Arată recomandările'} onClick={() => { setQuery(''); setItems([]); setInput(''); setNext(null); }}><X /></Button>}</div>
       {error && <p role="alert" className="mb-4 text-sm text-destructive">{error}</p>}
       {favorites.isError && tab === 'favorites' && <p role="alert" className="text-destructive">{ru ? 'Избранное недоступно.' : 'Favoritele nu sunt disponibile.'}</p>}
-      {tab === 'playlist' && playlist.isPending && <p className="mb-4 text-sm text-muted-foreground">{ru ? 'Загрузка плейлиста…' : 'Se încarcă playlistul…'}</p>}
+      {tab === 'playlist' && community.isPending && <p className="mb-4 text-sm text-muted-foreground">{ru ? 'Загрузка плейлиста…' : 'Se încarcă playlistul…'}</p>}
+      {tab === 'playlist' && community.isError && <p role="alert" className="text-destructive">{ru ? 'Общий плейлист недоступен.' : 'Playlistul comunității nu este disponibil.'}<Button variant="ghost" onClick={() => void community.refetch()}>{ru ? 'Повторить' : 'Reîncearcă'}</Button></p>}
       <div className="divide-y divide-border">
         {shown.map(item => { const liked = favorites.data?.some(f => f.videoId === item.videoId); return <article key={item.videoId} className="flex items-center gap-2 py-3">
           <Button variant="ghost" className="relative h-14 w-14 shrink-0 overflow-hidden rounded-md p-0" aria-label={`${ru ? 'Воспроизвести' : 'Ascultă'} ${item.title}`} onClick={() => select(item)}><img src={`https://i.ytimg.com/vi/${item.videoId}/mqdefault.jpg`} alt="" loading="lazy" className="h-full w-full object-cover" /></Button>
@@ -139,6 +151,7 @@ function MusicPage() {
         </article>; })}
       </div>
       {!shown.length && !busy && !error && <div className="py-12 text-center text-muted-foreground"><Music2 className="mx-auto mb-4 h-10 w-10 text-primary" /><p>{tab === 'favorites' ? (ru ? 'Пока нет избранных песен' : 'Nicio piesă favorită încă') : query ? (ru ? 'Ничего не найдено' : 'Niciun rezultat') : (ru ? 'YouTube · Музыка и видео' : 'YouTube · Muzică și videoclipuri')}</p></div>}
+      {tab === 'playlist' && community.hasNextPage && <Button variant="outline" className="mt-5 w-full" disabled={community.isFetchingNextPage} onClick={() => void community.fetchNextPage()}>{ru ? 'Больше песен' : 'Mai multe piese'}</Button>}
       {next && tab === 'search' && <Button variant="outline" className="mt-5 w-full" disabled={busy} onClick={() => void run(next)}>{busy ? <Loader2 className="animate-spin" /> : ru ? 'Больше результатов' : 'Mai multe rezultate'}</Button>}
     </div>
     {confirmTrack && <div className="fixed inset-0 z-[110] grid place-items-center bg-background/80 p-4" onClick={() => { if (!saving) setConfirmTrack(null); }}>

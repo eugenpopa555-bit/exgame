@@ -3157,6 +3157,15 @@ export type Database = {
         Args: { _role: string; _room: string }
         Returns: string
       }
+      music_community_tracks: {
+        Args: { p_offset?: number }
+        Returns: {
+          channel_title: string
+          favorites_count: number
+          title: string
+          video_id: string
+        }[]
+      }
       nexus_take_request_slot: { Args: never; Returns: boolean }
       player_follow_state: {
         Args: { _uid?: string; _user?: string }

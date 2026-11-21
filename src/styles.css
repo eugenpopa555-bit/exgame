@@ -811,10 +811,13 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 /* Persistent music dock: full-width on /muzica, visible circular bubble elsewhere. */
 .music-dock-page {
   position: fixed;
-  top: 4rem;
+  top: 7rem;
   left: 0;
   right: 0;
   z-index: 40;
+}
+@media (max-height: 550px) {
+  .music-dock-page { position: absolute; }
 }
 .music-dock-bubble {
   position: fixed;

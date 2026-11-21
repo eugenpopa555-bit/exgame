@@ -1,3 +1,8 @@
+# Music search and community
+- [x] Search beside Back, visible recent searches, Playlist/Favorites tabs; paginated aggregate of current favorites without player identities, combined with optional administrator playlist; recommendations from own recent query or favorite artist.
+- [x] Eighteen tests and build OK; temporary signed-in player searched F.Charm Andra, saved favorite, read it in Favorites and community after reload, saw matching recommendations, and played official video at 0:03. Phone/desktop layout inspected; short-phone scrolling works. Temporary contribution removed. Not published.
+- [x] App-owned suggestions play in the current page; YouTube iframe outbound links remain controlled by YouTube and cannot be safely intercepted. No promise of redirecting every embedded link, hidden playback, or detecting a musical genre beyond search/artist matching.
+
 # Shared categorized settings
 - [x] Shared settings on Home/Profile; language first, existing Telegram control and visibility next, histories adjacent, categorized account/privacy and logout last. Signed-in temporary account verified both menus, purchases, deletion Back to each origin and RO/RU at phone/desktop sizes; 18 tests passed, build OK. Telegram remains subject to the existing Free Fire ID eligibility, absent on this temporary account. Not published.
 
@@ -40,7 +45,7 @@
 # Shared music playlist
 - [x] Added a single-row shared playlist readable by every signed-in player and writable only by the administrator, accepting YouTube and YouTube Music playlist links, plus a Playlist tab with the shared tracks, per-player favorites and an administrator link field.
 - [x] Temporary signed-in administrator pasted a YouTube Music link, twelve tracks appeared and played in the official visible player; after the administrator right was removed the same account still heard the playlist with no link field; Back reached the feed with no leftover player or console errors. Six music tests passed. Build check pending.
-- [ ] Administrator must choose the real playlist: paste a YouTube or YouTube Music playlist link in Muzică → Playlist, or send the link; the demo playlist was removed.
+- [x] Administrator playlist is now optional: community favorites supply the playlist without requiring an administrator link.
 
 # Music Back error
 - [x] Reproduced a detached-player pause exception in a regression test, then guarded pause/destroy independently and removed remaining iframe children. Five tests passed; authenticated Back during loading and actual playback reached /stiri with zero YouTube iframes, error pages or browser errors. Build OK. Exact physical-iPhone failure is not independently reproduced; changes need publishing.
