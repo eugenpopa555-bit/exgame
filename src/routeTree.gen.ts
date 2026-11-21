@@ -14,6 +14,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ClanuriRouteImport } from './routes/clanuri'
 import { Route as ConfidentialitateRouteImport } from './routes/confidentialitate'
+import { Route as DescarcaRouteImport } from './routes/descarca'
 import { Route as MesajeRouteImport } from './routes/mesaje'
 import { Route as MuzicaRouteImport } from './routes/muzica'
 import { Route as NotificariRouteImport } from './routes/notificari'
@@ -71,6 +72,11 @@ const ClanuriRoute = ClanuriRouteImport.update({
 const ConfidentialitateRoute = ConfidentialitateRouteImport.update({
   id: '/confidentialitate',
   path: '/confidentialitate',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DescarcaRoute = DescarcaRouteImport.update({
+  id: '/descarca',
+  path: '/descarca',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MesajeRoute = MesajeRouteImport.update({
@@ -250,6 +256,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/clanuri': typeof ClanuriRoute
   '/confidentialitate': typeof ConfidentialitateRoute
+  '/descarca': typeof DescarcaRoute
   '/mesaje': typeof MesajeRoute
   '/muzica': typeof MuzicaRoute
   '/notificari': typeof NotificariRoute
@@ -290,6 +297,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/clanuri': typeof ClanuriRoute
   '/confidentialitate': typeof ConfidentialitateRoute
+  '/descarca': typeof DescarcaRoute
   '/mesaje': typeof MesajeRoute
   '/muzica': typeof MuzicaRoute
   '/notificari': typeof NotificariRoute
@@ -330,6 +338,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/clanuri': typeof ClanuriRoute
   '/confidentialitate': typeof ConfidentialitateRoute
+  '/descarca': typeof DescarcaRoute
   '/mesaje': typeof MesajeRoute
   '/muzica': typeof MuzicaRoute
   '/notificari': typeof NotificariRoute
@@ -372,6 +381,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/clanuri'
     | '/confidentialitate'
+    | '/descarca'
     | '/mesaje'
     | '/muzica'
     | '/notificari'
@@ -412,6 +422,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/clanuri'
     | '/confidentialitate'
+    | '/descarca'
     | '/mesaje'
     | '/muzica'
     | '/notificari'
@@ -451,6 +462,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/clanuri'
     | '/confidentialitate'
+    | '/descarca'
     | '/mesaje'
     | '/muzica'
     | '/notificari'
@@ -492,6 +504,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ClanuriRoute: typeof ClanuriRoute
   ConfidentialitateRoute: typeof ConfidentialitateRoute
+  DescarcaRoute: typeof DescarcaRoute
   MesajeRoute: typeof MesajeRoute
   MuzicaRoute: typeof MuzicaRoute
   NotificariRoute: typeof NotificariRoute
@@ -558,6 +571,13 @@ declare module '@tanstack/react-router' {
       path: '/confidentialitate'
       fullPath: '/confidentialitate'
       preLoaderRoute: typeof ConfidentialitateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/descarca': {
+      id: '/descarca'
+      path: '/descarca'
+      fullPath: '/descarca'
+      preLoaderRoute: typeof DescarcaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mesaje': {
@@ -816,6 +836,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ClanuriRoute: ClanuriRoute,
   ConfidentialitateRoute: ConfidentialitateRoute,
+  DescarcaRoute: DescarcaRoute,
   MesajeRoute: MesajeRoute,
   MuzicaRoute: MuzicaRoute,
   NotificariRoute: NotificariRoute,
