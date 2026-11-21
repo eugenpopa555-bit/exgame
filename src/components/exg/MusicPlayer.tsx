@@ -4,7 +4,7 @@ import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
-import { adjacentMusicTrack, disposeMusicPlayer, mayPlayYouTube, musicOrientationLock, recommendedMusic, type MusicTrack } from '@/lib/music';
+import { adjacentMusicTrack, disposeMusicPlayer, mayPlayYouTube, musicPlayerIsVisible, musicOrientationLock, recommendedMusic, type MusicTrack } from '@/lib/music';
 import { useVoiceCalls } from './VoiceCalls';
 import { MusicShare } from './MusicShare';
 
@@ -47,6 +47,7 @@ export function MusicVideo({ docked = false, onOpen }: { docked?: boolean; onOpe
   const { lang } = useI18n(); const ru = lang === 'ru';
   const [playing, setPlaying] = useState(false); const [error, setError] = useState(false); const [ready, setReady] = useState(false);
   const container = useRef<HTMLDivElement>(null); const player = useRef<Player | null>(null);
+  const openControl = useRef<HTMLButtonElement>(null);
   const current = useRef(track); current.current = track;
   const [elapsed, setElapsed] = useState(0); const [duration, setDuration] = useState(0);
   const [shuffle, setShuffle] = useState(false); const [repeat, setRepeat] = useState(false);
@@ -97,9 +98,7 @@ export function MusicVideo({ docked = false, onOpen }: { docked?: boolean; onOpe
   }, [track?.videoId, ready]);
   useEffect(() => {
     const enforce = () => {
-      const box = container.current?.getBoundingClientRect();
-      const target = box && box.width > 0 ? document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) : null;
-      const visible = document.visibilityState === 'visible' && !!target && !!container.current?.contains(target);
+      const visible = musicPlayerIsVisible(container.current, openControl.current);
       if (!mayPlayYouTube(visible, userId, callActive)) {
         try { player.current?.pauseVideo(); } catch { /* A loading/detached player cannot block navigation. */ }
       }
@@ -149,7 +148,7 @@ export function MusicVideo({ docked = false, onOpen }: { docked?: boolean; onOpe
   // The player host stays the same element in both modes so the iframe never reloads between pages.
   return <section aria-label={ru ? 'Плеер YouTube' : 'Player YouTube'} className={docked ? 'music-dock-bubble' : 'music-dock-page border-b border-border bg-background'}>
     <div ref={container} className={docked ? 'music-dock-video' : 'h-[max(200px,56.25vw)] max-h-[252px] w-full [&_iframe]:h-full [&_iframe]:w-full'} />
-    {docked && <button type="button" className="music-dock-open" aria-label={ru ? 'Открыть музыку' : 'Deschide Muzica'} onClick={() => onOpen?.()} />}
+    {docked && <Button ref={openControl} type="button" variant="ghost" className="music-dock-open h-auto w-auto rounded-full p-0 hover:bg-transparent" aria-label={ru ? 'Открыть музыку' : 'Deschide Muzica'} onClick={() => onOpen?.()} />}
     {docked && <button type="button" className="music-dock-close" aria-label={ru ? 'Закрыть плеер' : 'Închide playerul'} onClick={() => select(null)}><X className="h-3.5 w-3.5" /></button>}
     {!docked && <div className="flex min-h-16 items-center gap-2 px-3 py-2">
       <div className="min-w-0 flex-1"><h2 className="break-words text-sm font-semibold">{track.title}</h2><p className="text-xs text-muted-foreground">{track.channelTitle}</p></div>

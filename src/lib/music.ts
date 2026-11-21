@@ -32,6 +32,15 @@ export function youtubePlaylistId(value: string): string | null {
 }
 
 // Playback continues app-wide through the visible circular bubble; hidden or covered players pause.
+export function musicPlayerIsVisible(host: HTMLElement | null, openControl: HTMLElement | null): boolean {
+  if (!host || document.visibilityState !== 'visible') return false;
+  const box = host.getBoundingClientRect();
+  if (box.width <= 0 || box.height <= 0) return false;
+  const target = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+  // The bubble's own return button intentionally covers its video, not its playback.
+  return !!target && (host.contains(target) || !!openControl?.contains(target));
+}
+
 export function mayPlayYouTube(visible: boolean, userId: string | null, callActive: boolean) {
   return visible && !!userId && !callActive;
 }

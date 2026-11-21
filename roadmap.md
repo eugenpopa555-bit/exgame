@@ -1,3 +1,6 @@
+# Music bubble sound
+- [x] Fixed owned return-button hit testing: the bubble no longer mistakes its own control for an unrelated overlay. Ten tests and build OK; authenticated browser confirmed unmuted advancing playback on Home and Messages, same iframe on return to Music, and manual pause respected. Hidden/overlay/call pauses retained. Physical-phone check unverified; not published.
+
 # Music search and community
 - [x] Search beside Back, visible recent searches, Playlist/Favorites tabs; paginated aggregate of current favorites without player identities, combined with optional administrator playlist; recommendations from own recent query or favorite artist.
 - [x] Eighteen tests and build OK; temporary signed-in player searched F.Charm Andra, saved favorite, read it in Favorites and community after reload, saw matching recommendations, and played official video at 0:03. Phone/desktop layout inspected; short-phone scrolling works. Temporary contribution removed. Not published.
