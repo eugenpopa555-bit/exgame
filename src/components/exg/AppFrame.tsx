@@ -25,6 +25,8 @@ import { CallPermissionSettings } from './CallPermissions';
 import { PurchaseHistory } from './PurchaseHistory';
 import { ActivityEntry, HomeButtonSettings, useActivityTracker } from './ActivityCalendar';
 import { useRef } from 'react';
+import { AccountSettings, SettingsLogout } from './AccountSettings';
+import { KwHistory } from './KwHistory';
 
 const tabs: { to: "/" | "/turneu" | "/mesaje" | "/clanuri" | "/profil"; key: Key }[] = [
   { to: "/", key: "home" },
@@ -201,7 +203,14 @@ export function EmptyState({ title, hint }: { title: string; hint?: string }) {
   );
 }
 
-/** Gear button in the top-right corner: language, rules and (optionally) account rows. */
+function SettingsGroup({ title, children }: { title: string; children: ReactNode }) {
+  return <section className="border-b border-border py-3">
+    <h3 className="px-5 pb-2 text-xs font-semibold uppercase text-muted-foreground">{title}</h3>
+    <div className="divide-y divide-border/60">{children}</div>
+  </section>;
+}
+
+/** All entry points share the same account settings. */
 export function SettingsMenu({ children }: { children?: ReactNode }) {
   const { t, lang } = useI18n();
   const { data: settings } = useSettings();
@@ -217,9 +226,9 @@ export function SettingsMenu({ children }: { children?: ReactNode }) {
   }, [open]);
   return (
     <>
-      <button aria-label={t("settings")} onClick={() => setOpen(true)} className="winter-control grid h-9 w-9 place-items-center rounded-full border border-border bg-card/70 text-muted-foreground transition-colors hover:text-primary">
+      <Button variant="ghost" size="icon" aria-label={t("settings")} onClick={() => setOpen(true)} className="winter-control grid h-9 w-9 place-items-center rounded-full border border-border bg-card/70 text-muted-foreground transition-colors hover:text-primary">
         <GearIcon className="h-5 w-5" />
-      </button>
+      </Button>
       {open && createPortal(
         <div className="fixed inset-0 z-50 flex flex-col bg-background">
           <div role="dialog" aria-label={t("settings")} className="flex min-h-0 flex-1 flex-col">
@@ -228,28 +237,42 @@ export function SettingsMenu({ children }: { children?: ReactNode }) {
               <h2 className="text-lg">{t("settings")}</h2>
             </div>
             <div className="mx-auto w-full max-w-xl flex-1 overflow-y-auto pb-[max(1rem,env(safe-area-inset-bottom))]">
-            {showPurchases ? <PurchaseHistory onBack={() => setShowPurchases(false)} /> : <div className="divide-y divide-border">
-              <HomeButtonSettings />
+            {showPurchases ? <PurchaseHistory onBack={() => setShowPurchases(false)} /> : <div>
+              <SettingsGroup title={lang === 'ru' ? 'Язык и главная' : 'Limbă și Acasă'}>
               <div className="flex items-center justify-between px-5 py-3.5 text-sm">
                 {t("language")} <LangSwitch plain />
               </div>
-              <button className="flex w-full items-center justify-between px-5 py-3.5 text-sm" onClick={() => setShowRules((v) => !v)}>
+              <TelegramConnect settings />
+              <HomeButtonSettings />
+              </SettingsGroup>
+              <SettingsGroup title={lang === 'ru' ? 'История и награды' : 'Istoric și premii'}>
+              <Button variant="ghost" className="h-auto w-full justify-between rounded-none px-5 py-3.5 text-sm" onClick={() => setShowPurchases(true)}>{lang === 'ru' ? 'История покупок' : 'Istoric cumpărături'}<span aria-hidden>›</span></Button>
+              <Link to="/turneu" onClick={() => setOpen(false)} className="flex justify-between px-5 py-3.5 text-sm">{t('prizes')} / {t('winners')}<span aria-hidden>›</span></Link>
+              <KwHistory />
+              <Link to="/mesaje" search={{ archive:true }} onClick={() => setOpen(false)} className="block px-5 py-3.5 text-sm">{lang === 'ru' ? 'Архив чатов' : 'Arhiva chaturilor'}</Link>
+              </SettingsGroup>
+              <SettingsGroup title={lang === 'ru' ? 'Уведомления и звонки' : 'Notificări și apeluri'}>
+              <PhonePushControl />
+              <CallPermissionSettings />
+              </SettingsGroup>
+              <SettingsGroup title={lang === 'ru' ? 'Аккаунт и безопасность' : 'Cont și securitate'}>
+              <AccountSettings />
+              {children}
+              </SettingsGroup>
+              <SettingsGroup title={lang === 'ru' ? 'Правила и конфиденциальность' : 'Reguli și confidențialitate'}>
+              <Button variant="ghost" className="h-auto w-full justify-between rounded-none px-5 py-3.5 text-sm" onClick={() => setShowRules((v) => !v)}>
                 {t("rules")} <span className={`text-muted-foreground transition-transform ${showRules ? "rotate-90" : ""}`}>›</span>
-              </button>
+              </Button>
               {showRules && (
                 <div className="space-y-2 px-5 py-3 text-sm">
                   <p className="whitespace-pre-wrap text-muted-foreground">{rules || t("rulesSummary")}</p>
                   <p className="text-destructive">{t("botWarningFull")}</p>
                 </div>
               )}
-              {children}
-              <Button variant="ghost" className="h-auto w-full justify-between rounded-none px-5 py-3.5 text-sm" onClick={() => setShowPurchases(true)}>{lang === 'ru' ? 'История покупок' : 'Istoric cumpărături'}<span aria-hidden>›</span></Button>
-              <Link to="/mesaje" search={{ archive:true }} onClick={() => setOpen(false)} className="block px-5 py-3.5 text-sm">{lang === 'ru' ? 'Архив чатов' : 'Arhiva chaturilor'}</Link>
-              <Link to="/confidentialitate" className="block px-5 py-3.5 text-sm text-primary">{lang === 'ru' ? 'Конфиденциальность' : 'Confidențialitate'}</Link>
-              <Link to="/stergere-cont" className="block px-5 py-3.5 text-sm text-muted-foreground">{lang === 'ru' ? 'Запросить удаление аккаунта' : 'Solicită ștergerea contului'}</Link>
-              <PhonePushControl />
-              <CallPermissionSettings />
-              <TelegramConnect settings />
+              <Link to="/confidentialitate" onClick={() => setOpen(false)} className="block px-5 py-3.5 text-sm text-primary">{lang === 'ru' ? 'Конфиденциальность' : 'Confidențialitate'}</Link>
+              <Link to="/stergere-cont" onClick={() => setOpen(false)} className="block px-5 py-3.5 text-sm text-muted-foreground">{lang === 'ru' ? 'Запросить удаление аккаунта' : 'Solicită ștergerea contului'}</Link>
+              </SettingsGroup>
+              <div className="pb-6 pt-5"><SettingsLogout /></div>
             </div>}
             </div>
           </div>

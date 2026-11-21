@@ -1,4 +1,5 @@
-import { createFileRoute, Link, useHydrated } from '@tanstack/react-router';
+import { createFileRoute, Link, useHydrated, useRouter } from '@tanstack/react-router';
+import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { LangSwitch } from '@/components/exg/AppFrame';
 import { useI18n } from '@/lib/i18n';
@@ -17,13 +18,14 @@ export const Route = createFileRoute('/stergere-cont')({
 });
 
 function DeleteRequestPage() {
-  const { lang } = useI18n();
+  const { lang, t } = useI18n();
+  const router = useRouter();
   const hydrated = useHydrated();
   const ru = lang === 'ru';
   const subject = ru ? 'Удаление аккаунта EX GAMING' : 'Ștergere cont EX GAMING';
   const body = ru ? 'Здравствуйте, прошу удалить мой аккаунт EX GAMING и связанные данные.\nМой ID Free Fire: ' : 'Bună ziua, solicit ștergerea contului meu EX GAMING și a datelor asociate.\nID-ul meu Free Fire: ';
   return <main data-ready={hydrated} className="mx-auto max-w-3xl px-5 py-8 text-foreground">
-    <header className="mb-10 flex flex-wrap items-center justify-between gap-4 border-b border-border pb-5"><Link to="/" className="font-display text-xl text-primary">EX GAMING</Link><LangSwitch /></header>
+    <header className="mb-10 flex flex-wrap items-center justify-between gap-4 border-b border-border pb-5"><div className="flex items-center gap-3"><Button size="icon" variant="outline" className="shrink-0 rounded-full" aria-label={t('back')} onClick={() => { if (router.history.canGoBack()) router.history.back(); else void router.navigate({ to: '/' }); }}><ArrowLeft /></Button><Link to="/" className="font-display text-xl text-primary">EX GAMING</Link></div><LangSwitch plain /></header>
     <h1 className="font-display text-3xl">{ru ? 'Удаление аккаунта' : 'Ștergerea contului'}</h1>
     <p className="mt-6 leading-7 text-muted-foreground">{privacySections[8]?.[lang].text}</p>
     <Button asChild className="mt-6"><a href={`mailto:${privacyContact}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`}>{ru ? 'Отправить запрос по email' : 'Trimite cererea prin email'}</a></Button>

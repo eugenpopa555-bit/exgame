@@ -1,23 +1,21 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
-import { linkFfAccount, leaveClan, refreshMyFf } from "@/lib/exg.functions";
+import { linkFfAccount } from "@/lib/exg.functions";
 import { prepareImage, uploadImage } from "@/lib/storage";
-import { PageHeader, SettingsMenu } from "@/components/exg/AppFrame";
-import { ChangePassword } from "@/components/exg/ForgotPassword";
+import { PageHeader } from "@/components/exg/AppFrame";
 import { StoredAvatar } from "@/components/exg/Img";
 import { OwnClan } from "@/components/exg/OwnClan";
-import { KwHistory } from "@/components/exg/KwHistory";
 import { GameProfileHeader } from "@/components/exg/GameProfileHeader";
 import { FfProfileDialog } from "@/components/exg/FfProfile";
 import { ffProfile } from "@/lib/players.functions";
 import { SponsorsSection } from "@/components/exg/Sponsors";
-import { btn, btnGhost, field } from "@/components/exg/ui";
+import { btn, field } from "@/components/exg/ui";
 import { AvatarCatalog } from "@/components/exg/AvatarCatalog";
 import { BannerCatalog } from "@/components/exg/BannerCatalog";
 import { equipAvatar, equipBanner } from "@/lib/avatar-selection";
@@ -85,10 +83,7 @@ function LinkUid() {
 
 function Profile() {
   const { t } = useI18n();
-  const { ready, userId, profile, membership, ledClan, refresh, signOut } = useAuth();
-  const navigate = useNavigate();
-  const leave = useServerFn(leaveClan);
-  const recheck = useServerFn(refreshMyFf);
+  const { ready, userId, profile, membership, refresh } = useAuth();
   const loadGameProfile = useServerFn(ffProfile);
   const [statisticsOpen, setStatisticsOpen] = useState(false);
   const [avatarsOpen, setAvatarsOpen] = useState(false);
@@ -100,27 +95,7 @@ function Profile() {
     staleTime: 60_000,
     refetchOnMount: "always",
   });
-  const { lang } = useI18n();
-  const [checking, setChecking] = useState(false);
-  const runCheck = async () => {
-    setChecking(true);
-    try {
-      const r = await recheck({ data: { force: true } });
-      const ru = lang === "ru";
-      if (!r.ok || r.status !== "verified") toast.error(t("ffUnavailable"));
-      else toast.success(`${t("ffVerified")}${r.serverRegion ? ` · ${ru ? "сервер" : "server"} ${r.serverRegion}` : ""}`);
-      if (r.ok && r.clan && r.clan.guildApi === "offline")
-        toast.message(ru ? "Очки клана недоступны: сервис кланов Free Fire сейчас не работает." : "Punctele clanului nu sunt disponibile: serviciul de clanuri Free Fire nu funcționează acum.");
-      await refresh();
-    } catch {
-      toast.error(t("error"));
-    } finally {
-      setChecking(false);
-    }
-  };
   const fileRef = useRef<HTMLInputElement>(null);
-  const [notif, setNotif] = useState<string>("default");
-  useEffect(() => setNotif(typeof Notification === "undefined" ? "unsupported" : Notification.permission), []);
 
   if (!ready) return <PageHeader />;
   if (!userId)
@@ -152,60 +127,10 @@ function Profile() {
     toast.success(t("saved"));
   };
 
-  const accountRows = (
-    <>
-            <ChangePassword uid={profile?.ff_uid} />
-            <KwHistory />
-            <Link to="/turneu" className="flex justify-between px-5 py-3.5 text-sm">
-              {t("prizes")} / {t("winners")} <span className="text-muted-foreground">›</span>
-            </Link>
-            <div className="flex items-center justify-between px-5 py-3 text-sm">
-              {t("notifications")}
-              {notif === "unsupported" ? (
-                <span className="text-xs text-muted-foreground">{t("notSupported")}</span>
-              ) : notif === "granted" ? (
-                <span className="text-xs text-secondary">{t("enabled")}</span>
-              ) : (
-                <button className={btnGhost} onClick={async () => setNotif(await Notification.requestPermission())}>
-                  {t("enable")}
-                </button>
-              )}
-            </div>
-            <div className="px-5 py-3 text-sm">
-              <p>{t("account")}</p>
-              {profile?.ff_uid && (
-                <button className="mt-2 text-xs text-secondary" disabled={checking} onClick={runCheck}>
-                  UID: {profile.ff_uid} · {checking ? t("loading") : t("check")}
-                </button>
-              )}
-            </div>
-            {membership && membership.role !== "leader" && (
-              <button
-                className="w-full px-5 py-3.5 text-left text-sm text-destructive"
-                onClick={async () => {
-                  await leave();
-                  await refresh();
-                }}
-              >
-                {t("leaveClan")}
-              </button>
-            )}
-            <p className="px-5 py-3 text-xs text-muted-foreground">{t("privacy")}: {t("noGarena")}</p>
-            <button
-              className="w-full px-5 py-3.5 text-left text-sm text-destructive"
-              onClick={async () => {
-                await signOut();
-                navigate({ to: "/auth", search: { next: undefined }, replace: true });
-              }}
-            >
-              {t("logout")}
-            </button>
-    </>
-  );
 
   return (
     <>
-      <PageHeader right={<SettingsMenu>{accountRows}</SettingsMenu>} />
+      <PageHeader />
       <main className="profile-main space-y-5 px-4">
         {profile?.banned && <p className="glass-card p-4 text-sm text-destructive">{t("banned")}</p>}
         <GameProfileHeader clanVerified={gameProfile.data?.status === "verified"} gameClan={gameProfile.data?.account?.clan ?? undefined} userId={userId} nickname={gameProfile.data?.account?.nickname ?? profile?.ff_nickname ?? null} uid={profile?.ff_uid ?? null} clanName={gameProfile.data?.account?.clan?.name ?? null} region={gameProfile.data?.account?.serverRegion ?? profile?.ff_region ?? null} level={gameProfile.data?.account?.level ?? profile?.ff_level ?? null} likes={gameProfile.data?.account?.likes ?? null} avatar={profile?.avatar_url} registered={true} clanId={gameProfile.data?.appClan?.id} guildId={gameProfile.data?.account?.guildId} memberCount={gameProfile.data?.account?.clan?.memberNum} capacity={gameProfile.data?.account?.clan?.capacity} onPhoto={() => setAvatarsOpen(true)} statisticsOpen={statisticsOpen} onView={profile?.ff_uid ? () => setStatisticsOpen((open) => !open) : undefined} banner={profile?.banner_path} rank={gameProfile.data?.account?.ranks?.brRank} onBanner={() => setBannersOpen(true)} />

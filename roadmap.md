@@ -1,3 +1,6 @@
+# Shared categorized settings
+- [x] Shared settings on Home/Profile; language first, existing Telegram control and visibility next, histories adjacent, categorized account/privacy and logout last. Signed-in temporary account verified both menus, purchases, deletion Back to each origin and RO/RU at phone/desktop sizes; 18 tests passed, build OK. Telegram remains subject to the existing Free Fire ID eligibility, absent on this temporary account. Not published.
+
 # Music EX GAMING sharing
 - [x] Full-screen song picker matches reference search/cover/three-column recipient grid/colored platform footer, uses existing caller-scoped allowed-DM/clan writes and shows song cover cards in chats. Android manual intent targets the exact song with HTTPS browser fallback; native manifest/handler prepared. Fourteen tests and signed-in cover/player/picker checks passed with no page errors; Android button/fallback and short-phone footer verified. No recipient available on temporary account, so real send/readback is unverified. App-install detection is not reliable; Android launch needs a rebuilt APK and physical phone. No APK or iOS binary produced.
 - [x] Song cover/title and EX GAMING link in share sheet; public per-song cover preview and exact-song navigation preserved through sign-in.
