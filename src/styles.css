@@ -807,3 +807,59 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 .home-card:active { transform: translateZ(0) scale(.985); }
 .home-card img { border-radius: inherit; }
 .home-card::before, .home-card::after { display: none !important; }
+
+/* Persistent music dock: full-width on /muzica, visible circular bubble elsewhere. */
+.music-dock-page {
+  position: fixed;
+  top: 4rem;
+  left: 0;
+  right: 0;
+  z-index: 40;
+}
+.music-dock-bubble {
+  position: fixed;
+  right: 1rem;
+  bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  z-index: 60;
+  width: 84px;
+  height: 84px;
+  border-radius: 9999px;
+}
+.music-dock-video {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 9999px;
+  border: 2px solid var(--primary);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--primary) 55%, transparent), 0 0 32px color-mix(in srgb, var(--secondary) 35%, transparent);
+  background: var(--card);
+}
+.music-dock-video iframe {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.music-dock-open {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  cursor: pointer;
+}
+.music-dock-open:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.music-dock-close {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--foreground);
+}

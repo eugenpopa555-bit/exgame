@@ -6,6 +6,7 @@ import { recommendedMusic } from '@/lib/music';
 vi.mock('@/lib/auth', () => ({ useAuth: () => ({ userId: 'player' }) }));
 vi.mock('@/lib/i18n', () => ({ useI18n: () => ({ lang: 'ro' }) }));
 vi.mock('@/components/exg/VoiceCalls', () => ({ useVoiceCalls: () => ({ busy: false }) }));
+vi.mock('@/components/exg/MusicShare', () => ({ MusicShare: () => null }));
 afterEach(() => { delete window.YT; });
 
 it('leaves music safely even when the YouTube iframe is detached and pause throws', async () => {
@@ -16,7 +17,7 @@ it('leaves music safely even when the YouTube iframe is detached and pause throw
     getCurrentTime = vi.fn(() => 0); getDuration = vi.fn(() => 0); seekTo = vi.fn();
   } };
   let select: ReturnType<typeof useMusic>['select'] = () => {};
-  function Scene() { select = useMusic().select; return <MusicVideo />; }
+  function Scene() { select = useMusic().select; return <MusicVideo docked onOpen={() => {}} />; }
   const view = render(<MusicProvider><Scene /></MusicProvider>);
   const track = recommendedMusic[0];
   if (!track) throw new Error('Missing test song');

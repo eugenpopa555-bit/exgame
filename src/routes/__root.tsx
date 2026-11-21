@@ -28,7 +28,7 @@ import { isModuleLoadError, recoverModuleLoad } from '../lib/module-recovery';
 import { AppStartup } from '../components/exg/AppLoading';
 import { VoiceCallsProvider } from '../components/exg/VoiceCalls';
 import { CallPermissionWelcome } from '../components/exg/CallPermissions';
-import { MusicProvider } from '../components/exg/MusicPlayer';
+import { MusicDock, MusicProvider } from '../components/exg/MusicPlayer';
 
 function NotFoundComponent() {
   return (
@@ -160,6 +160,7 @@ function RootComponent() {
           <AppFrame>
             <Outlet />
           </AppFrame>
+          <MusicDock />
           {!racing && <>
             <ClanConfirmation />
             <CallPermissionWelcome />

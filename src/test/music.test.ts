@@ -13,13 +13,10 @@ it('moves between songs and wraps the queue in both directions', () => {
 });
 
 it('pauses YouTube outside the visible authenticated app and during calls/racing', () => {
-  expect(mayPlayYouTube(true, 'player', '/muzica', false)).toBe(true);
-  expect(mayPlayYouTube(true, 'player', '/stiri', false)).toBe(false);
-  expect(mayPlayYouTube(false, 'player', '/stiri', false)).toBe(false);
-  expect(mayPlayYouTube(true, null, '/stiri', false)).toBe(false);
-  expect(mayPlayYouTube(true, 'player', '/auth', false)).toBe(false);
-  expect(mayPlayYouTube(true, 'player', '/muzica', true)).toBe(false);
-  expect(mayPlayYouTube(true, 'player', '/gaming/diamond-racing', false)).toBe(false);
+  expect(mayPlayYouTube(true, 'player', false)).toBe(true);
+  expect(mayPlayYouTube(false, 'player', false)).toBe(false);
+  expect(mayPlayYouTube(true, null, false)).toBe(false);
+  expect(mayPlayYouTube(true, 'player', true)).toBe(false);
 });
 it('keeps recent searches and results for restoring the music page', () => {
   expect(rememberMusicSearch(['Meduza', 'Камин'], ' meduza ')).toEqual(['meduza', 'Камин']);

@@ -31,8 +31,9 @@ export function youtubePlaylistId(value: string): string | null {
   } catch { return null; }
 }
 
-export function mayPlayYouTube(visible: boolean, userId: string | null, path: string, callActive: boolean) {
-  return visible && !!userId && path === '/muzica' && !callActive;
+// Playback continues app-wide through the visible circular bubble; hidden or covered players pause.
+export function mayPlayYouTube(visible: boolean, userId: string | null, callActive: boolean) {
+  return visible && !!userId && !callActive;
 }
 
 // The music page stays portrait; only the video's own fullscreen may rotate.

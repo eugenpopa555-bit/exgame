@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { getMusicPlaylist, listMusicFavorites, saveMusicFavorite, searchMusic, setMusicPlaylist } from '@/lib/music.functions';
-import { MusicVideo, useMusic } from '@/components/exg/MusicPlayer';
+import { MusicPreview, useMusic, useMusicControls } from '@/components/exg/MusicPlayer';
 import { MusicShare } from '@/components/exg/MusicShare';
 import { musicHistorySchema, rememberMusicSearch, recommendedMusic, type MusicTrack } from '@/lib/music';
 import { musicPlaybackPath, musicShareSearch } from '@/lib/music-share';
@@ -96,6 +96,7 @@ function MusicPage() {
   }
   const playlistTracks = playlist.data?.tracks ?? [];
   const shown = tab === 'favorites' ? favorites.data ?? [] : tab === 'playlist' ? (playlistTracks.length ? playlistTracks : recommendedMusic) : query ? items : recommendedMusic;
+  useMusicControls({ queue: shown, liked: !!track && !!favorites.data?.some(f => f.videoId === track.videoId), saving: saving !== null, onFavorite: item => void favorite(item) });
   return <main className="min-h-dvh bg-background pb-64">
     <header className="sticky top-0 z-50 flex h-16 items-center gap-3 border-b border-border bg-background px-4">
       <Button variant="ghost" size="icon" asChild><Link to="/stiri" aria-label={ru ? 'Назад' : 'Înapoi'}><ArrowLeft /></Link></Button>
@@ -124,7 +125,7 @@ function MusicPage() {
         </form>
         {playlist.data?.playlistId && <Button variant="outline" className="mt-3 w-full" disabled={linkBusy} onClick={() => void choosePlaylist('')}><Trash2 />{ru ? 'Удалить общий плейлист' : 'Șterge playlistul comun'}</Button>}
       </section>}
-      <MusicVideo queue={shown} liked={!!track && !!favorites.data?.some(f => f.videoId === track.videoId)} saving={saving !== null} onFavorite={item => void favorite(item)} />
+      {track ? <div aria-hidden="true" className="mb-6 h-[max(200px,56.25vw)] max-h-[252px] w-full border-b border-border" /> : <MusicPreview />}
       <div className="mb-2 flex items-center gap-2"><Music2 className="h-5 w-5 text-primary" /><h2 className="text-lg font-semibold">{tab === 'favorites' ? (ru ? 'Избранное' : 'Favorite') : tab === 'playlist' ? (playlistTracks.length ? (ru ? 'Общий плейлист' : 'Playlist comun') : (ru ? 'Рекомендуемые песни' : 'Piese recomandate')) : query ? (ru ? 'Результаты' : 'Rezultate') : (ru ? 'Рекомендуемые песни' : 'Piese recomandate')}</h2>{query && tab === 'search' && <Button variant="ghost" size="icon" className="ml-auto" aria-label={ru ? 'Показать рекомендации' : 'Arată recomandările'} onClick={() => { setQuery(''); setItems([]); setInput(''); setNext(null); }}><X /></Button>}</div>
       {error && <p role="alert" className="mb-4 text-sm text-destructive">{error}</p>}
       {favorites.isError && tab === 'favorites' && <p role="alert" className="text-destructive">{ru ? 'Избранное недоступно.' : 'Favoritele nu sunt disponibile.'}</p>}
