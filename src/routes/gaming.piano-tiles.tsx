@@ -20,6 +20,7 @@ import {
 } from '@/game/piano-tiles/songs';
 import { playApplause, playCrownFanfare, playPianoNote, playWrongNote } from '@/game/piano-tiles/audio';
 import '@/game/piano-tiles/piano.css';
+import { readNextPianoSong, rememberPianoSong } from '@/game/piano-tiles/song-history';
 
 export const Route = createFileRoute('/gaming/piano-tiles')({
   head: () => ({
@@ -85,6 +86,8 @@ function PianoTilesPage() {
   const [voucherResult, setVoucherResult] = useState<VoucherResult>(null);
   const [blockedMsg, setBlockedMsg] = useState<string | null>(null);
   const [renderTick, setRenderTick] = useState(0);
+  const [songReady, setSongReady] = useState(false);
+  const initializedPlayer = useRef<string | null>(null);
 
   const tilesRef = useRef<Tile[]>(buildInitialTiles(song.notes.length));
   const scrollRowsRef = useRef(0); // how many rows have scrolled down
@@ -103,7 +106,7 @@ function PianoTilesPage() {
       .catch(() => {});
   }, [userId, trackPlay, queryClient]);
 
-  const resetRound = useCallback((nextIndex: number) => {
+  const resetRound = useCallback((nextIndex: number, remember = true) => {
     const targetSong = PIANO_SONGS[nextIndex] ?? PIANO_SONGS[0];
     if (!targetSong) return;
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
@@ -115,13 +118,33 @@ function PianoTilesPage() {
     crownsRef.current = 0;
     phaseRef.current = 'ready';
     setSongIdx(nextIndex);
+    if (remember && userId) rememberPianoSong(window.localStorage, userId, nextIndex);
     setScore(0);
     setWrongLane(null);
     setVoucherResult(null);
     setBlockedMsg(null);
     setPhase('ready');
     setRenderTick((t) => t + 1);
-  }, []);
+  }, [userId]);
+
+  useEffect(() => {
+    if (!userId || initializedPlayer.current === userId) return;
+    initializedPlayer.current = userId;
+    resetRound(readNextPianoSong(window.localStorage, userId), false);
+    setSongReady(true);
+  }, [userId, resetRound]);
+
+  useEffect(() => {
+    if (!userId || !songReady) return;
+    const save = () => rememberPianoSong(window.localStorage, userId, songIdx);
+    window.addEventListener('pagehide', save);
+    return () => window.removeEventListener('pagehide', save);
+  }, [userId, songReady, songIdx]);
+
+  const leaveGame = () => {
+    if (userId && songReady) rememberPianoSong(window.localStorage, userId, songIdx);
+    void navigate({ to: '/gaming' });
+  };
 
   const finishWin = useCallback(async (finalScore: number, songId: string) => {
     if (!userId) {
@@ -216,7 +239,7 @@ function PianoTilesPage() {
   }, []);
 
   const handleLaneDown = async (lane: number) => {
-    if (isClosed || blockedMsg) return;
+    if (!songReady || isClosed || blockedMsg) return;
     if (phaseRef.current === 'lost' || phaseRef.current === 'celebrating') return;
 
     const nextTile = tilesRef.current.find((t) => !t.hit);
@@ -239,6 +262,7 @@ function PianoTilesPage() {
       phaseRef.current = 'playing';
       setPhase('playing');
       nextTile.hit = true;
+      if (userId) rememberPianoSong(window.localStorage, userId, songIdx);
       scoreRef.current = 1;
       setScore(1);
       playPianoNote(song.notes[nextTile.noteIndex] ?? 69, mutedRef.current);
@@ -289,7 +313,7 @@ function PianoTilesPage() {
         <Button
           variant="secondary"
           size="sm"
-          onClick={() => void navigate({ to: '/gaming' })}
+          onClick={leaveGame}
           aria-label={L('Înapoi la jocuri', 'Назад к играм')}
         >
           <ArrowLeft className="h-4 w-4" />
@@ -364,7 +388,7 @@ function PianoTilesPage() {
             <Music className="mx-auto h-10 w-10 text-primary" />
             <h1 className="font-display text-xl">{L('EX PIANO TILES', 'EX PIANO TILES')}</h1>
             <p className="text-sm text-muted-foreground">{blockedMsg ?? L('Jocul este închis momentan.', 'Игра сейчас закрыта.')}</p>
-            <Button className="w-full" onClick={() => void navigate({ to: '/gaming' })}>{L('Înapoi la jocuri', 'Назад к играм')}</Button>
+            <Button className="w-full" onClick={leaveGame}>{L('Înapoi la jocuri', 'Назад к играм')}</Button>
           </div>
         </div>
       )}

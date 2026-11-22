@@ -1,3 +1,6 @@
+# Piano re-entry melodies
+- [x] Remember next melody per player on this device; re-entry advances, replay keeps current song, next-song selection updates the saved destination. Nine tests pass; signed-in browser verified Für Elise → Back/re-entry Oda Bucuriei → reload Marșul Turcesc without page errors. Prize/attempt rules unchanged; not published.
+
 # Piano trophies and applause
 - [x] Applause and brief celebration at three crowns, automatic harder trophy stage; retain existing single voucher milestone and replay/back controls.
 - [x] Thirteen tests pass. Signed-in practice game reached three-crown celebration, continued automatically to score 140 / one trophy, retained trophy results and working Back; exactly one voucher request, 72 scheduled applause sources, no page errors. Physical-phone sound remains unverified; not published.
