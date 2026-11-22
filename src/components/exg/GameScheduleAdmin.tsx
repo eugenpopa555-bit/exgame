@@ -7,7 +7,7 @@ import { field } from './ui';
 import { Button } from '@/components/ui/button';
 import { Gem, FlaskConical } from 'lucide-react';
 
-const NAMES: Record<string, string> = { 'diamond-racing': 'EX DIAMOND RACING', 'lucky-wheel': 'Roata norocului' };
+const NAMES: Record<string, string> = { 'diamond-racing': 'EX DIAMOND RACING', 'lucky-wheel': 'Roata norocului', 'piano-tiles': 'EX PIANO TILES' };
 
 export function GameScheduleAdmin() {
   const q = useGameSchedules();

@@ -27,6 +27,7 @@ import { Route as TurneuRouteImport } from './routes/turneu'
 import { Route as ClanIdRouteImport } from './routes/clan.$id'
 import { Route as GamingIndexRouteImport } from './routes/gaming.index'
 import { Route as GamingDiamondRacingRouteImport } from './routes/gaming.diamond-racing'
+import { Route as GamingPianoTilesRouteImport } from './routes/gaming.piano-tiles'
 import { Route as GamingRoataNoroculuiRouteImport } from './routes/gaming.roata-norocului'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as KwIdRouteImport } from './routes/kw.$id'
@@ -137,6 +138,11 @@ const GamingIndexRoute = GamingIndexRouteImport.update({
 const GamingDiamondRacingRoute = GamingDiamondRacingRouteImport.update({
   id: '/gaming/diamond-racing',
   path: '/gaming/diamond-racing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GamingPianoTilesRoute = GamingPianoTilesRouteImport.update({
+  id: '/gaming/piano-tiles',
+  path: '/gaming/piano-tiles',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GamingRoataNoroculuiRoute = GamingRoataNoroculuiRouteImport.update({
@@ -268,6 +274,7 @@ export interface FileRoutesByFullPath {
   '/turneu': typeof TurneuRoute
   '/clan/$id': typeof ClanIdRoute
   '/gaming/diamond-racing': typeof GamingDiamondRacingRoute
+  '/gaming/piano-tiles': typeof GamingPianoTilesRoute
   '/gaming/roata-norocului': typeof GamingRoataNoroculuiRoute
   '/invite/$token': typeof InviteTokenRoute
   '/kw/$id': typeof KwIdRoute
@@ -308,6 +315,7 @@ export interface FileRoutesByTo {
   '/turneu': typeof TurneuRoute
   '/clan/$id': typeof ClanIdRoute
   '/gaming/diamond-racing': typeof GamingDiamondRacingRoute
+  '/gaming/piano-tiles': typeof GamingPianoTilesRoute
   '/gaming/roata-norocului': typeof GamingRoataNoroculuiRoute
   '/invite/$token': typeof InviteTokenRoute
   '/kw/$id': typeof KwIdRoute
@@ -350,6 +358,7 @@ export interface FileRoutesById {
   '/turneu': typeof TurneuRoute
   '/clan/$id': typeof ClanIdRoute
   '/gaming/diamond-racing': typeof GamingDiamondRacingRoute
+  '/gaming/piano-tiles': typeof GamingPianoTilesRoute
   '/gaming/roata-norocului': typeof GamingRoataNoroculuiRoute
   '/invite/$token': typeof InviteTokenRoute
   '/kw/$id': typeof KwIdRoute
@@ -393,6 +402,7 @@ export interface FileRouteTypes {
     | '/turneu'
     | '/clan/$id'
     | '/gaming/diamond-racing'
+    | '/gaming/piano-tiles'
     | '/gaming/roata-norocului'
     | '/invite/$token'
     | '/kw/$id'
@@ -433,6 +443,7 @@ export interface FileRouteTypes {
     | '/turneu'
     | '/clan/$id'
     | '/gaming/diamond-racing'
+    | '/gaming/piano-tiles'
     | '/gaming/roata-norocului'
     | '/invite/$token'
     | '/kw/$id'
@@ -474,6 +485,7 @@ export interface FileRouteTypes {
     | '/turneu'
     | '/clan/$id'
     | '/gaming/diamond-racing'
+    | '/gaming/piano-tiles'
     | '/gaming/roata-norocului'
     | '/invite/$token'
     | '/kw/$id'
@@ -516,6 +528,7 @@ export interface RootRouteChildren {
   TurneuRoute: typeof TurneuRoute
   ClanIdRoute: typeof ClanIdRoute
   GamingDiamondRacingRoute: typeof GamingDiamondRacingRoute
+  GamingPianoTilesRoute: typeof GamingPianoTilesRoute
   GamingRoataNoroculuiRoute: typeof GamingRoataNoroculuiRoute
   InviteTokenRoute: typeof InviteTokenRoute
   KwIdRoute: typeof KwIdRoute
@@ -662,6 +675,13 @@ declare module '@tanstack/react-router' {
       path: '/gaming/diamond-racing'
       fullPath: '/gaming/diamond-racing'
       preLoaderRoute: typeof GamingDiamondRacingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/gaming/piano-tiles': {
+      id: '/gaming/piano-tiles'
+      path: '/gaming/piano-tiles'
+      fullPath: '/gaming/piano-tiles'
+      preLoaderRoute: typeof GamingPianoTilesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/gaming/roata-norocului': {
@@ -848,6 +868,7 @@ const rootRouteChildren: RootRouteChildren = {
   TurneuRoute: TurneuRoute,
   ClanIdRoute: ClanIdRoute,
   GamingDiamondRacingRoute: GamingDiamondRacingRoute,
+  GamingPianoTilesRoute: GamingPianoTilesRoute,
   GamingRoataNoroculuiRoute: GamingRoataNoroculuiRoute,
   InviteTokenRoute: InviteTokenRoute,
   KwIdRoute: KwIdRoute,

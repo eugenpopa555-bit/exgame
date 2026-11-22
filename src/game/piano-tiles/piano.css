@@ -1,0 +1,138 @@
+.piano-stage {
+  --piano-bg-top: #e7d6fa;
+  --piano-bg-mid: #d7e5fb;
+  --piano-bg-bot: #a6d0f4;
+  --piano-lane-line: rgba(255, 255, 255, 0.62);
+  --piano-tile-bg: #080a10;
+  --piano-tile-hit: rgba(130, 178, 212, 0.42);
+  --piano-score: #e84c4c;
+  --piano-miss: rgba(232, 62, 62, 0.78);
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  background:
+    radial-gradient(circle at 22% 18%, rgba(255, 255, 255, 0.72) 0%, transparent 24%),
+    radial-gradient(circle at 76% 36%, rgba(255, 255, 255, 0.48) 0%, transparent 26%),
+    radial-gradient(circle at 30% 78%, rgba(255, 255, 255, 0.56) 0%, transparent 22%),
+    radial-gradient(circle at 82% 84%, rgba(255, 255, 255, 0.4) 0%, transparent 20%),
+    linear-gradient(175deg, var(--piano-bg-top) 0%, var(--piano-bg-mid) 52%, var(--piano-bg-bot) 100%);
+}
+
+.piano-lanes {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.piano-lane {
+  position: relative;
+  border-right: 1px solid var(--piano-lane-line);
+}
+
+.piano-lane:last-child {
+  border-right: none;
+}
+
+.piano-lane-wrong {
+  background: var(--piano-miss);
+}
+
+.piano-tile {
+  position: absolute;
+  left: 0;
+  width: 25%;
+  background: linear-gradient(180deg, #171b26 0%, var(--piano-tile-bg) 18%, #040508 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 2px 8px rgba(0, 0, 0, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.piano-tile-hit {
+  background: var(--piano-tile-hit);
+  box-shadow: none;
+}
+
+.piano-tile-missed {
+  background: var(--piano-miss);
+}
+
+.piano-tile-start {
+  color: #ffffff;
+  font-family: var(--font-display, 'Russo One', sans-serif);
+  font-size: 1.05rem;
+  letter-spacing: 0.14em;
+}
+
+.piano-hud {
+  position: absolute;
+  top: max(env(safe-area-inset-top, 0px), 10px);
+  left: 0;
+  right: 0;
+  z-index: 15;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.piano-score {
+  font-family: var(--font-display, 'Russo One', sans-serif);
+  font-size: 3rem;
+  line-height: 1;
+  color: var(--piano-score);
+  text-shadow: 0 2px 10px rgba(255, 255, 255, 0.85);
+}
+
+.piano-crowns {
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.piano-song-pill {
+  margin-top: 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.62);
+  color: #f8fafc;
+  padding: 2px 12px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  backdrop-filter: blur(6px);
+}
+
+.piano-topbar {
+  position: absolute;
+  top: max(env(safe-area-inset-top, 0px), 10px);
+  left: 10px;
+  right: 10px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.piano-topbar > * {
+  pointer-events: auto;
+}
+
+.piano-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background: rgba(8, 12, 24, 0.72);
+  backdrop-filter: blur(8px);
+}

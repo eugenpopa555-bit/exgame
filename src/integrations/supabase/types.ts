@@ -785,6 +785,7 @@ export type Database = {
           game: string
           id: string
           nickname: string | null
+          prize_label: string | null
           source_key: string
           status: string
           user_id: string
@@ -798,6 +799,7 @@ export type Database = {
           game: string
           id?: string
           nickname?: string | null
+          prize_label?: string | null
           source_key: string
           status?: string
           user_id: string
@@ -811,6 +813,7 @@ export type Database = {
           game?: string
           id?: string
           nickname?: string | null
+          prize_label?: string | null
           source_key?: string
           status?: string
           user_id?: string
@@ -1549,6 +1552,32 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      piano_attempts: {
+        Row: {
+          last_started_at: string
+          real_prizes: boolean
+          user_id: string
+        }
+        Insert: {
+          last_started_at?: string
+          real_prizes?: boolean
+          user_id: string
+        }
+        Update: {
+          last_started_at?: string
+          real_prizes?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "piano_attempts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       player_follows: {
         Row: {
@@ -3232,6 +3261,10 @@ export type Database = {
         Returns: string
       }
       register_push_device: { Args: { _token: string }; Returns: undefined }
+      report_piano_voucher: {
+        Args: { _crowns: number; _score: number; _song_id: string }
+        Returns: Json
+      }
       report_racing_prize: { Args: { _collected: number }; Returns: Json }
       reserve_game_reward: {
         Args: { _id: string; _price: number; _product: string }
@@ -3366,6 +3399,7 @@ export type Database = {
       social_visible: { Args: { _id: string; _user: string }; Returns: boolean }
       spin_lucky_wheel: { Args: never; Returns: Json }
       spin_reward_wheel: { Args: never; Returns: Json }
+      start_piano_attempt: { Args: never; Returns: Json }
       start_race_room: { Args: { _room: string }; Returns: string }
       start_racing_attempt: { Args: never; Returns: Json }
       sync_verified_captain: {

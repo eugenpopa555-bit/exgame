@@ -15,4 +15,12 @@ export const GAME_CATALOG = [
     detailRo: '100–160 💎 · Livrare manuală de către EX GAMING',
     detailRu: '100–160 💎 · Ручная доставка от EX GAMING',
   },
+  {
+    id: 'piano-tiles',
+    to: '/gaming/piano-tiles',
+    titleRo: 'EX PIANO TILES',
+    titleRu: 'EX PIANO TILES',
+    detailRo: '3 coroane · Viteză maximă → Voucher săptămânal',
+    detailRu: '3 короны · Макс. скорость → Недельный ваучер',
+  },
 ] as const;

@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 
-export const GAME_IDS = ['lucky-wheel', 'diamond-racing'] as const;
+export const GAME_IDS = ['lucky-wheel', 'diamond-racing', 'piano-tiles'] as const;
 const gameInput = z.object({ game: z.enum(GAME_IDS) });
 
 /** Records that the caller opened a game; the database broadcasts at most once per 24h per game. */

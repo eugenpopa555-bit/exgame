@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { Gamepad2, RotateCcw, Snowflake } from 'lucide-react';
+import { Gamepad2, Music, RotateCcw, Snowflake } from 'lucide-react';
 import { BackButton } from '@/components/exg/BackButton';
 import { NewYearGarland } from '@/components/exg/NewYearDecor';
 import { WinterSnow } from '@/components/exg/WinterShop';
@@ -59,6 +59,8 @@ function GamingCatalog() {
               ? <img src={wheelCover} alt={L('Roata norocului: 110, 572, 1166 și 2398 diamante', 'Колесо удачи: 110, 572, 1166 и 2398 алмазов')} width={768} height={768} />
               : game.id === 'diamond-racing'
                 ? <img src={racingCover} alt={L('Mașină sport albastră și diamante pe un traseu de iarnă', 'Синий спортивный автомобиль и алмазы на зимней трассе')} width={1024} height={1024} loading="lazy" />
+                : game.id === 'piano-tiles'
+                  ? <span className="game-card-neutral" aria-hidden="true"><Music className="h-12 w-12" /></span>
                 : <span className="game-card-neutral" aria-hidden="true"><RotateCcw /></span>}
           </Link>
           <h3 className="game-card-title">{lang === 'ru' ? game.titleRu : game.titleRo}</h3>
