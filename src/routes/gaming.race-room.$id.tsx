@@ -22,7 +22,7 @@ import { DiamondScene, type RaceHud } from '@/game/diamond-racing/scene';
 import { RaceVideo, type RaceClip } from '@/game/diamond-racing/cinematic';
 import { CarPicker } from '@/game/diamond-racing/cars';
 import { finishCinematic } from '@/game/diamond-racing/cinematic-rules';
-import { Pedal, SteeringArrows, SteeringWheel, TiltSteering } from '@/game/diamond-racing/controls';
+import { ControlEditor, ControlSetupPrompt, RaceControls, useControlLayout } from '@/game/diamond-racing/control-editor';
 import { createRaceAudio, type RaceAudio } from '@/game/diamond-racing/audio';
 import racingCover from '@/assets/diamond-racing-cover.jpg';
 import {
@@ -131,6 +131,11 @@ type LFn = (ro: string, ru: string) => string;
 function Lobby({ room, members, all, userId, L, onResume }: { room: Room; members: Member[]; all: Member[]; userId: string; L: LFn; onResume: () => void }) {
   const { lang } = useI18n();
   const [choosingCar, setChoosingCar] = useState(false);
+  const [controlPrompt, setControlPrompt] = useState(false);
+  const [editingControls, setEditingControls] = useState(false);
+  const [controlSettings, setControlSettings] = useState<RaceSettings>({ ...DEFAULT_RACE_SETTINGS });
+  const controlLayout = useControlLayout(controlSettings.controls);
+  useEffect(() => { try { setControlSettings(normalizeRaceSettings(JSON.parse(localStorage.getItem('exg-racing-settings-v1') ?? 'null'))); } catch { /* defaults */ } }, []);
   const [car, setCar] = useState<RaceCar>('coupe');
   useEffect(() => { setCar(localStorage.getItem('exg-racing-car') === 'sedan' ? 'sedan' : 'coupe'); }, []);
   const navigate = useNavigate();
@@ -259,7 +264,9 @@ function Lobby({ room, members, all, userId, L, onResume }: { room: Room; member
     {invite && <InvitePanel roomId={room.id} onClose={() => setInvite(false)} onProfile={openProfile} L={L} />}
     {chat && <ChatDrawer roomId={room.id} userId={userId} onClose={() => setChat(false)} onProfile={openProfile} L={L} />}
     {ffp.node}
-    {choosingCar && <CarPicker lang={lang} value={car} onChange={value => { setCar(value); localStorage.setItem('exg-racing-car', value); }} onClose={() => setChoosingCar(false)} busy={busy} onConfirm={() => { void run(() => supabase.rpc('set_race_ready', { _room: room.id, _ready: true })).then(() => setChoosingCar(false)); }} />}
+    {choosingCar && <CarPicker lang={lang} value={car} onChange={value => { setCar(value); localStorage.setItem('exg-racing-car', value); }} onClose={() => setChoosingCar(false)} busy={busy} onConfirm={() => { setChoosingCar(false); setControlPrompt(true); }} />}
+    {controlPrompt && !editingControls && <ControlSetupPrompt lang={lang} busy={busy} onEdit={() => setEditingControls(true)} onClose={() => setControlPrompt(false)} onContinue={() => { void run(() => supabase.rpc('set_race_ready', { _room: room.id, _ready: true })).then(() => setControlPrompt(false)); }} />}
+    {editingControls && <ControlEditor lang={lang} layout={controlLayout.layout} steering={controlSettings.steering} side={controlSettings.controls} onSave={value => { controlLayout.save(value); setEditingControls(false); }} onCancel={() => setEditingControls(false)} />}
   </div>;
 }
 
@@ -388,6 +395,7 @@ function RaceView({ room, members, userId, L, onBack }: { room: Room; members: M
   const beforeStep = useRef<((state: RaceState, dt: number) => void) | null>(null);
   const [hud, setHud] = useState<RaceHud>(initialHud);
   const [quality, setQuality] = useState<RaceSettings['quality']>('medium');
+  const controlLayout = useControlLayout(settings.current.controls);
   const [watching, setWatching] = useState<string | null>(null);
   const [finishPhoto, setFinishPhoto] = useState<string | null>(null);
   const uploadFinishPhoto = useServerFn(uploadRaceFinishPhoto);
@@ -504,13 +512,7 @@ function RaceView({ room, members, userId, L, onBack }: { room: Room; members: M
   const place = 1 + others.filter(o => (remotes.current.get(o.user_id)?.p ?? 0) > hud.progress).length;
   const speed = Math.round(hud.speed * 3.6);
   const secs = Math.max(0, Math.ceil(hud.timeLeft));
-  const controls = <div className={`race-controls ${settings.current.controls === 'right' ? 'is-swapped' : ''}`}>
-    <div className="race-control-steer">{settings.current.steering === 'arrows' ? <SteeringArrows input={input} /> : settings.current.steering === 'tilt' ? <TiltSteering input={input} /> : <SteeringWheel input={input} />}</div>
-    <div className="race-control-pedals">
-      <Pedal input={input} kind="brake" label={L('FRÂNĂ', 'ТОРМОЗ')} />
-      <Pedal input={input} kind="throttle" label={L('GAZ', 'ГАЗ')} />
-    </div>
-  </div>;
+  const controls = <RaceControls input={input} steering={settings.current.steering} layout={controlLayout.layout} lang={lang} />;
   const order = [...players].sort((a, b) => (b.user_id === userId ? hud.progress : remotes.current.get(b.user_id)?.p ?? 0) - (a.user_id === userId ? hud.progress : remotes.current.get(a.user_id)?.p ?? 0));
 
   return <main ref={wrapper} className={`racing-game ${winter ? 'is-winter' : ''}`} data-scene-ready="false">

@@ -1,4 +1,5 @@
 ## Diamond Racing development checks
+- Driving HUD uses a shared normalized device-local layout/editor for solo and DEMO; edits only change geometry, never race inputs, clocks, readiness or prizes. Save explicitly and keep every resized target inside its viewport.
 - Racing videos are presentation-only; solo starts automatically after its unskippable intro and title, versus retains its shared server start time and confirmed winner, and finish clips return to results without starting another race.
 - Grenade recovery preserves high-water diamonds and elapsed time; exactly two single-use clocks exist per race after the first explosion, and replacement cars retain the chosen visual. Why: no backward farming or unlimited time.
 - Garage and race reuse the same cloned car GLBs through `cars.tsx`; local car choice is cosmetic and never modifies shared match timing, permissions or prizes. Why: keep the selected car consistent without trusting cosmetic state for outcomes.

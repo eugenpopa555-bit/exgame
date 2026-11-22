@@ -1,3 +1,7 @@
+# Racing button layout editor
+- [x] After choosing a car, offer control customization or continue; drag, corner-resize/pinch, size/opacity sliders, explicit Save/Cancel/Reset and device-local layout; shared solo/DEMO driving controls and solo pause editor.
+- [x] Seven tests and build OK; temporary signed-in player selected car, moved gas, saved 150% size, reopened and reloaded into working controls, then opened editor while paused. Inspected 844×390, 430×332 and 1280×720 without page errors; no authorized attempt or real prize created. Physical-phone pinch/feel and two-device DEMO readback remain unverified; not published.
+
 # Racing automatic start, recovery traps and car selection
 - [x] Automatic cinematic START without a tap; wooden center fences and grenade explosion/respawn with preserved diamond high-water mark.
 - [x] Exactly two single-use recovery clocks (+2 seconds each), only after grenade damage; rotating two-car garage before solo entry and DEMO ready confirmation, same selected car in race.

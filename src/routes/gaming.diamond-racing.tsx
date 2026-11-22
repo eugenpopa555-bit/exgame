@@ -15,7 +15,8 @@ import { DiamondScene, type RaceHud } from '@/game/diamond-racing/scene';
 import { RaceVideo, type RaceClip } from '@/game/diamond-racing/cinematic';
 import { CarPicker } from '@/game/diamond-racing/cars';
 import { finishCinematic } from '@/game/diamond-racing/cinematic-rules';
-import { Pedal, SteeringArrows, SteeringWheel, TiltSteering, requestTiltPermission } from '@/game/diamond-racing/controls';
+import { requestTiltPermission } from '@/game/diamond-racing/controls';
+import { ControlEditor, ControlSetupPrompt, RaceControls, useControlLayout } from '@/game/diamond-racing/control-editor';
 import { getRacingStatus, reportRacingPrize, startRacingAttempt } from '@/lib/racing-limit.functions';
 import { createRaceAudio, type RaceAudio } from '@/game/diamond-racing/audio';
 import iceSnowflakeWheel from '@/assets/racing-ice-snowflake-wheel.png';
@@ -98,6 +99,9 @@ function DiamondRacingPage() {
   const [startBusy, setStartBusy] = useState(false);
   const [quality, setQuality] = useState<RaceSettings['quality']>('medium');
   const [controlSide, setControlSide] = useState<'left' | 'right'>('left');
+  const controlLayout = useControlLayout(controlSide);
+  const [editingControls, setEditingControls] = useState(false);
+  const [controlPrompt, setControlPrompt] = useState<'diamond' | 'versus' | null>(null);
   const [, setSettingsRevision] = useState(0);
   const landscape = useLandscape();
   const [nextAt, setNextAt] = useState<number | null>(null);
@@ -260,6 +264,7 @@ function DiamondRacingPage() {
 
   const openSettings = () => {
     pauseRace(game.current);
+    input.current = { ...emptyInput }; keys.current.clear();
     setSettingsOpen(true);
     setHud(previous => ({ ...previous, phase: game.current.phase }));
   };
@@ -289,21 +294,19 @@ function DiamondRacingPage() {
   const speed = Math.round(hud.speed * 3.6);
   const progress = Math.min(100, hud.progress / TRACK_LENGTH * 100);
   const racing = hud.phase === 'running';
-  const controls = <div className={`race-controls ${controlSide === 'right' ? 'is-swapped' : ''}`}>
-    <div className="race-control-steer">{settings.current.steering === 'arrows' ? <SteeringArrows input={input} /> : settings.current.steering === 'tilt' ? <TiltSteering input={input} /> : <SteeringWheel input={input} />}</div>
-    <div className="race-control-pedals">
-      <Pedal input={input} kind="brake" label={L('FRÂNĂ', 'ТОРМОЗ')} />
-      <Pedal input={input} kind="throttle" label={L('GAZ', 'ГАЗ')} />
-    </div>
-  </div>;
+  const controls = <RaceControls input={input} steering={settings.current.steering} layout={controlLayout.layout} lang={lang} />;
 
   return <main ref={wrapper} className={`racing-game ${winter ? 'is-winter' : ''}`} data-scene-ready="false">
     <DiamondScene car={car} game={game} input={input} keys={keys} settings={settings} audio={audio} quality={quality} winter={winter} onHud={onHud} onReady={onReady} wrapper={wrapper} intro={intro} onIntroDone={() => setIntroActive(false)} />
     {carPicker && landscape && <CarPicker lang={lang} value={car} busy={startBusy} onChange={value => { setCar(value); game.current.car = value; localStorage.setItem('exg-racing-car', value); }} onClose={() => setCarPicker(null)} onConfirm={() => {
-      setStartBusy(true);
-      const action = carPicker === 'diamond' ? begin() : openDemo();
-      void action.finally(() => setStartBusy(false));
+      setControlPrompt(carPicker); setCarPicker(null);
     }} />}
+    {controlPrompt && !editingControls && landscape && <ControlSetupPrompt lang={lang} busy={startBusy} onClose={() => setControlPrompt(null)} onEdit={() => setEditingControls(true)} onContinue={() => {
+      setStartBusy(true);
+      const action = controlPrompt === 'diamond' ? begin() : openDemo();
+      void action.finally(() => { setStartBusy(false); setControlPrompt(null); });
+    }} />}
+    {editingControls && landscape && <ControlEditor lang={lang} layout={controlLayout.layout} steering={settings.current.steering} side={controlSide} onSave={value => { controlLayout.save(value); setEditingControls(false); }} onCancel={() => setEditingControls(false)} />}
     {clip && landscape && <RaceVideo key={clip} clip={clip} lang={lang} onDone={() => {
       setClip(null);
       if (clip === 'solo') { input.current = { ...emptyInput }; keys.current.clear(); setIntroActive(false); startRace(game.current); }
@@ -331,7 +334,7 @@ function DiamondRacingPage() {
       <div className="race-demo-chip">{L('PREMII REALE · LIVRARE MANUALĂ', 'РЕАЛЬНЫЕ ПРИЗЫ · РУЧНАЯ ДОСТАВКА')}</div>
     </>}
 
-    {hud.phase === 'ready' && landscape && !introActive && <section className="race-start-panel">
+    {hud.phase === 'ready' && landscape && !introActive && !carPicker && !controlPrompt && !editingControls && <section className="race-start-panel">
       <p className="race-kicker">EX GAMING · WINTERLANDS</p>
       <h1>EX DIAMOND<br /><span>RACING</span></h1>
       <p className="race-start-copy">{L(`60 secunde. Colectează minimum ${MIN_PRIZE_DIAMONDS} din ${DIAMOND_COUNT} de diamante și ajunge la finiș. Sub 100 primești 0.`, `60 секунд. Собери минимум ${MIN_PRIZE_DIAMONDS} из ${DIAMOND_COUNT} алмазов и финишируй. Меньше 100 — приз 0.`)}</p>
@@ -353,11 +356,12 @@ function DiamondRacingPage() {
       <Button asChild variant="ghost"><Link to="/gaming">{L('Înapoi la jocuri', 'Назад к играм')}</Link></Button>
     </section>}
 
-    {settingsOpen && <section className="race-modal-backdrop">
+    {settingsOpen && !editingControls && <section className="race-modal-backdrop">
       <div className="race-settings" role="dialog" aria-modal="true" aria-label={L('Setări cursă', 'Настройки гонки')}>
         <div className="race-settings-heading"><Pause /><h2>{L('PAUZĂ', 'ПАУЗА')}</h2><span>{time}</span></div>
         <label>{L('Poziția volanului', 'Положение руля')}<select value={settings.current.controls} onChange={event => updateSettings({ controls: event.target.value as 'left' | 'right' })}><option value="left">{L('Stânga', 'Слева')}</option><option value="right">{L('Dreapta', 'Справа')}</option></select></label>
         <SteeringPicker value={settings.current.steering} onChange={steering => updateSettings({ steering })} lang={lang} />
+        <Button variant="outline" className="w-full" onClick={() => setEditingControls(true)}><Settings />{L('EDITEAZĂ BUTOANELE', 'НАСТРОИТЬ КНОПКИ')}</Button>
         <RangeSetting label={L('Sensibilitate volan', 'Чувствительность руля')} value={settings.current.sensitivity} min={0.55} max={1.6} step={0.05} onChange={value => updateSettings({ sensitivity: value })} />
         <RangeSetting label={L('Volum motor', 'Громкость мотора')} value={settings.current.engineVolume} min={0} max={1} step={0.05} onChange={value => updateSettings({ engineVolume: value })} />
         <RangeSetting label={L('Volum efecte', 'Громкость эффектов')} value={settings.current.effectsVolume} min={0} max={1} step={0.05} onChange={value => updateSettings({ effectsVolume: value })} />

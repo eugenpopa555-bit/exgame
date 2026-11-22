@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import type { RaceInput } from './rules';
 import { clamp } from './rules';
 import iceSnowflakeWheel from '@/assets/racing-ice-snowflake-wheel.png';
+import { Button } from '@/components/ui/button';
 
 interface ControlProps {
   input: React.MutableRefObject<RaceInput>;
@@ -14,7 +15,8 @@ export function SteeringWheel({ input }: ControlProps) {
   const [angle, setAngle] = useState(0);
 
   const pointerAngle = (event: ReactPointerEvent) => {
-    const rect = wheel.current!.getBoundingClientRect();
+    const rect = wheel.current?.getBoundingClientRect();
+    if (!rect) return 0;
     return Math.atan2(event.clientY - rect.top - rect.height / 2, event.clientX - rect.left - rect.width / 2) * 180 / Math.PI;
   };
   const down = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -71,7 +73,7 @@ export function Pedal({ input, kind, label }: ControlProps & { kind: 'throttle' 
     input.current[kind] = 0;
     setPressed(false);
   };
-  return <button
+  return <Button variant="ghost"
     type="button"
     className={`race-pedal race-pedal-${kind} ${pressed ? 'is-pressed' : ''}`}
     aria-label={label}
@@ -88,11 +90,11 @@ export function Pedal({ input, kind, label }: ControlProps & { kind: 'throttle' 
     onPointerUp={release}
     onPointerCancel={release}
     onLostPointerCapture={release}
-  >{label}</button>;
+  >{label}</Button>;
 }
 
 /** Two hold-to-steer arrow buttons: left arrow steers left, right arrow steers right. */
-export function SteeringArrows({ input }: ControlProps) {
+export function SteeringArrows({ input, direction }: ControlProps & { direction?: -1 | 1 }) {
   const [held, setHeld] = useState<-1 | 0 | 1>(0);
   const press = (dir: -1 | 1) => (event: ReactPointerEvent<HTMLButtonElement>) => {
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -100,7 +102,7 @@ export function SteeringArrows({ input }: ControlProps) {
     input.current.steer = dir;
   };
   const release = () => { setHeld(0); input.current.steer = 0; };
-  const arrow = (dir: -1 | 1, label: string) => <button
+  const arrow = (dir: -1 | 1, label: string) => <Button variant="ghost"
     type="button"
     aria-label={label}
     className={`race-arrow ${held === dir ? 'is-held' : ''}`}
@@ -109,8 +111,8 @@ export function SteeringArrows({ input }: ControlProps) {
     onPointerCancel={release}
     onLostPointerCapture={release}
     onContextMenu={event => event.preventDefault()}
-  >{dir < 0 ? '‹' : '›'}</button>;
-  return <div className="race-arrows">{arrow(-1, 'Stânga')}{arrow(1, 'Dreapta')}</div>;
+  >{dir < 0 ? '‹' : '›'}</Button>;
+  return <div className="race-arrows">{direction !== 1 && arrow(-1, 'Stânga')}{direction !== -1 && arrow(1, 'Dreapta')}</div>;
 }
 
 type OrientationPermission = typeof DeviceOrientationEvent & { requestPermission?: () => Promise<'granted' | 'denied'> };
