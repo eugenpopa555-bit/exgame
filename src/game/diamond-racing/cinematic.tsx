@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Flag, SkipForward } from 'lucide-react';
+import { SkipForward } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import solo from '@/assets/racing_flag_intro.mp4.asset.json';
 import friends from '@/assets/race-friends-intro.mp4.asset.json';
@@ -7,6 +7,7 @@ import victory from '@/assets/race-victory.mp4.asset.json';
 import disappointed from '@/assets/race-disappointed.mp4.asset.json';
 
 const clips = { solo, friends, victory, disappointed };
+export const START_TITLE_MS = 1800;
 export type RaceClip = keyof typeof clips;
 
 export function RaceVideo({ clip, lang, onDone, deadline }: { clip: RaceClip; lang: string; onDone: () => void; deadline?: number | undefined }) {
@@ -26,7 +27,12 @@ export function RaceVideo({ clip, lang, onDone, deadline }: { clip: RaceClip; la
     else complete();
   };
   useEffect(() => {
-    // Shared DEMO timing remains authoritative. Solo never starts without a tap.
+    if (!awaitingStart) return;
+    const titleTimeout = window.setTimeout(complete, START_TITLE_MS);
+    return () => clearTimeout(titleTimeout);
+  }, [awaitingStart]);
+  useEffect(() => {
+    // Shared DEMO timing remains authoritative; solo starts after the presentation title.
     const timeout = window.setTimeout(ended, deadline ? Math.max(0, deadline - Date.now()) : 30000);
     const media = video.current;
     let disposed = false;
@@ -55,7 +61,7 @@ export function RaceVideo({ clip, lang, onDone, deadline }: { clip: RaceClip; la
   return <section className="race-video-overlay" role="dialog" aria-modal="true" aria-label={lang === 'ru' ? 'Видео гонки' : 'Video cursă'} data-race-clip={clip}>
     <video ref={video} src={clips[clip].url} autoPlay playsInline preload="auto" onEnded={ended} onError={ended} />
     {awaitingStart && <div className="race-video-start">
-      <Button className="race-start-button" onClick={complete}><Flag />START</Button>
+      <span className="race-auto-start-title" role="status">START</span>
     </div>}
     {clip !== 'solo' && clip !== 'friends' && <div className="race-video-actions">
       <Button variant="secondary" onClick={complete}><SkipForward />{lang === 'ru' ? 'Пропустить' : 'Sari peste'}</Button>

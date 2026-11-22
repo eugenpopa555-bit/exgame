@@ -1,3 +1,8 @@
+# Racing automatic start, recovery traps and car selection
+- [ ] Automatic cinematic START without a tap; wooden center fences and grenade explosion/respawn with preserved diamond high-water mark.
+- [ ] Exactly two recovery clocks (+2 seconds each), only after grenade damage; choose two rotating cars after controls, same selected car in race.
+- [ ] Verify rules, intro, car selection and rendered traps; exact reference-car fidelity depends on available licensed 3D models.
+
 # Racing flag intro and surprise fences
 - [x] Replace the solo diamond intro with the existing flag marshal animated in a standalone video; no intro Skip, fade to a manual START before the timer/controls run.
 - [x] Add unpredictable rising center fences with a bounded backward shove; permanently remove missed/passed diamonds without awarding them or allowing recollection.

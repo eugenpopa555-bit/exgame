@@ -10,6 +10,10 @@ export const MAGNET = { reachAhead: 34, reachBehind: 6, pull: 46 } as const;
 export const BOT_COUNT = 6;
 export const FENCE_REVEAL_METERS = 24;
 export const FENCE_KNOCKBACK_METERS = 8;
+export const RECOVERY_CLOCK_COUNT = 2;
+export const RECOVERY_CLOCK_SECONDS = 2;
+export const EXPLOSION_SECONDS = 1;
+export type RaceCar = 'coupe' | 'sedan';
 
 export const CAR = {
   acceleration: 15,
@@ -22,8 +26,10 @@ export const CAR = {
 } as const;
 
 export type RacePhase = 'ready' | 'running' | 'paused' | 'won' | 'lost';
-export type RaceEvent = 'diamond' | 'collision' | 'win' | 'lose' | 'boost' | 'magnet';
+export type RaceEvent = 'diamond' | 'collision' | 'win' | 'lose' | 'boost' | 'magnet' | 'explosion' | 'clock';
 export type PowerKind = 'boost' | 'magnet';
+export interface Grenade { progress: number; lateral: number; taken: boolean }
+export interface RecoveryClock { progress: number; lateral: number; taken: boolean }
 
 export interface PowerUp {
   kind: PowerKind;
@@ -110,6 +116,12 @@ export interface RaceState {
   bots: BotState[];
   events: RaceEvent[];
   furthestProgress: number;
+  grenades: Grenade[];
+  recoveryClocks: RecoveryClock[];
+  recoveryUnlocked: boolean;
+  explosionTime: number;
+  carGeneration: number;
+  car: RaceCar;
 }
 
 export interface RaceSettings {
@@ -193,7 +205,7 @@ export function createCourse(random: () => number = Math.random) {
   }));
   for (let index = 0; index < 6; index++) obstacles.push({
     progress: 235 + index * 205 + clamp(random(), 0, 1) * 65,
-    lateral: (clamp(random(), 0, 1) - 0.5) * 2,
+    lateral: 0,
     surprise: true, revealed: false, hit: false,
   });
   // Zig-zag lines across all lanes: collecting everything needs constant precise steering.
@@ -244,6 +256,12 @@ export function createRaceState(mode: RaceMode = 'diamond'): RaceState {
     })),
     events: [],
     furthestProgress: 0,
+    grenades: versus ? [] : Array.from({ length: 4 }, (_, index) => ({ progress: 350 + index * 290, lateral: [-2.2, 2.2, 0, -3.2][index] ?? 0, taken: false })),
+    recoveryClocks: [],
+    recoveryUnlocked: false,
+    explosionTime: 0,
+    carGeneration: 0,
+    car: 'coupe',
   };
 }
 
@@ -335,6 +353,30 @@ function takePowerUps(state: RaceState) {
   }
 }
 
+function takeHazards(state: RaceState) {
+  for (const grenade of state.grenades) {
+    if (grenade.taken || Math.abs(grenade.progress - state.progress) >= 3 || Math.abs(grenade.lateral - state.lateral) >= 1.5) continue;
+    grenade.taken = true;
+    state.explosionTime = EXPLOSION_SECONDS;
+    state.speed = 0;
+    state.boostTime = state.magnetTime = 0;
+    if (!state.recoveryUnlocked) {
+      state.recoveryUnlocked = true;
+      state.recoveryClocks = Array.from({ length: RECOVERY_CLOCK_COUNT }, (_, index) => ({ progress: 75 + index * 100, lateral: 0, taken: false }));
+    }
+    state.events.push('explosion');
+    return true;
+  }
+  for (const clock of state.recoveryClocks) {
+    if (!clock.taken && Math.abs(clock.progress - state.progress) < 3 && Math.abs(clock.lateral - state.lateral) < 1.6) {
+      clock.taken = true;
+      state.timeLeft += RECOVERY_CLOCK_SECONDS;
+      state.events.push('clock');
+    }
+  }
+  return false;
+}
+
 function collectDiamonds(state: RaceState, dt: number) {
   for (const diamond of state.diamonds) {
     if (diamond.collected || diamond.missed) continue;
@@ -375,6 +417,16 @@ export function stepRace(state: RaceState, input: RaceInput, delta: number) {
   if (state.phase !== 'running') return state.events;
   const dt = clamp(delta, 0, 0.05);
   state.timeLeft = Math.max(0, state.timeLeft - dt);
+  if (state.explosionTime > 0) {
+    state.explosionTime = Math.max(0, state.explosionTime - dt);
+    if (state.explosionTime <= 0) {
+      state.progress = state.lateral = state.speed = state.heading = state.steer = 0;
+      state.carGeneration += 1;
+      state.collisionCooldown = 1;
+    }
+    if (state.timeLeft <= 0) { state.phase = 'lost'; state.events.push('lose'); }
+    return state.events;
+  }
   state.collisionCooldown = Math.max(0, state.collisionCooldown - dt);
   state.steer = approach(state.steer, clamp(input.steer, -1, 1), dt * 7);
   // The chase camera looks along +Z, so human-right steering follows negative track lateral.
@@ -413,6 +465,7 @@ export function stepRace(state: RaceState, input: RaceInput, delta: number) {
 
   if (state.mode !== 'versus') updateBots(state, dt);
   checkPlayerCollisions(state);
+  if (takeHazards(state)) return state.events;
   takePowerUps(state);
   collectDiamonds(state, dt);
 
