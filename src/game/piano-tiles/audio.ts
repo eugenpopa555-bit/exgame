@@ -79,3 +79,33 @@ export function playCrownFanfare(muted = false): void {
     window.setTimeout(() => playPianoNote(n, false), i * 85);
   });
 }
+
+/** A short crowd of staggered handclaps; shares the gesture-unlocked piano context. */
+export function playApplause(muted = false): void {
+  if (muted) return;
+  const ctx = getCtx();
+  if (!ctx) return;
+  const start = ctx.currentTime;
+  for (let i = 0; i < 72; i++) {
+    const duration = 0.065 + Math.random() * 0.055;
+    const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * duration), ctx.sampleRate);
+    const samples = buffer.getChannelData(0);
+    for (let j = 0; j < samples.length; j++) {
+      samples[j] = (Math.random() * 2 - 1) * Math.exp(-j / (ctx.sampleRate * 0.018));
+    }
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 1100 + Math.random() * 1700;
+    filter.Q.value = 0.7;
+    const gain = ctx.createGain();
+    const offset = i / 36 + Math.random() * 0.05;
+    gain.gain.value = (0.16 + Math.random() * 0.1) * Math.min(1, (2.2 - offset) / 0.45);
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    source.onended = () => { source.disconnect(); filter.disconnect(); gain.disconnect(); };
+    source.start(start + offset);
+  }
+}

@@ -6,9 +6,22 @@ import {
   isWeeklyVoucherWon,
   nextSongIndex,
   speedForProgress,
+  trophiesForScore,
 } from '@/game/piano-tiles/songs';
 
 describe('EX Piano Tiles rules', () => {
+  it('replaces crowns with trophies only after three full passes, then grants a trophy each additional pass', () => {
+    expect(trophiesForScore(119, 40)).toBe(0);
+    expect(trophiesForScore(120, 40)).toBe(0);
+    expect(trophiesForScore(160, 40)).toBe(1);
+    expect(trophiesForScore(200, 40)).toBe(2);
+    expect(crownsForScore(200, 40)).toBe(3);
+  });
+  it('continues accelerating after three crowns and with each trophy', () => {
+    expect(speedForProgress(2.7, 120, 40)).toBe(6.345);
+    expect(speedForProgress(2.7, 160, 40)).toBe(7.56);
+    expect(speedForProgress(2.7, 200, 40)).toBe(8.775);
+  });
   it('awards 1, 2, and 3 crowns after each full song pass and grants the weekly voucher at 3 crowns', () => {
     const len = PIANO_SONGS[0]?.notes.length ?? 0;
     expect(crownsForScore(0, len)).toBe(0);

@@ -1,3 +1,7 @@
+# Piano trophies and applause
+- [x] Applause and brief celebration at three crowns, automatic harder trophy stage; retain existing single voucher milestone and replay/back controls.
+- [x] Thirteen tests pass. Signed-in practice game reached three-crown celebration, continued automatically to score 140 / one trophy, retained trophy results and working Back; exactly one voucher request, 72 scheduled applause sources, no page errors. Physical-phone sound remains unverified; not published.
+
 # Piano presentation and game announcements
 - [x] Hide bottom navigation during piano; keep Back above result overlays and after replay. Signed-in phone test played/lost, replayed and returned to Gaming without page errors.
 - [x] Replace catalog music icon with app-owned piano artwork and increase base speed and each crown's acceleration; 20 rule/announcement tests passed, cover loaded in browser.

@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Crown, Music, RotateCcw, SkipForward, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeft, Crown, Music, RotateCcw, SkipForward, Trophy, Volume2, VolumeX } from 'lucide-react';
 import { useServerFn } from '@tanstack/react-start';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
@@ -16,8 +16,9 @@ import {
   isWeeklyVoucherWon,
   nextSongIndex,
   speedForProgress,
+  trophiesForScore,
 } from '@/game/piano-tiles/songs';
-import { playCrownFanfare, playPianoNote, playWrongNote } from '@/game/piano-tiles/audio';
+import { playApplause, playCrownFanfare, playPianoNote, playWrongNote } from '@/game/piano-tiles/audio';
 import '@/game/piano-tiles/piano.css';
 
 export const Route = createFileRoute('/gaming/piano-tiles')({
@@ -43,7 +44,7 @@ interface Tile {
   missed?: boolean;
 }
 
-type Phase = 'ready' | 'playing' | 'lost' | 'won';
+type Phase = 'ready' | 'playing' | 'lost' | 'celebrating';
 type VoucherResult = null | 'recorded' | 'test' | 'alreadyWon' | 'error';
 
 const VISIBLE_ROWS = 4.25;
@@ -123,9 +124,6 @@ function PianoTilesPage() {
   }, []);
 
   const finishWin = useCallback(async (finalScore: number, songId: string) => {
-    phaseRef.current = 'won';
-    setPhase('won');
-    playCrownFanfare(mutedRef.current);
     if (!userId) {
       setVoucherResult('test');
       return;
@@ -203,13 +201,23 @@ function PianoTilesPage() {
     rafRef.current = requestAnimationFrame(step);
   }, [song.baseSpeed, song.notes.length, triggerLoss]);
 
+  useEffect(() => {
+    if (phase !== 'celebrating') return;
+    const timer = window.setTimeout(() => {
+      phaseRef.current = 'playing';
+      setPhase('playing');
+      startLoop();
+    }, 2400);
+    return () => window.clearTimeout(timer);
+  }, [phase, startLoop]);
+
   useEffect(() => () => {
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
   }, []);
 
   const handleLaneDown = async (lane: number) => {
     if (isClosed || blockedMsg) return;
-    if (phaseRef.current === 'lost' || phaseRef.current === 'won') return;
+    if (phaseRef.current === 'lost' || phaseRef.current === 'celebrating') return;
 
     const nextTile = tilesRef.current.find((t) => !t.hit);
     if (!nextTile) return;
@@ -252,17 +260,26 @@ function PianoTilesPage() {
     const newCrowns = crownsForScore(newScore, song.notes.length);
     if (newCrowns > crownsRef.current) {
       crownsRef.current = newCrowns;
-      if (isWeeklyVoucherWon(newScore, song.notes.length)) {
+      if (newCrowns === CROWNS_FOR_VOUCHER) {
         if (rafRef.current) cancelAnimationFrame(rafRef.current);
         rafRef.current = null;
+        phaseRef.current = 'celebrating';
+        setPhase('celebrating');
+        playApplause(mutedRef.current);
         void finishWin(newScore, song.id);
       } else {
         playCrownFanfare(mutedRef.current);
       }
     }
+    if (trophiesForScore(newScore, song.notes.length) > trophiesForScore(newScore - 1, song.notes.length)) {
+      playCrownFanfare(mutedRef.current);
+    }
   };
 
   const crowns = crownsForScore(score, song.notes.length);
+  const trophyStage = isWeeklyVoucherWon(score, song.notes.length);
+  const trophies = trophiesForScore(score, song.notes.length);
+  const AwardIcon = trophyStage ? Trophy : Crown;
   const tileHeightPct = 100 / VISIBLE_ROWS;
   void renderTick;
 
@@ -290,17 +307,19 @@ function PianoTilesPage() {
 
       <div className="piano-hud">
         <div className="piano-score" aria-live="polite">{score}</div>
-        <div className="piano-crowns" aria-label={L(`${crowns} din 3 coroane`, `${crowns} из 3 корон`)}>
+        <div className="piano-crowns" aria-label={trophyStage ? L(`${trophies} trofee`, `${trophies} трофеев`) : L(`${crowns} din 3 coroane`, `${crowns} из 3 корон`)}>
           {[1, 2, 3].map((n) => (
-            <Crown
+            <AwardIcon
               key={n}
-              className={`h-5 w-5 transition-transform ${crowns >= n ? 'scale-110 fill-gold text-gold' : 'text-foreground/30'}`}
+              className={`h-5 w-5 transition-transform ${(trophyStage ? trophies : crowns) >= n ? 'scale-110 fill-gold text-gold' : 'text-foreground/30'}`}
             />
           ))}
+          {trophyStage && <span className="font-display text-sm text-gold">{trophies}</span>}
         </div>
         <div className="piano-song-pill">
           {lang === 'ru' ? song.titleRu : song.titleRo} · {lang === 'ru' ? song.difficultyRu : song.difficultyRo}
           {isTestMode ? ` · ${L('PROBĂ', 'ПРОБА')}` : ''}
+          {trophyStage ? ` · ${L('TROFEE', 'ТРОФЕИ')}` : ''}
         </div>
       </div>
 
@@ -350,24 +369,40 @@ function PianoTilesPage() {
         </div>
       )}
 
-      {(phase === 'lost' || phase === 'won') && (
+      {phase === 'celebrating' && (
+        <div className="piano-overlay pointer-events-none" role="status">
+          <div className="glass-card w-full max-w-xs space-y-4 p-5 text-center">
+            <div className="flex justify-center gap-2 text-gold">{[1, 2, 3].map(n => <Crown key={n} className="h-9 w-9 fill-gold" />)}</div>
+            <h2 className="font-display text-2xl">{L('BRAVO! 3 COROANE', 'БРАВО! 3 КОРОНЫ')}</h2>
+            <Trophy className="mx-auto h-12 w-12 text-gold" />
+            <p className="font-display text-sm">{L('URMEAZĂ TROFEELE!', 'ВПЕРЕДИ ТРОФЕИ!')}</p>
+          </div>
+        </div>
+      )}
+
+      {phase === 'lost' && (
         <div className="piano-overlay">
           <div className="glass-card w-full max-w-xs space-y-4 p-5 text-center">
             <div className="flex justify-center gap-2">
               {[1, 2, 3].map((n) => (
-                <Crown key={n} className={`h-8 w-8 ${crowns >= n ? 'fill-gold text-gold' : 'text-muted-foreground/30'}`} />
+                <AwardIcon key={n} className={`h-8 w-8 ${(trophyStage ? trophies : crowns) >= n ? 'fill-gold text-gold' : 'text-muted-foreground/30'}`} />
               ))}
             </div>
             <h2 className="font-display text-2xl">
-              {phase === 'won' ? L('3 COROANE · AI CÂȘTIGAT!', '3 КОРОНЫ · ПОБЕДА!') : L('AI PIERDUT', 'ИГРА ОКОНЧЕНА')}
+              {L('AI PIERDUT', 'ИГРА ОКОНЧЕНА')}
             </h2>
             <p className="text-sm text-muted-foreground">
               {lang === 'ru' ? song.titleRu : song.titleRo} · {L('Scor', 'Счёт')}: <strong className="text-foreground">{score}</strong>
             </p>
-            {phase === 'won' && (
+            {trophyStage && <p className="font-display text-gold">{L(`${trophies} TROFEE`, `${trophies} ТРОФЕЕВ`)}</p>}
+            {trophyStage && (
               <p className="rounded-lg border border-gold/40 bg-gold/10 px-3 py-2 text-xs text-foreground">
                 {voucherResult === 'recorded'
                   ? L('Voucher săptămânal înregistrat! Administratorul EX GAMING îl va livra pe ID-ul tău Free Fire.', 'Недельный ваучер записан! Администратор EX GAMING доставит его на твой Free Fire ID.')
+                  : voucherResult === 'error'
+                    ? L('Premiul nu a putut fi confirmat.', 'Не удалось подтвердить приз.')
+                  : voucherResult === null
+                    ? L('Se verifică premiul…', 'Проверяем приз…')
                   : voucherResult === 'alreadyWon'
                     ? L('Ai câștigat deja Voucherul săptămânal în ultimele 7 zile. Bravo pentru 3 coroane!', 'Ты уже выигрывал недельный ваучер за последние 7 дней. Отличный результат!')
                     : L('Mod de probă · 3 coroane atinse! Fără premii reale sau notificări Telegram în modul probă.', 'Пробный режим · 3 короны взяты! Без реальных призов и уведомлений Telegram.')}

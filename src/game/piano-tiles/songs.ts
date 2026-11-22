@@ -112,7 +112,12 @@ export function speedForProgress(baseSpeed: number, score: number, songLength: n
   const completedLaps = Math.floor(score / songLength);
   const lapProgress = (score % songLength) / songLength;
   const multiplier = 1 + completedLaps * 0.45 + lapProgress * 0.2;
-  return Number((baseSpeed * Math.min(multiplier, 2.35)).toFixed(3));
+  return Number((baseSpeed * Math.min(multiplier, 4.5)).toFixed(3));
+}
+
+export function trophiesForScore(score: number, songLength: number): number {
+  if (songLength <= 0 || score <= 0) return 0;
+  return Math.max(0, Math.floor(score / songLength) - CROWNS_FOR_VOUCHER);
 }
 
 export function isWeeklyVoucherWon(score: number, songLength: number): boolean {
