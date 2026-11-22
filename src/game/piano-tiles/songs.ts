@@ -1,3 +1,5 @@
+import artistSongAsset from '@/assets/ya-tonu-v-tvoih-glazah.mp3.asset.json';
+
 export type SongStyle = 'classical' | 'modern-bass' | 'edm' | 'phonk';
 
 export interface PianoSong {
@@ -31,6 +33,30 @@ export const PIANO_SONGS: PianoSong[] = [
       60, 64, 69, 71, 64, 68, 71, 72,
       64, 76, 75, 76, 75, 76, 71, 74, 72, 69,
       60, 64, 69, 71, 64, 72, 71, 69,
+    ],
+  },
+  {
+    id: 'ya-tonu',
+    titleRo: 'Я тону в твоих глазах',
+    titleRu: 'Я тону в твоих глазах',
+    difficultyRo: 'Piesa artistului · Bass real',
+    difficultyRu: 'Песня автора · Настоящий бас',
+    style: 'modern-bass',
+    baseSpeed: 3.1,
+    audioUrl: artistSongAsset.url,
+    notes: [
+      69, 72, 76, 74, 72, 69, 67, 64,
+      65, 69, 72, 74, 72, 69, 65, 64,
+      62, 65, 69, 72, 71, 69, 65, 62,
+      64, 67, 71, 74, 76, 74, 71, 67,
+      69, 72, 76, 79, 76, 74, 72, 69,
+    ],
+    bassNotes: [
+      45, 45, 45, 45, 45, 45, 45, 45,
+      41, 41, 41, 41, 41, 41, 41, 41,
+      38, 38, 38, 38, 38, 38, 38, 38,
+      40, 40, 40, 40, 40, 40, 40, 40,
+      45, 45, 45, 45, 45, 45, 45, 45,
     ],
   },
   {
