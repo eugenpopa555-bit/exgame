@@ -17,7 +17,7 @@ export const PIANO_SONGS: PianoSong[] = [
     titleRu: 'К Элизе',
     difficultyRo: 'Ușor · Nivel 1',
     difficultyRu: 'Легко · Уровень 1',
-    baseSpeed: 2.35,
+    baseSpeed: 2.7,
     notes: [
       76, 75, 76, 75, 76, 71, 74, 72, 69,
       60, 64, 69, 71, 64, 68, 71, 72,
@@ -31,7 +31,7 @@ export const PIANO_SONGS: PianoSong[] = [
     titleRu: 'Ода к радости',
     difficultyRo: 'Moderat · Nivel 2',
     difficultyRu: 'Средне · Уровень 2',
-    baseSpeed: 2.65,
+    baseSpeed: 3.05,
     notes: [
       64, 64, 65, 67, 67, 65, 64, 62,
       60, 60, 62, 64, 64, 62, 62,
@@ -46,7 +46,7 @@ export const PIANO_SONGS: PianoSong[] = [
     titleRu: 'Турецкий марш',
     difficultyRo: 'Mediu · Nivel 3',
     difficultyRu: 'Сложнее · Уровень 3',
-    baseSpeed: 2.95,
+    baseSpeed: 3.4,
     notes: [
       71, 69, 68, 69, 72, 74, 72, 71, 72, 76,
       77, 76, 75, 76, 83, 81, 80, 81, 83, 81, 80, 81, 84,
@@ -59,7 +59,7 @@ export const PIANO_SONGS: PianoSong[] = [
     titleRu: 'Канон в ре мажоре',
     difficultyRo: 'Greu · Nivel 4',
     difficultyRu: 'Сложно · Уровень 4',
-    baseSpeed: 3.25,
+    baseSpeed: 3.75,
     notes: [
       78, 76, 74, 73, 71, 69, 71, 73,
       74, 78, 81, 79, 78, 74, 78, 76,
@@ -74,7 +74,7 @@ export const PIANO_SONGS: PianoSong[] = [
     titleRu: 'Полёт шмеля',
     difficultyRo: 'Foarte greu · Nivel 5',
     difficultyRu: 'Очень сложно · Уровень 5',
-    baseSpeed: 3.55,
+    baseSpeed: 4.1,
     notes: [
       76, 75, 74, 73, 72, 71, 70, 69,
       76, 75, 74, 73, 72, 71, 72, 73,
@@ -90,7 +90,7 @@ export const PIANO_SONGS: PianoSong[] = [
     titleRu: 'Лунная соната · Престо',
     difficultyRo: 'Extrem · Nivel 6',
     difficultyRu: 'Экстрим · Уровень 6',
-    baseSpeed: 3.85,
+    baseSpeed: 4.45,
     notes: [
       61, 64, 68, 73, 61, 64, 68, 73,
       62, 66, 69, 74, 62, 66, 69, 74,
@@ -111,8 +111,8 @@ export function speedForProgress(baseSpeed: number, score: number, songLength: n
   if (songLength <= 0) return baseSpeed;
   const completedLaps = Math.floor(score / songLength);
   const lapProgress = (score % songLength) / songLength;
-  const multiplier = 1 + completedLaps * 0.28 + lapProgress * 0.14;
-  return Number((baseSpeed * Math.min(multiplier, 1.95)).toFixed(3));
+  const multiplier = 1 + completedLaps * 0.45 + lapProgress * 0.2;
+  return Number((baseSpeed * Math.min(multiplier, 2.35)).toFixed(3));
 }
 
 export function isWeeklyVoucherWon(score: number, songLength: number): boolean {

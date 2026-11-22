@@ -144,7 +144,7 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const publicLegalPage = useRouterState({ select: state => state.location.pathname === '/confidentialitate' || state.location.pathname === '/stergere-cont' || state.location.pathname === '/descarca' || state.location.pathname.startsWith('/piesa/') });
-  const racing = useRouterState({ select: state => state.location.pathname === '/gaming/diamond-racing' || state.location.pathname.startsWith('/gaming/race-room/') });
+  const racing = useRouterState({ select: state => state.location.pathname === '/gaming/diamond-racing' || state.location.pathname === '/gaming/piano-tiles' || state.location.pathname.startsWith('/gaming/race-room/') });
 
   if (publicLegalPage) return <QueryClientProvider client={queryClient}><I18nProvider><Outlet /></I18nProvider></QueryClientProvider>;
 

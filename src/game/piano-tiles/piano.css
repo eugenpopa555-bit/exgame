@@ -114,7 +114,7 @@
   top: max(env(safe-area-inset-top, 0px), 10px);
   left: 10px;
   right: 10px;
-  z-index: 20;
+  z-index: 35;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -132,7 +132,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1.25rem;
+  padding: max(5rem, env(safe-area-inset-top, 0px)) 1.25rem max(1.25rem, env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
   background: rgba(8, 12, 24, 0.72);
   backdrop-filter: blur(8px);
 }

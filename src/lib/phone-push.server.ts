@@ -1,6 +1,6 @@
 import type { PushKind } from './push-policy';
 import { deliverPhoneBatch, phoneMessage, callSignature } from './phone-delivery';
-import { gamingAlertImage } from './gaming-alerts';
+import { gameAnnouncementImage, gamingAlertImage } from './gaming-alerts';
 
 // Shared by the minute job and by call start, so ringing phones are reached immediately.
 export async function runPhonePush(): Promise<Response | { sent: number }> {
@@ -37,7 +37,8 @@ export async function runPhonePush(): Promise<Response | { sent: number }> {
           if (!allowed.data) { await db.from('push_deliveries').update({status:'skipped'}).eq('id',item.id).eq('lease_id',item.lease_id); return; }
         }
         let image = gamingAlertImage(media?.public_image_url);
-        if (kind === 'global' && media?.image_path) {
+        if (kind === 'global' && gameAnnouncementImage(media?.image_path)) image = gameAnnouncementImage(media?.image_path);
+        else if (kind === 'global' && media?.image_path) {
           const { data: signed, error: signError } = await db.storage.from('site-media').createSignedUrl(media.image_path, 3600);
           if (signError || !signed?.signedUrl) throw new Error('Image unavailable');
           image = signed.signedUrl;

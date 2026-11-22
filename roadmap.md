@@ -1,3 +1,8 @@
+# Piano presentation and game announcements
+- [x] Hide bottom navigation during piano; keep Back above result overlays and after replay. Signed-in phone test played/lost, replayed and returned to Gaming without page errors.
+- [x] Replace catalog music icon with app-owned piano artwork and increase base speed and each crown's acceleration; 20 rule/announcement tests passed, cover loaded in browser.
+- [x] Enable caller-bound piano player counts and Telegram game announcements with total distinct participation, piano artwork and exact destination; practice suppression and daily deduplication tested. Live practice readback: one participant, zero announcements. Physical Telegram receipt in real mode remains unverified; not published.
+
 # Administrator game prize mode
 - [x] Independent real/test selection per game, separate from unlimited attempts; database guards block slots/prizes/supplier orders/game Telegram fan-out, racing snapshots start eligibility, and RO/RU screens label practice honestly.
 - [x] Signed-in temporary administrator saved Test, reloaded and read the selection, then restored Real; inspected desktop and phone without page errors. Database rule tests pass; existing manual wins retained, no real alerts/orders sent. Physical Telegram receipt and phone play remain unverified; not published.

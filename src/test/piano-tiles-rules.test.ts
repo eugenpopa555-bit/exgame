@@ -10,7 +10,7 @@ import {
 
 describe('EX Piano Tiles rules', () => {
   it('awards 1, 2, and 3 crowns after each full song pass and grants the weekly voucher at 3 crowns', () => {
-    const len = PIANO_SONGS[0]!.notes.length;
+    const len = PIANO_SONGS[0]?.notes.length ?? 0;
     expect(crownsForScore(0, len)).toBe(0);
     expect(crownsForScore(len - 1, len)).toBe(0);
     expect(crownsForScore(len, len)).toBe(1);
@@ -21,19 +21,24 @@ describe('EX Piano Tiles rules', () => {
   });
 
   it('increases falling speed across laps up to max speed on crown 3', () => {
-    const song = PIANO_SONGS[0]!;
+    const song = PIANO_SONGS[0];
+    if (!song) throw new Error('Missing first song');
     const len = song.notes.length;
     const startSpeed = speedForProgress(song.baseSpeed, 0, len);
     const lap2Speed = speedForProgress(song.baseSpeed, len, len);
     const lap3Speed = speedForProgress(song.baseSpeed, len * 2, len);
     expect(lap2Speed).toBeGreaterThan(startSpeed);
     expect(lap3Speed).toBeGreaterThan(lap2Speed);
+    expect(startSpeed).toBe(2.7);
+    expect(lap2Speed).toBe(3.915);
+    expect(lap3Speed).toBe(5.13);
+    expect(speedForProgress(song.baseSpeed, len * 3, len)).toBe(6.345);
   });
 
   it('advances to progressively harder songs when choosing another song', () => {
     expect(nextSongIndex(0)).toBe(1);
-    expect(PIANO_SONGS[1]!.baseSpeed).toBeGreaterThan(PIANO_SONGS[0]!.baseSpeed);
-    expect(PIANO_SONGS[PIANO_SONGS.length - 1]!.baseSpeed).toBeGreaterThan(PIANO_SONGS[0]!.baseSpeed);
+    expect(PIANO_SONGS[1]?.baseSpeed).toBeGreaterThan(PIANO_SONGS[0]?.baseSpeed ?? 0);
+    expect(PIANO_SONGS[PIANO_SONGS.length - 1]?.baseSpeed).toBeGreaterThan(PIANO_SONGS[0]?.baseSpeed ?? 0);
     expect(nextSongIndex(PIANO_SONGS.length - 1)).toBe(0);
   });
 });

@@ -1,5 +1,6 @@
 import racingCover from '@/assets/diamond-racing-cover.jpg';
 import wheelCover from '@/assets/lucky-wheel-game-cover.png.asset.json';
+import pianoCover from '@/assets/piano-tiles-cover.png.asset.json';
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -94,10 +95,10 @@ function NotificationsPage() {
               const link = n.type === 'global_announcement' ? announcementLink(n.link_label, n.link_url) : null;
               if (n.type === 'game_playing') return (
                 <li key={n.id} className="glass-card flex items-center gap-3 p-3 text-sm">
-                  <img src={n.image_path?.includes('racing') ? racingCover : wheelCover.url} alt="" className="h-14 w-14 shrink-0 rounded object-cover" />
+                  <img src={n.image_path?.includes('piano') ? pianoCover.url : n.image_path?.includes('racing') ? racingCover : wheelCover.url} alt="" className="h-14 w-14 shrink-0 rounded object-cover" />
                   <div className="min-w-0 flex-1 space-y-1">
                     <p className="break-words">{announcementBody(n, lang)}</p>
-                    <Link to={n.image_path?.includes('racing') ? '/gaming/diamond-racing' : '/gaming/roata-norocului'} className="text-primary">{lang === 'ru' ? 'Играть тоже' : 'Joacă și tu'} ›</Link>
+                    <Link to={n.image_path?.includes('piano') ? '/gaming/piano-tiles' : n.image_path?.includes('racing') ? '/gaming/diamond-racing' : '/gaming/roata-norocului'} className="text-primary">{lang === 'ru' ? 'Играть тоже' : 'Joacă și tu'} ›</Link>
                     <p className="text-xs text-muted-foreground">{fmtDate(n.created_at, lang)}</p>
                   </div>
                 </li>

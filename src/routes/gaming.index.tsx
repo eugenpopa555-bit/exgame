@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { Gamepad2, Music, RotateCcw, Snowflake } from 'lucide-react';
+import { Gamepad2, RotateCcw, Snowflake } from 'lucide-react';
 import { BackButton } from '@/components/exg/BackButton';
 import { NewYearGarland } from '@/components/exg/NewYearDecor';
 import { WinterSnow } from '@/components/exg/WinterShop';
@@ -10,6 +10,7 @@ import { useWinter } from '@/lib/season-provider';
 import wheelCover from '@/assets/lucky-wheel-nexus-cover.jpg';
 import racingCover from '@/assets/diamond-racing-cover.jpg';
 import racingCdn from '@/assets/diamond-racing-cover.jpg.asset.json';
+import pianoCover from '@/assets/piano-tiles-cover.png.asset.json';
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { Users } from 'lucide-react';
@@ -60,14 +61,14 @@ function GamingCatalog() {
               : game.id === 'diamond-racing'
                 ? <img src={racingCover} alt={L('Mașină sport albastră și diamante pe un traseu de iarnă', 'Синий спортивный автомобиль и алмазы на зимней трассе')} width={1024} height={1024} loading="lazy" />
                 : game.id === 'piano-tiles'
-                  ? <span className="game-card-neutral" aria-hidden="true"><Music className="h-12 w-12" /></span>
+                  ? <img src={pianoCover.url} alt={L('Clape de pian, patru coloane și trei coroane', 'Клавиши пианино, четыре дорожки и три короны')} width={1254} height={1254} loading="lazy" />
                 : <span className="game-card-neutral" aria-hidden="true"><RotateCcw /></span>}
           </Link>
           <h3 className="game-card-title">{lang === 'ru' ? game.titleRu : game.titleRo}</h3>
           <p className="game-card-detail">{lang === 'ru' ? game.detailRu : game.detailRo}</p>
           <div className="game-card-community">
             <p className="game-card-count"><Users className="h-4 w-4 shrink-0" aria-hidden /><span>{counts ? `${counts[game.id] ?? 0} ${L('jucători au jucat', 'игроков играли')}` : '—'}</span></p>
-            <GameShare path={game.to} title={lang === 'ru' ? game.titleRu : game.titleRo} image={game.id === 'lucky-wheel' ? wheelCover : racingCdn.url} />
+            <GameShare path={game.to} title={lang === 'ru' ? game.titleRu : game.titleRo} image={game.id === 'lucky-wheel' ? wheelCover : game.id === 'piano-tiles' ? pianoCover.url : racingCdn.url} />
           </div>
           <Button asChild className="game-play">
             <Link to={game.to}>

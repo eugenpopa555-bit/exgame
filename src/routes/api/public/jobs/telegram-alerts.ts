@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { authenticateCronRequest } from '@/integrations/supabase/cron-auth';
-import { gamingAlertImage, gamingAlertPath } from '@/lib/gaming-alerts';
+import { gameAnnouncementImage, gamingAlertImage, gamingAlertPath } from '@/lib/gaming-alerts';
 import { announcementLink } from '@/lib/announcements';
 
 export const Route = createFileRoute('/api/public/jobs/telegram-alerts')({
@@ -78,6 +78,7 @@ export const Route = createFileRoute('/api/public/jobs/telegram-alerts')({
             if (captureError || !capture) throw new Error('Finish photo not yet available');
             photo = media.image_path;
           }
+          else if (gameAnnouncementImage(media.image_path)) photo = gameAnnouncementImage(media.image_path);
           else {
             const { data: signed, error: signError } = await db.storage.from('site-media').createSignedUrl(media.image_path, 3600);
             if (signError || !signed?.signedUrl) throw new Error('Image unavailable');

@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Crown, Music, RotateCcw, SkipForward, Volume2, VolumeX } from 'lucide-react';
 import { useServerFn } from '@tanstack/react-start';
+import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/lib/auth';
@@ -67,13 +68,15 @@ function PianoTilesPage() {
   const schedules = useGameSchedules();
   const openQuery = useGameOpen('piano-tiles');
   const trackPlay = useServerFn(recordGamePlay);
+  const queryClient = useQueryClient();
 
   const schedule = schedules.data?.find((s) => s.game === 'piano-tiles');
   const isTestMode = schedule?.reward_mode === 'test';
   const isClosed = openQuery.data === false || schedule?.enabled === false;
 
   const [songIdx, setSongIdx] = useState(0);
-  const song = PIANO_SONGS[songIdx] ?? PIANO_SONGS[0]!;
+  const song = PIANO_SONGS[songIdx] ?? PIANO_SONGS[0];
+  if (!song) throw new Error('Piano song catalog is empty');
   const [phase, setPhase] = useState<Phase>('ready');
   const [score, setScore] = useState(0);
   const [muted, setMuted] = useState(false);
@@ -94,11 +97,14 @@ function PianoTilesPage() {
   mutedRef.current = muted;
 
   useEffect(() => {
-    if (userId) void trackPlay({ data: { game: 'piano-tiles' } }).catch(() => {});
-  }, [userId, trackPlay]);
+    if (userId) void trackPlay({ data: { game: 'piano-tiles' } })
+      .then(() => queryClient.invalidateQueries({ queryKey: ['game-play-counts'] }))
+      .catch(() => {});
+  }, [userId, trackPlay, queryClient]);
 
   const resetRound = useCallback((nextIndex: number) => {
-    const targetSong = PIANO_SONGS[nextIndex] ?? PIANO_SONGS[0]!;
+    const targetSong = PIANO_SONGS[nextIndex] ?? PIANO_SONGS[0];
+    if (!targetSong) return;
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     rafRef.current = null;
     tilesRef.current = buildInitialTiles(targetSong.notes.length);
