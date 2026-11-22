@@ -941,6 +941,7 @@ export type Database = {
           mode: string
           open_from: string
           open_until: string
+          reward_mode: string
           updated_at: string
         }
         Insert: {
@@ -951,6 +952,7 @@ export type Database = {
           mode?: string
           open_from?: string
           open_until?: string
+          reward_mode?: string
           updated_at?: string
         }
         Update: {
@@ -961,6 +963,7 @@ export type Database = {
           mode?: string
           open_from?: string
           open_until?: string
+          reward_mode?: string
           updated_at?: string
         }
         Relationships: []
@@ -1972,14 +1975,17 @@ export type Database = {
       racing_attempts: {
         Row: {
           last_started_at: string
+          real_prizes: boolean
           user_id: string
         }
         Insert: {
           last_started_at?: string
+          real_prizes?: boolean
           user_id: string
         }
         Update: {
           last_started_at?: string
+          real_prizes?: boolean
           user_id?: string
         }
         Relationships: []
@@ -3095,6 +3101,7 @@ export type Database = {
       enqueue_scheduled_gaming_alerts: { Args: never; Returns: number }
       expire_unanswered_calls: { Args: never; Returns: undefined }
       finish_race_room: { Args: { _room: string }; Returns: string }
+      game_has_real_prizes: { Args: { _game: string }; Returns: boolean }
       game_is_open: { Args: { _game: string }; Returns: boolean }
       game_is_unlimited: { Args: { _game: string }; Returns: boolean }
       game_play_counts: {

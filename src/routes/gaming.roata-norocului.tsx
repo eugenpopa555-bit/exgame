@@ -42,10 +42,10 @@ function Gaming() {
   const rewards = useQuery({ queryKey: ['my-game-rewards', userId], queryFn: () => readRewards(), enabled: ready && !!userId, refetchInterval: 15000 });
   const client = useQueryClient();
   const key = ['lucky-wheel', userId];
-  const status = useQuery({ queryKey: key, queryFn: () => read(), enabled: ready && !!userId, refetchOnWindowFocus: true });
+  const [busy, setBusy] = useState(false);
+  const status = useQuery({ queryKey: key, queryFn: () => read(), enabled: ready && !!userId, refetchOnWindowFocus: true, refetchInterval: busy ? false : 15000 });
   const [now, setNow] = useState(Date.now());
   const [rotation, setRotation] = useState(0);
-  const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<WheelState | null>(null);
   const [error, setError] = useState(false);
   const pending = useRef<WheelState | null>(null);
@@ -83,7 +83,7 @@ function Gaming() {
     <div className="relative z-10 mx-auto max-w-xl">
       <header className="winter-garland-header relative flex items-center gap-3 py-2"><NewYearGarland /><BackButton to="/gaming" /><h1 className="winter-heading flex-1 text-center text-2xl italic">{L('GAMING', 'ИГРЫ')}</h1>{userId ? <WheelWinners /> : winter && <Snowflake className="text-secondary" aria-hidden="true" />}</header>
       <div className="mt-5 text-center"><p className="text-xs text-secondary">{winter ? 'EX GAMING · WINTERLANDS' : 'EX GAMING'}</p><h2 className="mt-2 font-display text-2xl">{L('ROATA NOROCULUI', 'КОЛЕСО УДАЧИ')}</h2></div>
-      <p role="note" className="mt-4 border-l-2 border-gold bg-gold/10 px-3 py-3 text-sm text-foreground">{status.isPending ? L('Se verifică premiile…', 'Проверяем призы…') : status.isError ? L('Disponibilitatea premiilor nu poate fi verificată acum.', 'Сейчас не удалось проверить доступность призов.') : status.data?.prizesAvailable ? L('Participare gratuită · Premii reale disponibile azi. Câștigurile sunt înregistrate, iar administratorul trimite diamantele manual pe ID-ul Free Fire. Vezi câștigătorii în fulg.', 'Участие бесплатно · Сегодня доступны реальные призы. Выигрыши записываются, а администратор отправляет алмазы вручную на Free Fire ID. Победители — в снежинке.') : L('Momentan nu mai sunt premii planificate disponibile azi. Câștigurile deja înregistrate rămân în fulg și se livrează manual.', 'Сейчас на сегодня не осталось запланированных призов. Записанные выигрыши остаются в снежинке и доставляются вручную.')}</p>
+      <p role="note" className="mt-4 border-l-2 border-gold bg-gold/10 px-3 py-3 text-sm text-foreground">{status.isPending ? L('Se verifică premiile…', 'Проверяем призы…') : status.isError ? L('Disponibilitatea premiilor nu poate fi verificată acum.', 'Сейчас не удалось проверить доступность призов.') : status.data?.rewardMode === 'test' ? L('DOAR DE PROBĂ · Fără premii reale și fără notificări de joc pe Telegram.', 'ТОЛЬКО ПРОБА · Без реальных призов и игровых уведомлений в Telegram.') : status.data?.prizesAvailable ? L('Participare gratuită · Premii reale disponibile azi. Câștigurile sunt înregistrate, iar administratorul trimite diamantele manual pe ID-ul Free Fire. Vezi câștigătorii în fulg.', 'Участие бесплатно · Сегодня доступны реальные призы. Выигрыши записываются, а администратор отправляет алмазы вручную на Free Fire ID. Победители — в снежинке.') : L('Momentan nu mai sunt premii planificate disponibile azi. Câștigurile deja înregistrate rămân în fulg și se livrează manual.', 'Сейчас на сегодня не осталось запланированных призов. Записанные выигрыши остаются в снежинке и доставляются вручную.')}</p>
       <div className="lucky-stage mt-8">
         {winter ? <img className="lucky-pointer" src={blueIcicle} alt="" width={165} height={1107} aria-hidden="true" /> : <span className="normal-wheel-pointer" aria-hidden="true" />}
         <div className="lucky-rim">

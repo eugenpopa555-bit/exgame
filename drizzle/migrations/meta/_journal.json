@@ -610,6 +610,27 @@
       "when": 1795273937785,
       "tag": "0086_music_community_playlist",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1795365613137,
+      "tag": "0087_admin_game_reward_modes",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1795365635479,
+      "tag": "0088_race_prize_mode_status",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1795365763778,
+      "tag": "0089_serialize_game_reward_mode_switches",
+      "breakpoints": true
     }
   ]
 }

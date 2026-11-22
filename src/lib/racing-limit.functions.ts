@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 
-export type RacingLimit = { serverNow: string; nextAt: string | null; allowed?: boolean | undefined };
+export type RacingLimit = { serverNow: string; nextAt: string | null; realPrizes: boolean; allowed?: boolean | undefined };
 
 function parse(value: unknown): RacingLimit {
   const v = (value ?? {}) as Record<string, unknown>;
@@ -9,6 +9,7 @@ function parse(value: unknown): RacingLimit {
     serverNow: String(v['serverNow'] ?? new Date().toISOString()),
     nextAt: typeof v['nextAt'] === 'string' ? v['nextAt'] : null,
     allowed: typeof v['allowed'] === 'boolean' ? v['allowed'] : undefined,
+    realPrizes: v['realPrizes'] === true,
   };
 }
 
@@ -29,5 +30,6 @@ export const reportRacingPrize = createServerFn({ method: 'POST' }).middleware([
   .handler(async ({ data, context }) => {
     const { data: result, error } = await context.supabase.rpc('report_racing_prize', { _collected: data.collected });
     if (error) throw new Error('Prize unavailable');
-    return { recorded: (result as { recorded?: boolean } | null)?.recorded === true };
+    const response = result as { recorded?: boolean; test?: boolean } | null;
+    return { recorded: response?.recorded === true, test: response?.test === true };
   });

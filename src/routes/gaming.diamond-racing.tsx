@@ -107,10 +107,11 @@ function DiamondRacingPage() {
   const [nextAt, setNextAt] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [limitChecked, setLimitChecked] = useState(false);
+  const [realPrizes, setRealPrizes] = useState(false);
   useEffect(() => {
     if (!userId) return;
     let alive = true;
-    getRacingStatus().then(r => { if (!alive) return; setNextAt(r.nextAt ? Date.now() + Date.parse(r.nextAt) - Date.parse(r.serverNow) : null); setLimitChecked(true); }).catch(() => setLimitChecked(true));
+    getRacingStatus().then(r => { if (!alive) return; setRealPrizes(r.realPrizes); setNextAt(r.nextAt ? Date.now() + Date.parse(r.nextAt) - Date.parse(r.serverNow) : null); setLimitChecked(true); }).catch(() => setLimitChecked(true));
     return () => { alive = false; };
   }, [userId]);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
@@ -226,6 +227,7 @@ function DiamondRacingPage() {
       const attempt = await startRacingAttempt();
       if (attempt.nextAt) setNextAt(Date.now() + Date.parse(attempt.nextAt) - Date.parse(attempt.serverNow));
       if (!attempt.allowed) { setCarPicker(null); return; }
+      setRealPrizes(attempt.realPrizes);
     } catch { setCarPicker(null); return; }
     if (!audio.current) audio.current = createRaceAudio(settings.current.engineVolume, settings.current.effectsVolume);
     try { await audio.current.update(game.current.speed, 0); } catch { /* audio remains optional */ }
@@ -288,7 +290,7 @@ function DiamondRacingPage() {
     if (hud.phase !== 'won' || demoPrize <= 0) { if (hud.phase === 'ready') { reported.current = false; setPrizeRecorded(false); } return; }
     if (reported.current) return;
     reported.current = true;
-    reportRacingPrize({ data: { collected: demoPrize } }).then(r => setPrizeRecorded(r.recorded)).catch(() => setPrizeRecorded(false));
+    reportRacingPrize({ data: { collected: demoPrize } }).then(r => { setPrizeRecorded(r.recorded); if (r.test) setRealPrizes(false); }).catch(() => setPrizeRecorded(false));
   }, [hud.phase, demoPrize]);
   const time = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
   const speed = Math.round(hud.speed * 3.6);
@@ -331,14 +333,14 @@ function DiamondRacingPage() {
       {game.current.explosionTime > 0 && <div className="race-damage-notice" role="status">💥 {L('MAȘINĂ DISTRUSĂ', 'МАШИНА РАЗБИТА')}<span>{L('Mașină nouă la start', 'Новая машина на старте')}</span></div>}
       {controls}
       <RaceMinimap progress={hud.progress} lateral={game.current.lateral} bots={hud.bots} />
-      <div className="race-demo-chip">{L('PREMII REALE · LIVRARE MANUALĂ', 'РЕАЛЬНЫЕ ПРИЗЫ · РУЧНАЯ ДОСТАВКА')}</div>
+      <div className="race-demo-chip">{realPrizes ? L('PREMII REALE · LIVRARE MANUALĂ', 'РЕАЛЬНЫЕ ПРИЗЫ · РУЧНАЯ ДОСТАВКА') : L('DOAR DE PROBĂ · FĂRĂ PREMII', 'ТОЛЬКО ПРОБА · БЕЗ ПРИЗОВ')}</div>
     </>}
 
     {hud.phase === 'ready' && landscape && !introActive && !carPicker && !controlPrompt && !editingControls && <section className="race-start-panel">
       <p className="race-kicker">EX GAMING · WINTERLANDS</p>
       <h1>EX DIAMOND<br /><span>RACING</span></h1>
       <p className="race-start-copy">{L(`60 secunde. Colectează minimum ${MIN_PRIZE_DIAMONDS} din ${DIAMOND_COUNT} de diamante și ajunge la finiș. Sub 100 primești 0.`, `60 секунд. Собери минимум ${MIN_PRIZE_DIAMONDS} из ${DIAMOND_COUNT} алмазов и финишируй. Меньше 100 — приз 0.`)}</p>
-      <p className="race-demo-note">{L('DIAMOND: premii reale de 100–160 💎, înregistrate la finiș și trimise manual de administrator pe ID-ul Free Fire. DEMO cu prietenii rămâne fără premii reale.', 'DIAMOND: реальные призы 100–160 💎, записанные на финише и отправленные администратором вручную на Free Fire ID. ДЕМО с друзьями остаётся без реальных призов.')}</p>
+      <p className="race-demo-note">{realPrizes ? L('DIAMOND: premii reale de 100–160 💎, înregistrate la finiș și trimise manual de administrator pe ID-ul Free Fire. DEMO cu prietenii rămâne fără premii reale.', 'DIAMOND: реальные призы 100–160 💎, записанные на финише и отправленные администратором вручную на Free Fire ID. ДЕМО с друзьями остаётся без реальных призов.') : L('DOAR DE PROBĂ: diamantele sunt un rezultat de joc, nu un premiu real. Fără notificări de joc pe Telegram.', 'ТОЛЬКО ПРОБА: алмазы — игровой результат, не реальный приз. Без игровых уведомлений в Telegram.')}</p>
       {(hasSavedSteering === false || showSteeringSetup) && <SteeringPicker value={settings.current.steering} onChange={steering => updateSettings({ steering })} lang={lang} />}
       {hasSavedSteering === true && !showSteeringSetup && <button type="button" className="race-change-controls" onClick={() => setShowSteeringSetup(true)}><Settings />{L('Comenzi', 'Управление')}: <b>{settings.current.steering === 'arrows' ? L('Săgeți', 'Стрелки') : settings.current.steering === 'tilt' ? L('Telefon', 'Телефон') : L('Volan', 'Руль')}</b> · {L('Schimbă', 'Изменить')}</button>}
       {!userId && ready ? <Button asChild className="race-start-button"><Link to="/auth" search={{ next: '/gaming/diamond-racing' }}>{L('AUTENTIFICĂ-TE', 'ВОЙТИ')}</Link></Button> : <div className="race-mode-choice">
@@ -374,8 +376,8 @@ function DiamondRacingPage() {
       <div className="race-result" role="dialog" aria-modal="true" aria-label={L('Rezultat cursă', 'Результат гонки')}>
         {hud.phase === 'won' && demoPrize > 0 ? <Trophy /> : <RotateCcw />}
         <h2>{hud.phase === 'won' ? demoPrize > 0 ? L('FELICITĂRI!', 'ПОЗДРАВЛЯЕМ!') : L('FINIȘ FĂRĂ PREMIU', 'ФИНИШ БЕЗ ПРИЗА') : L('TIMP EXPIRAT!', 'ВРЕМЯ ВЫШЛО!')}</h2>
-        <p className={demoPrize === 0 ? 'is-zero' : ''}>{hud.phase === 'won' ? `${demoPrize > 0 ? L('PREMIU', 'ПРИЗ') : L('REZULTAT', 'РЕЗУЛЬТАТ')}: ${demoPrize} 💎` : `${L('PREMIU', 'ПРИЗ')}: 0 💎`}</p>
-        <span>{hud.phase === 'won' && demoPrize === 0 ? L(`Ai strâns ${game.current.collected} 💎. Sunt necesare minimum ${MIN_PRIZE_DIAMONDS} 💎 pentru un premiu.`, `Ты собрал ${game.current.collected} 💎. Для приза нужно минимум ${MIN_PRIZE_DIAMONDS} 💎.`) : hud.phase === 'won' && demoPrize > 0 ? (prizeRecorded ? L('Premiul a fost înregistrat! Administratorul EX GAMING îți va trimite diamantele pe ID-ul tău Free Fire.', 'Приз записан! Администратор EX GAMING отправит алмазы на твой Free Fire ID.') : L('Se verifică premiul…', 'Проверяем приз…')) : L('Nu ai câștigat diamante de data asta.', 'В этот раз алмазы не выиграны.')}</span>
+        <p className={demoPrize === 0 ? 'is-zero' : ''}>{hud.phase === 'won' ? `${realPrizes && demoPrize > 0 ? L('PREMIU', 'ПРИЗ') : L('REZULTAT DE PROBĂ', 'ПРОБНЫЙ РЕЗУЛЬТАТ')}: ${demoPrize} 💎` : `${L('REZULTAT', 'РЕЗУЛЬТАТ')}: 0 💎`}</p>
+        <span>{!realPrizes ? L('Încercare de probă: nu se acordă diamante reale și nu se trimit notificări de joc pe Telegram.', 'Пробная попытка: реальные алмазы не выдаются, игровые уведомления в Telegram не отправляются.') : hud.phase === 'won' && demoPrize === 0 ? L(`Ai strâns ${game.current.collected} 💎. Sunt necesare minimum ${MIN_PRIZE_DIAMONDS} 💎 pentru un premiu.`, `Ты собрал ${game.current.collected} 💎. Для приза нужно минимум ${MIN_PRIZE_DIAMONDS} 💎.`) : hud.phase === 'won' && demoPrize > 0 ? (prizeRecorded ? L('Premiul a fost înregistrat! Administratorul EX GAMING îți va trimite diamantele pe ID-ul tău Free Fire.', 'Приз записан! Администратор EX GAMING отправит алмазы на твой Free Fire ID.') : L('Se verifică premiul…', 'Проверяем приз…')) : L('Nu ai câștigat diamante de data asta.', 'В этот раз алмазы не выиграны.')}</span>
         <div><Button className="race-resume" onClick={restart}><RotateCcw />{lockedMs > 0 ? L('ÎNAPOI', 'НАЗАД') : L('CURSĂ NOUĂ', 'НОВАЯ ГОНКА')}</Button><Button asChild variant="ghost"><Link to="/gaming">{L('JOCURI', 'ИГРЫ')}</Link></Button></div>
       </div>
     </section>}

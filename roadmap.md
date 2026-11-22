@@ -1,3 +1,7 @@
+# Administrator game prize mode
+- [x] Independent real/test selection per game, separate from unlimited attempts; database guards block slots/prizes/supplier orders/game Telegram fan-out, racing snapshots start eligibility, and RO/RU screens label practice honestly.
+- [x] Signed-in temporary administrator saved Test, reloaded and read the selection, then restored Real; inspected desktop and phone without page errors. Database rule tests pass; existing manual wins retained, no real alerts/orders sent. Physical Telegram receipt and phone play remain unverified; not published.
+
 # Racing button layout editor
 - [x] After choosing a car, offer control customization or continue; drag, corner-resize/pinch, size/opacity sliders, explicit Save/Cancel/Reset and device-local layout; shared solo/DEMO driving controls and solo pause editor.
 - [x] Seven tests and build OK; temporary signed-in player selected car, moved gas, saved 150% size, reopened and reloaded into working controls, then opened editor while paused. Inspected 844×390, 430×332 and 1280×720 without page errors; no authorized attempt or real prize created. Physical-phone pinch/feel and two-device DEMO readback remain unverified; not published.
