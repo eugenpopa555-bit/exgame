@@ -84,6 +84,22 @@
 }
 
 :root {
+  --race-garage-background: #111923;
+  --race-garage-light: #e7f6ff;
+  --race-garage-ground: #66717a;
+  --race-platform: #243443;
+  --race-platform-rim: #a3e3f5;
+  --race-wood-post: #7d5130;
+  --race-wood-rail: #aa7946;
+  --race-wood-brace: #91603a;
+  --race-grenade-body: #455536;
+  --race-grenade-cap: #252c24;
+  --race-grenade-pin: #b9c4bd;
+  --race-grenade-ridge: #273321;
+  --race-blast-core: #ffbe43;
+  --race-blast-flame: #e65d25;
+  --race-blast-smoke: #596069;
+  --race-clock-glow: rgba(90,230,190,.85);
   --share-telegram: #229ed9;
   --share-whatsapp: #25d366;
   --share-facebook: #1877f2;

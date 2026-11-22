@@ -13,6 +13,7 @@ import { useI18n } from '@/lib/i18n';
 import { useWinter } from '@/lib/season-provider';
 import { DiamondScene, type RaceHud } from '@/game/diamond-racing/scene';
 import { RaceVideo, type RaceClip } from '@/game/diamond-racing/cinematic';
+import { CarPicker } from '@/game/diamond-racing/cars';
 import { finishCinematic } from '@/game/diamond-racing/cinematic-rules';
 import { Pedal, SteeringArrows, SteeringWheel, TiltSteering, requestTiltPermission } from '@/game/diamond-racing/controls';
 import { getRacingStatus, reportRacingPrize, startRacingAttempt } from '@/lib/racing-limit.functions';
@@ -36,6 +37,7 @@ import {
   type RaceInput,
   type RaceSettings,
   type RaceState,
+  type RaceCar,
 } from '@/game/diamond-racing/rules';
 
 export const Route = createFileRoute('/gaming/diamond-racing')({
@@ -91,6 +93,9 @@ function DiamondRacingPage() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [hasSavedSteering, setHasSavedSteering] = useState<boolean | null>(null);
   const [showSteeringSetup, setShowSteeringSetup] = useState(false);
+  const [car, setCar] = useState<RaceCar>('coupe');
+  const [carPicker, setCarPicker] = useState<'diamond' | 'versus' | null>(null);
+  const [startBusy, setStartBusy] = useState(false);
   const [quality, setQuality] = useState<RaceSettings['quality']>('medium');
   const [controlSide, setControlSide] = useState<'left' | 'right'>('left');
   const [, setSettingsRevision] = useState(0);
@@ -118,6 +123,8 @@ function DiamondRacingPage() {
 
   useEffect(() => {
     try {
+      const savedCar = localStorage.getItem('exg-racing-car');
+      if (savedCar === 'sedan' || savedCar === 'coupe') { setCar(savedCar); game.current.car = savedCar; }
       const saved = JSON.parse(localStorage.getItem('exg-racing-settings-v1') ?? 'null') as Partial<RaceSettings> | null;
       settings.current = normalizeRaceSettings(saved);
       const savedSteering = saved?.steering === 'wheel' || saved?.steering === 'arrows' || saved?.steering === 'tilt';
@@ -166,6 +173,15 @@ function DiamondRacingPage() {
       get input() { return { ...input.current }; },
       start: () => { intro.current = null; setIntroActive(false); startRace(game.current); },
       ceremony: launchIntro,
+      garage: () => setCarPicker('diamond'),
+      inspectTrap: (kind: 'fence' | 'grenade' | 'clock') => {
+        intro.current = null; setIntroActive(false); setClip(null); game.current.bots = [];
+        startRace(game.current);
+        resumeRace(game.current);
+        if (kind === 'fence') { game.current.progress = 270; game.current.obstacles = [{ progress: 292, lateral: 0, surprise: true, revealed: true, hit: false }]; }
+        if (kind === 'grenade') { game.current.progress = 330; game.current.lateral = 0; game.current.grenades = [{ progress: 350, lateral: 0, taken: false }]; }
+        if (kind === 'clock') { game.current.progress = 50; game.current.lateral = 0; game.current.recoveryUnlocked = true; game.current.recoveryClocks = [{ progress: 75, lateral: 0, taken: false }, { progress: 175, lateral: 0, taken: false }]; }
+      },
       inspectFinish: () => {
         intro.current = null;
         setIntroActive(false);
@@ -177,7 +193,7 @@ function DiamondRacingPage() {
       },
       pause: () => pauseRace(game.current),
       resume: () => resumeRace(game.current),
-      restart: () => { game.current = createRaceState(); },
+      restart: () => { const selected = game.current.car; game.current = createRaceState(); game.current.car = selected; },
       setInput: (next: RaceInput) => { input.current = { ...next }; },
       sim: (seconds: number, next: RaceInput = { throttle: 1, brake: 0, steer: 0 }) => {
         const steps = Math.ceil(seconds * 60);
@@ -205,8 +221,8 @@ function DiamondRacingPage() {
     try {
       const attempt = await startRacingAttempt();
       if (attempt.nextAt) setNextAt(Date.now() + Date.parse(attempt.nextAt) - Date.parse(attempt.serverNow));
-      if (!attempt.allowed) return;
-    } catch { return; }
+      if (!attempt.allowed) { setCarPicker(null); return; }
+    } catch { setCarPicker(null); return; }
     if (!audio.current) audio.current = createRaceAudio(settings.current.engineVolume, settings.current.effectsVolume);
     try { await audio.current.update(game.current.speed, 0); } catch { /* audio remains optional */ }
     try {
@@ -215,6 +231,7 @@ function DiamondRacingPage() {
     } catch { /* browsers without orientation locking use the rotation gate */ }
     if (settings.current.steering === 'tilt') await requestTiltPermission();
     input.current = { ...emptyInput };
+    setCarPicker(null);
     launchIntro();
   };
 
@@ -232,6 +249,7 @@ function DiamondRacingPage() {
     finishPlayed.current = false;
     setClip(null);
     game.current = createRaceState();
+    game.current.car = car;
     intro.current = null;
     setIntroActive(false);
     input.current = { ...emptyInput };
@@ -280,7 +298,12 @@ function DiamondRacingPage() {
   </div>;
 
   return <main ref={wrapper} className={`racing-game ${winter ? 'is-winter' : ''}`} data-scene-ready="false">
-    <DiamondScene game={game} input={input} keys={keys} settings={settings} audio={audio} quality={quality} winter={winter} onHud={onHud} onReady={onReady} wrapper={wrapper} intro={intro} onIntroDone={() => setIntroActive(false)} />
+    <DiamondScene car={car} game={game} input={input} keys={keys} settings={settings} audio={audio} quality={quality} winter={winter} onHud={onHud} onReady={onReady} wrapper={wrapper} intro={intro} onIntroDone={() => setIntroActive(false)} />
+    {carPicker && landscape && <CarPicker lang={lang} value={car} busy={startBusy} onChange={value => { setCar(value); game.current.car = value; localStorage.setItem('exg-racing-car', value); }} onClose={() => setCarPicker(null)} onConfirm={() => {
+      setStartBusy(true);
+      const action = carPicker === 'diamond' ? begin() : openDemo();
+      void action.finally(() => setStartBusy(false));
+    }} />}
     {clip && landscape && <RaceVideo key={clip} clip={clip} lang={lang} onDone={() => {
       setClip(null);
       if (clip === 'solo') { input.current = { ...emptyInput }; keys.current.clear(); setIntroActive(false); startRace(game.current); }
@@ -302,6 +325,7 @@ function DiamondRacingPage() {
     </div>}
 
     {racing && <>
+      {game.current.explosionTime > 0 && <div className="race-damage-notice" role="status">💥 {L('MAȘINĂ DISTRUSĂ', 'МАШИНА РАЗБИТА')}<span>{L('Mașină nouă la start', 'Новая машина на старте')}</span></div>}
       {controls}
       <RaceMinimap progress={hud.progress} lateral={game.current.lateral} bots={hud.bots} />
       <div className="race-demo-chip">{L('PREMII REALE · LIVRARE MANUALĂ', 'РЕАЛЬНЫЕ ПРИЗЫ · РУЧНАЯ ДОСТАВКА')}</div>
@@ -315,8 +339,8 @@ function DiamondRacingPage() {
       {(hasSavedSteering === false || showSteeringSetup) && <SteeringPicker value={settings.current.steering} onChange={steering => updateSettings({ steering })} lang={lang} />}
       {hasSavedSteering === true && !showSteeringSetup && <button type="button" className="race-change-controls" onClick={() => setShowSteeringSetup(true)}><Settings />{L('Comenzi', 'Управление')}: <b>{settings.current.steering === 'arrows' ? L('Săgeți', 'Стрелки') : settings.current.steering === 'tilt' ? L('Telefon', 'Телефон') : L('Volan', 'Руль')}</b> · {L('Schimbă', 'Изменить')}</button>}
       {!userId && ready ? <Button asChild className="race-start-button"><Link to="/auth" search={{ next: '/gaming/diamond-racing' }}>{L('AUTENTIFICĂ-TE', 'ВОЙТИ')}</Link></Button> : <div className="race-mode-choice">
-        {lockedMs > 0 ? <p className="race-start-copy">{L('Diamond: o dată pe zi', 'Diamond: раз в день')} · {lockText}</p> : <Button className="race-start-button" disabled={!assetsReady || !ready || !limitChecked} onClick={() => void begin()}><Play />{assetsReady ? '💎 DIAMOND' : L('SE ÎNCARCĂ 3D…', 'ЗАГРУЗКА 3D…')}</Button>}
-        <Button className="race-start-button" variant="secondary" disabled={demoBusy} onClick={() => void openDemo()}><Flag />{L('DEMO · CU PRIETENII', 'ДЕМО · С ДРУЗЬЯМИ')}</Button>
+        {lockedMs > 0 ? <p className="race-start-copy">{L('Diamond: o dată pe zi', 'Diamond: раз в день')} · {lockText}</p> : <Button className="race-start-button" disabled={!assetsReady || !ready || !limitChecked} onClick={() => setCarPicker('diamond')}><Play />{assetsReady ? '💎 DIAMOND' : L('SE ÎNCARCĂ 3D…', 'ЗАГРУЗКА 3D…')}</Button>}
+        <Button className="race-start-button" variant="secondary" disabled={demoBusy} onClick={() => setCarPicker('versus')}><Flag />{L('DEMO · CU PRIETENII', 'ДЕМО · С ДРУЗЬЯМИ')}</Button>
       </div>}
       <div className={`race-load-track ${assetsReady ? 'is-ready' : ''}`}><span /></div>
       <p className="race-control-hint"><Gauge />{L('Volan / A D · Gaz / W · Frână / S', 'Руль / A D · Газ / W · Тормоз / S')}</p>

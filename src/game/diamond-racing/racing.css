@@ -4,6 +4,18 @@
 .race-video-actions { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); display: flex; gap: 8px; }
 .race-video-start { position: absolute; inset: 0; display: grid; place-items: center; background: var(--background); animation: race-video-reveal .5s ease-out; }
 .race-auto-start-title { font-family: var(--font-display); font-size: 64px; font-style: italic; color: var(--winter-snow); text-shadow: 0 0 32px var(--winter-ice); animation: race-auto-start 1.8s ease both; }
+.race-garage { position: absolute; inset: 0; z-index: 28; background: var(--background); }
+.race-garage canvas { width: 100%; height: 100%; }
+.race-garage-heading { position: absolute; inset: 12px 20px auto; display: flex; align-items: center; gap: 12px; }
+.race-garage-heading h2 { font-family: var(--font-display); font-size: 22px; color: var(--winter-snow); margin: 0; }
+.race-garage-heading > span { margin-left: auto; color: var(--winter-ice); font-size: 11px; }
+.race-garage-choices { position: absolute; inset: auto 10% 76px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12%; }
+.race-garage-choices [data-slot="button"] { min-width: 0; white-space: normal; height: 42px; font-family: var(--font-display); font-size: 13px; background: var(--background); color: var(--muted-foreground); }
+.race-garage-choices .is-selected { border-color: var(--winter-ice); color: var(--winter-ice); box-shadow: 0 0 18px color-mix(in oklab, var(--winter-ice) 25%, transparent); }
+.race-garage-footer { position: absolute; inset: auto 0 15px; display: flex; justify-content: center; }
+.race-damage-notice { position: absolute; inset: 40% 0 auto; z-index: 10; text-align: center; font-family: var(--font-display); font-size: 24px; color: var(--destructive); text-shadow: 0 2px 8px var(--background); pointer-events: none; }
+.race-damage-notice span { display: block; font-family: var(--font-sans); font-size: 13px; color: var(--winter-snow); }
+@media (max-height: 350px) { .race-garage-heading h2 { font-size: 18px; } .race-garage-choices { bottom: 62px; } .race-garage-footer { bottom: 9px; } }
 @keyframes race-auto-start { 0% { opacity: 0; transform: scale(.7); } 25%, 65% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.15); } }
 @keyframes race-video-reveal { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .race-video-overlay { animation: none; } }

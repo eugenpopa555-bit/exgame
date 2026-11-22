@@ -2,9 +2,7 @@ import { memo, Suspense, useLayoutEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
-import { SkeletonUtils } from 'three-stdlib';
 import type { MutableRefObject } from 'react';
-import playerCarUrl from '@/assets/models/diamond-player-future.glb.asset.json';
 import rivalCarUrl from '@/assets/models/diamond-rival-car.glb.asset.json';
 import barrierUrl from '@/assets/models/diamond-barrier.glb.asset.json';
 import pineUrl from '@/assets/models/diamond-pine.glb.asset.json';
@@ -30,6 +28,9 @@ import {
   type RaceState,
 } from './rules';
 import type { RaceAudio } from './audio';
+import { RaceCarVisual } from './cars';
+import type { RaceCar } from './rules';
+import { useRacePalette } from './palette';
 
 export interface RaceHud {
   phase: RaceState['phase'];
@@ -43,6 +44,7 @@ export interface RaceHud {
 }
 
 interface SceneProps {
+  car?: RaceCar;
   game: MutableRefObject<RaceState>;
   input: MutableRefObject<RaceInput>;
   keys: MutableRefObject<Set<string>>;
@@ -391,6 +393,7 @@ function Scenery({ winter, quality }: { winter: boolean; quality: RaceSettings['
 }
 
 function Obstacles({ game }: { game: MutableRefObject<RaceState> }) {
+  const palette = useRacePalette();
   const transforms = useMemo(() => game.current.obstacles.filter(obstacle => !obstacle.surprise).map(obstacle => ({ ...obstacle, scale: 1.65 })), [game]);
   const fences = useRef<THREE.Group>(null);
   useFrame((_, delta) => {
@@ -398,7 +401,7 @@ function Obstacles({ game }: { game: MutableRefObject<RaceState> }) {
     fences.current?.children.forEach((child, index) => {
       const obstacle = surprises[index];
       if (!obstacle) { child.visible = false; return; }
-      child.visible = !!obstacle.revealed;
+      child.visible = !!obstacle.revealed && !obstacle.hit;
       const point = trackPosition(obstacle.progress, obstacle.lateral);
       child.position.x = point.x;
       child.position.z = point.z;
@@ -406,53 +409,53 @@ function Obstacles({ game }: { game: MutableRefObject<RaceState> }) {
       child.position.y = THREE.MathUtils.damp(child.position.y, obstacle.revealed ? 0 : -2.5, 18, delta);
     });
   });
+  if (!palette) return null;
   return <group>
     <ModelInstances url={barrierUrl.url} transforms={transforms} shadows />
     <group ref={fences}>{Array.from({ length: 6 }, (_, index) => <group key={index} visible={false} position-y={-2.5}>
-      <ModelInstances url={barrierUrl.url} transforms={[{ progress: 0, lateral: 0, scale: 2.25 }]} shadows />
+      {[-2.2, 0, 2.2].map(x => <mesh key={x} position={[x, .8, 0]} castShadow><boxGeometry args={[.22, 1.6, .24]} /><meshStandardMaterial color={palette['wood-post']} roughness={.96} /></mesh>)}
+      {[.5, 1.15].map(y => <mesh key={y} position={[0, y, 0]} castShadow><boxGeometry args={[4.9, .3, .18]} /><meshStandardMaterial color={palette['wood-rail']} roughness={.92} /></mesh>)}
+      <mesh position={[0, .82, .13]} rotation-z={.2} castShadow><boxGeometry args={[4.6, .18, .13]} /><meshStandardMaterial color={palette['wood-brace']} roughness={.96} /></mesh>
     </group>)}</group>
   </group>;
 }
 
-function CarModel({ url, color, groupRef }: { url: string; color?: string; groupRef: MutableRefObject<THREE.Group | null> | ((node: THREE.Group | null) => void) }) {
-  const { scene } = useGLTF(url);
-  const clone = useMemo(() => SkeletonUtils.clone(scene), [scene]);
-  const visual = useRef<THREE.Group>(null);
-  const local = useRef<THREE.Group>(null);
-  useLayoutEffect(() => {
-    const wheels: THREE.Object3D[] = [];
-    clone.traverse(object => {
-      if (object.name.includes('wheel-')) wheels.push(object);
-      if (object instanceof THREE.Mesh) {
-        object.castShadow = true;
-        object.receiveShadow = true;
-        if (color && object.name.toLowerCase().includes('body')) {
-          const tint = (material: THREE.Material) => {
-            const copy = material.clone();
-            if (copy instanceof THREE.MeshStandardMaterial) {
-              copy.color.set(color);
-              copy.metalness = 0.78;
-              copy.roughness = 0.18;
-              copy.envMapIntensity = 1.6;
-            }
-            return copy;
-          };
-          object.material = Array.isArray(object.material) ? object.material.map(tint) : tint(object.material);
-        }
-      }
+function RecoveryHazards({ game }: { game: MutableRefObject<RaceState> }) {
+  const palette = useRacePalette();
+  const grenades = useRef<THREE.Group>(null);
+  const clocks = useRef<THREE.Group>(null);
+  const blast = useRef<THREE.Group>(null);
+  const clockTexture = useMemo(() => makeIconTexture('⏱️', palette?.['clock-glow'] ?? 'transparent'), [palette]);
+  useFrame(({ clock }) => {
+    grenades.current?.children.forEach((child, index) => {
+      const grenade = game.current.grenades[index]; child.visible = !!grenade && !grenade.taken;
+      if (!grenade) return;
+      const point = trackPosition(grenade.progress, grenade.lateral); child.position.set(point.x, .8 + Math.sin(clock.elapsedTime * 3 + index) * .12, point.z); child.rotation.y = clock.elapsedTime;
     });
-    if (local.current) local.current.userData['wheels'] = wheels;
-    if (local.current) local.current.userData['visual'] = visual.current;
-  }, [clone, color]);
-  return <group ref={node => {
-    local.current = node;
-    if (typeof groupRef === 'function') groupRef(node);
-    else groupRef.current = node;
-  }}>
-    <group ref={visual} scale={1.55}>
-      <primitive object={clone} />
-      <mesh position={[-0.48, 0.43, 1.31]}><boxGeometry args={[0.26, 0.12, 0.035]} /><meshStandardMaterial color="#d9f5ff" emissive="#a4e7ff" emissiveIntensity={2} /></mesh>
-      <mesh position={[0.48, 0.43, 1.31]}><boxGeometry args={[0.26, 0.12, 0.035]} /><meshStandardMaterial color="#d9f5ff" emissive="#a4e7ff" emissiveIntensity={2} /></mesh>
+    clocks.current?.children.forEach((child, index) => {
+      const pickup = game.current.recoveryClocks[index]; child.visible = !!pickup && !pickup.taken;
+      if (!pickup) return;
+      const point = trackPosition(pickup.progress, pickup.lateral); child.position.set(point.x, 1.4 + Math.sin(clock.elapsedTime * 3) * .15, point.z);
+    });
+    if (blast.current) {
+      const state = game.current; blast.current.visible = state.explosionTime > 0;
+      const point = trackPosition(state.progress, state.lateral); blast.current.position.set(point.x, 1.1, point.z);
+      blast.current.scale.setScalar(.4 + (1 - state.explosionTime) * 3.5);
+      blast.current.rotation.y = clock.elapsedTime * 2;
+    }
+  });
+  if (!palette) return null;
+  return <group>
+    <group ref={grenades}>{Array.from({ length: 4 }, (_, index) => <group key={index} visible={false}>
+      <mesh castShadow><sphereGeometry args={[.55, 16, 12]} /><meshStandardMaterial color={palette['grenade-body']} roughness={.8} metalness={.3} /></mesh>
+      <mesh position-y={.56}><cylinderGeometry args={[.17, .23, .27, 12]} /><meshStandardMaterial color={palette['grenade-cap']} metalness={.7} roughness={.4} /></mesh>
+      <mesh position={[.22, .67, 0]} rotation-y={Math.PI / 2}><torusGeometry args={[.18, .04, 8, 16]} /><meshStandardMaterial color={palette['grenade-pin']} metalness={.85} roughness={.25} /></mesh>
+      {[-.25, 0, .25].map(y => <mesh key={y} position-y={y} rotation-x={Math.PI / 2}><torusGeometry args={[Math.sqrt(.55 * .55 - y * y), .035, 6, 16]} /><meshStandardMaterial color={palette['grenade-ridge']} roughness={.9} /></mesh>)}
+    </group>)}</group>
+    <group ref={clocks}>{[0, 1].map(index => <sprite key={index} visible={false} scale={[2.6, 2.6, 1]}><spriteMaterial map={clockTexture} transparent depthWrite={false} /></sprite>)}</group>
+    <group ref={blast} visible={false}>
+      <mesh><icosahedronGeometry args={[1, 1]} /><meshBasicMaterial color={palette['blast-core']} transparent opacity={.9} /></mesh>
+      {Array.from({ length: 9 }, (_, index) => <mesh key={index} position={[Math.sin(index * 2.4) * .85, Math.cos(index * 1.7) * .6, Math.cos(index * 2.4) * .85]}><icosahedronGeometry args={[.55, 0]} /><meshBasicMaterial color={index % 2 ? palette['blast-flame'] : palette['blast-smoke']} transparent opacity={.75} /></mesh>)}
     </group>
   </group>;
 }
@@ -602,6 +605,7 @@ function Stepper({ game, input, keys, settings, audio, onHud, onReady, wrapper, 
   const { camera, gl } = useThree();
   const hudIn = useRef(0);
   const ready = useRef(false);
+  const generation = useRef(game.current.carGeneration);
   const desiredCamera = useMemo(() => new THREE.Vector3(), []);
   const lookAt = useMemo(() => new THREE.Vector3(), []);
   useFrame((_, delta) => {
@@ -633,6 +637,7 @@ function Stepper({ game, input, keys, settings, audio, onHud, onReady, wrapper, 
       }
     };
     updateCar(player.current, state.progress, state.lateral, state.heading, state.speed, performance.now() / 1000);
+    if (player.current) player.current.visible = state.explosionTime <= 0;
 
     const point = trackPosition(state.progress, state.lateral);
     const yaw = point.yaw + state.heading;
@@ -650,7 +655,8 @@ function Stepper({ game, input, keys, settings, audio, onHud, onReady, wrapper, 
       lookAt.set(view.x, 0.85, view.z);
     } else {
       desiredCamera.set(point.x - Math.sin(yaw) * 10.5, 5.2, point.z - Math.cos(yaw) * 10.5);
-      camera.position.lerp(desiredCamera, 1 - Math.exp(-5 * dt));
+      if (generation.current !== state.carGeneration) { generation.current = state.carGeneration; camera.position.copy(desiredCamera); }
+      else camera.position.lerp(desiredCamera, 1 - Math.exp(-5 * dt));
       lookAt.set(point.x + Math.sin(yaw) * 9, 1.2, point.z + Math.cos(yaw) * 9);
     }
     camera.lookAt(lookAt);
@@ -690,7 +696,8 @@ function World(props: SceneProps & { player: MutableRefObject<THREE.Group | null
     <Obstacles game={props.game} />
     <Diamonds game={props.game} />
     <PowerUps game={props.game} />
-    <CarModel url={playerCarUrl.url} color="#175f91" groupRef={props.player} />
+    <RecoveryHazards game={props.game} />
+    <group ref={props.player}><RaceCarVisual key={props.game.current.carGeneration} car={props.car ?? props.game.current.car} /></group>
     <BotFleet game={props.game} />
     <Snow winter={props.winter} quality={props.quality} />
     <Stepper {...props} snow={snow} />
@@ -712,7 +719,6 @@ export const DiamondScene = memo(function DiamondScene(props: SceneProps) {
   </Canvas>;
 });
 
-useGLTF.preload(playerCarUrl.url);
 useGLTF.preload(rivalCarUrl.url);
 useGLTF.preload(barrierUrl.url);
 useGLTF.preload(pineUrl.url);

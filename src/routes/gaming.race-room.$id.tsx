@@ -20,6 +20,7 @@ import { uploadRaceFinishPhoto } from '@/lib/race-finish.functions';
 import { createRaceFinishConfirmation } from '@/lib/race-finish-flow';
 import { DiamondScene, type RaceHud } from '@/game/diamond-racing/scene';
 import { RaceVideo, type RaceClip } from '@/game/diamond-racing/cinematic';
+import { CarPicker } from '@/game/diamond-racing/cars';
 import { finishCinematic } from '@/game/diamond-racing/cinematic-rules';
 import { Pedal, SteeringArrows, SteeringWheel, TiltSteering } from '@/game/diamond-racing/controls';
 import { createRaceAudio, type RaceAudio } from '@/game/diamond-racing/audio';
@@ -38,6 +39,7 @@ import {
   type RaceInput,
   type RaceSettings,
   type RaceState,
+  type RaceCar,
 } from '@/game/diamond-racing/rules';
 
 export const Route = createFileRoute('/gaming/race-room/$id')({
@@ -127,6 +129,10 @@ function RaceRoomPage() {
 type LFn = (ro: string, ru: string) => string;
 
 function Lobby({ room, members, all, userId, L, onResume }: { room: Room; members: Member[]; all: Member[]; userId: string; L: LFn; onResume: () => void }) {
+  const { lang } = useI18n();
+  const [choosingCar, setChoosingCar] = useState(false);
+  const [car, setCar] = useState<RaceCar>('coupe');
+  useEffect(() => { setCar(localStorage.getItem('exg-racing-car') === 'sedan' ? 'sedan' : 'coupe'); }, []);
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { profile } = useAuth();
@@ -237,7 +243,7 @@ function Lobby({ room, members, all, userId, L, onResume }: { room: Room; member
             <svg viewBox="0 0 24 24" aria-hidden className="h-5 w-5 shrink-0"><path d="M5 2v20" stroke="currentColor" strokeWidth="2.2" /><path d="M6 3c4-2 7 2 13 0l-3 5 4 5c-6 2-9-2-14 0z" fill="currentColor" /><path d="M2 18h6M5 15v6" stroke="currentColor" strokeWidth="2.4" /></svg>
             {L('INVITĂ PRIETENI', 'ПРИГЛАСИТЬ ДРУЗЕЙ')}
           </button>}
-          {!racing && mine.role === 'player' && <button disabled={busy} onClick={() => void run(() => supabase.rpc('set_race_ready', { _room: room.id, _ready: !mine.ready_at }))} className={`kw-room-ready ${mine.ready_at ? 'is-ready' : ''}`} aria-pressed={!!mine.ready_at}>
+          {!racing && mine.role === 'player' && <button disabled={busy} onClick={() => mine.ready_at ? void run(() => supabase.rpc('set_race_ready', { _room: room.id, _ready: false })) : setChoosingCar(true)} className={`kw-room-ready ${mine.ready_at ? 'is-ready' : ''}`} aria-pressed={!!mine.ready_at}>
             {mine.ready_at ? `✓ ${L('SUNT GATA', 'Я ГОТОВ')}` : L('SUNT GATA', 'Я ГОТОВ')}
           </button>}
           {racing
@@ -253,6 +259,7 @@ function Lobby({ room, members, all, userId, L, onResume }: { room: Room; member
     {invite && <InvitePanel roomId={room.id} onClose={() => setInvite(false)} onProfile={openProfile} L={L} />}
     {chat && <ChatDrawer roomId={room.id} userId={userId} onClose={() => setChat(false)} onProfile={openProfile} L={L} />}
     {ffp.node}
+    {choosingCar && <CarPicker lang={lang} value={car} onChange={value => { setCar(value); localStorage.setItem('exg-racing-car', value); }} onClose={() => setChoosingCar(false)} busy={busy} onConfirm={() => { void run(() => supabase.rpc('set_race_ready', { _room: room.id, _ready: true })).then(() => setChoosingCar(false)); }} />}
   </div>;
 }
 
@@ -389,6 +396,7 @@ function RaceView({ room, members, userId, L, onBack }: { room: Room; members: M
 
   useEffect(() => {
     try { settings.current = normalizeRaceSettings(JSON.parse(localStorage.getItem('exg-racing-settings-v1') ?? 'null')); } catch { /* defaults */ }
+    game.current.car = localStorage.getItem('exg-racing-car') === 'sedan' ? 'sedan' : 'coupe';
     setQuality(settings.current.quality);
     const gesture = () => { if (!audio.current && amPlayer) audio.current = createRaceAudio(settings.current.engineVolume, settings.current.effectsVolume); };
     window.addEventListener('pointerdown', gesture);

@@ -1,7 +1,8 @@
 # Racing automatic start, recovery traps and car selection
-- [ ] Automatic cinematic START without a tap; wooden center fences and grenade explosion/respawn with preserved diamond high-water mark.
-- [ ] Exactly two recovery clocks (+2 seconds each), only after grenade damage; choose two rotating cars after controls, same selected car in race.
-- [ ] Verify rules, intro, car selection and rendered traps; exact reference-car fidelity depends on available licensed 3D models.
+- [x] Automatic cinematic START without a tap; wooden center fences and grenade explosion/respawn with preserved diamond high-water mark.
+- [x] Exactly two single-use recovery clocks (+2 seconds each), only after grenade damage; rotating two-car garage before solo entry and DEMO ready confirmation, same selected car in race.
+- [x] 48 tests and build OK. Temporary signed-in player selected sedan, began one authorized attempt, decoded the full 1280×720 intro with sound unmuted and entered automatically with timer preserved. Phone/desktop garage, wooden fence, grenade/explosion and replacement sedan inspected; debug simulation verified first clock readback added two seconds. No finish prize or delivery created. Physical-phone feel/sound and two-device DEMO selection remain unverified; not published.
+- [x] Original lightweight sculpted Coupe/Sedan models replace the old solo car, inspired by the photos, not exact BMW/Mercedes reproductions. No verifiably usable exact licensed model was found; exact fidelity needs original authorized GLBs.
 
 # Racing flag intro and surprise fences
 - [x] Replace the solo diamond intro with the existing flag marshal animated in a standalone video; no intro Skip, fade to a manual START before the timer/controls run.

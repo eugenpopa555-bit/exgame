@@ -56,7 +56,7 @@ describe('EX Diamond Racing rules', () => {
   it('allows all 160 road diamonds to be collected in one race', () => {
     const state = createRaceState();
     // Isolate pickup capacity from collisions; obstacle avoidance is tested separately.
-    state.obstacles = []; state.bots = []; state.powerUps = [];
+    state.obstacles = []; state.bots = []; state.powerUps = []; state.grenades = [];
     startRace(state);
     for (const diamond of state.diamonds) {
       state.progress = diamond.progress;
@@ -145,7 +145,8 @@ describe('EX Diamond Racing rules', () => {
     const state = createRaceState();
     startRace(state);
     for (let i = 0; i < RACE_SECONDS * 60 && state.phase === 'running'; i++) {
-      const hazard = state.obstacles.find(obstacle => obstacle.progress > state.progress && obstacle.progress - state.progress < 35 && Math.abs(obstacle.lateral - state.lateral) < 2);
+      const hazards = [...state.obstacles.filter(o => !o.hit), ...state.grenades.filter(g => !g.taken)];
+      const hazard = hazards.find(obstacle => obstacle.progress > state.progress && obstacle.progress - state.progress < 45 && Math.abs(obstacle.lateral - state.lateral) < 2.8);
       const target = hazard ? (hazard.lateral > 0 ? -3.8 : 3.8) : 0;
       step(state, { throttle: 1, brake: 0, steer: -Math.max(-1, Math.min(1, (target - state.lateral) * 0.22 - state.heading * 1.5)) });
     }

@@ -77,6 +77,11 @@ export function createRaceAudio(initialEngine = 0.45, initialEffects = 0.65): Ra
         tone(720, 0.16, 'sine', 0.12, 1320);
       } else if (event === 'collision') {
         tone(115, 0.28, 'sawtooth', 0.18, 38);
+      } else if (event === 'explosion') {
+        tone(95, .85, 'sawtooth', .28, 22);
+        tone(58, .7, 'triangle', .22, 20);
+      } else if (event === 'clock') {
+        tone(880, .25, 'sine', .12, 1760);
       } else if (event === 'win') {
         tone(440, 0.55, 'triangle', 0.13, 880);
         window.setTimeout(() => tone(660, 0.45, 'triangle', 0.1, 990), 130);

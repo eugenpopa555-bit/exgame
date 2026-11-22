@@ -44,7 +44,7 @@ export function RaceVideo({ clip, lang, onDone, deadline }: { clip: RaceClip; la
         // Some phone browsers block audible autoplay even after an earlier START.
         // Keep the clip moving and retry sound on the next ordinary gesture.
         media.muted = true;
-        void media.play().catch(() => { /* bounded recovery exposes START, never auto-starts solo */ });
+        void media.play().catch(() => { /* bounded recovery still presents the automatic START title */ });
       });
     };
     playWithSound();
