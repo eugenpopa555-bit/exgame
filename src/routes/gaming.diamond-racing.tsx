@@ -201,7 +201,7 @@ function DiamondRacingPage() {
   };
 
   const begin = async () => {
-    if (!assetsReady || !landscape || !userId || lockedMs > 0) return;
+    if (!assetsReady || !landscape || !userId || lockedMs > 0 || introActive) return;
     try {
       const attempt = await startRacingAttempt();
       if (attempt.nextAt) setNextAt(Date.now() + Date.parse(attempt.nextAt) - Date.parse(attempt.serverNow));

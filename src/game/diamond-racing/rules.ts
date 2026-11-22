@@ -8,6 +8,8 @@ export const MAGNET_SECONDS = 2;
 export const BOOST = { topSpeed: 70, acceleration: 34 } as const;
 export const MAGNET = { reachAhead: 34, reachBehind: 6, pull: 46 } as const;
 export const BOT_COUNT = 6;
+export const FENCE_REVEAL_METERS = 24;
+export const FENCE_KNOCKBACK_METERS = 8;
 
 export const CAR = {
   acceleration: 15,
@@ -49,12 +51,16 @@ export interface BotState {
 export interface Obstacle {
   progress: number;
   lateral: number;
+  surprise?: boolean;
+  revealed?: boolean;
+  hit?: boolean;
 }
 
 export interface Diamond {
   progress: number;
   lateral: number;
   collected: boolean;
+  missed?: boolean;
 }
 
 export type RaceMode = 'diamond' | 'versus';
@@ -103,6 +109,7 @@ export interface RaceState {
   obstacles: Obstacle[];
   bots: BotState[];
   events: RaceEvent[];
+  furthestProgress: number;
 }
 
 export interface RaceSettings {
@@ -179,11 +186,16 @@ export function trackPosition(progress: number, lateral = 0) {
   };
 }
 
-export function createCourse() {
+export function createCourse(random: () => number = Math.random) {
   const obstacles: Obstacle[] = Array.from({ length: 13 }, (_, index) => ({
     progress: 155 + index * 101,
-    lateral: [-3.6, 0, 3.6, -1.8, 1.8][index % 5]!,
+    lateral: [-3.6, 0, 3.6, -1.8, 1.8][index % 5] ?? 0,
   }));
+  for (let index = 0; index < 6; index++) obstacles.push({
+    progress: 235 + index * 205 + clamp(random(), 0, 1) * 65,
+    lateral: (clamp(random(), 0, 1) - 0.5) * 2,
+    surprise: true, revealed: false, hit: false,
+  });
   // Zig-zag lines across all lanes: collecting everything needs constant precise steering.
   const lanes = [-4.4, -2.2, 0, 2.2, 4.4];
   const diamonds: Diamond[] = Array.from({ length: DIAMOND_COUNT }, (_, index) => {
@@ -231,6 +243,7 @@ export function createRaceState(mode: RaceMode = 'diamond'): RaceState {
       decisionIn: 0.3 + id * 0.17,
     })),
     events: [],
+    furthestProgress: 0,
   };
 }
 
@@ -293,10 +306,12 @@ function updateBots(state: RaceState, dt: number) {
 
 function checkPlayerCollisions(state: RaceState) {
   for (const obstacle of state.obstacles) {
-    if (Math.abs(obstacle.progress - state.progress) < 2.7 && Math.abs(obstacle.lateral - state.lateral) < 1.7) {
+    if (obstacle.surprise && (!obstacle.revealed || obstacle.hit)) continue;
+    if (state.collisionCooldown <= 0 && Math.abs(obstacle.progress - state.progress) < 2.7 && Math.abs(obstacle.lateral - state.lateral) < (obstacle.surprise ? 2.5 : 1.7)) {
       collide(state, 0.4);
       state.lateral += state.lateral <= obstacle.lateral ? -0.7 : 0.7;
-      state.progress = Math.max(0, state.progress - 1.5);
+      state.progress = Math.max(0, state.progress - (obstacle.surprise ? FENCE_KNOCKBACK_METERS : 1.5));
+      if (obstacle.surprise) obstacle.hit = true;
     }
   }
   for (const bot of state.bots) {
@@ -322,7 +337,7 @@ function takePowerUps(state: RaceState) {
 
 function collectDiamonds(state: RaceState, dt: number) {
   for (const diamond of state.diamonds) {
-    if (diamond.collected) continue;
+    if (diamond.collected || diamond.missed) continue;
     const ahead = diamond.progress - state.progress;
     if (state.magnetTime > 0 && ahead < MAGNET.reachAhead && ahead > -MAGNET.reachBehind) {
       // Pull the diamond toward the car so the attraction is visible.
@@ -386,6 +401,15 @@ export function stepRace(state: RaceState, input: RaceInput, delta: number) {
   state.progress += Math.cos(state.heading) * state.speed * dt;
   state.lateral += Math.sin(state.heading) * state.speed * dt;
   bounceOffWalls(state);
+
+  // A high-water mark survives every collision. Passed gems never return after a shove.
+  state.furthestProgress = Math.max(state.furthestProgress, state.progress);
+  for (const diamond of state.diamonds) {
+    if (!diamond.collected && diamond.progress < state.furthestProgress - 3) diamond.missed = true;
+  }
+  for (const obstacle of state.obstacles) {
+    if (obstacle.surprise && state.phase === 'running' && obstacle.progress - state.furthestProgress <= FENCE_REVEAL_METERS) obstacle.revealed = true;
+  }
 
   if (state.mode !== 'versus') updateBots(state, dt);
   checkPlayerCollisions(state);

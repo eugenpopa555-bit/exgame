@@ -55,6 +55,8 @@ describe('EX Diamond Racing rules', () => {
 
   it('allows all 160 road diamonds to be collected in one race', () => {
     const state = createRaceState();
+    // Isolate pickup capacity from collisions; obstacle avoidance is tested separately.
+    state.obstacles = []; state.bots = []; state.powerUps = [];
     startRace(state);
     for (const diamond of state.diamonds) {
       state.progress = diamond.progress;

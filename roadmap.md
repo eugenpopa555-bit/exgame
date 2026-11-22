@@ -1,3 +1,8 @@
+# Racing flag intro and surprise fences
+- [x] Replace the solo diamond intro with the existing flag marshal animated in a standalone video; no intro Skip, fade to a manual START before the timer/controls run.
+- [x] Add unpredictable rising center fences with a bounded backward shove; permanently remove missed/passed diamonds without awarding them or allowing recollection.
+- [x] 39 tests passed, build OK; logo-free 8.06s video frames inspected; signed-in 844×390 browser showed START waiting with timer 60. Browser START click/in-app video playback unconfirmed in headless Chromium; physical phone unverified.
+
 # Music bubble sound
 - [x] Fixed owned return-button hit testing: the bubble no longer mistakes its own control for an unrelated overlay. Ten tests and build OK; authenticated browser confirmed unmuted advancing playback on Home and Messages, same iframe on return to Music, and manual pause respected. Hidden/overlay/call pauses retained. Physical-phone check unverified; not published.
 

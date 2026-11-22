@@ -391,8 +391,27 @@ function Scenery({ winter, quality }: { winter: boolean; quality: RaceSettings['
 }
 
 function Obstacles({ game }: { game: MutableRefObject<RaceState> }) {
-  const transforms = useMemo(() => game.current.obstacles.map(obstacle => ({ ...obstacle, scale: 1.65 })), [game]);
-  return <ModelInstances url={barrierUrl.url} transforms={transforms} shadows />;
+  const transforms = useMemo(() => game.current.obstacles.filter(obstacle => !obstacle.surprise).map(obstacle => ({ ...obstacle, scale: 1.65 })), [game]);
+  const fences = useRef<THREE.Group>(null);
+  useFrame((_, delta) => {
+    const surprises = game.current.obstacles.filter(obstacle => obstacle.surprise);
+    fences.current?.children.forEach((child, index) => {
+      const obstacle = surprises[index];
+      if (!obstacle) { child.visible = false; return; }
+      child.visible = !!obstacle.revealed;
+      const point = trackPosition(obstacle.progress, obstacle.lateral);
+      child.position.x = point.x;
+      child.position.z = point.z;
+      child.rotation.y = point.yaw;
+      child.position.y = THREE.MathUtils.damp(child.position.y, obstacle.revealed ? 0 : -2.5, 18, delta);
+    });
+  });
+  return <group>
+    <ModelInstances url={barrierUrl.url} transforms={transforms} shadows />
+    <group ref={fences}>{Array.from({ length: 6 }, (_, index) => <group key={index} visible={false} position-y={-2.5}>
+      <ModelInstances url={barrierUrl.url} transforms={[{ progress: 0, lateral: 0, scale: 2.25 }]} shadows />
+    </group>)}</group>
+  </group>;
 }
 
 function CarModel({ url, color, groupRef }: { url: string; color?: string; groupRef: MutableRefObject<THREE.Group | null> | ((node: THREE.Group | null) => void) }) {
@@ -489,7 +508,7 @@ function Diamonds({ game }: { game: MutableRefObject<RaceState> }) {
       const point = trackPosition(diamond.progress, diamond.lateral);
       position.set(point.x, 1.05 + Math.sin(clock.elapsedTime * 3 + index) * 0.16, point.z);
       quaternion.setFromEuler(new THREE.Euler(0.18, clock.elapsedTime * 1.8 + index, 0.12));
-      scale.setScalar(diamond.collected ? 0 : 0.72);
+      scale.setScalar(diamond.collected || diamond.missed ? 0 : 0.72);
       matrix.compose(position, quaternion, scale);
       ref.current?.setMatrixAt(index, matrix);
     });

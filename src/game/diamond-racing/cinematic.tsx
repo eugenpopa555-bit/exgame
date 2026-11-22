@@ -1,7 +1,7 @@
-import { useEffect, useRef } from 'react';
-import { SkipForward } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Flag, SkipForward } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import solo from '@/assets/race-solo-intro.mp4.asset.json';
+import solo from '@/assets/racing_flag_intro.mp4.asset.json';
 import friends from '@/assets/race-friends-intro.mp4.asset.json';
 import victory from '@/assets/race-victory.mp4.asset.json';
 import disappointed from '@/assets/race-disappointed.mp4.asset.json';
@@ -12,6 +12,7 @@ export type RaceClip = keyof typeof clips;
 export function RaceVideo({ clip, lang, onDone, deadline }: { clip: RaceClip; lang: string; onDone: () => void; deadline?: number | undefined }) {
   const video = useRef<HTMLVideoElement>(null);
   const done = useRef(false);
+  const [awaitingStart, setAwaitingStart] = useState(false);
   const callback = useRef(onDone);
   callback.current = onDone;
   const complete = () => {
@@ -20,19 +21,24 @@ export function RaceVideo({ clip, lang, onDone, deadline }: { clip: RaceClip; la
     video.current?.pause();
     callback.current();
   };
+  const ended = () => {
+    if (clip === 'solo') { video.current?.pause(); setAwaitingStart(true); }
+    else complete();
+  };
   useEffect(() => {
-    const timeout = window.setTimeout(complete, deadline ? Math.max(0, deadline - Date.now()) : 14000);
+    // Shared DEMO timing remains authoritative. Solo never starts without a tap.
+    const timeout = window.setTimeout(ended, deadline ? Math.max(0, deadline - Date.now()) : 30000);
     const media = video.current;
     let disposed = false;
     const playWithSound = () => {
-      if (!media || disposed || done.current) return;
+      if (!media || disposed || done.current || media.ended) return;
       media.muted = false;
       void media.play().catch(() => {
         if (disposed || done.current) return;
         // Some phone browsers block audible autoplay even after an earlier START.
         // Keep the clip moving and retry sound on the next ordinary gesture.
         media.muted = true;
-        void media.play().catch(() => { /* SKIP remains available */ });
+        void media.play().catch(() => { /* bounded recovery exposes START, never auto-starts solo */ });
       });
     };
     playWithSound();
@@ -47,9 +53,12 @@ export function RaceVideo({ clip, lang, onDone, deadline }: { clip: RaceClip; la
     };
   }, [deadline]);
   return <section className="race-video-overlay" role="dialog" aria-modal="true" aria-label={lang === 'ru' ? 'Видео гонки' : 'Video cursă'} data-race-clip={clip}>
-    <video ref={video} src={clips[clip].url} autoPlay playsInline preload="auto" onEnded={complete} onError={complete} />
-    <div className="race-video-actions">
+    <video ref={video} src={clips[clip].url} autoPlay playsInline preload="auto" onEnded={ended} onError={ended} />
+    {awaitingStart && <div className="race-video-start">
+      <Button className="race-start-button" onClick={complete}><Flag />START</Button>
+    </div>}
+    {clip !== 'solo' && clip !== 'friends' && <div className="race-video-actions">
       <Button variant="secondary" onClick={complete}><SkipForward />{lang === 'ru' ? 'Пропустить' : 'Sari peste'}</Button>
-    </div>
+    </div>}
   </section>;
 }
