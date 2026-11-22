@@ -10,6 +10,7 @@ export interface PianoSong {
   baseSpeed: number; // tiles per second
   notes: number[]; // MIDI note numbers
   bassNotes?: number[]; // optional MIDI bass root per note
+  audioUrl?: string; // optional real backing track (artist song) played under the tiles
 }
 
 export const CROWNS_FOR_VOUCHER = 3;

@@ -21,6 +21,7 @@ import {
   trophiesForScore,
 } from '@/game/piano-tiles/songs';
 import { playApplause, playCountdownTick, playCrownFanfare, playTrackNote, playWrongNote } from '@/game/piano-tiles/audio';
+import { pauseBackingTrack, setBackingTrackMuted, startBackingTrack, stopBackingTrack } from '@/game/piano-tiles/backing-track';
 import '@/game/piano-tiles/piano.css';
 import { readNextPianoSong, rememberPianoSong } from '@/game/piano-tiles/song-history';
 
@@ -116,6 +117,7 @@ function PianoTilesPage() {
     if (!targetSong) return;
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     rafRef.current = null;
+    stopBackingTrack();
     tilesRef.current = buildInitialTiles(targetSong.notes.length);
     nextIdRef.current = 9;
     scrollRowsRef.current = 0;
@@ -149,6 +151,7 @@ function PianoTilesPage() {
   }, [userId, songReady, songIdx]);
 
   const leaveGame = () => {
+    stopBackingTrack();
     if (userId && songReady) rememberPianoSong(window.localStorage, userId, songIdx);
     void navigate({ to: '/gaming' });
   };
@@ -183,6 +186,7 @@ function PianoTilesPage() {
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     rafRef.current = null;
     if (lane !== undefined) setWrongLane(lane);
+    stopBackingTrack();
     playWrongNote(mutedRef.current);
     setPhase('lost');
     setRenderTick((t) => t + 1);
@@ -233,6 +237,7 @@ function PianoTilesPage() {
 
   useEffect(() => {
     if (phase !== 'celebrating') return;
+    pauseBackingTrack();
     const timer = window.setTimeout(() => {
       setCountdownReason('trophies');
       setCountdown(COUNTDOWN_SECONDS);
@@ -249,6 +254,7 @@ function PianoTilesPage() {
       if (countdown > 1) {
         setCountdown((c) => c - 1);
       } else {
+        if (song.audioUrl) startBackingTrack(song.audioUrl, countdownReason === 'start');
         phaseRef.current = 'playing';
         setPhase('playing');
         startLoop();
@@ -259,7 +265,12 @@ function PianoTilesPage() {
 
   useEffect(() => () => {
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    stopBackingTrack();
   }, []);
+
+  useEffect(() => {
+    setBackingTrackMuted(muted);
+  }, [muted]);
 
   const handleLaneDown = async (lane: number) => {
     if (!songReady || isClosed || blockedMsg) return;
