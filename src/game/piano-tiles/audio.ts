@@ -1,3 +1,5 @@
+import type { SongStyle } from './songs';
+
 let audioCtx: AudioContext | null = null;
 
 function getCtx(): AudioContext | null {
@@ -51,6 +53,95 @@ export function playPianoNote(midi: number, muted = false): void {
     osc.start(now);
     osc.stop(now + 0.8);
   }
+}
+
+/** Plays a track note: acoustic piano for classical, or synth lead + 808 sub-bass + beat for modern tracks. */
+export function playTrackNote(
+  midi: number,
+  style: SongStyle,
+  stepIndex: number,
+  bassMidi?: number,
+  muted = false
+): void {
+  if (muted) return;
+  if (style === 'classical') {
+    playPianoNote(midi, false);
+    return;
+  }
+  const ctx = getCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  // Bright modern synth/piano lead
+  playPianoNote(midi, false);
+
+  // Punchy 808 / sub-bass layer
+  const subFreq = midiToFreq(bassMidi ?? Math.max(33, midi - 24));
+  const bassOsc = ctx.createOscillator();
+  const bassGain = ctx.createGain();
+  bassOsc.type = style === 'phonk' ? 'triangle' : 'sine';
+  bassOsc.frequency.setValueAtTime(subFreq * 1.15, now);
+  bassOsc.frequency.exponentialRampToValueAtTime(subFreq, now + 0.04);
+  bassGain.gain.setValueAtTime(0.001, now);
+  bassGain.gain.linearRampToValueAtTime(style === 'phonk' ? 0.42 : 0.36, now + 0.01);
+  bassGain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+  bassOsc.connect(bassGain);
+  bassGain.connect(ctx.destination);
+  bassOsc.start(now);
+  bassOsc.stop(now + 0.44);
+
+  // Beat pulse: kick on even steps, crisp hi-hat on odd steps
+  if (stepIndex % 2 === 0) {
+    const kickOsc = ctx.createOscillator();
+    const kickGain = ctx.createGain();
+    kickOsc.type = 'sine';
+    kickOsc.frequency.setValueAtTime(145, now);
+    kickOsc.frequency.exponentialRampToValueAtTime(42, now + 0.11);
+    kickGain.gain.setValueAtTime(0.38, now);
+    kickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    kickOsc.connect(kickGain);
+    kickGain.connect(ctx.destination);
+    kickOsc.start(now);
+    kickOsc.stop(now + 0.15);
+  } else {
+    const hatLen = Math.ceil(ctx.sampleRate * 0.045);
+    const hatBuf = ctx.createBuffer(1, hatLen, ctx.sampleRate);
+    const data = hatBuf.getChannelData(0);
+    for (let i = 0; i < hatLen; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.012));
+    }
+    const hatSrc = ctx.createBufferSource();
+    hatSrc.buffer = hatBuf;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 6500;
+    const hatGain = ctx.createGain();
+    hatGain.gain.value = 0.11;
+    hatSrc.connect(hp);
+    hp.connect(hatGain);
+    hatGain.connect(ctx.destination);
+    hatSrc.onended = () => { hatSrc.disconnect(); hp.disconnect(); hatGain.disconnect(); };
+    hatSrc.start(now);
+  }
+}
+
+/** Crisp tone for 3 · 2 · 1 countdown steps. */
+export function playCountdownTick(step: number, muted = false): void {
+  if (muted) return;
+  const ctx = getCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(step === 1 ? 880 : 620, now);
+  g.gain.setValueAtTime(0.001, now);
+  g.gain.linearRampToValueAtTime(0.22, now + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+  osc.connect(g);
+  g.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.2);
 }
 
 export function playWrongNote(muted = false): void {

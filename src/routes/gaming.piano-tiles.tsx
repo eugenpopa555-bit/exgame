@@ -10,6 +10,8 @@ import { useI18n } from '@/lib/i18n';
 import { useGameOpen, useGameSchedules } from '@/lib/game-schedule';
 import { recordGamePlay } from '@/lib/game-plays.functions';
 import {
+  COUNTDOWN_SECONDS,
+  COUNTDOWN_STEP_MS,
   CROWNS_FOR_VOUCHER,
   PIANO_SONGS,
   crownsForScore,
@@ -18,7 +20,7 @@ import {
   speedForProgress,
   trophiesForScore,
 } from '@/game/piano-tiles/songs';
-import { playApplause, playCrownFanfare, playPianoNote, playWrongNote } from '@/game/piano-tiles/audio';
+import { playApplause, playCountdownTick, playCrownFanfare, playTrackNote, playWrongNote } from '@/game/piano-tiles/audio';
 import '@/game/piano-tiles/piano.css';
 import { readNextPianoSong, rememberPianoSong } from '@/game/piano-tiles/song-history';
 
@@ -45,7 +47,8 @@ interface Tile {
   missed?: boolean;
 }
 
-type Phase = 'ready' | 'playing' | 'lost' | 'celebrating';
+type Phase = 'ready' | 'countdown' | 'playing' | 'lost' | 'celebrating';
+type CountdownReason = 'start' | 'trophies';
 type VoucherResult = null | 'recorded' | 'test' | 'alreadyWon' | 'error';
 
 const VISIBLE_ROWS = 4.25;
@@ -80,6 +83,8 @@ function PianoTilesPage() {
   const song = PIANO_SONGS[songIdx] ?? PIANO_SONGS[0];
   if (!song) throw new Error('Piano song catalog is empty');
   const [phase, setPhase] = useState<Phase>('ready');
+  const [countdown, setCountdown] = useState<number>(COUNTDOWN_SECONDS);
+  const [countdownReason, setCountdownReason] = useState<CountdownReason>('start');
   const [score, setScore] = useState(0);
   const [muted, setMuted] = useState(false);
   const [wrongLane, setWrongLane] = useState<number | null>(null);
@@ -120,6 +125,8 @@ function PianoTilesPage() {
     setSongIdx(nextIndex);
     if (remember && userId) rememberPianoSong(window.localStorage, userId, nextIndex);
     setScore(0);
+    setCountdown(COUNTDOWN_SECONDS);
+    setCountdownReason('start');
     setWrongLane(null);
     setVoucherResult(null);
     setBlockedMsg(null);
@@ -227,12 +234,28 @@ function PianoTilesPage() {
   useEffect(() => {
     if (phase !== 'celebrating') return;
     const timer = window.setTimeout(() => {
-      phaseRef.current = 'playing';
-      setPhase('playing');
-      startLoop();
+      setCountdownReason('trophies');
+      setCountdown(COUNTDOWN_SECONDS);
+      phaseRef.current = 'countdown';
+      setPhase('countdown');
     }, 2400);
     return () => window.clearTimeout(timer);
-  }, [phase, startLoop]);
+  }, [phase]);
+
+  useEffect(() => {
+    if (phase !== 'countdown') return;
+    playCountdownTick(countdown, mutedRef.current);
+    const timer = window.setTimeout(() => {
+      if (countdown > 1) {
+        setCountdown((c) => c - 1);
+      } else {
+        phaseRef.current = 'playing';
+        setPhase('playing');
+        startLoop();
+      }
+    }, COUNTDOWN_STEP_MS);
+    return () => window.clearTimeout(timer);
+  }, [phase, countdown, startLoop]);
 
   useEffect(() => () => {
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
@@ -240,7 +263,7 @@ function PianoTilesPage() {
 
   const handleLaneDown = async (lane: number) => {
     if (!songReady || isClosed || blockedMsg) return;
-    if (phaseRef.current === 'lost' || phaseRef.current === 'celebrating') return;
+    if (phaseRef.current === 'lost' || phaseRef.current === 'celebrating' || phaseRef.current === 'countdown') return;
 
     const nextTile = tilesRef.current.find((t) => !t.hit);
     if (!nextTile) return;
@@ -259,14 +282,21 @@ function PianoTilesPage() {
           return;
         }
       }
-      phaseRef.current = 'playing';
-      setPhase('playing');
       nextTile.hit = true;
       if (userId) rememberPianoSong(window.localStorage, userId, songIdx);
       scoreRef.current = 1;
       setScore(1);
-      playPianoNote(song.notes[nextTile.noteIndex] ?? 69, mutedRef.current);
-      startLoop();
+      playTrackNote(
+        song.notes[nextTile.noteIndex] ?? 69,
+        song.style,
+        nextTile.noteIndex,
+        song.bassNotes?.[nextTile.noteIndex],
+        mutedRef.current
+      );
+      setCountdownReason('start');
+      setCountdown(COUNTDOWN_SECONDS);
+      phaseRef.current = 'countdown';
+      setPhase('countdown');
       return;
     }
 
@@ -279,7 +309,13 @@ function PianoTilesPage() {
     const newScore = scoreRef.current + 1;
     scoreRef.current = newScore;
     setScore(newScore);
-    playPianoNote(song.notes[nextTile.noteIndex] ?? 69, mutedRef.current);
+    playTrackNote(
+      song.notes[nextTile.noteIndex] ?? 69,
+      song.style,
+      nextTile.noteIndex,
+      song.bassNotes?.[nextTile.noteIndex],
+      mutedRef.current
+    );
 
     const newCrowns = crownsForScore(newScore, song.notes.length);
     if (newCrowns > crownsRef.current) {
@@ -400,6 +436,19 @@ function PianoTilesPage() {
             <h2 className="font-display text-2xl">{L('BRAVO! 3 COROANE', 'БРАВО! 3 КОРОНЫ')}</h2>
             <Trophy className="mx-auto h-12 w-12 text-gold" />
             <p className="font-display text-sm">{L('URMEAZĂ TROFEELE!', 'ВПЕРЕДИ ТРОФЕИ!')}</p>
+          </div>
+        </div>
+      )}
+
+      {phase === 'countdown' && (
+        <div className="piano-overlay pointer-events-none" role="status" aria-live="assertive">
+          <div className="space-y-2 text-center">
+            <p className="font-display text-sm tracking-widest text-gold uppercase">
+              {countdownReason === 'trophies'
+                ? L('TROFEE · VITEZĂ MAXIMĂ', 'ТРОФЕИ · МАКС. СКОРОСТЬ')
+                : L('PREGĂTEȘTE-TE', 'ПРИГОТОВЬСЯ')}
+            </p>
+            <div key={countdown} className="piano-countdown-digit">{countdown}</div>
           </div>
         </div>
       )}

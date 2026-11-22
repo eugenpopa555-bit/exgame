@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readNextPianoSong, rememberPianoSong } from '@/game/piano-tiles/song-history';
+import { PIANO_SONGS } from '@/game/piano-tiles/songs';
 
 function storage() {
   const values = new Map<string, string>();
@@ -23,11 +24,12 @@ describe('Piano re-entry songs', () => {
     rememberPianoSong(device, 'a', 3);
     expect(readNextPianoSong(device, 'a')).toBe(4);
   });
-  it('keeps different players separate and rotates the six-song catalog', () => {
+  it('keeps different players separate and rotates the full song catalog', () => {
     const device = storage();
-    rememberPianoSong(device, 'a', 4);
+    const lastIndex = PIANO_SONGS.length - 1;
+    rememberPianoSong(device, 'a', lastIndex - 1);
     expect(readNextPianoSong(device, 'b')).toBe(0);
-    rememberPianoSong(device, 'a', 5);
+    rememberPianoSong(device, 'a', lastIndex);
     expect(readNextPianoSong(device, 'a')).toBe(0);
   });
   it('falls back safely when saved song indexes are invalid', () => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  COUNTDOWN_SECONDS,
   CROWNS_FOR_VOUCHER,
   PIANO_SONGS,
   crownsForScore,
@@ -53,5 +54,14 @@ describe('EX Piano Tiles rules', () => {
     expect(PIANO_SONGS[1]?.baseSpeed).toBeGreaterThan(PIANO_SONGS[0]?.baseSpeed ?? 0);
     expect(PIANO_SONGS[PIANO_SONGS.length - 1]?.baseSpeed).toBeGreaterThan(PIANO_SONGS[0]?.baseSpeed ?? 0);
     expect(nextSongIndex(PIANO_SONGS.length - 1)).toBe(0);
+  });
+
+  it('includes modern bass tracks with basslines and a 3-second countdown', () => {
+    expect(COUNTDOWN_SECONDS).toBe(3);
+    const modernTracks = PIANO_SONGS.filter((s) => s.style !== 'classical');
+    expect(modernTracks.length).toBeGreaterThanOrEqual(6);
+    for (const track of modernTracks) {
+      expect(track.bassNotes?.length).toBe(track.notes.length);
+    }
   });
 });
