@@ -17,6 +17,7 @@ import { useServerFn } from '@tanstack/react-start';
 import { Users } from 'lucide-react';
 import { GameShare } from '@/components/exg/GameShare';
 import { getGamePlayCounts } from '@/lib/game-plays.functions';
+import { isGameVisible, useGameSchedules } from '@/lib/game-schedule';
 import { useAuth } from '@/lib/auth';
 import { WheelWinners } from '@/components/exg/WheelWinners';
 import snowCap from '@/assets/winter-snow-cap.png';
@@ -40,6 +41,8 @@ function GamingCatalog() {
   const { userId } = useAuth();
   const fetchCounts = useServerFn(getGamePlayCounts);
   const { data: counts } = useQuery({ queryKey: ['game-play-counts'], queryFn: () => fetchCounts(), enabled: !!userId, staleTime: 60_000 });
+  const schedules = useGameSchedules();
+  const visibleGames = GAME_CATALOG.filter((game) => isGameVisible(schedules.data, game.id));
 
   return <main className="winter-shop relative isolate min-h-dvh px-4 pb-28 pt-3">
     {winter && <WinterSnow />}
@@ -55,7 +58,11 @@ function GamingCatalog() {
         <h2 className="mt-2 font-display text-2xl">{L('ALEGE JOCUL', 'ВЫБЕРИ ИГРУ')}</h2>
       </div>
       <div className="game-catalog" aria-label={L('Jocuri disponibile', 'Доступные игры')}>
-        {GAME_CATALOG.map(game => <article key={game.id} className="game-card winter-panel relative">
+        {visibleGames.length === 0 ? (
+          <p className="glass-card col-span-full p-6 text-center text-sm text-muted-foreground">
+            {L('Momentan nu sunt jocuri disponibile.', 'Сейчас нет доступных игр.')}
+          </p>
+        ) : visibleGames.map(game => <article key={game.id} className="game-card winter-panel relative">
           <Link to={game.to} className="game-card-cover" aria-label={L(`Deschide ${game.titleRo}`, `Открыть ${game.titleRu}`)}>
             {game.id === 'lucky-wheel' && winter
               ? <img src={wheelCover} alt={L('Roata norocului: 110, 572, 1166 și 2398 diamante', 'Колесо удачи: 110, 572, 1166 и 2398 алмазов')} width={768} height={768} />

@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
+import { isGameVisible, useGameSchedules } from '@/lib/game-schedule';
 import { Button } from '@/components/ui/button';
 import { StoredAvatar } from '@/components/exg/Img';
 import { LobbyScene } from '@/game/last-zone/LobbyScene';
@@ -69,6 +70,8 @@ function LastZonePage() {
   const navigate = useNavigate();
   const L = (ro: string, ru: string) => (lang === 'ru' ? ru : ro);
   const landscape = useLandscape();
+  const schedules = useGameSchedules();
+  const visible = isGameVisible(schedules.data, 'last-zone');
 
   const [modeId, setModeId] = useState<LastZoneModeId>('battle-royale');
   const [squadSize, setSquadSize] = useState<SquadSize>('solo');
@@ -158,6 +161,18 @@ function LastZonePage() {
       </Button>
     </section>
   ) : null;
+
+  if (!visible) {
+    return (
+      <section className="lz-rotate-screen" role="alert">
+        <h1>{L('JOC INDISPONIBIL', 'ИГРА НЕДОСТУПНА')}</h1>
+        <p>{L('Acest joc este ascuns momentan de administrator.', 'Эта игра временно скрыта администратором.')}</p>
+        <Button asChild variant="secondary">
+          <Link to="/gaming">{L('Înapoi la jocuri', 'Назад к играм')}</Link>
+        </Button>
+      </section>
+    );
+  }
 
   if (inMatch) {
     return (

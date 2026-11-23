@@ -946,6 +946,7 @@ export type Database = {
           open_until: string
           reward_mode: string
           updated_at: string
+          visible: boolean
         }
         Insert: {
           always_open?: boolean
@@ -957,6 +958,7 @@ export type Database = {
           open_until?: string
           reward_mode?: string
           updated_at?: string
+          visible?: boolean
         }
         Update: {
           always_open?: boolean
@@ -968,6 +970,7 @@ export type Database = {
           open_until?: string
           reward_mode?: string
           updated_at?: string
+          visible?: boolean
         }
         Relationships: []
       }

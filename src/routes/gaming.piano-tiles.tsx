@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Crown, Music, RotateCcw, SkipForward, Trophy, Volume2, VolumeX } from 'lucide-react';
 import { useServerFn } from '@tanstack/react-start';
@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
-import { useGameOpen, useGameSchedules } from '@/lib/game-schedule';
+import { isGameVisible, useGameOpen, useGameSchedules } from '@/lib/game-schedule';
 import { recordGamePlay } from '@/lib/game-plays.functions';
 import {
   COUNTDOWN_SECONDS,
@@ -73,6 +73,7 @@ function PianoTilesPage() {
   const { userId } = useAuth();
   const schedules = useGameSchedules();
   const openQuery = useGameOpen('piano-tiles');
+  const visible = isGameVisible(schedules.data, 'piano-tiles');
   const trackPlay = useServerFn(recordGamePlay);
   const queryClient = useQueryClient();
 
@@ -356,6 +357,15 @@ function PianoTilesPage() {
 
   return (
     <main className="piano-stage" aria-label="EX Piano Tiles">
+      {!visible && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-background/95 p-6">
+          <div className="glass-card max-w-xs space-y-3 p-6 text-center">
+            <div className="text-4xl">🔒</div>
+            <h2 className="text-xl">{L('Jocul nu este disponibil', 'Игра недоступна')}</h2>
+            <Link to="/gaming" className="inline-block text-primary">{L('Înapoi la jocuri', 'Назад к играм')}</Link>
+          </div>
+        </div>
+      )}
       <div className="piano-topbar">
         <Button
           variant="secondary"

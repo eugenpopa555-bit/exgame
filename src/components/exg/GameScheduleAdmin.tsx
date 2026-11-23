@@ -5,9 +5,9 @@ import { useI18n } from '@/lib/i18n';
 import { useGameSchedules, type GameSchedule } from '@/lib/game-schedule';
 import { field } from './ui';
 import { Button } from '@/components/ui/button';
-import { Gem, FlaskConical } from 'lucide-react';
+import { Eye, EyeOff, Gem, FlaskConical } from 'lucide-react';
 
-const NAMES: Record<string, string> = { 'diamond-racing': 'EX DIAMOND RACING', 'lucky-wheel': 'Roata norocului', 'piano-tiles': 'EX PIANO TILES' };
+const NAMES: Record<string, string> = { 'diamond-racing': 'EX DIAMOND RACING', 'lucky-wheel': 'Roata norocului', 'piano-tiles': 'EX PIANO TILES', 'last-zone': 'EX LAST ZONE' };
 
 export function GameScheduleAdmin() {
   const q = useGameSchedules();
@@ -24,15 +24,23 @@ function Row({ s, onSaved }: { s: GameSchedule; onSaved: () => void }) {
   const save = async () => {
     setBusy(true);
     try {
-      const { data, error } = await supabase.from('game_schedules').update({ enabled: v.enabled, mode: v.mode, reward_mode: v.reward_mode, always_open: v.always_open, open_from: v.open_from, open_until: v.open_until, days: v.days, updated_at: new Date().toISOString() }).eq('game', s.game).select('game');
+      const { data, error } = await supabase.from('game_schedules').update({ enabled: v.enabled, visible: v.visible, mode: v.mode, reward_mode: v.reward_mode, always_open: v.always_open, open_from: v.open_from, open_until: v.open_until, days: v.days, updated_at: new Date().toISOString() }).eq('game', s.game).select('game');
       if (error || !data?.length) toast.error(ru ? 'Не удалось сохранить настройки.' : 'Setările nu au putut fi salvate.'); else { toast.success(ru ? 'Сохранено' : 'Salvat'); onSaved(); }
     } finally { setBusy(false); }
   };
   const chip = (on: boolean) => `rounded-full px-3 py-1 text-xs ${on ? 'bg-primary text-primary-foreground' : 'border border-border'}`;
   return (
     <div className="glass-card space-y-3 p-4 text-sm">
-      <div className="flex items-center justify-between"><b>{NAMES[s.game]}</b>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <b>{NAMES[s.game] ?? s.game}</b>
+          {!v.visible && <span className="rounded-full bg-destructive/20 px-2 py-0.5 text-[11px] font-medium text-destructive">{ru ? 'Скрыта' : 'Ascuns'}</span>}
+        </div>
         <label className="flex items-center gap-2"><input type="checkbox" checked={v.enabled} onChange={e => setV({ ...v, enabled: e.target.checked })} />{ru ? 'Включена' : 'Activ'}</label></div>
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant={v.visible ? 'default' : 'outline'} aria-pressed={v.visible} onClick={() => setV({ ...v, visible: true })}><Eye />{ru ? 'Показывать в Играх' : 'Vizibil în Jocuri'}</Button>
+        <Button size="sm" variant={!v.visible ? 'destructive' : 'outline'} aria-pressed={!v.visible} onClick={() => setV({ ...v, visible: false })}><EyeOff />{ru ? 'Скрыть от игроков' : 'Ascunde de jucători'}</Button>
+      </div>
       <div className="flex gap-2">
         <Button variant="ghost" size="sm" className={chip(v.mode === 'daily')} onClick={() => setV({ ...v, mode: 'daily' })}>{ru ? '1 раз в день' : 'O dată pe zi'}</Button>
         <Button variant="ghost" size="sm" className={chip(v.mode === 'unlimited')} onClick={() => setV({ ...v, mode: 'unlimited' })}>{ru ? 'Без лимита' : 'Nelimitat'}</Button>
