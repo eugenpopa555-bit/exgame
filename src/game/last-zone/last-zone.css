@@ -321,27 +321,62 @@
   z-index: 2;
 }
 
-/* Portrait orientation prompt */
-@media (orientation: portrait) and (max-width: 767px) {
-  .lz-left-rail {
-    width: 112px;
-  }
-  .lz-rail-btn {
-    padding: 5px 8px;
-    font-size: 10px;
-  }
-  .lz-start-cluster {
-    width: 184px;
-  }
-  .lz-start-btn {
-    height: 42px;
-    font-size: 16px;
-  }
-  .lz-bottom-nav {
-    padding: 3px 4px;
-  }
-  .lz-bottom-tab {
-    padding: 4px 6px;
-    font-size: 9px;
-  }
+/* Portrait orientation blocker (matches EX Diamond Racing) */
+.lz-rotate-screen {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--winter-deep, #070a18);
+  text-align: center;
+}
+.lz-phone-stage {
+  display: grid;
+  place-items: center;
+  width: 120px;
+  height: 120px;
+  margin-bottom: 20px;
+  flex-shrink: 0;
+}
+.lz-phone {
+  position: relative;
+  width: 45px;
+  height: 78px;
+  border: 3px solid var(--winter-ice, #7dd3fc);
+  border-radius: 8px;
+  box-shadow:
+    0 0 16px color-mix(in oklab, var(--winter-ice, #7dd3fc) 28%, transparent),
+    inset 0 0 10px color-mix(in oklab, var(--winter-ice, #7dd3fc) 12%, transparent);
+  animation: lz-phone-rotate 2s ease-in-out infinite;
+}
+.lz-phone span {
+  display: block;
+  width: 15px;
+  height: 3px;
+  margin: 4px auto;
+  border-radius: 3px;
+  background: var(--winter-ice, #7dd3fc);
+}
+.lz-rotate-screen h1 {
+  margin: 0;
+  max-width: 100%;
+  font-size: 25px;
+  line-height: 1.25;
+  color: var(--winter-snow, #f8fafc);
+}
+.lz-rotate-screen p {
+  max-width: 310px;
+  margin: 12px 0;
+  color: var(--muted-foreground);
+}
+@keyframes lz-phone-rotate {
+  0%, 25% { transform: rotate(0); }
+  65%, 100% { transform: rotate(90deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lz-phone { animation: none; }
 }

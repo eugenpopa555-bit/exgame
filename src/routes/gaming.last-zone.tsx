@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
+import { Button } from '@/components/ui/button';
 import { StoredAvatar } from '@/components/exg/Img';
 import { LobbyScene } from '@/game/last-zone/LobbyScene';
 import { MatchHost } from '@/game/last-zone/MatchHost';
@@ -50,11 +51,24 @@ export const Route = createFileRoute('/gaming/last-zone')({
   component: LastZonePage,
 });
 
+function useLandscape() {
+  const [landscape, setLandscape] = useState(true);
+  useEffect(() => {
+    const query = window.matchMedia('(orientation: landscape)');
+    const update = () => setLandscape(query.matches);
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+  return landscape;
+}
+
 function LastZonePage() {
   const { userId, profile, membership } = useAuth();
   const { lang } = useI18n();
   const navigate = useNavigate();
   const L = (ro: string, ru: string) => (lang === 'ru' ? ru : ro);
+  const landscape = useLandscape();
 
   const [modeId, setModeId] = useState<LastZoneModeId>('battle-royale');
   const [squadSize, setSquadSize] = useState<SquadSize>('solo');
@@ -74,6 +88,12 @@ function LastZonePage() {
   useEffect(() => {
     setSettings(loadLastZoneSettings(userId));
   }, [userId]);
+
+  useEffect(() => {
+    if (!landscape && matching) {
+      setMatching(false);
+    }
+  }, [landscape, matching]);
 
   const updateSettings = (next: LastZoneSettings) => {
     setSettings(next);
@@ -101,9 +121,16 @@ function LastZonePage() {
   }, [matching]);
 
   const handleStart = () => {
+    if (!landscape) return;
     if (matching) {
       setMatching(false);
       return;
+    }
+    try {
+      const orientation = screen.orientation as ScreenOrientation & { lock?: (orientation: string) => Promise<void> };
+      void orientation.lock?.('landscape');
+    } catch {
+      /* browsers without orientation locking use the rotation gate */
     }
     if (mode.offlineReady) {
       setInMatch(true);
@@ -112,23 +139,49 @@ function LastZonePage() {
     setMatching(true);
   };
 
+  const rotateOverlay = !landscape ? (
+    <section className="lz-rotate-screen" role="alert">
+      <div className="lz-phone-stage" aria-hidden="true">
+        <div className="lz-phone">
+          <span />
+        </div>
+      </div>
+      <h1>{L('ÎNTOARCE TELEFONUL', 'ПОВЕРНИ ТЕЛЕФОН')}</h1>
+      <p>
+        {L(
+          'Întoarce telefonul pe orizontală pentru a intra în EX LAST ZONE!',
+          'Поверни телефон горизонтально, чтобы войти в EX LAST ZONE!',
+        )}
+      </p>
+      <Button asChild variant="ghost">
+        <Link to="/gaming">{L('Înapoi la jocuri', 'Назад к играм')}</Link>
+      </Button>
+    </section>
+  ) : null;
+
   if (inMatch) {
     return (
-      <MatchHost
-        mode={mode}
-        settings={settings}
-        lang={lang}
-        onExit={() => {
-          setInMatch(false);
-          setMatching(false);
-        }}
-      />
+      <>
+        <MatchHost
+          mode={mode}
+          settings={settings}
+          lang={lang}
+          onExit={() => {
+            setInMatch(false);
+            setMatching(false);
+          }}
+        />
+        {rotateOverlay}
+      </>
     );
   }
 
   return (
     <div className="lz-root">
       <LobbyScene hasTeammate={hasTeammate} graphics={settings.graphics} />
+      {rotateOverlay}
+      {landscape && (
+        <>
 
       {/* Character nameplate */}
       <div className="lz-char-plate">
@@ -313,6 +366,8 @@ function LastZonePage() {
           onChange={updateSettings}
           onClose={() => setShowSettings(false)}
         />
+      )}
+        </>
       )}
     </div>
   );
