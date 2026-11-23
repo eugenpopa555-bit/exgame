@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ShieldAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useAuth } from '@/lib/auth';
 import type { LastZoneMode, LastZoneSettings } from './modes';
-import './engine/styles/main.css';
+import { BattleRoyaleEngine } from './br/BattleRoyaleEngine';
+import { BattleRoyaleHud } from './br/BattleRoyaleHud';
+import type { HudSnapshot } from './br/types';
 
 interface MatchHostProps {
   mode: LastZoneMode;
@@ -13,49 +16,41 @@ interface MatchHostProps {
 
 export function MatchHost({ mode, settings, lang, onExit }: MatchHostProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const uiRef = useRef<HTMLDivElement>(null);
+  const engineRef = useRef<BattleRoyaleEngine | null>(null);
+  const { session, profile } = useAuth();
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [hud, setHud] = useState<HudSnapshot | null>(null);
+  const [matchKey, setMatchKey] = useState(0);
   const L = (ro: string, ru: string) => (lang === 'ru' ? ru : ro);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    const uiRoot = uiRef.current;
-    if (!canvas || !uiRoot) return;
+    if (!canvas) return;
 
     let disposed = false;
-    let activeGame: { dispose?: () => void } | null = null;
+    setStatus('loading');
+    setErrorMsg(null);
+
+    const playerId = session?.user?.id ?? `guest-${Math.random().toString(36).slice(2, 8)}`;
+    const playerName = profile?.ff_nickname || 'EX Player';
+
+    const engine = new BattleRoyaleEngine({
+      canvas,
+      mode,
+      settings,
+      playerId,
+      playerName,
+      onHudUpdate: (snap) => {
+        if (!disposed) setHud(snap);
+      },
+    });
+    engineRef.current = engine;
 
     (async () => {
       try {
-        const { createGame } = await import('./engine/core/engine.js');
-        if (disposed) return;
-        const { game, loading } = await createGame({ canvas, uiRoot });
-        if (disposed) {
-          game.dispose?.();
-          return;
-        }
-        activeGame = game;
-
-        // Apply sensitivity from EX LAST ZONE settings if camera/input exposes it
-        const look = game.services?.get?.('pointerLook') as { sensitivity?: number } | undefined;
-        if (look && typeof look.sensitivity === 'number') {
-          look.sensitivity = 0.001 + (settings.sensitivityGeneral / 100) * 0.004;
-        }
-
-        await loading.warmup(game);
-        if (disposed) {
-          game.dispose?.();
-          return;
-        }
-        game.start();
-        await loading.hide();
-
-        // Drop straight into gameplay without showing the old standalone menu
-        const menu = game.getSystem?.('menu') as { close?: () => void } | undefined;
-        menu?.close?.();
-
-        setStatus('ready');
+        await engine.init();
+        if (!disposed) setStatus('ready');
       } catch (err) {
         if (!disposed) {
           setErrorMsg(err instanceof Error ? err.message : String(err));
@@ -66,18 +61,24 @@ export function MatchHost({ mode, settings, lang, onExit }: MatchHostProps) {
 
     return () => {
       disposed = true;
-      try {
-        activeGame?.dispose?.();
-      } catch {
-        // ignore teardown errors
-      }
+      engineRef.current = null;
+      engine.dispose();
     };
-  }, [settings.sensitivityGeneral]);
+  }, [mode, settings, session?.user?.id, profile?.ff_nickname, matchKey]);
 
   return (
-    <div className="lz-match-host" data-last-zone-match={status}>
+    <div className="lz-match-host" data-last-zone-match={status} data-scene-ready={status === 'ready' ? 'true' : 'false'}>
       <canvas ref={canvasRef} className="lz-match-canvas" />
-      <div ref={uiRef} className="lz-match-ui" />
+
+      {status === 'ready' && hud && (
+        <BattleRoyaleHud
+          hud={hud}
+          engine={engineRef.current}
+          lang={lang}
+          onExit={onExit}
+          onRestart={() => setMatchKey((k) => k + 1)}
+        />
+      )}
 
       {/* Always-accessible Lobby Return + Mode badge */}
       <div className="pointer-events-none fixed left-3 top-[max(8px,env(safe-area-inset-top))] z-40 flex items-center gap-2">
@@ -99,7 +100,7 @@ export function MatchHost({ mode, settings, lang, onExit }: MatchHostProps) {
       {status === 'loading' && (
         <div className="fixed inset-0 z-30 flex flex-col items-center justify-center gap-3 bg-[#0a0816]/95 text-center">
           <p className="font-display text-2xl italic tracking-wider text-amber-300">EX LAST ZONE</p>
-          <p className="text-sm text-slate-300">{L('Se încarcă harta 3D și armele…', 'Загрузка 3D-карты и оружия…')}</p>
+          <p className="text-sm text-slate-300">{L('Se încarcă personajele 3D și insula…', 'Загрузка 3D-персонажей и острова…')}</p>
         </div>
       )}
 
