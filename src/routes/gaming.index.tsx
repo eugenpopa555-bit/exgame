@@ -11,6 +11,7 @@ import wheelCover from '@/assets/lucky-wheel-nexus-cover.jpg';
 import racingCover from '@/assets/diamond-racing-cover.jpg';
 import racingCdn from '@/assets/diamond-racing-cover.jpg.asset.json';
 import pianoCover from '@/assets/piano-tiles-cover.png.asset.json';
+import lastZoneCover from '@/assets/last-zone-cover.png.asset.json';
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { Users } from 'lucide-react';
@@ -62,13 +63,15 @@ function GamingCatalog() {
                 ? <img src={racingCover} alt={L('Mașină sport albastră și diamante pe un traseu de iarnă', 'Синий спортивный автомобиль и алмазы на зимней трассе')} width={1024} height={1024} loading="lazy" />
                 : game.id === 'piano-tiles'
                   ? <img src={pianoCover.url} alt={L('Clape de pian, patru coloane și trei coroane', 'Клавиши пианино, четыре дорожки и три короны')} width={1254} height={1254} loading="lazy" />
+                  : game.id === 'last-zone'
+                    ? <img src={lastZoneCover.url} alt={L('EX Last Zone: portal luminos și arenă Battle Royale 3D', 'EX Last Zone: сияющий портал и 3D-арена королевской битвы')} width={1024} height={1024} loading="lazy" />
                 : <span className="game-card-neutral" aria-hidden="true"><RotateCcw /></span>}
           </Link>
           <h3 className="game-card-title">{lang === 'ru' ? game.titleRu : game.titleRo}</h3>
           <p className="game-card-detail">{lang === 'ru' ? game.detailRu : game.detailRo}</p>
           <div className="game-card-community">
             <p className="game-card-count"><Users className="h-4 w-4 shrink-0" aria-hidden /><span>{counts ? `${counts[game.id] ?? 0} ${L('jucători au jucat', 'игроков играли')}` : '—'}</span></p>
-            <GameShare path={game.to} title={lang === 'ru' ? game.titleRu : game.titleRo} image={game.id === 'lucky-wheel' ? wheelCover : game.id === 'piano-tiles' ? pianoCover.url : racingCdn.url} />
+            <GameShare path={game.to} title={lang === 'ru' ? game.titleRu : game.titleRo} image={game.id === 'lucky-wheel' ? wheelCover : game.id === 'piano-tiles' ? pianoCover.url : game.id === 'last-zone' ? lastZoneCover.url : racingCdn.url} />
           </div>
           <Button asChild className="game-play">
             <Link to={game.to}>

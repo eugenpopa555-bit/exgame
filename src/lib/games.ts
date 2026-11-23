@@ -23,4 +23,12 @@ export const GAME_CATALOG = [
     detailRo: '3 coroane · Viteză maximă → Voucher săptămânal',
     detailRu: '3 короны · Макс. скорость → Недельный ваучер',
   },
+  {
+    id: 'last-zone',
+    to: '/gaming/last-zone',
+    titleRo: 'EX LAST ZONE',
+    titleRu: 'EX LAST ZONE',
+    detailRo: 'Battle Royale 3D · Lobby 3D · Pe tot ecranul',
+    detailRu: '3D Королевская битва · 3D-лобби · На весь экран',
+  },
 ] as const;
