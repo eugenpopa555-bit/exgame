@@ -16,13 +16,13 @@ export const readWallet = createServerFn({method:'POST'}).middleware([requireSup
     context.supabase.from('prize_wallet_ledger').select('id,amount,kind,created_at').eq('user_id',context.userId).order('created_at',{ascending:false}).limit(50),
   ]);
   if(wallet.error||withdrawals.error||ledger.error) throw Error('EX GAMING: portofel indisponibil / кошелёк недоступен');
-  const prize=z.object({id:z.string().uuid(),game:z.string(),diamonds:z.number().int().nonnegative(),prize_label:z.string().nullable(),created_at:z.string()});
+  const prize=z.object({id:z.string().uuid(),source:z.enum(['game','activity']).default('game'),game:z.string(),diamonds:z.number().int().nonnegative(),prize_label:z.string().nullable(),created_at:z.string()});
   const amount=z.number().int().nonnegative();
   const summary=z.object({balance:amount,totalWon:amount,unbanked:amount,reserved:amount,delivered:amount,managedPending:amount,prizes:z.array(prize),vouchers:z.array(prize)}).parse(wallet.data);
   return {...summary,withdrawals:withdrawals.data??[],ledger:ledger.data??[]};
 });
-export const bankPrize = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).validator((v:unknown)=>z.object({prize:z.string().uuid()}).parse(v)).handler(async({data,context})=>{
-  const {error}=await context.supabase.rpc('wallet_bank',{_prize:data.prize}); if(error) throw Error('Premiul a fost deja trimis sau este în livrare / Приз уже отправлен или доставляется'); return {ok:true};
+export const bankPrize = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).validator((v:unknown)=>z.object({prize:z.string().uuid(),source:z.enum(['game','activity']).default('game')}).parse(v)).handler(async({data,context})=>{
+  const {error}=await context.supabase.rpc('wallet_bank_reward',{_prize:data.prize,_source:data.source}); if(error) throw Error('Premiul nu poate fi salvat: este deja trimis sau în verificare / Приз нельзя сохранить: уже отправлен или проверяется'); return {ok:true};
 });
 export const withdrawWallet = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).validator((v:unknown)=>z.object({amount:z.union([z.literal(500),z.literal(1000),z.literal(1500),z.literal(2000),z.literal(2500),z.literal(6000)]),uid:z.string().min(1),key:z.string().uuid()}).parse(v)).handler(async({data,context})=>{
   const {data:id,error}=await context.supabase.rpc('wallet_withdraw',{_amount:data.amount,_uid:data.uid,_key:data.key}); if(error||!id) throw Error('Verifică soldul și contul Free Fire / Проверь баланс и аккаунт Free Fire'); return {id};

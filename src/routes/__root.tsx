@@ -30,6 +30,7 @@ import { CallPermissionWelcome } from '../components/exg/CallPermissions';
 import { MusicDock, MusicProvider } from '../components/exg/MusicPlayer';
 import { DraughtsInvites } from '../components/exg/DraughtsInvites';
 import { DraughtsRoomReturn } from '../components/exg/DraughtsRoomReturn';
+import { PrizeWallet } from '../components/exg/PrizeWallet';
 
 function NotFoundComponent() {
   return (
@@ -163,6 +164,7 @@ function RootComponent() {
           </AppFrame>
           <MusicDock />
           <DraughtsRoomReturn />
+          <PrizeWallet host />
           {!racing && <>
             <CallPermissionWelcome />
             <KwInvitePopup />

@@ -57,6 +57,7 @@ export type Database = {
           requested_at: string
           status: string
           user_id: string
+          wallet_banked: boolean
         }
         Insert: {
           decided_at?: string | null
@@ -68,6 +69,7 @@ export type Database = {
           requested_at?: string
           status?: string
           user_id: string
+          wallet_banked?: boolean
         }
         Update: {
           decided_at?: string | null
@@ -79,6 +81,7 @@ export type Database = {
           requested_at?: string
           status?: string
           user_id?: string
+          wallet_banked?: boolean
         }
         Relationships: [
           {
@@ -1776,6 +1779,7 @@ export type Database = {
       }
       prize_wallet_ledger: {
         Row: {
+          activity_claim_id: string | null
           amount: number
           created_at: string
           id: string
@@ -1785,6 +1789,7 @@ export type Database = {
           withdrawal_id: string | null
         }
         Insert: {
+          activity_claim_id?: string | null
           amount: number
           created_at?: string
           id?: string
@@ -1794,6 +1799,7 @@ export type Database = {
           withdrawal_id?: string | null
         }
         Update: {
+          activity_claim_id?: string | null
           amount?: number
           created_at?: string
           id?: string
@@ -1803,6 +1809,13 @@ export type Database = {
           withdrawal_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "prize_wallet_ledger_activity_claim_id_fkey"
+            columns: ["activity_claim_id"]
+            isOneToOne: true
+            referencedRelation: "activity_claims"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "prize_wallet_ledger_prize_id_fkey"
             columns: ["prize_id"]
@@ -3772,6 +3785,10 @@ export type Database = {
         Returns: Json
       }
       wallet_bank: { Args: { _prize: string }; Returns: boolean }
+      wallet_bank_reward: {
+        Args: { _prize: string; _source: string }
+        Returns: boolean
+      }
       wallet_decide: {
         Args: { _action: string; _id: string; _reference?: string }
         Returns: boolean

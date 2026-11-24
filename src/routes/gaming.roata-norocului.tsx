@@ -19,6 +19,7 @@ import blueIcicle from '@/assets/lucky-blue-icicle.png';
 import { useWinter } from '@/lib/season-provider';
 import { NewYearGarland } from '@/components/exg/NewYearDecor';
 import { WheelWinners } from '@/components/exg/WheelWinners';
+import { GamePrizeChoices } from '@/components/exg/GamePrizeChoices';
 
 export const Route = createFileRoute('/gaming/roata-norocului')({
   head: () => ({ meta: [
@@ -64,6 +65,7 @@ function Gaming() {
     if (!pending.current) return;
     setResult(pending.current); pending.current = null;
     setBusy(false); locked.current = false;
+    void client.invalidateQueries({ queryKey: ['prize-wallet', userId] });
     clearTimeout(completionTimer.current);
   };
   const start = async () => {
@@ -105,7 +107,8 @@ function Gaming() {
         {(error || status.isError) && <><p role="alert" className="text-sm text-destructive">{L('EX GAMING verifică încercarea. Nu trimite o nouă rotire.', 'EX GAMING проверяет попытку. Не запускай новое вращение.')}</p><Button variant="ghost" size="sm" disabled={status.isFetching} onClick={async () => { const response = await status.refetch(); if (response.isSuccess) setError(false); }}>{L('Verifică starea', 'Проверить статус')}</Button></>}
         {status.isLoading && userId && <p role="status">{L('Se verifică rotirea…', 'Проверяем вращение…')}</p>}
       </div>
-      {!!rewards.data?.length && <section className="mt-6 border-t border-border pt-4"><h3 className="font-display">{L('Premiile mele', 'Мои призы')}</h3>{rewards.data.map(item => <div key={item.id} className="flex justify-between gap-3 border-b border-border py-3 text-sm"><span>{item.diamonds} 💎</span><span>{item.status === 'delivered' ? L('Livrat', 'Доставлено') : item.status === 'failed' ? L('Livrare nereușită', 'Доставка не удалась') : item.status === 'review' ? L('În verificare EX GAMING', 'Проверка EX GAMING') : L('În așteptare', 'Ожидает доставки')}</span></div>)}</section>}
+      <GamePrizeChoices game="lucky-wheel" />
+      {!!rewards.data?.length && <section className="mt-6 border-t border-border pt-4"><h3 className="font-display">{L('Livrări separate', 'Отдельные доставки')}</h3>{rewards.data.map(item => <div key={item.id} className="flex justify-between gap-3 border-b border-border py-3 text-sm"><span>{item.diamonds} 💎</span><span>{item.status === 'delivered' ? L('Livrat', 'Доставлено') : item.status === 'failed' ? L('Livrare nereușită', 'Доставка не удалась') : item.status === 'review' ? L('În verificare EX GAMING', 'Проверка EX GAMING') : L('În așteptare', 'Ожидает доставки')}</span></div>)}</section>}
     </div>
   </main>;
 }

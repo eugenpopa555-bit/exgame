@@ -6,8 +6,8 @@ import { useI18n } from '@/lib/i18n';
 import { ACTIVITY_FLAME_DELAY, activityJourneyGuideKey, activitySwipePage } from '@/lib/activity-journey';
 import { FlameMascot } from './FlameMascot';
 
-export function ActivityJourney({ children, userId, streak, loaded, onBack }: {
-  children: ReactNode; userId: string | null; streak: number; loaded: boolean; onBack: () => void;
+export function ActivityJourney({ children, userId, streak, loaded, onBack, rewardControls }: {
+  children: ReactNode; userId: string | null; streak: number; loaded: boolean; onBack: () => void; rewardControls?: ReactNode;
 }) {
   const { lang } = useI18n();
   const L = (ro: string, ru: string) => lang === 'ru' ? ru : ro;
@@ -42,6 +42,7 @@ export function ActivityJourney({ children, userId, streak, loaded, onBack }: {
           <div className="activity-flame-content">
             <FlameMascot active={page === 1 && !guide} />
             {loaded ? <><strong className="activity-flame-count font-display text-gold">{streak}</strong><p className="text-base text-muted-foreground">{streak === 1 ? L('zi activă consecutivă', 'активный день подряд') : L('zile active consecutive', 'активных дней подряд')}</p><div className="activity-flame-milestones" aria-label={L('Progres spre 7 zile', 'Прогресс до 7 дней')}>{Array.from({ length: 7 }, (_, i) => <span key={i} className={i < streak ? 'activity-flame-day-done' : ''}>{i + 1}</span>)}</div></> : <p className="text-muted-foreground">{L('Se verifică activitatea…', 'Проверяем активность…')}</p>}
+            {rewardControls && <div className="w-full max-w-sm space-y-3 px-4">{rewardControls}</div>}
             <Button variant="ghost" onClick={() => go(0)} className="gap-2"><CalendarDays className="h-4 w-4" />{L('Calendarul meu', 'Мой календарь')}<ArrowLeft className="h-4 w-4" /></Button>
           </div>
         </section>

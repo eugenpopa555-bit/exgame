@@ -7,6 +7,7 @@ import { Flag, Gauge, Gem, Pause, Play, RotateCcw, Settings, Trophy } from 'luci
 import { GamePlayTracker } from '@/components/exg/GamePlayTracker';
 import { BackButton } from '@/components/exg/BackButton';
 import { WheelWinners } from '@/components/exg/WheelWinners';
+import { GamePrizeChoices } from '@/components/exg/GamePrizeChoices';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
@@ -378,6 +379,7 @@ function DiamondRacingPage() {
         <h2>{hud.phase === 'won' ? demoPrize > 0 ? L('FELICITĂRI!', 'ПОЗДРАВЛЯЕМ!') : L('FINIȘ FĂRĂ PREMIU', 'ФИНИШ БЕЗ ПРИЗА') : L('TIMP EXPIRAT!', 'ВРЕМЯ ВЫШЛО!')}</h2>
         <p className={demoPrize === 0 ? 'is-zero' : ''}>{hud.phase === 'won' ? `${realPrizes && demoPrize > 0 ? L('PREMIU', 'ПРИЗ') : L('REZULTAT DE PROBĂ', 'ПРОБНЫЙ РЕЗУЛЬТАТ')}: ${demoPrize} 💎` : `${L('REZULTAT', 'РЕЗУЛЬТАТ')}: 0 💎`}</p>
         <span>{!realPrizes ? L('Încercare de probă: nu se acordă diamante reale și nu se trimit notificări de joc pe Telegram.', 'Пробная попытка: реальные алмазы не выдаются, игровые уведомления в Telegram не отправляются.') : hud.phase === 'won' && demoPrize === 0 ? L(`Ai strâns ${game.current.collected} 💎. Sunt necesare minimum ${MIN_PRIZE_DIAMONDS} 💎 pentru un premiu.`, `Ты собрал ${game.current.collected} 💎. Для приза нужно минимум ${MIN_PRIZE_DIAMONDS} 💎.`) : hud.phase === 'won' && demoPrize > 0 ? (prizeRecorded ? L('Premiul a fost înregistrat! Administratorul EX GAMING îți va trimite diamantele pe ID-ul tău Free Fire.', 'Приз записан! Администратор EX GAMING отправит алмазы на твой Free Fire ID.') : L('Se verifică premiul…', 'Проверяем приз…')) : L('Nu ai câștigat diamante de data asta.', 'В этот раз алмазы не выиграны.')}</span>
+        {realPrizes && prizeRecorded && <GamePrizeChoices game="diamond-racing" />}
         <div><Button className="race-resume" onClick={restart}><RotateCcw />{lockedMs > 0 ? L('ÎNAPOI', 'НАЗАД') : L('CURSĂ NOUĂ', 'НОВАЯ ГОНКА')}</Button><Button asChild variant="ghost"><Link to="/gaming">{L('JOCURI', 'ИГРЫ')}</Link></Button></div>
       </div>
     </section>}

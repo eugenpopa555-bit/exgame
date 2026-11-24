@@ -12,6 +12,7 @@ import { gamingGuideKey, gamingGuidePreference, needsGamingGuide } from "@/lib/g
 import { StoredAvatar } from "./Img";
 import { PrimeBadge } from "./PrimeBadge";
 import { useFfProfile } from "./FfProfile";
+import { PrizeWallet } from './PrizeWallet';
 
 /** Snowflake button opening the list of recent wheel winners; tapping a winner opens the shared profile. */
 export function WheelWinners({ guided = false }: { guided?: boolean }) {
@@ -111,6 +112,7 @@ export function WheelWinners({ guided = false }: { guided?: boolean }) {
             {w.opponents.length > 0 && <p className="break-words px-3 pb-2 text-sm text-muted-foreground">VS · {w.opponents.join(" · ")}</p>}
             <p className="px-3 pb-2 text-xs text-muted-foreground">{new Date(w.spunAt).toLocaleString(lang === "ru" ? "ru-RU" : "ro-RO")}</p>
           </li>; })}</ul>}
+        <div className="mt-5 border-t border-border pt-3" onClick={closeList}><PrizeWallet label /></div>
         </div></div>
         {!guideActive && <footer className="gaming-winners-footer flex shrink-0 items-center justify-between gap-4 border-t border-border bg-card px-4 py-4">
           <label htmlFor="gaming-repeat-guide" className="text-sm">{L("Arată ghidul data viitoare", "Показывать гид снова")}</label>

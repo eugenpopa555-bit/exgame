@@ -24,12 +24,14 @@ beforeAll(async () => {
     GRANT ALL ON public.telegram_deliveries TO service_role;
     ALTER TABLE public.telegram_deliveries ENABLE ROW LEVEL SECURITY;
   `);
+  await db.exec(readFileSync('drizzle/migrations/0076_activity_calendar_manual_rewards.sql', 'utf8'));
   await db.exec(readFileSync('drizzle/migrations/0098_free_prize_wallet.sql', 'utf8'));
   await db.exec(readFileSync('drizzle/migrations/0104_wallet_totals_and_confirmed_withdrawal_announcements.sql', 'utf8'));
   await db.exec(readFileSync('drizzle/migrations/0105_wallet_player_winnings.sql', 'utf8'));
+  await db.exec(readFileSync('drizzle/migrations/0106_activity_prize_wallet_choices.sql', 'utf8'));
 });
 beforeEach(async () => {
-  await db.exec(`DELETE FROM telegram_deliveries; DELETE FROM telegram_links; DELETE FROM prize_wallet_ledger; DELETE FROM prize_withdrawals; DELETE FROM prize_wallets; DELETE FROM game_reward_orders; DELETE FROM game_prizes; DELETE FROM profiles;
+  await db.exec(`DELETE FROM telegram_deliveries; DELETE FROM telegram_links; DELETE FROM prize_wallet_ledger; DELETE FROM prize_withdrawals; DELETE FROM prize_wallets; DELETE FROM game_reward_orders; DELETE FROM game_prizes; DELETE FROM activity_audit; DELETE FROM activity_claims; DELETE FROM activity_days; DELETE FROM activity_presence; DELETE FROM profiles;
     INSERT INTO profiles(id,ff_uid,ff_nickname,banned) VALUES('${player}','10001','Câștigător',false),('${peer}','10002','Игрок',false),('${admin}','10003','Admin',false),('${blocked}','10004','Blocked',true);
     INSERT INTO telegram_links VALUES('${player}',101),('${peer}',102),('${blocked}',104);
     INSERT INTO game_prizes(id,user_id,game,diamonds,source_key) VALUES('${prize}','${player}','lucky-wheel',1500,'source');`);
@@ -176,4 +178,78 @@ it('only allows connected non-banned players to see the community projection',as
   try {expect((await playerPage()).total).toBe(3);}finally{await db.exec('RESET ROLE');}
   await db.exec('SET ROLE anon');
   try {await expect(playerPage()).rejects.toThrow('permission denied');}finally{await db.exec('RESET ROLE');}
+});
+
+const activityClaim = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+async function activity(status = 'pending') {
+  await db.query('INSERT INTO activity_claims(id,user_id,ff_uid,status) VALUES($1,$2,$3,$4)', [activityClaim, player, '10001', status]);
+}
+async function bankActivity() { return db.query("SELECT wallet_bank_reward($1,'activity') AS ok", [activityClaim]); }
+
+it('shows the existing 110-diamond flame reward in unsaved prizes and community winnings', async () => {
+  await activity();
+  expect(await summary()).toMatchObject({ totalWon: 1610, balance: 0, unbanked: 1610 });
+  expect((await summary()).prizes).toContainEqual(expect.objectContaining({ id: activityClaim, game: 'activity-calendar', source: 'activity', diamonds: 110 }));
+  expect((await playerPage()).players.find(p => p.id === player)?.totalWon).toBe(1610);
+});
+it('saves the flame reward exactly once and preserves its lifetime total', async () => {
+  await activity(); await bankActivity(); await bankActivity();
+  expect(await summary()).toMatchObject({ totalWon: 1610, balance: 110, unbanked: 1500 });
+  expect((await db.query('SELECT amount FROM prize_wallet_ledger WHERE activity_claim_id=$1', [activityClaim])).rows).toEqual([{ amount: 110 }]);
+  expect((await db.query("SELECT action FROM activity_audit WHERE claim_id=$1", [activityClaim])).rows).toEqual([{ action: 'wallet_banked' }]);
+});
+it('does not allow another player to bank the flame reward', async () => {
+  await activity(); await as(peer);
+  await expect(bankActivity()).rejects.toThrow('Prize unavailable');
+  expect((await summary()).balance).toBe(0);
+});
+it('does not allow banned or signed-out callers to save a reward', async () => {
+  await activity(); await as(blocked); await expect(bankActivity()).rejects.toThrow('Unauthorized');
+  await as(''); await expect(bankActivity()).rejects.toThrow('Unauthorized');
+});
+it('cannot separately deliver or reject an activity reward after banking', async () => {
+  await activity(); await bankActivity(); await as(admin);
+  await expect(db.query("SELECT activity_decide($1,'delivered','receipt')", [activityClaim])).rejects.toThrow('Prize already in wallet');
+  await expect(db.query("SELECT activity_decide($1,'rejected','')", [activityClaim])).rejects.toThrow('Prize already in wallet');
+  await as(player); expect((await summary()).balance).toBe(110);
+});
+it('cannot bank an activity reward after the administrator starts reviewing it', async () => {
+  await activity('review');
+  await expect(bankActivity()).rejects.toThrow('Prize unavailable');
+  expect(await summary()).toMatchObject({ balance: 0, unbanked: 1500, managedPending: 110 });
+});
+it('counts a previously delivered flame prize without making it bankable again', async () => {
+  await activity('delivered');
+  expect(await summary()).toMatchObject({ totalWon: 1610, delivered: 110, balance: 0, unbanked: 1500 });
+  await expect(bankActivity()).rejects.toThrow('Prize unavailable');
+});
+it('does not count a rejected activity claim as a won prize', async () => {
+  await activity('rejected');
+  expect((await summary()).totalWon).toBe(1500);
+  expect((await playerPage()).players.find(p => p.id === player)?.totalWon).toBe(1500);
+  await expect(bankActivity()).rejects.toThrow('Prize unavailable');
+});
+it('combines flame and game prizes then reserves only the fixed 500 withdrawal', async () => {
+  await activity(); await bankActivity(); await bank(); await withdraw();
+  expect(await summary()).toMatchObject({ totalWon: 1610, balance: 1110, unbanked: 0, reserved: 500 });
+  expect(await deliveries()).toHaveLength(0);
+});
+it('keeps a lone 110 flame reward saved until the 500 minimum is reached', async () => {
+  await activity(); await bankActivity();
+  await expect(withdraw()).rejects.toThrow('Insufficient balance');
+  await expect(db.query('SELECT wallet_withdraw(110,$1,$2)', ['10001', crypto.randomUUID()])).rejects.toThrow('Invalid package');
+  expect((await summary()).balance).toBe(110);
+});
+it('rejects forged reward source names and DEMO diamonds through the shared banking function', async () => {
+  await activity();
+  await expect(db.query("SELECT wallet_bank_reward($1,'tournament')", [activityClaim])).rejects.toThrow('Invalid reward source');
+  await db.exec("UPDATE game_prizes SET game='russian-draughts'");
+  await expect(bank()).rejects.toThrow('Prize unavailable');
+});
+it('ordinary players cannot forge the activity saved flag or its source ledger', async () => {
+  await activity(); await db.exec('SET ROLE authenticated');
+  try {
+    await expect(db.exec('UPDATE activity_claims SET wallet_banked=true')).rejects.toThrow('permission denied');
+    await expect(db.query("INSERT INTO prize_wallet_ledger(user_id,amount,kind,activity_claim_id) VALUES($1,110,'prize',$2)", [player, activityClaim])).rejects.toThrow('permission denied');
+  } finally { await db.exec('RESET ROLE'); }
 });

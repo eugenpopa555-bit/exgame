@@ -743,6 +743,13 @@
       "when": 1795555369992,
       "tag": "0105_wallet_player_winnings",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1795562151177,
+      "tag": "0106_activity_prize_wallet_choices",
+      "breakpoints": true
     }
   ]
 }

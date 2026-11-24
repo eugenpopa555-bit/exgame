@@ -6,6 +6,9 @@
 - Active draughts uses a shared memoized board independent of clock ticks, side-player status and a single top Exit with explicit confirmation; why: maximize playable area and keep touches responsive without changing server match or wallet rules.
 - Root return controls and game re-entry share caller-scoped accepted live-room history; Home only navigates, explicit Exit retains resignation, and minimized rooms use the existing heartbeat with unchanged clocks. Only the normalized button position is stored on-device, never ownership or wallet balances; why: return must preserve the original room without authorizing stale rooms or resetting matches.
 
+## Prize choices
+- Calendar/flame and real game prize surfaces share PrizeActions and one root-mounted PrizeWallet host; withdrawing first banks the caller-owned source and retains fixed-package/account confirmation, while low balances stay saved. Why: source readback must not unmount withdrawal, and shared choices cannot create a second delivery path or fabricated DEMO/voucher diamonds.
+
 ## Seasonal presentation
 - Shared winter selectors and a pointer-inert atmosphere decorate existing surfaces; why: seasonal visuals must not alter access, content, click targets or layout dimensions.
 - FlameMascot keeps one CDN-hosted blended-loop video mounted, syncing localized speech to media time independently of calendar data; no per-scene source swaps, whole-image transforms or fake gem overlays, pause off-page/hidden and respect reduced motion so decoration never creates rewards or background work.
