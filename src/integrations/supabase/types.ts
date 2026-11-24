@@ -2819,6 +2819,7 @@ export type Database = {
           status: string
           user_id: string
           war_id: string | null
+          withdrawal_id: string | null
         }
         Insert: {
           attempts?: number
@@ -2843,6 +2844,7 @@ export type Database = {
           status?: string
           user_id: string
           war_id?: string | null
+          withdrawal_id?: string | null
         }
         Update: {
           attempts?: number
@@ -2867,6 +2869,7 @@ export type Database = {
           status?: string
           user_id?: string
           war_id?: string | null
+          withdrawal_id?: string | null
         }
         Relationships: [
           {
@@ -2902,6 +2905,13 @@ export type Database = {
             columns: ["war_id"]
             isOneToOne: false
             referencedRelation: "clan_wars"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "telegram_deliveries_withdrawal_id_fkey"
+            columns: ["withdrawal_id"]
+            isOneToOne: false
+            referencedRelation: "prize_withdrawals"
             referencedColumns: ["id"]
           },
         ]
@@ -3766,9 +3776,14 @@ export type Database = {
         Args: { _action: string; _id: string; _reference?: string }
         Returns: boolean
       }
+      wallet_summary: { Args: never; Returns: Json }
       wallet_withdraw: {
         Args: { _amount: number; _key: string; _uid: string }
         Returns: string
+      }
+      withdrawal_telegram_allowed: {
+        Args: { _chat: number; _user: string; _withdrawal: string }
+        Returns: boolean
       }
     }
     Enums: {

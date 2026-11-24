@@ -729,6 +729,13 @@
       "when": 1795546728403,
       "tag": "0103_hidden_draughts_start_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1795550524357,
+      "tag": "0104_wallet_totals_and_confirmed_withdrawal_announcements",
+      "breakpoints": true
     }
   ]
 }

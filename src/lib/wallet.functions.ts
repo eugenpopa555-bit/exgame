@@ -2,14 +2,16 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 export const readWallet = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).handler(async({context})=>{
-  const [wallet,prizes,withdrawals,ledger]=await Promise.all([
-    context.supabase.from('prize_wallets').select('balance').eq('user_id',context.userId).maybeSingle(),
-    context.supabase.from('game_prizes').select('id,game,diamonds,prize_label,created_at').eq('user_id',context.userId).eq('status','pending').eq('wallet_banked',false).order('created_at',{ascending:false}).limit(100),
+  const [wallet,withdrawals,ledger]=await Promise.all([
+    context.supabase.rpc('wallet_summary'),
     context.supabase.from('prize_withdrawals').select('*').eq('user_id',context.userId).order('created_at',{ascending:false}).limit(50),
     context.supabase.from('prize_wallet_ledger').select('id,amount,kind,created_at').eq('user_id',context.userId).order('created_at',{ascending:false}).limit(50),
   ]);
-  if(wallet.error||prizes.error||withdrawals.error||ledger.error) throw Error('EX GAMING: portofel indisponibil / кошелёк недоступен');
-  return {balance:wallet.data?.balance ?? 0,prizes:(prizes.data ?? []).filter(p=>!p.prize_label&&p.game!=='piano-tiles'),vouchers:(prizes.data ?? []).filter(p=>!!p.prize_label),withdrawals:withdrawals.data??[],ledger:ledger.data??[]};
+  if(wallet.error||withdrawals.error||ledger.error) throw Error('EX GAMING: portofel indisponibil / кошелёк недоступен');
+  const prize=z.object({id:z.string().uuid(),game:z.string(),diamonds:z.number().int().nonnegative(),prize_label:z.string().nullable(),created_at:z.string()});
+  const amount=z.number().int().nonnegative();
+  const summary=z.object({balance:amount,totalWon:amount,unbanked:amount,reserved:amount,delivered:amount,managedPending:amount,prizes:z.array(prize),vouchers:z.array(prize)}).parse(wallet.data);
+  return {...summary,withdrawals:withdrawals.data??[],ledger:ledger.data??[]};
 });
 export const bankPrize = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).validator((v:unknown)=>z.object({prize:z.string().uuid()}).parse(v)).handler(async({data,context})=>{
   const {error}=await context.supabase.rpc('wallet_bank',{_prize:data.prize}); if(error) throw Error('Premiul a fost deja trimis sau este în livrare / Приз уже отправлен или доставляется'); return {ok:true};

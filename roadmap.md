@@ -1,3 +1,8 @@
+# Won diamonds and Telegram withdrawals
+- [x] Caller-bound full-history real diamond totals separate available, unsaved, reserved, delivered and supplier-managed amounts; no double-counting source orders, vouchers/DEMO excluded, existing banking and fixed withdrawal packages retained.
+- [x] Confirmed admin withdrawal delivery atomically queues one RO/RU Telegram announcement per linked non-banned account; pending/rejected requests never broadcast, recipients/source rechecked before sending, private IDs/references excluded and disclosure shown before requesting.
+- [x] Thirty-five targeted tests pass; signed-in temporary player read 1500 unsaved → bank 1500 → confirm own account → request 500 → reload 1000 balance/500 reserved/1500 total, zero Telegram queue rows for pending request and zero browser errors; inspected phone, short-phone and desktop. No real delivery or mass test broadcast; actual Telegram receipt/physical phones unverified, web delivery job requires publishing.
+
 # Draughts room return
 - [x] Home minimizes the existing room without leaving; fresh caller-scoped accepted live-room checks resume it on Draughts re-entry before showing mode choice. Explicit Exit retains departure/resignation; match clocks continue unchanged.
 - [x] Root circular return button displays the draughts cover, supports drag without accidental entry and saves normalized position per account/device; resize keeps it in bounds. Existing room heartbeat preserves matchmaking; completed/left/hidden rooms do not expose a return action. No wallet/prize changes.

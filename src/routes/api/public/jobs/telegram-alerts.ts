@@ -22,8 +22,14 @@ export const Route = createFileRoute('/api/public/jobs/telegram-alerts')({
     for (const item of data ?? []) {
       const save = (status: string, seconds = 120) => db.from('telegram_deliveries').update({ status, available_at: new Date(Date.now() + seconds * 1000).toISOString() }).eq('id', item.id).eq('lease_id', item.lease_id);
       try {
-        const { data: media, error: mediaError } = await db.from('telegram_deliveries').select('chat_source,chat_message_id,image_path,public_image_url,destination_path,link_label,link_url,notification_id,user_id,missed_call_id,event_key').eq('id', item.id).eq('lease_id', item.lease_id).single();
+        const { data: media, error: mediaError } = await db.from('telegram_deliveries').select('chat_source,chat_message_id,image_path,public_image_url,destination_path,link_label,link_url,notification_id,user_id,missed_call_id,event_key,withdrawal_id,status').eq('id', item.id).eq('lease_id', item.lease_id).single();
         if (mediaError || !media) throw new Error('Delivery authorization unavailable');
+        if (media.status !== 'sending') continue;
+        if (media.withdrawal_id) {
+          const allowed = await db.rpc('withdrawal_telegram_allowed', { _withdrawal: media.withdrawal_id, _user: media.user_id, _chat: item.chat_id });
+          if (allowed.error) throw new Error('Withdrawal delivery authorization unavailable');
+          if (!allowed.data) { await save('skipped'); continue; }
+        }
         const game = promotedGame(media.image_path, media.public_image_url);
         if (game) {
           let query = db.from('game_schedules').select('game').eq('visible', true);
