@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Eye, Flag, Gem, LockKeyhole, MessageCircle, Play, Users, ChevronDown, ChevronUp, Check } from 'lucide-react';
+import { Bot, Eye, Flag, Gem, LockKeyhole, MessageCircle, Play, Users, ChevronDown, ChevronUp, Check } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import type { readDraughts } from '@/lib/draughts.functions';
 import cover from '@/assets/draughts-cover.png.asset.json';
@@ -9,7 +9,7 @@ type Member = Awaited<ReturnType<typeof readDraughts>>['members'][number];
 type Props = {
   id: string | undefined; userId: string; players: Member[]; spectators: Member[]; me: Member | undefined;
   busy: boolean; closed: boolean; loading: boolean; host: boolean;
-  onMatch: () => void; onStart: () => void; onReady: () => void; onInvite: () => void; onChat: () => void;
+  onMatch: () => void; onRobot: () => void; onStart: () => void; onReady: () => void; onInvite: () => void; onChat: () => void;
   onProfile: (p: Member) => void;
 };
 export function DraughtsLobby(p: Props) {
@@ -40,6 +40,7 @@ export function DraughtsLobby(p: Props) {
         </div>
       </div>
       <div className="draughts-lobby-actions">
+        {p.id && p.host && p.players.length < 2 && <Button variant="outline" size="sm" disabled={p.busy} onClick={p.onRobot}><Bot/>{L('JOACĂ CU ROBOTUL', 'ИГРАТЬ С РОБОТОМ')}</Button>}
         {p.id && p.me?.role !== 'spectator' && <><Button variant="ghost" className="kw-room-invite" disabled={p.busy} onClick={p.onInvite}><Flag/>{L('INVITĂ PRIETENI', 'ПРИГЛАСИТЬ ДРУЗЕЙ')}</Button><Button variant="outline" className="draughts-ready" disabled={p.busy} aria-pressed={p.me?.ready} onClick={p.onReady}>{p.me?.ready && <Check/>}{L('SUNT GATA', 'Я ГОТОВ')}</Button></>}
         {!p.id ? <Button variant="ghost" className="kw-room-start draughts-start" disabled={p.busy || p.closed || p.loading} onClick={p.onMatch}><Play/>{p.closed ? L('JOC ÎNCHIS', 'ИГРА ЗАКРЫТА') : L('JOACĂ · DEMO', 'ИГРАТЬ · ДЕМО')}</Button> : p.host ? <Button variant="ghost" className="kw-room-start draughts-start" disabled={p.busy || p.players.length !== 2 || confirmed !== 2} onClick={p.onStart}>{p.players.length !== 2 ? L('Așteptăm adversarul', 'Ждём соперника') : confirmed !== 2 ? L(`GATA ${confirmed}/2`, `ГОТОВЫ ${confirmed}/2`) : 'START'}</Button> : <p className="kw-room-start draughts-start draughts-wait-label">{L('Așteaptă START-ul gazdei', 'Ждём старта хоста')}</p>}
       </div>
@@ -47,10 +48,10 @@ export function DraughtsLobby(p: Props) {
   </section>;
 }
 
-export function DraughtsModeChoice({ onDemo, onBack }: { onDemo: () => void; onBack: () => void }) {
+export function DraughtsModeChoice({ onDemo, onRobot, onBack }: { onDemo: () => void; onRobot: () => void; onBack: () => void }) {
   const { lang } = useI18n(); const L = (a: string, b: string) => lang === 'ru' ? b : a;
   return <section className="draughts-mode-choice" role="dialog" aria-modal="true" aria-label={L('Alege modul de joc', 'Выбери режим игры')}>
     <div className="draughts-mode-art"><img src={cover.url} alt={L('Dame rusești', 'Русские шашки')}/><h2 className="font-display">EX · {L('DAME RUSEȘTI', 'РУССКИЕ ШАШКИ')}<span>1 VS 1</span></h2></div>
-    <div className="draughts-mode-content"><h1 className="font-display">{L('CUM VREI SĂ JOCI?', 'КАК ХОЧЕШЬ ИГРАТЬ?')}</h1><div className="draughts-mode-options"><Button variant="outline" className="draughts-mode-option demo-option" onClick={onDemo}><Play/><b>DEMO</b><span>{L('Gratis · fără premii', 'Бесплатно · без призов')}</span></Button><Button variant="outline" disabled className="draughts-mode-option diamonds-option"><Gem/><b>{L('DIAMANTE', 'АЛМАЗЫ')}</b><span><LockKeyhole/>{L('Indisponibil', 'Недоступно')}</span></Button></div><p className="text-muted-foreground">{L('Diamantele reale din portofel nu pot fi puse ca miză între jucători.', 'Реальные алмазы из кошелька нельзя ставить в игре против других игроков.')}</p><Button variant="ghost" className="justify-start" onClick={onBack}>{L('Înapoi la Jocuri', 'Назад к Играм')}</Button></div>
+    <div className="draughts-mode-content"><h1 className="font-display">{L('CUM VREI SĂ JOCI?', 'КАК ХОЧЕШЬ ИГРАТЬ?')}</h1><div className="draughts-mode-options"><Button variant="outline" className="draughts-mode-option demo-option" onClick={onDemo}><Users/><b>DEMO</b><span>{L('Cu un jucător', 'С игроком')}</span></Button><Button variant="outline" className="draughts-mode-option robot-option" onClick={onRobot}><Bot/><b>{L('ROBOT', 'РОБОТ')}</b><span>{L('Expert · foarte greu', 'Эксперт · очень трудно')}</span></Button><Button variant="outline" disabled className="draughts-mode-option diamonds-option"><Gem/><b>{L('DIAMANTE', 'АЛМАЗЫ')}</b><span><LockKeyhole/>{L('Indisponibil', 'Недоступно')}</span></Button></div><p className="text-muted-foreground">{L('DEMO și robotul sunt gratuite, fără premii. Diamantele reale din portofel nu pot fi puse ca miză între jucători.', 'ДЕМО и робот бесплатны, без призов. Реальные алмазы из кошелька нельзя ставить в игре против других игроков.')}</p><Button variant="ghost" className="justify-start" onClick={onBack}>{L('Înapoi la Jocuri', 'Назад к Играм')}</Button></div>
   </section>;
 }

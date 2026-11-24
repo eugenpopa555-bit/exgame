@@ -88,13 +88,20 @@
 .draughts-mode-content { min-width:0; display:flex; flex-direction:column; gap:14px; }
 .draughts-mode-content h1 { font-size:22px; }
 .draughts-mode-content>p { font-size:12px; }
-.draughts-mode-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.draughts-mode-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
 .draughts-mode-option { width:100%; height:130px; min-width:0; display:flex; flex-direction:column; white-space:normal; gap:10px; padding:12px; border-radius:4px; }
 .draughts-mode-option>svg { width:28px; height:28px; }
 .draughts-mode-option>b { font:16px var(--font-display); }
 .draughts-mode-option>span { display:flex; align-items:center; gap:5px; justify-content:center; font-size:11px; }
 .draughts-mode-option>span svg { width:12px; height:12px; }
 .draughts-mode-option.demo-option { border-color:var(--secondary); color:var(--secondary); }
+.draughts-mode-option.robot-option { border-color:var(--primary); color:var(--foreground); background:color-mix(in oklab,var(--primary) 15%,var(--background)); }
+.draughts-robot-avatar { display:grid; place-items:center; width:56px; height:56px; border-radius:6px; border:1px solid var(--primary); background:var(--muted); color:var(--secondary); }
+.draughts-robot-avatar svg { width:36px; height:36px; }
+.draughts-bot-badge { display:flex; flex:1; min-height:0; flex-direction:column; align-items:center; justify-content:center; gap:8px; color:var(--secondary); }
+.draughts-bot-badge svg { width:44px; height:44px; }
+.draughts-bot-badge strong { font:18px var(--font-display); }
+.draughts-bot-badge span { font-size:11px; color:var(--muted-foreground); }
 .draughts-mode-option.diamonds-option { color:var(--gold); border-color:var(--gold); opacity:.65; }
 .draughts-history-invites { position:absolute; bottom:8px; left:12px; z-index:2; }
 @media(max-height:380px) { .draughts-top { padding-top:2px; padding-bottom:22px; } .draughts-top h1 { font-size:14px; } .draughts-lobby { gap:8px; padding-top:2px; } .draughts-description { padding:7px; } .draughts-description h2 { font-size:12px; margin-bottom:5px; } .draughts-description h3 { font-size:11px; margin-top:5px; } .draughts-description p { font-size:11px; } .draughts-seat .kw-room-slot { height:30px; } .draughts-seats { padding:7px; } .draughts-board { width:min(calc(100dvh - 114px),58vw); border-width:4px; } .checker-clock { font-size:18px; } .draughts-bottom { min-height:40px; } .draughts-mode-content { gap:10px; } .draughts-mode-option { height:112px; } }
