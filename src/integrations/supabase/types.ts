@@ -3443,6 +3443,7 @@ export type Database = {
         Returns: boolean
       }
       draughts_history_access: { Args: { _room: string }; Returns: boolean }
+      draughts_my_rooms: { Args: never; Returns: Json }
       end_race_room: { Args: { _room: string }; Returns: string }
       enqueue_scheduled_gaming_alerts: { Args: never; Returns: number }
       expire_unanswered_calls: { Args: never; Returns: undefined }

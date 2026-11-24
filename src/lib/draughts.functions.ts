@@ -5,10 +5,21 @@ import { applyDraughtsMove, initialDraughts, type DraughtsState } from './draugh
 import type { Json } from '@/integrations/supabase/types';
 const roomInput = z.object({ room: z.string().uuid() });
 export const draughtsAction = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
-  .validator((v: unknown) => z.object({ action: z.enum(['match','accept','invite','ready','chat','draw','leave']), room: z.string().uuid().optional(), target: z.string().uuid().optional(), body: z.string().max(1000).optional() }).parse(v))
+  .validator((v: unknown) => z.object({ action: z.enum(['match','accept','invite','invite-player','ready','chat','draw','leave']), room: z.string().uuid().optional(), target: z.string().uuid().optional(), body: z.string().max(1000).optional() }).parse(v))
   .handler(async ({ data, context }) => {
     const { data: id, error } = await context.supabase.rpc('draughts_action', { _action: data.action, ...(data.room ? {_room:data.room}:{}), ...(data.target ? {_target:data.target}:{}), ...(data.body !== undefined ? {_body:data.body}:{}) });
-    if (error || !id) { console.error('draughts action failed',error?.code,error?.message); throw new Error('EX GAMING: acțiunea nu este disponibilă / действие недоступно'); }
+    if (error || !id) {
+      console.error('draughts action failed',error?.code,error?.message);
+      const messages: Record<string, string> = {
+        'Players full': 'Locul adversarului nu mai este disponibil / Место соперника уже занято',
+        'Spectators full': 'Sunt deja 30 de spectatori / Уже 30 зрителей',
+        'No invitation': 'Invitația sau camera nu mai este disponibilă / Приглашение или комната уже недоступны',
+        'Already playing': 'Părăsește meciul tău înainte de a accepta / Сначала выйди из своего матча',
+        'Already joined': 'Jucătorul este deja în cameră; trebuie să iasă înainte de schimbarea rolului / Игрок уже в комнате; для смены роли нужно выйти',
+        'Not connected': 'Invită un prieten, urmăritor sau coleg de clan / Пригласи друга, подписчика или соклановца',
+      };
+      throw new Error(messages[error?.message ?? ''] ?? 'EX GAMING: acțiunea nu este disponibilă / действие недоступно');
+    }
     return id;
   });
 export const readDraughts = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).validator((v: unknown) => roomInput.parse(v)).handler(async ({ data, context }) => {
@@ -46,7 +57,8 @@ export const commitDraughts = createServerFn({ method:'POST' }).middleware([requ
     return {ok:result.data === true};
   });
 export const myDraughts = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).handler(async({context})=>{
-  const {data,error}=await context.supabase.from('draughts_members').select('room_id,role,status,draughts_rooms(id,status,winner_id,result,created_at)').eq('user_id',context.userId).order('joined_at',{ascending:false}).limit(30);
+  // This caller-only projection includes invitation status without granting board/chat access.
+  const {data,error}=await context.supabase.rpc('draughts_my_rooms');
   if(error) throw Error('EX GAMING: istoricul nu este disponibil / история недоступна');
-  return data ?? [];
+  return z.array(z.object({room_id:z.string().uuid(),role:z.enum(['white','black','spectator']),status:z.enum(['accepted','invited','left']),draughts_rooms:z.object({id:z.string().uuid(),status:z.enum(['waiting','playing','finished','closed']),winner_id:z.string().uuid().nullable(),result:z.string().nullable(),created_at:z.string()})})).parse(data ?? []);
 });

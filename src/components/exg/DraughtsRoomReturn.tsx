@@ -33,9 +33,9 @@ export function DraughtsRoomReturn() {
   });
   const status = snapshot.data?.room.status;
   useEffect(() => {
-    if (status && !isLiveDraughtsRoom(status)) void qc.invalidateQueries({ queryKey: ['my-draughts', userId] });
-  }, [status, qc, userId]);
-  if (!visible || !id || !userId || (status && !isLiveDraughtsRoom(status)) ||
+    if (snapshot.isError || (status && !isLiveDraughtsRoom(status))) void qc.invalidateQueries({ queryKey: ['my-draughts', userId] });
+  }, [status, snapshot.isError, qc, userId]);
+  if (!visible || !id || !userId || snapshot.isError || (status && !isLiveDraughtsRoom(status)) ||
     path === '/auth' || path.startsWith('/gaming/')) return null;
   return <RoomReturnButton key={userId} userId={userId} roomId={id} />;
 }

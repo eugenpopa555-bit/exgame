@@ -750,6 +750,20 @@
       "when": 1795562151177,
       "tag": "0106_activity_prize_wallet_choices",
       "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1795563002672,
+      "tag": "0107_draughts_invitation_roles_and_reentry",
+      "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1795563409807,
+      "tag": "0108_preserve_draughts_completed_chat",
+      "breakpoints": true
     }
   ]
 }
