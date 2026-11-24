@@ -2,6 +2,9 @@
 - All gear entry points render the shared categorized account settings, with sign-out last; why: Home and Profile must expose identical actions without duplicate account handlers.
 - OwnClan reads the caller's current verified game guild independently of EX GAMING membership and takes precedence over former led-clan display; why: game affiliation must show correctly without granting private clan/chat access.
 
+## Draughts room return
+- Root return controls and game re-entry share caller-scoped accepted live-room history; Home only navigates, explicit Exit retains resignation, and minimized rooms use the existing heartbeat with unchanged clocks. Only the normalized button position is stored on-device, never ownership or wallet balances; why: return must preserve the original room without authorizing stale rooms or resetting matches.
+
 ## Seasonal presentation
 - Shared winter selectors and a pointer-inert atmosphere decorate existing surfaces; why: seasonal visuals must not alter access, content, click targets or layout dimensions.
 - FlameMascot keeps one CDN-hosted blended-loop video mounted, syncing localized speech to media time independently of calendar data; no per-scene source swaps, whole-image transforms or fake gem overlays, pause off-page/hidden and respect reduced motion so decoration never creates rewards or background work.

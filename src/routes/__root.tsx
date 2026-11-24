@@ -29,6 +29,7 @@ import { VoiceCallsProvider } from '../components/exg/VoiceCalls';
 import { CallPermissionWelcome } from '../components/exg/CallPermissions';
 import { MusicDock, MusicProvider } from '../components/exg/MusicPlayer';
 import { DraughtsInvites } from '../components/exg/DraughtsInvites';
+import { DraughtsRoomReturn } from '../components/exg/DraughtsRoomReturn';
 
 function NotFoundComponent() {
   return (
@@ -161,6 +162,7 @@ function RootComponent() {
             <Outlet />
           </AppFrame>
           <MusicDock />
+          <DraughtsRoomReturn />
           {!racing && <>
             <CallPermissionWelcome />
             <KwInvitePopup />

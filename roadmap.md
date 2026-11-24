@@ -1,3 +1,8 @@
+# Draughts room return
+- [x] Home minimizes the existing room without leaving; fresh caller-scoped accepted live-room checks resume it on Draughts re-entry before showing mode choice. Explicit Exit retains departure/resignation; match clocks continue unchanged.
+- [x] Root circular return button displays the draughts cover, supports drag without accidental entry and saves normalized position per account/device; resize keeps it in bounds. Existing room heartbeat preserves matchmaking; completed/left/hidden rooms do not expose a return action. No wallet/prize changes.
+- [x] Temporary signed-in player created a room and verified Home → drag → same-room return → reload with saved position → catalog re-entry → portrait gate → short-landscape room → explicit Exit removes button, with zero page errors. Screenshots checked at 844×390, 430×932 and 430×332; 56 targeted tests and build OK. Physical-phone touch remains unverified; web changes require publishing.
+
 # Administrator game hiding
 - [x] Hide/Show saves only visibility immediately, with confirmed readback/error feedback; caller-keyed fail-closed schedules update the catalog/shared game gate within three seconds. All five game URLs and race-room entry are gated before engines/audio/participation mount; global invite popups and notification actions respect hidden games.
 - [x] Common database availability, racing room/invite/start and draughts entry/invite guards reject hidden games; participation and scheduled reminders exclude them, and pending phone/Telegram promotions recheck visibility without suppressing earned prize/result deliveries. Existing settings, permissions and settled records unchanged.
