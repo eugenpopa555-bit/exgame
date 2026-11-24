@@ -3776,6 +3776,10 @@ export type Database = {
         Args: { _action: string; _id: string; _reference?: string }
         Returns: boolean
       }
+      wallet_players: {
+        Args: { _offset?: number; _query?: string }
+        Returns: Json
+      }
       wallet_summary: { Args: never; Returns: Json }
       wallet_withdraw: {
         Args: { _amount: number; _key: string; _uid: string }

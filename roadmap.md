@@ -1,3 +1,7 @@
+# Wallet help and player winnings
+- [x] Prominent blue help and gold players controls; full-screen guide opens automatically only until account/device acknowledgement, then manually. Full-screen searchable/paginated player totals and shared profiles retain Back/X and list state.
+- [x] Authenticated non-banned identity/lifetime-winnings projection includes zero winners without exposing balances or withdrawal history; real source deduplication matches wallet totals. Fifty targeted tests pass; signed-in temporary player verified acknowledgement/reload/manual reopen, all 42 player rows, real fox1 101 and ITACHI 215 totals, profile Back/X, RO/RU and 320×740, 430×332, 430×932 and 1280×1800 views without page errors. Build OK; physical phones and currently unavailable provider statistics unverified. No prizes, withdrawals or alerts created; web changes require publishing.
+
 # Won diamonds and Telegram withdrawals
 - [x] Caller-bound full-history real diamond totals separate available, unsaved, reserved, delivered and supplier-managed amounts; no double-counting source orders, vouchers/DEMO excluded, existing banking and fixed withdrawal packages retained.
 - [x] Confirmed admin withdrawal delivery atomically queues one RO/RU Telegram announcement per linked non-banned account; pending/rejected requests never broadcast, recipients/source rechecked before sending, private IDs/references excluded and disclosure shown before requesting.

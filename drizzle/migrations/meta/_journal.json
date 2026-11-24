@@ -736,6 +736,13 @@
       "when": 1795550524357,
       "tag": "0104_wallet_totals_and_confirmed_withdrawal_announcements",
       "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1795555369992,
+      "tag": "0105_wallet_player_winnings",
+      "breakpoints": true
     }
   ]
 }

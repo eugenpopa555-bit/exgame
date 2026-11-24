@@ -2,7 +2,7 @@
 // Narrow centered modal (per design preference) — no invented data: only what the API returns.
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import { ArrowLeft, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useServerFn } from "@tanstack/react-start";
 import { useI18n } from "@/lib/i18n";
@@ -53,7 +53,7 @@ function RankEmblem() {
   );
 }
 
-export function FfProfileDialog({ target, onClose, elevated = false, inline = false, landscape = false }: { target: FfProfileTarget; onClose: () => void; elevated?: boolean; inline?: boolean; landscape?: boolean }) {
+export function FfProfileDialog({ target, onClose, onBack, elevated = false, inline = false, landscape = false }: { target: FfProfileTarget; onClose: () => void; onBack?: () => void; elevated?: boolean; inline?: boolean; landscape?: boolean }) {
   const { lang } = useI18n();
   const ru = lang === "ru";
   const L = (r: string, u: string) => (ru ? u : r);
@@ -123,7 +123,8 @@ export function FfProfileDialog({ target, onClose, elevated = false, inline = fa
         className={inline ? "w-full pb-4" : landscape ? "glass-card no-scrollbar flex max-h-[94dvh] w-full max-w-[720px] flex-row-reverse gap-3 overflow-hidden rounded-2xl p-3 shadow-xl" : "no-scrollbar h-[100dvh] w-full overflow-y-auto bg-background p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]"}
         onClick={(e) => e.stopPropagation()}
       >
-        {inline ? <div className="flex items-center justify-between border-b border-border pb-2"><h2 className="text-sm">{L("Statistici Free Fire", "Статистика Free Fire")}</h2><Button variant="ghost" size="icon" aria-label={L("Închide statisticile", "Закрыть статистику")} onClick={onClose}><X className="h-4 w-4" /></Button></div> : <div className={landscape ? "w-[46%] shrink-0 self-start overflow-hidden rounded-xl" : "-mx-4 -mt-4 overflow-hidden"}>
+        {onBack && !inline && !landscape && <header className="sticky -top-4 z-10 -mx-4 -mt-4 mb-4 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b border-border bg-background px-4 py-3"><Button variant="ghost" size="icon" aria-label={L("Înapoi la jucători", "Назад к игрокам")} onClick={onBack}><ArrowLeft /></Button><h2 className="truncate font-display">{L("PROFIL JUCĂTOR", "ПРОФИЛЬ ИГРОКА")}</h2><Button variant="ghost" size="icon" aria-label={L("Închide profilul", "Закрыть профиль")} onClick={onClose}><X /></Button></header>}
+        {inline ? <div className="flex items-center justify-between border-b border-border pb-2"><h2 className="text-sm">{L("Statistici Free Fire", "Статистика Free Fire")}</h2><Button variant="ghost" size="icon" aria-label={L("Închide statisticile", "Закрыть статистику")} onClick={onClose}><X className="h-4 w-4" /></Button></div> : <div className={landscape ? "w-[46%] shrink-0 self-start overflow-hidden rounded-xl" : onBack ? "-mx-4 overflow-hidden" : "-mx-4 -mt-4 overflow-hidden"}>
           <GameProfileHeader clanVerified={data?.status === "verified"} gameClan={acc?.clan ?? undefined} userId={target.userId} nickname={nickname} uid={shownUid} clanName={clanName} region={region} level={level} likes={acc?.likes ?? null} avatar={data?.avatar ?? target.avatar} banner={data?.banner} rank={acc?.ranks?.brRank} prime={(acc as any)?.prime ?? null} registered={data?.registered} clanId={data?.appClan?.id} guildId={acc?.guildId} memberCount={acc?.clan?.memberNum ?? data?.appClan?.member_num} capacity={acc?.clan?.capacity ?? data?.appClan?.capacity} onClose={onClose} {...(landscape ? {} : { onView: () => setStatsOpen((o) => !o), statisticsOpen: statsOpen })} />
         </div>}
 

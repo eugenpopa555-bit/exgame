@@ -1,6 +1,14 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
+export const readWalletPlayers = createServerFn({method:'POST'})
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => z.object({query:z.string().trim().max(40).default(''),offset:z.number().int().nonnegative().default(0)}).parse(input))
+  .handler(async({data,context})=>{
+    const result=await context.supabase.rpc('wallet_players',{_query:data.query,_offset:data.offset});
+    if(result.error) throw Error('Lista jucătorilor nu este disponibilă / Список игроков недоступен');
+    return z.object({total:z.number().int().nonnegative(),nextOffset:z.number().int().nonnegative().nullable(),players:z.array(z.object({id:z.string().uuid(),uid:z.string().nullable(),nickname:z.string().nullable(),level:z.number().nullable(),region:z.string().nullable(),avatar:z.string().nullable(),totalWon:z.number().int().nonnegative()}))}).parse(result.data);
+  });
 export const readWallet = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).handler(async({context})=>{
   const [wallet,withdrawals,ledger]=await Promise.all([
     context.supabase.rpc('wallet_summary'),

@@ -16,7 +16,7 @@ beforeAll(async () => {
     CREATE SCHEMA auth;
     CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$SELECT nullif(current_setting('app.user',true),'')::uuid$$;
     CREATE FUNCTION public.has_role(u uuid,r text) RETURNS boolean LANGUAGE sql AS $$SELECT u='${admin}'::uuid AND r='superadmin'$$;
-    CREATE TABLE public.profiles(id uuid PRIMARY KEY,banned boolean DEFAULT false,ff_status text DEFAULT 'verified',ff_uid text,ff_region text DEFAULT 'RU',ff_nickname text,avatar_url text);
+    CREATE TABLE public.profiles(id uuid PRIMARY KEY,banned boolean DEFAULT false,ff_status text DEFAULT 'verified',ff_uid text,ff_region text DEFAULT 'RU',ff_nickname text,ff_level integer,avatar_url text);
     CREATE TABLE public.game_prizes(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_id uuid,game text,diamonds integer,prize_label text,status text DEFAULT 'pending',source_key text,delivered_at timestamptz,delivered_by uuid,created_at timestamptz DEFAULT now());
     CREATE TABLE public.game_reward_orders(user_id uuid,source_id text,diamonds integer,status text DEFAULT 'pending');
     CREATE TABLE public.telegram_links(user_id uuid PRIMARY KEY,chat_id bigint UNIQUE);
@@ -26,6 +26,7 @@ beforeAll(async () => {
   `);
   await db.exec(readFileSync('drizzle/migrations/0098_free_prize_wallet.sql', 'utf8'));
   await db.exec(readFileSync('drizzle/migrations/0104_wallet_totals_and_confirmed_withdrawal_announcements.sql', 'utf8'));
+  await db.exec(readFileSync('drizzle/migrations/0105_wallet_player_winnings.sql', 'utf8'));
 });
 beforeEach(async () => {
   await db.exec(`DELETE FROM telegram_deliveries; DELETE FROM telegram_links; DELETE FROM prize_wallet_ledger; DELETE FROM prize_withdrawals; DELETE FROM prize_wallets; DELETE FROM game_reward_orders; DELETE FROM game_prizes; DELETE FROM profiles;
@@ -132,4 +133,47 @@ it('players cannot write the delivery queue or call its service-only authorizati
     await expect(db.query("INSERT INTO telegram_deliveries(user_id,chat_id,event_key) VALUES($1,101,'forged')", [player])).rejects.toThrow('permission denied');
     await expect(db.query('SELECT withdrawal_telegram_allowed($1,$2,101)', [prize, player])).rejects.toThrow('permission denied');
   } finally { await db.exec('RESET ROLE'); }
+});
+
+type PlayerPage = {total:number;nextOffset:number|null;players:{id:string;nickname:string|null;totalWon:number}[]};
+async function playerPage(query='',offset=0) {
+  const row=(await db.query<{page:PlayerPage}>('SELECT wallet_players($1,$2) AS page',[query,offset])).rows[0];
+  if(!row)throw Error('Missing player page');return row.page;
+}
+it('lists all non-banned players including zero winners with actual 1500 winnings',async()=>{
+  const page=await playerPage();
+  expect(page.total).toBe(3);expect(page.players).toHaveLength(3);
+  expect(page.players.find(p=>p.id===player)?.totalWon).toBe(1500);
+  expect(page.players.find(p=>p.id===peer)?.totalWon).toBe(0);
+  expect(page.players.some(p=>p.id===blocked)).toBe(false);
+});
+it('community totals equal own lifetime totals before and after banking and a 500 withdrawal',async()=>{
+  await bank();await withdraw();
+  expect((await playerPage()).players.find(p=>p.id===player)?.totalWon).toBe(1500);
+  expect((await summary()).totalWon).toBe(1500);
+});
+it('community totals exclude vouchers and demo diamonds and count supplier sources once',async()=>{
+  await db.exec(`INSERT INTO game_prizes(user_id,game,diamonds,prize_label) VALUES('${player}','piano-tiles',6000,'Voucher'),('${player}','russian-draughts',6000,NULL);
+  INSERT INTO game_reward_orders VALUES('${player}','source',1500,'pending'),('${player}','older-wheel',110,'delivered');`);
+  expect((await playerPage()).players.find(p=>p.id===player)?.totalWon).toBe(1610);
+});
+it('searches public nickname or UID and never returns private wallet fields',async()=>{
+  const byUid=await playerPage('10001');expect(byUid.total).toBe(1);
+  expect((await playerPage('Игрок')).players.map(p=>p.id)).toEqual([peer]);
+  expect(Object.keys(byUid.players[0]??{}).sort()).toEqual(['avatar','id','level','nickname','region','totalWon','uid']);
+});
+it('paginates beyond 40 players without duplicates or losing zero winners',async()=>{
+  await db.exec(`INSERT INTO profiles(id,ff_nickname) SELECT gen_random_uuid(),'Zero '||lpad(n::text,3,'0') FROM generate_series(1,80)n;`);
+  const a=await playerPage(),b=await playerPage('',40),c=await playerPage('',80);
+  expect(a.total).toBe(83);expect(a.players).toHaveLength(40);expect(a.nextOffset).toBe(40);
+  expect(b.nextOffset).toBe(80);expect(c.players).toHaveLength(3);expect(c.nextOffset).toBeNull();
+  expect(new Set([...a.players,...b.players,...c.players].map(p=>p.id)).size).toBe(83);
+});
+it('only allows connected non-banned players to see the community projection',async()=>{
+  await as(blocked);await expect(playerPage()).rejects.toThrow('Unauthorized');
+  await as('');await expect(playerPage()).rejects.toThrow('Unauthorized');
+  await as(peer);await db.exec('SET ROLE authenticated');
+  try {expect((await playerPage()).total).toBe(3);}finally{await db.exec('RESET ROLE');}
+  await db.exec('SET ROLE anon');
+  try {await expect(playerPage()).rejects.toThrow('permission denied');}finally{await db.exec('RESET ROLE');}
 });
