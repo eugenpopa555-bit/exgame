@@ -31,4 +31,5 @@ export const GAME_CATALOG = [
     detailRo: 'Battle Royale 3D · Lobby 3D · Pe tot ecranul',
     detailRu: '3D Королевская битва · 3D-лобби · На весь экран',
   },
+  { id: 'russian-draughts', to: '/gaming/dame', titleRo: 'EX DAME RUSEȘTI', titleRu: 'EX РУССКИЕ ШАШКИ', detailRo: '1 VS 1 · Gratis · Lobby, chat și spectatori', detailRu: '1 VS 1 · Бесплатно · Лобби, чат и зрители' },
 ] as const;

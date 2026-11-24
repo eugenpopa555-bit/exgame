@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 
-export type GameKey = 'diamond-racing' | 'lucky-wheel' | 'piano-tiles' | 'last-zone';
+export type GameKey = 'diamond-racing' | 'lucky-wheel' | 'piano-tiles' | 'last-zone' | 'russian-draughts';
 export type GameSchedule = { game: GameKey; enabled: boolean; visible: boolean; mode: 'daily' | 'unlimited'; reward_mode: 'real' | 'test'; always_open: boolean; open_from: string; open_until: string; days: number[] };
 
 export function useGameSchedules() {

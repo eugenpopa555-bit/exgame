@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture rules
+- Draughts moves use the Russian rules adapter with versioned server commits; free-prize wallet RPCs lock balances and source prizes, preventing forged moves, duplicate credits or deliveries. Detailed rules live in src/lib/AGENTS.md.
 - KW creator/leader deletes closed lobbies only; why: preserve accepted matches.
 - Calls use participant-only RPC signaling and caller-bound Agora tokens; RTC loads in-browser, connection requires local publication and remote audio, and teardown closes capture immediately to prevent false connection and stuck microphones.
 - KW lobby uses the shared chat frame/composer and caller-bound photo RPC; refresh only expired-session failures before one retry, never replay ambiguous successful sends, to avoid duplicate messages and false reconnect prompts.

@@ -26,6 +26,7 @@ import { Route as StiriRouteImport } from './routes/stiri'
 import { Route as TurneuRouteImport } from './routes/turneu'
 import { Route as ClanIdRouteImport } from './routes/clan.$id'
 import { Route as GamingIndexRouteImport } from './routes/gaming.index'
+import { Route as GamingDameRouteImport } from './routes/gaming.dame'
 import { Route as GamingDiamondRacingRouteImport } from './routes/gaming.diamond-racing'
 import { Route as GamingLastZoneRouteImport } from './routes/gaming.last-zone'
 import { Route as GamingPianoTilesRouteImport } from './routes/gaming.piano-tiles'
@@ -135,6 +136,11 @@ const ClanIdRoute = ClanIdRouteImport.update({
 const GamingIndexRoute = GamingIndexRouteImport.update({
   id: '/gaming/',
   path: '/gaming/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GamingDameRoute = GamingDameRouteImport.update({
+  id: '/gaming/dame',
+  path: '/gaming/dame',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GamingDiamondRacingRoute = GamingDiamondRacingRouteImport.update({
@@ -285,6 +291,7 @@ export interface FileRoutesByFullPath {
   '/stiri': typeof StiriRouteWithChildren
   '/turneu': typeof TurneuRoute
   '/clan/$id': typeof ClanIdRoute
+  '/gaming/dame': typeof GamingDameRoute
   '/gaming/diamond-racing': typeof GamingDiamondRacingRoute
   '/gaming/last-zone': typeof GamingLastZoneRoute
   '/gaming/piano-tiles': typeof GamingPianoTilesRoute
@@ -328,6 +335,7 @@ export interface FileRoutesByTo {
   '/stergere-cont': typeof StergereContRoute
   '/turneu': typeof TurneuRoute
   '/clan/$id': typeof ClanIdRoute
+  '/gaming/dame': typeof GamingDameRoute
   '/gaming/diamond-racing': typeof GamingDiamondRacingRoute
   '/gaming/last-zone': typeof GamingLastZoneRoute
   '/gaming/piano-tiles': typeof GamingPianoTilesRoute
@@ -373,6 +381,7 @@ export interface FileRoutesById {
   '/stiri': typeof StiriRouteWithChildren
   '/turneu': typeof TurneuRoute
   '/clan/$id': typeof ClanIdRoute
+  '/gaming/dame': typeof GamingDameRoute
   '/gaming/diamond-racing': typeof GamingDiamondRacingRoute
   '/gaming/last-zone': typeof GamingLastZoneRoute
   '/gaming/piano-tiles': typeof GamingPianoTilesRoute
@@ -419,6 +428,7 @@ export interface FileRouteTypes {
     | '/stiri'
     | '/turneu'
     | '/clan/$id'
+    | '/gaming/dame'
     | '/gaming/diamond-racing'
     | '/gaming/last-zone'
     | '/gaming/piano-tiles'
@@ -462,6 +472,7 @@ export interface FileRouteTypes {
     | '/stergere-cont'
     | '/turneu'
     | '/clan/$id'
+    | '/gaming/dame'
     | '/gaming/diamond-racing'
     | '/gaming/last-zone'
     | '/gaming/piano-tiles'
@@ -506,6 +517,7 @@ export interface FileRouteTypes {
     | '/stiri'
     | '/turneu'
     | '/clan/$id'
+    | '/gaming/dame'
     | '/gaming/diamond-racing'
     | '/gaming/last-zone'
     | '/gaming/piano-tiles'
@@ -551,6 +563,7 @@ export interface RootRouteChildren {
   StiriRoute: typeof StiriRouteWithChildren
   TurneuRoute: typeof TurneuRoute
   ClanIdRoute: typeof ClanIdRoute
+  GamingDameRoute: typeof GamingDameRoute
   GamingDiamondRacingRoute: typeof GamingDiamondRacingRoute
   GamingLastZoneRoute: typeof GamingLastZoneRoute
   GamingPianoTilesRoute: typeof GamingPianoTilesRoute
@@ -694,6 +707,13 @@ declare module '@tanstack/react-router' {
       path: '/gaming'
       fullPath: '/gaming/'
       preLoaderRoute: typeof GamingIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/gaming/dame': {
+      id: '/gaming/dame'
+      path: '/gaming/dame'
+      fullPath: '/gaming/dame'
+      preLoaderRoute: typeof GamingDameRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/gaming/diamond-racing': {
@@ -907,6 +927,7 @@ const rootRouteChildren: RootRouteChildren = {
   StiriRoute: StiriRouteWithChildren,
   TurneuRoute: TurneuRoute,
   ClanIdRoute: ClanIdRoute,
+  GamingDameRoute: GamingDameRoute,
   GamingDiamondRacingRoute: GamingDiamondRacingRoute,
   GamingLastZoneRoute: GamingLastZoneRoute,
   GamingPianoTilesRoute: GamingPianoTilesRoute,

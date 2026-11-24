@@ -1,0 +1,8 @@
+ALTER TABLE public.game_schedules DROP CONSTRAINT game_schedules_game_check;
+ALTER TABLE public.game_schedules ADD CONSTRAINT game_schedules_game_check CHECK(game IN('lucky-wheel','diamond-racing','piano-tiles','last-zone','russian-draughts'));
+ALTER TABLE public.game_schedules ADD CONSTRAINT draughts_free_mode CHECK(game<>'russian-draughts' OR reward_mode='test');
+CREATE FUNCTION public.draughts_history_access(_room uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$ SELECT EXISTS(SELECT 1 FROM public.draughts_members m JOIN public.draughts_rooms r ON r.id=m.room_id JOIN public.profiles p ON p.id=m.user_id WHERE m.room_id=_room AND m.user_id=auth.uid() AND r.status='finished' AND NOT p.banned) $$;
+REVOKE ALL ON FUNCTION public.draughts_history_access(uuid) FROM PUBLIC,anon; GRANT EXECUTE ON FUNCTION public.draughts_history_access(uuid) TO authenticated;
+CREATE POLICY draughts_history_read ON public.draughts_rooms FOR SELECT TO authenticated USING(public.draughts_history_access(id));
+CREATE FUNCTION public.draughts_heartbeat_guard() RETURNS trigger LANGUAGE plpgsql SET search_path='' AS $$ BEGIN IF NEW IS NOT DISTINCT FROM OLD THEN RETURN NULL; END IF; IF NEW.status='waiting' AND NEW.black_id IS NOT DISTINCT FROM OLD.black_id AND NEW.state IS NOT DISTINCT FROM OLD.state AND NEW.version=OLD.version AND OLD.updated_at>now()-interval '15 seconds' THEN RETURN NULL; END IF; RETURN NEW; END $$;
+CREATE TRIGGER draughts_heartbeat_guard BEFORE UPDATE ON public.draughts_rooms FOR EACH ROW EXECUTE FUNCTION public.draughts_heartbeat_guard();

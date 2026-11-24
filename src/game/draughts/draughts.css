@@ -1,0 +1,34 @@
+.draughts-screen { position:fixed; inset:0; z-index:70; display:flex; flex-direction:column; background:var(--background); color:var(--foreground); overflow:hidden; touch-action:manipulation; }
+.draughts-top { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; padding:6px max(12px,env(safe-area-inset-left)) 24px; flex-shrink:0; }
+.draughts-top h1 { font-size:16px; }
+.draughts-lobby { display:grid; grid-template-columns:minmax(0,34%) minmax(0,1fr); gap:12px; flex:1; min-height:0; padding:8px max(12px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-bottom)); }
+.draughts-description { display:flex; flex-direction:column; min-height:0; border:1px solid var(--secondary); padding:10px; }
+.draughts-description img { width:100%; aspect-ratio:16/9; object-fit:cover; border-radius:4px; }
+.draughts-description p { overflow-y:auto; min-height:0; margin-top:8px; font-size:12px; color:var(--muted-foreground); }
+.draughts-lobby-right { min-height:0; display:flex; flex-direction:column; gap:10px; }
+.draughts-seats { flex:1; min-height:0; overflow-y:auto; border:1px solid var(--secondary); padding:12px; }
+.draughts-seat { display:grid; grid-template-columns:28px minmax(0,1fr) auto; gap:8px; align-items:center; min-height:52px; margin-top:8px; background:var(--muted); padding:4px 8px; }
+.draughts-seat.mine { background:color-mix(in oklab,var(--gold) 28%,var(--card)); border-inline-end:3px solid var(--gold); }
+.draughts-seat-number { color:var(--gold); font-family:var(--font-display); }
+.draughts-board-stage { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:12px; flex:1; min-height:0; align-items:center; padding:0 max(12px,env(safe-area-inset-left)); }
+.draughts-board { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); grid-template-rows:repeat(8,minmax(0,1fr)); width:min(calc(100dvh - 124px),58vw); aspect-ratio:1; border:6px solid var(--checker-frame); border-radius:4px; box-shadow:var(--checker-board-shadow); overflow:hidden; touch-action:none; }
+.draughts-board .checker-cell { width:100%; height:100%; min-width:0; min-height:0; border-radius:0; padding:0; position:relative; opacity:1; background:var(--checker-light); }
+.draughts-board .checker-cell.dark-cell { background:var(--checker-dark); }
+.draughts-board .checker-cell.selected { box-shadow:inset 0 0 0 3px var(--gold); }
+.draughts-board .checker-cell.target::after { content:''; width:28%; aspect-ratio:1; background:var(--gold); border-radius:50%; position:absolute; }
+.checker-piece { display:grid; place-items:center; width:79%; aspect-ratio:1; border-radius:50%; box-shadow:var(--checker-piece-shadow); border:3px double var(--checker-white-edge); background:var(--checker-white-surface); position:relative; color:var(--checker-black); transition:transform .15s; }
+.checker-piece.black { border-color:var(--checker-black-edge); background:var(--checker-black-surface); color:var(--gold); }
+.checker-piece.captured { opacity:.25; }
+.checker-piece svg { width:55%; height:55%; }
+.checker-player { display:flex; min-width:0; flex-direction:column; align-items:center; text-align:center; gap:6px; }
+.checker-player b { overflow-wrap:anywhere; font-size:13px; }
+.checker-player.active { color:var(--gold); }
+.checker-clock { font:24px var(--font-display); padding:6px 8px; color:var(--foreground); background:var(--muted); border:1px solid var(--border); border-radius:4px; }
+.checker-player.active .checker-clock { border-color:var(--gold); color:var(--gold); }
+.draughts-bottom { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; padding:6px max(12px,env(safe-area-inset-left)) max(6px,env(safe-area-inset-bottom)); min-height:48px; }
+.draughts-bottom p { font-size:12px; }
+.draughts-drawer { position:absolute; inset:0 auto 0 0; z-index:10; width:min(520px,65vw); display:flex; flex-direction:column; background:var(--card); border-right:1px solid var(--secondary); box-shadow:var(--checker-board-shadow); }
+.draughts-drawer-header { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:center; padding:8px 12px; border-bottom:1px solid var(--border); }
+.draughts-drawer-body { flex:1; min-height:0; overflow-y:auto; padding:12px; }
+@media(max-height:380px) { .draughts-top { padding-top:2px; padding-bottom:22px; } .draughts-top h1 { font-size:13px; } .draughts-lobby { gap:8px; padding-top:2px; } .draughts-description { padding:6px; } .draughts-description img { aspect-ratio:2.5; } .draughts-seat { min-height:40px; margin-top:4px; } .draughts-seats { padding:6px; } .draughts-board { width:min(calc(100dvh - 114px),58vw); border-width:4px; } .checker-clock { font-size:18px; } .draughts-bottom { min-height:40px; } }
+@media(prefers-reduced-motion:reduce) { .checker-piece { transition:none; } }

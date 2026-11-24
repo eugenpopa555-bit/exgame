@@ -7,7 +7,7 @@ import { field } from './ui';
 import { Button } from '@/components/ui/button';
 import { Eye, EyeOff, Gem, FlaskConical } from 'lucide-react';
 
-const NAMES: Record<string, string> = { 'diamond-racing': 'EX DIAMOND RACING', 'lucky-wheel': 'Roata norocului', 'piano-tiles': 'EX PIANO TILES', 'last-zone': 'EX LAST ZONE' };
+const NAMES: Record<string, string> = { 'diamond-racing': 'EX DIAMOND RACING', 'lucky-wheel': 'Roata norocului', 'piano-tiles': 'EX PIANO TILES', 'last-zone': 'EX LAST ZONE', 'russian-draughts':'EX DAME · 1 VS 1' };
 
 export function GameScheduleAdmin() {
   const q = useGameSchedules();
@@ -45,7 +45,7 @@ function Row({ s, onSaved }: { s: GameSchedule; onSaved: () => void }) {
         <Button variant="ghost" size="sm" className={chip(v.mode === 'daily')} onClick={() => setV({ ...v, mode: 'daily' })}>{ru ? '1 раз в день' : 'O dată pe zi'}</Button>
         <Button variant="ghost" size="sm" className={chip(v.mode === 'unlimited')} onClick={() => setV({ ...v, mode: 'unlimited' })}>{ru ? 'Без лимита' : 'Nelimitat'}</Button>
       </div>
-      <fieldset className="space-y-2 border-y border-border py-3" disabled={busy}>
+      <fieldset className="space-y-2 border-y border-border py-3" disabled={busy || s.game==='russian-draughts'}>
         <legend className="font-semibold">{ru ? 'Режим призов' : 'Modul premiilor'}</legend>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant={v.reward_mode === 'real' ? 'default' : 'outline'} aria-pressed={v.reward_mode === 'real'} onClick={() => setV({ ...v, reward_mode: 'real' })}><Gem />{ru ? 'Реальные призы' : 'Premii reale'}</Button>

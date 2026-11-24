@@ -1,0 +1,2 @@
+ALTER TABLE public.game_plays DROP CONSTRAINT game_plays_game_id_check;
+ALTER TABLE public.game_plays ADD CONSTRAINT game_plays_game_id_check CHECK(game_id IN('lucky-wheel','diamond-racing','piano-tiles','last-zone','russian-draughts'));

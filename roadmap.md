@@ -227,6 +227,12 @@
 - [x] Database/bucket readback, temporary-row cleanup, real game finish capture, build and all 206 tests passed. Temporary public-result fixtures were removed; the private test upload contains only synthetic game imagery.
 - [ ] Verify real Telegram delivery after a finished 2–6-player race: requires publishing this version and linked Telegram accounts on a real race; no real bot message was sent during testing.
 
+# Russian draughts and free-prize wallet
+- [x] Landscape-only Russian draughts, exactly two authenticated seats, matchmaking, spectator-only invitations, shared room chat and versioned server move validation/history.
+- [x] Guided wallet beside winners, fixed packages 500/1000/1500/2000/2500/6000, own-account confirmation and administrator manual queue. Existing undelivered free wheel/racing diamond prizes can be banked; piano vouchers remain separate. No opponent stakes or deposits.
+- [x] 42 rule/database/clan regression tests pass; two temporary authenticated players joined the same room, confirmed readiness, started, read each other's real moves and chat, and resignation awarded the remaining player. Portrait gate and landscape board/chat screenshots checked; build OK. No real diamond delivery or wager created.
+- [ ] Real withdrawal delivery/admin handoff and physical-phone play remain unverified: require earned prizes, the administrator's session and connected phones. Spectator authorization was tested in the database, not with a third physical device; not published.
+
 # Racing start ceremony and DEMO readiness
 - [x] Added the supplied flag marshal to DIAMOND and DEMO, one aligned starting row, no starting gantry, readable overhead EX FINISH, per-car camera presentation and one marshal wave before controls/timer start. Browser screenshots at 844×390 verified all stages and the finish banner.
 - [x] Require every accepted DEMO pilot, including the host, to confirm ready before START; roster/seat/departure/rematch changes clear confirmations and the caller-bound database function rejects unconfirmed starts. Shared server timestamps include every car plus the marshal.

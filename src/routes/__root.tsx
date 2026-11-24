@@ -28,6 +28,7 @@ import { AppStartup } from '../components/exg/AppLoading';
 import { VoiceCallsProvider } from '../components/exg/VoiceCalls';
 import { CallPermissionWelcome } from '../components/exg/CallPermissions';
 import { MusicDock, MusicProvider } from '../components/exg/MusicPlayer';
+import { DraughtsInvites } from '../components/exg/DraughtsInvites';
 
 function NotFoundComponent() {
   return (
@@ -143,7 +144,7 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const publicLegalPage = useRouterState({ select: state => state.location.pathname === '/confidentialitate' || state.location.pathname === '/stergere-cont' || state.location.pathname === '/descarca' || state.location.pathname.startsWith('/piesa/') });
-  const racing = useRouterState({ select: state => state.location.pathname === '/gaming/diamond-racing' || state.location.pathname === '/gaming/piano-tiles' || state.location.pathname === '/gaming/last-zone' || state.location.pathname.startsWith('/gaming/race-room/') });
+  const racing = useRouterState({ select: state => state.location.pathname === '/gaming/diamond-racing' || state.location.pathname === '/gaming/piano-tiles' || state.location.pathname === '/gaming/last-zone' || state.location.pathname === '/gaming/dame' || state.location.pathname.startsWith('/gaming/race-room/') });
 
   if (publicLegalPage) return <QueryClientProvider client={queryClient}><I18nProvider><Outlet /></I18nProvider></QueryClientProvider>;
 
@@ -164,6 +165,7 @@ function RootComponent() {
             <CallPermissionWelcome />
             <KwInvitePopup />
             <RaceInvitePopup />
+            <DraughtsInvites />
             <PhonePush />
             <AppUpdate />
           </>}

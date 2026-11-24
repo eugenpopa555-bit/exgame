@@ -6,6 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/lib/i18n';
 import { StoredAvatar } from './Img';
+import { WalletWithdrawalsAdmin } from './WalletWithdrawalsAdmin';
 
 /** Superadmin list of real game wins (wheel + racing) for manual diamond delivery. RLS limits rows to superadmin. */
 export function GamePrizesAdmin() {
@@ -16,7 +17,7 @@ export function GamePrizesAdmin() {
     queryKey: ['admin-game-prizes'],
     refetchInterval: 15000,
     queryFn: async () => {
-      const { data, error } = await supabase.from('game_prizes').select('id,user_id,game,diamonds,ff_uid,nickname,status,created_at,profiles:user_id(avatar_url,ff_level)').order('created_at', { ascending: false }).limit(200);
+      const { data, error } = await supabase.from('game_prizes').select('id,user_id,game,diamonds,ff_uid,nickname,status,created_at,profiles:user_id(avatar_url,ff_level)').eq('wallet_banked',false).order('created_at', { ascending: false }).limit(200);
       if (error) throw error;
       return data;
     },
@@ -35,6 +36,7 @@ export function GamePrizesAdmin() {
     await client.invalidateQueries({ queryKey: ['admin-game-prizes'] });
   };
   return <section className="space-y-4">
+    <WalletWithdrawalsAdmin />
     <h2>{L('Câștigători jocuri · de trimis diamante', 'Победители игр · отправить алмазы')}</h2>
     {q.isError && <p className="text-destructive">{L('Lista nu este disponibilă', 'Список недоступен')}</p>}
     {q.isSuccess && !q.data.length && <p className="text-muted-foreground">{L('Niciun câștigător încă', 'Пока нет победителей')}</p>}
@@ -48,7 +50,7 @@ export function GamePrizesAdmin() {
           <span className="block text-xs text-muted-foreground">{p.game === 'lucky-wheel' ? L('Roata norocului', 'Колесо удачи') : 'EX Diamond Racing'} · {new Date(p.created_at).toLocaleString(lang === 'ru' ? 'ru-RU' : 'ro-RO')}</span>
         </div>
         <strong className="font-display text-gold">{p.diamonds} 💎</strong>
-        {p.ff_uid && <Button variant="ghost" size="icon" aria-label={L('Copiază ID', 'Копировать ID')} onClick={() => copy(p.ff_uid!)}><Copy /></Button>}
+        {p.ff_uid && <Button variant="ghost" size="icon" aria-label={L('Copiază ID', 'Копировать ID')} onClick={() => { if(p.ff_uid) void copy(p.ff_uid); }}><Copy /></Button>}
         {p.status === 'delivered'
           ? <span className="text-sm text-primary">{L('Trimis ✓', 'Отправлено ✓')}</span>
           : <Button size="sm" onClick={() => deliver(p.id, p.diamonds, p.ff_uid)}>{L('Am trimis', 'Отправил')}</Button>}

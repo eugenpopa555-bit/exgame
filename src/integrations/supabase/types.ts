@@ -704,6 +704,133 @@ export type Database = {
           },
         ]
       }
+      draughts_members: {
+        Row: {
+          avatar: string | null
+          joined_at: string
+          nickname: string | null
+          ready: boolean
+          role: string
+          room_id: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          avatar?: string | null
+          joined_at?: string
+          nickname?: string | null
+          ready?: boolean
+          role: string
+          room_id: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          avatar?: string | null
+          joined_at?: string
+          nickname?: string | null
+          ready?: boolean
+          role?: string
+          room_id?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "draughts_members_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "draughts_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      draughts_messages: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          nickname: string | null
+          room_id: string
+          user_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          nickname?: string | null
+          room_id: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          nickname?: string | null
+          room_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "draughts_messages_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "draughts_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      draughts_rooms: {
+        Row: {
+          black_id: string | null
+          black_ms: number
+          created_at: string
+          draw_by: string | null
+          host_id: string
+          id: string
+          result: string | null
+          state: Json
+          status: string
+          turn_at: string | null
+          updated_at: string
+          version: number
+          white_ms: number
+          winner_id: string | null
+        }
+        Insert: {
+          black_id?: string | null
+          black_ms?: number
+          created_at?: string
+          draw_by?: string | null
+          host_id: string
+          id?: string
+          result?: string | null
+          state?: Json
+          status?: string
+          turn_at?: string | null
+          updated_at?: string
+          version?: number
+          white_ms?: number
+          winner_id?: string | null
+        }
+        Update: {
+          black_id?: string | null
+          black_ms?: number
+          created_at?: string
+          draw_by?: string | null
+          host_id?: string
+          id?: string
+          result?: string | null
+          state?: Json
+          status?: string
+          turn_at?: string | null
+          updated_at?: string
+          version?: number
+          white_ms?: number
+          winner_id?: string | null
+        }
+        Relationships: []
+      }
       friendships: {
         Row: {
           addressee_id: string
@@ -789,6 +916,7 @@ export type Database = {
           source_key: string
           status: string
           user_id: string
+          wallet_banked: boolean
         }
         Insert: {
           created_at?: string
@@ -803,6 +931,7 @@ export type Database = {
           source_key: string
           status?: string
           user_id: string
+          wallet_banked?: boolean
         }
         Update: {
           created_at?: string
@@ -817,6 +946,7 @@ export type Database = {
           source_key?: string
           status?: string
           user_id?: string
+          wallet_banked?: boolean
         }
         Relationships: [
           {
@@ -1643,6 +1773,114 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      prize_wallet_ledger: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          kind: string
+          prize_id: string | null
+          user_id: string
+          withdrawal_id: string | null
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          kind: string
+          prize_id?: string | null
+          user_id: string
+          withdrawal_id?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          kind?: string
+          prize_id?: string | null
+          user_id?: string
+          withdrawal_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prize_wallet_ledger_prize_id_fkey"
+            columns: ["prize_id"]
+            isOneToOne: true
+            referencedRelation: "game_prizes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prize_wallet_ledger_withdrawal_id_fkey"
+            columns: ["withdrawal_id"]
+            isOneToOne: false
+            referencedRelation: "prize_withdrawals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      prize_wallets: {
+        Row: {
+          balance: number
+          user_id: string
+        }
+        Insert: {
+          balance?: number
+          user_id: string
+        }
+        Update: {
+          balance?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      prize_withdrawals: {
+        Row: {
+          amount: number
+          assigned_admin: string | null
+          avatar: string | null
+          created_at: string
+          decided_at: string | null
+          ff_uid: string
+          id: string
+          nickname: string | null
+          reference: string | null
+          region: string
+          request_key: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          assigned_admin?: string | null
+          avatar?: string | null
+          created_at?: string
+          decided_at?: string | null
+          ff_uid: string
+          id?: string
+          nickname?: string | null
+          reference?: string | null
+          region: string
+          request_key: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          assigned_admin?: string | null
+          avatar?: string | null
+          created_at?: string
+          decided_at?: string | null
+          ff_uid?: string
+          id?: string
+          nickname?: string | null
+          reference?: string | null
+          region?: string
+          request_key?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       profiles: {
         Row: {
@@ -3161,6 +3399,27 @@ export type Database = {
         Args: { _body?: string; _path: string; _reply?: string; _to: string }
         Returns: string
       }
+      draughts_access: { Args: { _room: string }; Returns: boolean }
+      draughts_action: {
+        Args: {
+          _action: string
+          _body?: string
+          _room?: string
+          _target?: string
+        }
+        Returns: string
+      }
+      draughts_commit: {
+        Args: {
+          _caller: string
+          _room: string
+          _start?: boolean
+          _state: Json
+          _version: number
+        }
+        Returns: boolean
+      }
+      draughts_history_access: { Args: { _room: string }; Returns: boolean }
       end_race_room: { Args: { _room: string }; Returns: string }
       enqueue_scheduled_gaming_alerts: { Args: never; Returns: number }
       expire_unanswered_calls: { Args: never; Returns: undefined }
@@ -3501,6 +3760,15 @@ export type Database = {
       voice_session: {
         Args: { _action: string; _id?: string; _kind?: string; _peer?: string }
         Returns: Json
+      }
+      wallet_bank: { Args: { _prize: string }; Returns: boolean }
+      wallet_decide: {
+        Args: { _action: string; _id: string; _reference?: string }
+        Returns: boolean
+      }
+      wallet_withdraw: {
+        Args: { _amount: number; _key: string; _uid: string }
+        Returns: string
       }
     }
     Enums: {

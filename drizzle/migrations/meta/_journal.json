@@ -673,6 +673,48 @@
       "when": 1795536254065,
       "tag": "0095_current_clan_profile_visibility",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1795542697809,
+      "tag": "0096_draughts_private_rooms",
+      "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1795542745553,
+      "tag": "0097_draughts_authenticated_actions",
+      "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1795542818329,
+      "tag": "0098_free_prize_wallet",
+      "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1795542924863,
+      "tag": "0099_draughts_schedule_and_history",
+      "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1795543252690,
+      "tag": "0100_draughts_member_commit_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1795543484439,
+      "tag": "0101_draughts_game_play_key",
+      "breakpoints": true
     }
   ]
 }

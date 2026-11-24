@@ -20,6 +20,8 @@ import { getGamePlayCounts } from '@/lib/game-plays.functions';
 import { isGameVisible, useGameSchedules } from '@/lib/game-schedule';
 import { useAuth } from '@/lib/auth';
 import { WheelWinners } from '@/components/exg/WheelWinners';
+import { PrizeWallet } from '@/components/exg/PrizeWallet';
+import draughtsCover from '@/assets/draughts-cover.png.asset.json';
 import snowCap from '@/assets/winter-snow-cap.png';
 
 export const Route = createFileRoute('/gaming/')({
@@ -51,7 +53,7 @@ function GamingCatalog() {
         <NewYearGarland />
         <BackButton />
         <h1 className="winter-heading flex-1 text-center text-2xl italic">{L('GAMING', 'ИГРЫ')}</h1>
-        {userId ? <WheelWinners guided /> : winter ? <Snowflake className="text-secondary" aria-hidden="true" /> : <Gamepad2 className="text-primary" aria-hidden="true" />}
+        {userId ? <div className="flex shrink-0 items-center gap-1"><PrizeWallet guided /><WheelWinners guided /></div> : winter ? <Snowflake className="text-secondary" aria-hidden="true" /> : <Gamepad2 className="text-primary" aria-hidden="true" />}
       </header>
       <div className="mb-6 mt-5 text-center">
         <p className="text-xs text-secondary">{winter ? 'EX GAMING · WINTERLANDS' : 'EX GAMING'}</p>
@@ -72,13 +74,15 @@ function GamingCatalog() {
                   ? <img src={pianoCover.url} alt={L('Clape de pian, patru coloane și trei coroane', 'Клавиши пианино, четыре дорожки и три короны')} width={1254} height={1254} loading="lazy" />
                   : game.id === 'last-zone'
                     ? <img src={lastZoneCover.url} alt={L('EX Last Zone: portal luminos și arenă Battle Royale 3D', 'EX Last Zone: сияющий портал и 3D-арена королевской битвы')} width={1024} height={1024} loading="lazy" />
+                  : game.id === 'russian-draughts'
+                    ? <img src={draughtsCover.url} alt={L('Tabla de dame cu piese albe și negre', 'Шашечная доска с белыми и чёрными шашками')} width={1254} height={1254} loading="lazy" />
                 : <span className="game-card-neutral" aria-hidden="true"><RotateCcw /></span>}
           </Link>
           <h3 className="game-card-title">{lang === 'ru' ? game.titleRu : game.titleRo}</h3>
           <p className="game-card-detail">{lang === 'ru' ? game.detailRu : game.detailRo}</p>
           <div className="game-card-community">
             <p className="game-card-count"><Users className="h-4 w-4 shrink-0" aria-hidden /><span>{counts ? `${counts[game.id] ?? 0} ${L('jucători au jucat', 'игроков играли')}` : '—'}</span></p>
-            <GameShare path={game.to} title={lang === 'ru' ? game.titleRu : game.titleRo} image={game.id === 'lucky-wheel' ? wheelCover : game.id === 'piano-tiles' ? pianoCover.url : game.id === 'last-zone' ? lastZoneCover.url : racingCdn.url} />
+            <GameShare path={game.to} title={lang === 'ru' ? game.titleRu : game.titleRo} image={game.id === 'lucky-wheel' ? wheelCover : game.id === 'piano-tiles' ? pianoCover.url : game.id === 'last-zone' ? lastZoneCover.url : game.id === 'russian-draughts' ? draughtsCover.url : racingCdn.url} />
           </div>
           <Button asChild className="game-play">
             <Link to={game.to}>
