@@ -37,6 +37,7 @@ export function ClanProfileDialog({ guildId, onClose, gameClan, gameRegion }: { 
     region: gameRegion ?? clan?.region ?? "—", logo_url: clan?.logo_url ?? null,
     slogan: clan?.slogan ?? null, points: clan?.points ?? null, points_status: clan?.points_status ?? "unavailable",
     captain: clan?.captain_id === gameClan.captainId ? clan?.captain ?? null : null,
+    api_status: 'verified',
   } : clan;
   return createPortal(<>
     <div className="fixed inset-0 z-[65] flex items-center justify-center bg-background/85 p-4 backdrop-blur-sm" onClick={onClose}>
@@ -65,10 +66,12 @@ export function ClanProfileDialog({ guildId, onClose, gameClan, gameRegion }: { 
             </div>
           </div>
           <div className="ff-clan-leadership grid grid-cols-2 gap-3 border-y border-border px-4 py-4">
-            <Button variant="ghost" className="h-auto flex-col gap-2 whitespace-normal p-0" disabled={!shown.captain_id} onClick={() => setLeader({ uid: shown.captain_id, nickname: shown.captain?.ff_nickname ?? null, avatar: shown.captain?.avatar_url ?? null, region: shown.captain?.ff_region ?? shown.region, clanName: shown.name })} aria-label={ru ? "Профиль лидера" : "Profilul liderului"}>
+            <Button variant="ghost" className="h-auto flex-col gap-2 whitespace-normal p-0" disabled={!shown.captain_id || shown.api_status !== 'verified'} onClick={() => setLeader({ uid: shown.captain_id, nickname: shown.captain?.ff_nickname ?? null, avatar: shown.captain?.avatar_url ?? null, region: shown.captain?.ff_region ?? shown.region, clanName: shown.name, registered: shown.captain?.registered ?? false })} aria-label={ru ? "Профиль лидера" : "Profilul liderului"}>
               <span className="text-[11px] uppercase text-muted-foreground">{ru ? "Лидер гильдии" : "Liderul clanului"}</span>
-              <StoredAvatar bucket="avatars" path={shown.captain?.avatar_url} fallback={shown.captain?.ff_nickname ?? "?"} className="ff-id-photo h-14 w-14" />
-              <span className="w-full break-words text-xs">{shown.captain?.ff_nickname ?? shown.captain_id ?? "—"}</span>
+              <StoredAvatar bucket="avatars" path={shown.api_status === 'verified' ? shown.captain?.avatar_url : null} fallback={shown.api_status === 'verified' ? shown.captain?.ff_nickname ?? '?' : '?'} className="ff-id-photo h-14 w-14" />
+              <span className="w-full break-words text-xs">{shown.api_status === 'verified' ? shown.captain?.ff_nickname ?? shown.captain_id ?? '—' : ru ? 'Данные недоступны' : 'Date indisponibile'}</span>
+              {shown.api_status === 'verified' && shown.captain_id && <span className="text-[10px] text-muted-foreground">ID {shown.captain_id}</span>}
+              {shown.api_status === 'verified' && shown.captain && !shown.captain.registered && <span className="text-[10px] text-muted-foreground">{ru ? 'Не зарегистрирован в EX GAMING' : 'Neînregistrat în EX GAMING'}</span>}
             </Button>
             <div className="flex flex-col items-center gap-2 text-center"><span className="text-[11px] uppercase text-muted-foreground">{ru ? "Очки гильдии" : "Puncte clan"}</span><Crown className="h-12 w-12 text-silver" /><span className="text-xs text-muted-foreground">{shown.points_status === "verified" && shown.points != null ? shown.points.toLocaleString() : (ru ? "Недоступно" : "Indisponibile")}</span></div>
           </div>

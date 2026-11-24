@@ -11,11 +11,11 @@ import { StoredAvatar } from "./Img";
 import { ClanProfileDialog } from "./ClanProfileDialog";
 
 export function OwnClan({ empty }: { empty?: ReactNode }) {
-  const { ready, userId, profile, membership, ledClan } = useAuth();
+  const { ready, userId, profile } = useAuth();
   const { t, lang } = useI18n();
   const load = useServerFn(myGameClan);
   const [open, setOpen] = useState(false);
-  const game = useQuery({ queryKey: ["my-current-game-clan", userId], enabled: ready && !!userId, queryFn: () => load(), refetchOnMount: "always", refetchOnWindowFocus: true, staleTime: 0 });
+  const game = useQuery({ queryKey: ["my-current-game-clan", userId], enabled: ready && !!userId, queryFn: () => load(), refetchOnWindowFocus: true, staleTime: 60_000, refetchInterval: 60_000 });
   const verified = game.data?.status === "verified";
   const guildId = currentGuildId(verified, game.data?.guildId, profile?.ff_guild_id);
   const app = useQuery({
@@ -39,7 +39,6 @@ export function OwnClan({ empty }: { empty?: ReactNode }) {
         <p className="break-words font-semibold">{live?.name ?? clan?.name ?? `ID ${displayGuildId}`}</p>
         <p className="text-xs text-muted-foreground">ID {displayGuildId} · {clan?.region ?? profile?.ff_region ?? "—"}</p>
         <p className="text-xs text-muted-foreground">{lang === "ru" ? "Участники" : "Membri"}: {live?.memberNum ?? clan?.member_num ?? "—"}/{live?.capacity ?? clan?.capacity ?? "—"}</p>
-        {membership?.clan?.guild_id === displayGuildId && membership.status === "pending" && <p className="text-xs text-muted-foreground">{t("pendingJoin")}</p>}
       </div><span className="text-muted-foreground">›</span>
     </Button> : <p className="text-sm text-muted-foreground">{verified ? t("noClan") : t("ffUnavailable")}</p>}
     {open && displayGuildId && <ClanProfileDialog guildId={displayGuildId} gameClan={live ?? undefined} gameRegion={profile?.ff_region ?? undefined} onClose={() => setOpen(false)} />}

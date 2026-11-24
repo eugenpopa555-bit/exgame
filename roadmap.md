@@ -1,3 +1,9 @@
+# Automatic real clan affiliation
+- [x] Audited all six clans and 41 accounts (27 verified, 14 unavailable); no stale active affiliations or missing automatic memberships remain. Clan names/captains refreshed without deleting or suspending clans.
+- [x] Existing/future members follow verified game guilds without acceptance; old member/captain authority and private profile access revoked. Real unregistered captain visible and profile opens; unavailable captain data is not presented as verified.
+- [x] Six-concurrent leased checks, hourly background reconciliation and scoped clan writes preserve immediate counts. Authenticated mobile/desktop list → real captain → profile → roster verified with no page errors or overflow; rule/registration/navigation regressions tested.
+- [ ] Complete the 14 unavailable Free Fire account checks and unavailable clan/weekly-score checks: blocked by provider errors; preserve last confirmed affiliation and retry automatically. Physical-phone performance and genuine in-game ownership transfers remain external-device/game checks.
+
 # Piano re-entry melodies
 - [x] Remember next melody per player on this device; re-entry advances, replay keeps current song, next-song selection updates the saved destination. Nine tests pass; signed-in browser verified Für Elise → Back/re-entry Oda Bucuriei → reload Marșul Turcesc without page errors. Prize/attempt rules unchanged; not published.
 

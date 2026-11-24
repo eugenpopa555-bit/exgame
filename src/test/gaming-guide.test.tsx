@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { gamingGuideKey, needsGamingGuide } from "@/lib/gaming-guide";
 
-vi.mock("@/hooks/use-wheel-winners", () => ({ useWheelWinners: () => ({ q: { isPending: false, isError: false, data: { winners: [] } }, unseen: 0, markSeen: vi.fn() }) }));
+vi.mock("@/hooks/use-wheel-winners", () => ({ useWheelWinners: () => ({ q: { isPending: false, isError: false, data: { winners: [] }, refetch: vi.fn() }, unseen: 0, markSeen: vi.fn() }) }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ userId: "player-a" }) }));
 vi.mock("@/lib/i18n", () => ({ useI18n: () => ({ lang: "ro" }) }));
 vi.mock("@/components/exg/FfProfile", () => ({ useFfProfile: () => ({ open: vi.fn(), node: null }) }));

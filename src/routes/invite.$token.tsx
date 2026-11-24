@@ -9,6 +9,7 @@ import { inviteInfo, joinInvite } from "@/lib/exg.functions";
 import { EmptyState, PageHeader } from "@/components/exg/AppFrame";
 import { StoredAvatar } from "@/components/exg/Img";
 import { btn } from "@/components/exg/ui";
+import { Button } from '@/components/ui/button';
 
 export const Route = createFileRoute("/invite/$token")({
   head: () => ({
@@ -54,32 +55,30 @@ function Invite() {
             <StoredAvatar bucket="clan-logos" path={q.data.clan.logo_url} fallback={q.data.clan.name ?? "CL"} className="h-20 w-20" />
             <h1 className="text-xl">{q.data.clan.name ?? t("unnamed")}</h1>
             <p className="text-sm text-muted-foreground">Guild ID {q.data.clan.guild_id}</p>
-            <p className="text-xs text-muted-foreground">{t("inviteNote")}</p>
             {!profile?.ff_uid ? (
               <Link to="/profil" className="text-sm text-secondary">
                 {t("linkFirst")}
               </Link>
             ) : (
-              <button
-                className={btn}
+              <Button
                 disabled={busy}
                 onClick={async () => {
                   setBusy(true);
                   try {
                     const r = await join({ data: { token } });
-                    if (!r.ok) toast.error(r.error === "not_in_clan" ? t("notInFfClan") : r.error === "unavailable" ? t("clanCheckDown") : r.error === "already_in_clan" ? t("alreadyInClan") : r.error === "link_uid_first" ? t("linkFirst") : t("inviteInvalid"));
+                    if (!r.ok) toast.error(r.error === "not_in_clan" ? t("notInFfClan") : r.error === "unavailable" ? t("clanCheckDown") : r.error === "link_uid_first" ? t("linkFirst") : t("inviteInvalid"));
                     else {
-                      toast.success(r.status === "active" ? t("joinedActive") : t("joinedPending"));
+                      toast.success(t("ffVerified"));
                       await refresh();
-                      navigate({ to: r.status === "active" ? "/mesaje" : "/profil" });
+                      navigate({ to: "/mesaje" });
                     }
                   } finally {
                     setBusy(false);
                   }
                 }}
               >
-                {t("joinClan")}
-              </button>
+                {t("check")}
+              </Button>
             )}
           </section>
         )}

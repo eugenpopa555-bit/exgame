@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ lookup: vi.fn(), createUser: vi.fn(), update: vi.fn(), maybeSingle: vi.fn() }));
+vi.mock('@/lib/clan-sync.server', () => ({ saveGameAccount: vi.fn(), syncGameClan: vi.fn(), refreshGameAccount: vi.fn() }));
 vi.mock("@tanstack/react-start", () => ({
   createServerFn: () => {
     let validate = (input: unknown) => input;

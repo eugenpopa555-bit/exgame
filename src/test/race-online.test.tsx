@@ -16,6 +16,7 @@ vi.mock('@/lib/season-provider', () => ({ useWinter: () => false }));
 vi.mock('@/components/exg/FfProfile', () => ({ useFfProfile: () => ({ open: mocks.open, node: null }) }));
 vi.mock('@/components/exg/Img', () => ({ StoredAvatar: () => null }));
 vi.mock('@/game/diamond-racing/scene', () => ({ DiamondScene: () => null }));
+vi.mock('@/game/diamond-racing/cars', () => ({ CarPicker: ({ onConfirm }: { onConfirm: () => void }) => <button aria-label="Confirm car" onClick={onConfirm}>Confirm</button> }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {
   rpc: mocks.rpc,
   from: (table: string) => {
@@ -71,6 +72,8 @@ it('lets the host pilot confirm ready through the caller-bound room function', a
   render(<QueryClientProvider client={qc}><Page /></QueryClientProvider>);
   const ready = await screen.findByRole('button', { name: 'SUNT GATA' });
   fireEvent.click(ready);
+  fireEvent.click(await screen.findByRole('button', { name: 'Confirm car' }));
+  fireEvent.click(await screen.findByRole('button', { name: /CONTINUĂ/i }));
   await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith('set_race_ready', { _room: 'room', _ready: true }));
   expect(screen.getByRole('button', { name: 'Așteptăm piloții' })).toBeDisabled();
 });

@@ -105,8 +105,7 @@ function AuthPage() {
         toast.error(r.error === "not_captain" ? (ru ? "Только настоящий лидер может зарегистрировать клан. Выбери участника." : "Doar liderul real poate înregistra clanul. Alege membru.") : r.error === "unavailable" ? t("ffUnavailable") : r.error === "uid_taken" ? t("idUsed") : r.error === "clan_exists" ? t("clanExists") : r.error === "weak_password" ? t("weakPw") : t("invalid"));
         return;
       }
-      if (mode === "member") sessionStorage.setItem("exg-confirm-clan", "yes");
-      if (!(await signInWithId(uid, pw))) { sessionStorage.removeItem("exg-confirm-clan"); toast.error(t("error")); }
+      if (!(await signInWithId(uid, pw))) toast.error(t("error"));
     } catch {
       toast.error(t("error"));
     } finally {

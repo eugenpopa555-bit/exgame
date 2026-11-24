@@ -11,6 +11,7 @@ vi.mock("@/lib/i18n", () => ({ useI18n: () => ({ lang: "ro", t: (v: string) => v
 vi.mock("@/components/exg/FfProfile", () => ({ useFfProfile: () => ({ open: mocks.open, node: null }) }));
 vi.mock("@/components/exg/Img", () => ({ StoredAvatar: () => null }));
 vi.mock("@/components/exg/PlayerClanName", () => ({ PlayerClanName: () => null }));
+vi.mock('@/components/exg/ClanLeader', () => ({ ClanLeader: () => null }));
 import { ClanMembers } from "@/components/exg/ClanMembers";
 afterEach(cleanup);
 it("loads the selected other clan and opens the clicked member's full shared profile", async () => {

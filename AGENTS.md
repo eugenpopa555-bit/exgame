@@ -28,7 +28,7 @@
 - Player following uses caller-scoped server functions and RLS; a unique directed pair creates its notification atomically via a trigger, and an authenticated aggregate exposes counts without follower identities; why: no forged ownership, duplicate follows or partial notifications.
 - Signup and the profile avatar catalog store allowlisted portrait tokens in the existing avatar field; the shared photo resolver maps only known tokens to app-owned CDN portraits and continues signing personal uploads; why: selected avatars work everywhere without publicizing private storage or changing existing photos.
 - Information entries use category FK (restrict delete); shared HTTPS links handle names/URLs safely.
-- Clan registration and leadership use verified Free Fire captain UID and guild identity; captain transfers run atomically through a service-only database function, and deferred member requests are delivered by a clan trigger; why: old leaders must lose control and absent leaders must not lose applications.
+- Verified account saves and clan triggers atomically reconcile guild membership and captain authority; departed founders never suspend clans; why: no stale access or manual acceptance.
 - In-game officer/co-leader roles require documented provider fields; manual role assignment is not presented as a Free Fire role; why: the current provider exposes captain identity but no verified member ranks.
 - App entry waits for restored auth and always requires sign-in for signed-out visitors, independent of legacy visitor settings; why: preserve ID/password entry and saved sessions.
 - Home prize promotion uses a separate display-only prize schedule; why: animation changes must not overwrite stored rounds or winner payouts.
@@ -40,8 +40,8 @@
 - Profile rows are readable only via `can_see_profile` (self, clanmates/leader, superadmin); cross-clan lookups go through server functions; why: player data is not broadly exposed.
 - Superadmin role is granted manually in the `user_roles` table, never by app code; why: no self-service path to admin.
 - Players register and sign in with Free Fire ID + their own password (hidden synthetic email per ID; device remembers only the last ID, never the password); why: no email is collected, the ID must be unique, and accounts work on any phone.
-- Sign-up first looks up the real Free Fire account (public `lookupForSignup`, minimal projection) for the player to confirm; leaders get clan name/Guild ID from the game, members can send a pending join request to the matching approved clan; why: no typed nicknames or clan names when real data exists.
-- Clan joining goes through leader invites by ID (`clan_join_requests`) answered from `/notificari`; why: members never self-join without the leader and get notified of each answer.
+- Signup verifies the game identity; registered guild members synchronize automatically, captains alone register new clans; why: no typed game data or manual acceptance.
+- Clan membership comes only from service-verified game affiliation, including transfers; why: automatic membership cannot grant access from a client claim.
 - Forgotten passwords: player requests a reset by ID, superadmin approves in /admin, the requesting device (holding a one-time secret) receives a 6-digit code and sets a new password via server fns; why: no email exists and passwords are never stored readable.
 - Global player search and friendships go through `src/lib/players.functions.ts`, returning only a public projection; friendship writes are server-only; why: no private profile data or forged requests.
 - KW (clan wars): any active member may create a request, but member requests start as `awaiting_leader` until their leader approves from Notifications; only leaders accept (+) or close; the active KW chat lives in Mesaje (`?kw=`) and is open to active members of both clans; why: leaders keep control while both clans can talk.

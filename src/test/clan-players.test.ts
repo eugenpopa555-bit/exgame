@@ -15,10 +15,10 @@ const clanId = "00000000-0000-0000-0000-000000000001";
 const args = () => ({ data: { clanId }, context: { userId: "outsider", supabase: { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: mocks.visible }) }) }) } } });
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.visible.mockResolvedValue({ data: { id: clanId, name: "Other clan", leader_id: "leader" } });
+  mocks.visible.mockResolvedValue({ data: { id: clanId, name: "Other clan", leader_id: "leader", captain_id: '12345', guild_id: '3077209834' } });
   mocks.adminFrom.mockImplementation((table: string) => {
     if (table === "profiles") return { select: () => ({ in: () => Promise.resolve({ data: [
-      { id: "leader", ff_uid: "12345", ff_nickname: "Leader", banned: false, secret_hash: "private" },
+      { id: "leader", ff_uid: "12345", ff_nickname: "Leader", ff_guild_id: '3077209834', ff_checked_at: '2026-11-24', banned: false, secret_hash: "private" },
       { id: "banned", ff_uid: "67890", banned: true },
     ] }) }) };
     const q = { eq: mocks.memberEq, order: () => Promise.resolve({ data: [{ user_id: "leader" }, { user_id: "banned" }] }), in: () => q, then: (resolve: (v: unknown) => unknown) => Promise.resolve({ data: [] }).then(resolve) };

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ lookupProfile: vi.fn(), maybeSingle: vi.fn(), eq: vi.fn() }));
+const mocks = vi.hoisted(() => ({ lookupProfile: vi.fn(), maybeSingle: vi.fn(), eq: vi.fn(), save: vi.fn() }));
 vi.mock("@tanstack/react-start", () => ({
   createServerFn: () => {
     const builder = {
@@ -13,6 +13,7 @@ vi.mock("@tanstack/react-start", () => ({
 }));
 vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: {} }));
 vi.mock("@/lib/ff.server", () => ({ lookupProfile: mocks.lookupProfile, lookupAccount: vi.fn() }));
+vi.mock('@/lib/clan-sync.server', () => ({ saveGameAccount: mocks.save }));
 vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: {
     from: () => ({ select: () => {
@@ -44,6 +45,11 @@ describe("registered captain opened by Free Fire UID", () => {
     mocks.maybeSingle.mockResolvedValue({ data: null, error: null });
     expect(await call(target)).toMatchObject({ registered: false });
   });
+  it('reconciles the account supplied by the separately refreshed game profile', async () => {
+    mocks.maybeSingle.mockResolvedValue({ data: { id: 'captain-account' } });
+    await call(target);
+    expect(mocks.save).toHaveBeenCalledWith('captain-account', '2709490297', { nickname: 'Captain' }, expect.any(String));
+  });
   it("returns the player's app-uploaded photo when opened from a UID-only roster", async () => {
     mocks.maybeSingle.mockResolvedValue({ data: { id: "captain-account", avatar_url: "captain-account/photo.webp" }, error: null });
     expect(await call(target)).toMatchObject({ avatar: "captain-account/photo.webp" });
@@ -67,9 +73,9 @@ describe("registered captain opened by Free Fire UID", () => {
     expect(await call(target)).toMatchObject({ banner: null, registered: false });
   });
   it("reads the current background on each profile open instead of retaining a previous selection", async () => {
-    mocks.maybeSingle.mockResolvedValueOnce({ data: { id: "captain-account", banner_path: "catalog-banner:banner-1" }, error: null })
-      .mockResolvedValueOnce({ data: { id: "captain-account", banner_path: null }, error: null });
+    mocks.maybeSingle.mockResolvedValue({ data: { id: "captain-account", banner_path: "catalog-banner:banner-1" }, error: null });
     expect(await call(target)).toMatchObject({ banner: "catalog-banner:banner-1" });
+    mocks.maybeSingle.mockResolvedValue({ data: { id: 'captain-account', banner_path: null }, error: null });
     expect(await call(target)).toMatchObject({ banner: null });
   });
 });

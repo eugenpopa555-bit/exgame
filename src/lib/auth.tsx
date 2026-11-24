@@ -54,7 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const [p, m, l, r] = await Promise.all([
       supabase.from("profiles").select("*").eq("id", uid).maybeSingle(),
       supabase.from("clan_members").select("clan_id, role, status, last_read_at").eq("user_id", uid).in("status", ["active", "pending"]).order("created_at", { ascending: false }),
-      supabase.from("clans").select("*").eq("leader_id", uid).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+      supabase.from("clans").select("*").eq("leader_id", uid).eq("captain_match", true).order("created_at", { ascending: false }).limit(1).maybeSingle(),
       supabase.rpc("has_role", { _user_id: uid, _role: "superadmin" }),
     ]);
     setProfile(p.data ?? null);
@@ -62,9 +62,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const mem = (m.data ?? []).find((x) => x.status === "active") ?? m.data?.[0] ?? null;
     if (mem) {
       const { data: clan } = await supabase.from("clans").select("*").eq("id", mem.clan_id).maybeSingle();
-      setMembership({ ...mem, clan: clan ?? null });
+      setMembership(clan?.status === 'approved' && p.data?.ff_guild_id === clan.guild_id && !p.data?.banned ? { ...mem, clan } : null);
     } else setMembership(null);
-    setLedClan(l.data?.captain_match === false ? null : l.data ?? null);
+    setLedClan(l.data?.captain_match === true && l.data.captain_id === p.data?.ff_uid && l.data.guild_id === p.data?.ff_guild_id && !p.data?.banned ? l.data : null);
     setIsAdmin(!!r.data);
   }, [setLang]);
 
@@ -83,18 +83,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => sub.subscription.unsubscribe();
   }, [load]);
 
-  // Background Free Fire refresh on app entry (server caches for 30 min).
+  // Lightweight access readback and leased game refresh; no work while backgrounded.
   const syncedFor = useRef<string | null>(null);
   useEffect(() => {
     const uid = session?.user.id;
     if (!uid || !profile?.ff_uid || syncedFor.current === uid) return;
     syncedFor.current = uid;
-    const sync = () => refreshMyFf({ data: {} })
-      .then((r) => { if (r.ok && !r.cached) void load(uid); })
-      .catch(() => {});
-    void sync();
-    const timer = setInterval(sync, 30 * 60 * 1000);
-    return () => { clearInterval(timer); syncedFor.current = null; };
+    let running = false;
+    const sync = () => {
+      if (running || document.visibilityState !== 'visible') return;
+      running = true;
+      void refreshMyFf({ data: {} })
+      .then((r) => { if (r.ok) void load(uid); })
+      .catch(() => {}).finally(() => { running = false; });
+    };
+    sync();
+    const timer = setInterval(sync, 60_000);
+    document.addEventListener('visibilitychange', sync);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', sync); syncedFor.current = null; };
   }, [session?.user.id, profile?.ff_uid, load]);
 
   // Persist language choice to the account.

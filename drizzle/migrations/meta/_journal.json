@@ -652,6 +652,27 @@
       "when": 1795455322171,
       "tag": "0092_admin_game_visibility",
       "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1795535464237,
+      "tag": "0093_automatic_verified_clan_affiliation",
+      "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1795536094528,
+      "tag": "0094_scoped_clan_membership_reconciliation",
+      "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1795536254065,
+      "tag": "0095_current_clan_profile_visibility",
+      "breakpoints": true
     }
   ]
 }

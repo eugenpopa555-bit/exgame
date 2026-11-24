@@ -16,7 +16,6 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { I18nProvider } from "../lib/i18n";
 import { AppFrame } from "../components/exg/AppFrame";
 import { AuthProvider } from "../lib/auth";
-import { ClanConfirmation } from "../components/exg/ClanConfirmation";
 import { Toaster } from "../components/ui/sonner";
 import { UploadProgressBanner } from "../components/exg/UploadProgress";
 import { KwInvitePopup } from "../components/exg/KwInvitePopup";
@@ -162,7 +161,6 @@ function RootComponent() {
           </AppFrame>
           <MusicDock />
           {!racing && <>
-            <ClanConfirmation />
             <CallPermissionWelcome />
             <KwInvitePopup />
             <RaceInvitePopup />

@@ -3,6 +3,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { lookupAccount, lookupGuild, lookupProfile } from "./ff.server";
 import { canRegisterGameClan, verifiedClanRank } from "./clan-rules";
 import { defaultAvatarPath, type AvatarChoice } from "./default-avatars";
+import { refreshGameAccount, saveGameAccount, syncGameClan } from "./clan-sync.server";
 import { seasonInput } from './season';
 
 const clean = (s: unknown, max = 40) => String(s ?? "").trim().slice(0, max);
@@ -97,6 +98,7 @@ export const applyClan = createServerFn({ method: "POST" })
   });
 
 async function canManage(ctx: { supabase: any; userId: string }, clanId: string) {
+  await refreshGameAccount(ctx.userId);
   const db = await admin();
   const { data: c } = await db.from("clans").select("leader_id, status").eq("id", clanId).single();
   if (c?.leader_id === ctx.userId && c.status === "approved") {
@@ -159,16 +161,11 @@ export const joinInvite = createServerFn({ method: "POST" })
     if (me.banned) return { ok: false as const, error: "banned" };
     const { data: c } = await db.from("clans").select("id, guild_id, status, require_leader_approval").eq("id", inv.clan_id).single();
     if (!c || c.status !== "approved") return { ok: false as const, error: "invite_invalid" };
-    const { data: active } = await db.from("clan_members").select("clan_id").eq("user_id", context.userId).eq("status", "active").maybeSingle();
-    if (active && active.clan_id !== c.id) return { ok: false as const, error: "already_in_clan" };
-    if (active) return { ok: true as const, status: "active" as const };
     const g = await checkGuildMembership(context.userId, c.guild_id);
     if (g === "not_in_clan" || g === "unavailable") return { ok: false as const, error: g };
-    // Auto-access only when the game data confirms membership and the leader allows it.
-    const verified = g === "ok";
-    const status = verified && !c.require_leader_approval ? "active" : "pending";
-    await db.from("clan_members").upsert({ clan_id: c.id, user_id: context.userId, status, role: "member" });
-    return { ok: true as const, status };
+    const { data: active } = await db.from("clan_members").select("clan_id").eq("user_id", context.userId).eq("status", "active").maybeSingle();
+    return active?.clan_id === c.id ? { ok: true as const, status: "active" as const } : { ok: false as const, error: "not_in_clan" };
+
   });
 
 export const setMemberStatus = createServerFn({ method: "POST" })
@@ -180,17 +177,13 @@ export const setMemberStatus = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data, context }) => {
     if (!(await canManage(context, data.clanId))) throw new Error("forbidden");
+    // Legacy clients cannot remove a real game member or forge an app membership.
     const db = await admin();
-    const { data: c } = await db.from("clans").select("leader_id").eq("id", data.clanId).single();
-    if (c?.leader_id === data.userId) throw new Error("forbidden");
-    if (data.status === "active") {
-      const { data: guild } = await db.from("clans").select("guild_id").eq("id", data.clanId).single();
-      if (!guild || await checkGuildMembership(data.userId, guild.guild_id) !== "ok") return { ok: false as const, error: "not_in_clan" };
-      const { data: other } = await db.from("clan_members").select("clan_id").eq("user_id", data.userId).eq("status", "active").maybeSingle();
-      if (other && other.clan_id !== data.clanId) return { ok: false as const, error: "already_in_clan" };
-    }
-    await db.from("clan_members").update({ status: data.status }).eq("clan_id", data.clanId).eq("user_id", data.userId);
-    return { ok: true as const };
+    const { data: guild } = await db.from("clans").select("guild_id").eq("id", data.clanId).single();
+    if (!guild) return { ok: false as const, error: "not_in_clan" };
+    const actual = await checkGuildMembership(data.userId, guild.guild_id);
+    return { ok: actual === "ok" && data.status === "active", error: "game_managed" };
+
   });
 
 /** Clan leader (or superadmin) sets an in-clan rank for a member. */
@@ -217,11 +210,9 @@ export const setMemberRole = createServerFn({ method: "POST" })
 export const leaveClan = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const db = await admin();
-    const { data: led } = await db.from("clans").select("id").eq("leader_id", context.userId).eq("status", "approved").maybeSingle();
-    if (led) return { ok: false as const, error: "leader_cannot_leave" };
-    await db.from("clan_members").update({ status: "removed" }).eq("user_id", context.userId).in("status", ["active", "pending"]);
-    return { ok: true as const };
+    await refreshGameAccount(context.userId, true);
+    return { ok: false as const, error: "game_managed" };
+
   });
 
 // ---------- Admin ----------
@@ -241,91 +232,24 @@ export const adminSetClanStatus = createServerFn({ method: "POST" })
     const db = await admin();
     const { data: c } = await db.from("clans").select("id, leader_id").eq("id", data.clanId).single();
     if (!c) throw new Error("not_found");
-    if (data.status === "approved") {
-      const { data: other } = await db.from("clan_members").select("clan_id").eq("user_id", c.leader_id).eq("status", "active").maybeSingle();
-      if (other && other.clan_id !== c.id) {
-        await db.from("clan_members").update({ status: "removed" }).eq("user_id", c.leader_id).eq("clan_id", other.clan_id);
-      }
-      await db.from("clan_members").upsert({ clan_id: c.id, user_id: c.leader_id, role: "leader", status: "active" });
-    }
     await db.from("clans").update({ status: data.status }).eq("id", c.id);
     await audit(context.userId, "clan_status", c.id, { status: data.status });
     return { ok: true };
   });
 
-async function syncClan(clanId: string) {
-  const db = await admin();
-  const { data: c } = await db.from("clans").select("id, region, guild_id, leader_id").eq("id", clanId).single();
-  if (!c) return { status: "unavailable" as const, guildApi: "offline" as const, points: null as number | null };
-  const { data: leader } = await db.from("profiles").select("ff_uid").eq("id", c.leader_id).single();
-  const g = await lookupGuild(c.region, c.guild_id, leader?.ff_uid);
-  const now = new Date().toISOString();
-  if (g.data) {
-    if (g.data.captainId) {
-      const { error } = await db.rpc("sync_verified_captain", { _clan: c.id, _captain: g.data.captainId });
-      if (error) throw error;
-    }
-    await db
-      .from("clans")
-      .update({
-        name: g.data.name,
-        level: g.data.level,
-        member_num: g.data.memberNum,
-        capacity: g.data.capacity,
-        captain_id: g.data.captainId,
-        ...(g.data.captainId ? {} : { captain_match: null }),
-        api_status: "verified",
-        api_checked_at: now,
-        ...(g.data.weeklyPoints != null ? { points: g.data.weeklyPoints, points_status: "verified", points_updated_at: now } : {}),
-      })
-      .eq("id", c.id);
-  } else {
-    await db.from("clans").update({ api_status: "unavailable", api_checked_at: now }).eq("id", c.id);
-  }
-  return { status: g.status, guildApi: g.guildApi, points: g.data?.weeklyPoints ?? null };
-}
+const syncClan = syncGameClan;
 
-// Re-checks the signed-in player's Free Fire account and, if they lead a clan, that clan.
+// Cached, caller-bound affiliation refresh; verified saves reconcile all access atomically.
 export const refreshMyFf = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((d: { force?: boolean } | undefined) => ({ force: !!d?.force }))
   .handler(async ({ data, context }) => {
     const db = await admin();
-    const { data: me } = await db.from("profiles").select("ff_uid, ff_region, ff_status, ff_checked_at").eq("id", context.userId).single();
-    if (!me?.ff_uid) return { ok: false as const, error: "no_uid" };
-    // Cache: automatic refreshes run at most every 30 minutes per player (API plan limits).
-    const fresh = me.ff_checked_at && Date.now() - new Date(me.ff_checked_at).getTime() < 30 * 60 * 1000;
-    if (!data.force && fresh) {
-      const { data: linked } = await db.from("clans").select("id").or(`leader_id.eq.${context.userId}${me.ff_uid ? `,captain_id.eq.${me.ff_uid}` : ""}`);
-      for (const c of linked ?? []) await syncClan(c.id);
-      return { ok: true as const, cached: false, status: me.ff_status, serverRegion: null, clan: null };
-    }
-    const r = await lookupAccount(me.ff_region ?? "EU", me.ff_uid);
-    const now = new Date().toISOString();
-    await db
-      .from("profiles")
-      .update(r.data ? { ff_nickname: r.data.nickname, ff_level: r.data.level, ff_guild_id: r.data.guildId, ff_status: "verified", ff_checked_at: now } : { ff_status: "unavailable", ff_checked_at: now })
-      .eq("id", context.userId);
-    // Confirmed guild change: drop chat access to the former clan (never auto-join another one).
-    if (r.data) {
-      const { data: mem } = await db.from("clan_members").select("clan_id, role, clans(guild_id)").eq("user_id", context.userId).eq("status", "active").maybeSingle();
-      const gid = (mem as any)?.clans?.guild_id as string | undefined;
-      if (mem && gid && /^\d{4,}$/.test(gid) && r.data.guildId !== gid) {
-        await db.from("clan_members").update({ status: "removed" }).eq("user_id", context.userId).eq("clan_id", mem.clan_id);
-      }
-      // Founder moved to another Free Fire guild: hide the clan they registered (data kept), they stay a plain player.
-      const { data: led } = await db.from("clans").select("id, guild_id").eq("leader_id", context.userId).eq("status", "approved");
-      for (const c of led ?? []) {
-        if (c.guild_id && /^\d{4,}$/.test(c.guild_id) && r.data.guildId !== c.guild_id) {
-          await db.from("clans").update({ status: "suspended", captain_match: false }).eq("id", c.id);
-          await db.from("clan_members").update({ status: "removed" }).eq("user_id", context.userId).eq("clan_id", c.id);
-        }
-      }
-    }
-    const { data: related } = await db.from("clans").select("id").or(`leader_id.eq.${context.userId}${r.data?.guildId ? `,guild_id.eq.${r.data.guildId}` : ""}`);
-    let clan: Awaited<ReturnType<typeof syncClan>> | null = null;
-    for (const c of related ?? []) clan = await syncClan(c.id);
-    return { ok: true as const, cached: false, status: r.status, serverRegion: r.data?.serverRegion ?? null, clan };
+    const { data: me } = await db.from("profiles").select("ff_uid, banned").eq("id", context.userId).single();
+    if (!me?.ff_uid || me.banned) return { ok: false as const, error: "no_uid" };
+    const refreshed = await refreshGameAccount(context.userId, data.force);
+    const { data: current } = await db.from("profiles").select("ff_status").eq("id", context.userId).single();
+    return { ok: true as const, cached: refreshed.cached, status: refreshed.result?.status ?? current?.ff_status ?? "unavailable", serverRegion: refreshed.result?.data?.serverRegion ?? null, clan: null as Awaited<ReturnType<typeof syncClan>> | null };
   });
 
 export const adminSyncClan = createServerFn({ method: "POST" })
@@ -336,7 +260,7 @@ export const adminSyncClan = createServerFn({ method: "POST" })
     const db = await admin();
     const { data: c } = await db.from("clans").select("id, region, guild_id, leader_id").eq("id", data.clanId).single();
     if (!c) throw new Error("not_found");
-    const g = await syncClan(c.id);
+    const g = await syncClan(c.id, true);
     await audit(context.userId, "clan_sync", c.id, { status: g.status });
     return { status: g.status };
   });
@@ -574,7 +498,8 @@ export const registerPlayer = createServerFn({ method: "POST" })
       const c = await createClanFor(id, "", data.region, "");
       if (!c.ok) return { ok: false as const, error: c.error };
     }
-    // Members confirm their game clan AFTER password creation and authentication.
+    await saveGameAccount(id, data.uid, r.data);
+    // Verified membership needs no invitation or approval.
     return { ok: true as const, email: playerEmail(data.uid) };
   });
 
@@ -586,21 +511,21 @@ export const createOwnClan = createServerFn({ method: "POST" })
     const db = await admin();
     const { data: me } = await db.from("profiles").select("ff_region, banned").eq("id", context.userId).single();
     if (me?.banned) return { ok: false as const, error: "banned" };
-    const { data: led } = await db.from("clans").select("id").eq("leader_id", context.userId).in("status", ["approved", "pending"]).maybeSingle();
+    const { data: led } = await db.from("clans").select("id").eq("leader_id", context.userId).eq("captain_match", true).in("status", ["approved", "pending"]).maybeSingle();
     if (led) return { ok: false as const, error: "clan_exists" };
     return createClanFor(context.userId, data.name, me?.ff_region ?? "EU", data.guildId);
   });
 
-type GuildCheck = "ok" | "not_in_clan" | "unavailable" | "skip";
+type GuildCheck = "ok" | "not_in_clan" | "unavailable";
 // Re-reads the player's current Free Fire guild and compares it to the clan's Guild ID.
 async function checkGuildMembership(userId: string, clanGuildId: string): Promise<GuildCheck> {
-  if (!/^\d{4,}$/.test(clanGuildId)) return "skip"; // clan without a real Free Fire Guild ID
+  if (!/^\d{4,}$/.test(clanGuildId)) return "unavailable";
   const db = await admin();
   const { data: me } = await db.from("profiles").select("ff_uid, ff_region").eq("id", userId).single();
   if (!me?.ff_uid) return "unavailable";
   const r = await lookupAccount(me.ff_region ?? "EU", me.ff_uid);
   if (!r.data) return "unavailable";
-  await db.from("profiles").update({ ff_nickname: r.data.nickname, ff_level: r.data.level, ff_guild_id: r.data.guildId, ff_status: "verified", ff_checked_at: new Date().toISOString() }).eq("id", userId);
+  await saveGameAccount(userId, me.ff_uid, r.data);
   return r.data.guildId === clanGuildId ? "ok" : "not_in_clan";
 }
 
@@ -635,18 +560,12 @@ export const inviteByUid = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((d: { clanId: string; userId: string }) => ({ clanId: clean(d.clanId), userId: clean(d.userId) }))
   .handler(async ({ data, context }) => {
-    const { db, clanName, myName } = await requireLeader(context, data.clanId);
+    const { db } = await requireLeader(context, data.clanId);
     if (data.userId === context.userId) return { ok: false as const, error: "invalid" };
-    const { data: m } = await db.from("clan_members").select("clan_id").eq("user_id", data.userId).eq("status", "active").maybeSingle();
-    if (m) return { ok: false as const, error: "already_in_clan" };
-    const { data: req, error } = await db
-      .from("clan_join_requests")
-      .insert({ clan_id: data.clanId, user_id: data.userId, invited_by: context.userId })
-      .select("id")
-      .single();
-    if (error || !req) return { ok: false as const, error: error?.code === "23505" ? "already_invited" : "failed" };
-    await notify({ user_id: data.userId, type: "clan_invite", clan_id: data.clanId, request_id: req.id, actor_name: myName, clan_name: clanName });
-    return { ok: true as const };
+    const { data: clan } = await db.from('clans').select('guild_id').eq('id', data.clanId).single();
+    if (!clan) return { ok: false as const, error: 'invalid' };
+    const verified = await checkGuildMembership(data.userId, clan.guild_id);
+    return verified === 'ok' ? { ok: true as const } : { ok: false as const, error: verified };
   });
 
 export const respondInvite = createServerFn({ method: "POST" })
@@ -664,11 +583,9 @@ export const respondInvite = createServerFn({ method: "POST" })
       if (g === "not_in_clan" || g === "unavailable") return { ok: false as const, error: g };
       const { data: m } = await db.from("clan_members").select("clan_id").eq("user_id", context.userId).eq("status", "active").maybeSingle();
       if (m && m.clan_id !== c.id) return { ok: false as const, error: "already_in_clan" };
-      await db.from("clan_members").upsert({ clan_id: c.id, user_id: context.userId, role: "member", status: "active" });
     }
     await db.from("clan_join_requests").update({ status: data.accept ? "accepted" : "rejected", responded_at: new Date().toISOString() }).eq("id", req.id);
     await db.from("notifications").update({ read: true }).eq("request_id", req.id).eq("user_id", context.userId);
-    await notify({ user_id: req.invited_by, type: data.accept ? "invite_accepted" : "invite_rejected", clan_id: req.clan_id, actor_name: me?.ff_nickname ?? null, clan_name: c?.name ?? null });
     return { ok: true as const };
   });
 
@@ -700,8 +617,9 @@ export const adminDeleteUser = createServerFn({ method: "POST" })
 
 // ---------- KW (clan wars) ----------
 async function myLedClan(userId: string) {
+  await refreshGameAccount(userId);
   const db = await admin();
-  const { data } = await db.from("clans").select("id, name").eq("leader_id", userId).eq("status", "approved").maybeSingle();
+  const { data } = await db.from("clans").select("id, name").eq("leader_id", userId).eq("captain_match", true).eq("status", "approved").maybeSingle();
   if (data) await syncClan(data.id);
   const { data: current } = await db.from("clans").select("id, name").eq("leader_id", userId).eq("status", "approved").eq("captain_match", true).maybeSingle();
   return { db, clan: current };
@@ -716,11 +634,12 @@ async function clanBusy(db: any, clanId: string) {
 }
 async function clanLeaderId(db: any, clanId: string | null) {
   if (!clanId) return null;
-  const { data } = await db.from("clans").select("leader_id, name").eq("id", clanId).single();
+  const { data } = await db.from("clans").select("leader_id, name").eq("id", clanId).eq("captain_match", true).single();
   return data as { leader_id: string; name: string | null } | null;
 }
 
 async function myKwClan(userId: string) {
+  await refreshGameAccount(userId);
   const db = await admin();
   const { data: candidate } = await db.from("clans").select("id").eq("leader_id", userId).eq("status", "approved").maybeSingle();
   if (candidate) await syncClan(candidate.id);

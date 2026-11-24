@@ -1651,11 +1651,13 @@ export type Database = {
           banner_path: string | null
           created_at: string
           ff_checked_at: string | null
+          ff_clan_data: Json | null
           ff_guild_id: string | null
           ff_level: number | null
           ff_nickname: string | null
           ff_region: string | null
           ff_status: string
+          ff_sync_after: string | null
           ff_uid: string | null
           id: string
           lang: string
@@ -1666,11 +1668,13 @@ export type Database = {
           banner_path?: string | null
           created_at?: string
           ff_checked_at?: string | null
+          ff_clan_data?: Json | null
           ff_guild_id?: string | null
           ff_level?: number | null
           ff_nickname?: string | null
           ff_region?: string | null
           ff_status?: string
+          ff_sync_after?: string | null
           ff_uid?: string | null
           id: string
           lang?: string
@@ -1681,11 +1685,13 @@ export type Database = {
           banner_path?: string | null
           created_at?: string
           ff_checked_at?: string | null
+          ff_clan_data?: Json | null
           ff_guild_id?: string | null
           ff_level?: number | null
           ff_nickname?: string | null
           ff_region?: string | null
           ff_status?: string
+          ff_sync_after?: string | null
           ff_uid?: string | null
           id?: string
           lang?: string
@@ -3012,6 +3018,32 @@ export type Database = {
         Args: { _ban: boolean; _id: string; _response: string }
         Returns: undefined
       }
+      claim_game_affiliations: {
+        Args: { _force?: boolean; _limit?: number; _user?: string }
+        Returns: {
+          avatar_url: string | null
+          banned: boolean
+          banner_path: string | null
+          created_at: string
+          ff_checked_at: string | null
+          ff_clan_data: Json | null
+          ff_guild_id: string | null
+          ff_level: number | null
+          ff_nickname: string | null
+          ff_region: string | null
+          ff_status: string
+          ff_sync_after: string | null
+          ff_uid: string | null
+          id: string
+          lang: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "profiles"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       claim_game_reward_checks: {
         Args: never
         Returns: {
@@ -3253,6 +3285,10 @@ export type Database = {
         }[]
       }
       racing_status: { Args: never; Returns: Json }
+      reconcile_game_memberships: {
+        Args: { _user?: string }
+        Returns: undefined
+      }
       record_game_play: { Args: { _game: string }; Returns: boolean }
       record_game_prize: {
         Args: {
@@ -3278,6 +3314,18 @@ export type Database = {
         Returns: string
       }
       reward_wheel_status: { Args: never; Returns: Json }
+      save_verified_game_account: {
+        Args: {
+          _checked_at: string
+          _guild: Json
+          _guild_id: string
+          _level: number
+          _nickname: string
+          _uid: string
+          _user: string
+        }
+        Returns: boolean
+      }
       send_global_announcement: {
         Args: { _admin: string; _event: string; _ro: string; _ru: string }
         Returns: {

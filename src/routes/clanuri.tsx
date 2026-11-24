@@ -84,7 +84,7 @@ function CreateClan() {
 function Clans() {
   const { t } = useI18n();
   const { data: clans, isLoading } = useRankedClans();
-  const { userId } = useAuth();
+  const { userId, refresh } = useAuth();
   const queryClient = useQueryClient();
   const loadCounts = useServerFn(clanMemberCounts);
   const refreshing = useRef(false);
@@ -98,11 +98,21 @@ function Clans() {
     if (!userId || !counts.data?.needsRefresh || refreshing.current) return;
     refreshing.current = true;
     let live = true;
-    void loadCounts({ data: { refresh: true } }).then((result) => {
-      if (!live) return;
-      queryClient.setQueryData(["clan-counts", userId], result);
-      void queryClient.invalidateQueries({ queryKey: ["clan-players"] });
-    }).catch(() => { /* Keep the last verified counts on provider failure. */ }).finally(() => { refreshing.current = false; });
+    void (async () => {
+      for (let batch = 0; batch < 8 && live; batch++) {
+        const result = await loadCounts({ data: { refresh: true } });
+        if (!live) return;
+        queryClient.setQueryData(["clan-counts", userId], result);
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["clan-players"] }),
+          queryClient.invalidateQueries({ queryKey: ["clans-ranked"] }),
+          queryClient.invalidateQueries({ queryKey: ["ex-players"] }),
+          queryClient.invalidateQueries({ queryKey: ["my-current-game-clan"] }),
+        ]);
+        await refresh();
+        if (!result.needsRefresh) break;
+      }
+    })().catch(() => { /* Keep last verified data during provider failure. */ }).finally(() => { refreshing.current = false; });
     return () => { live = false; };
   }, [userId, counts.data?.needsRefresh, loadCounts, queryClient]);
   const { lang } = useI18n();
@@ -116,10 +126,10 @@ function Clans() {
       <main className="space-y-6 px-4">
         <div role="tablist" className="flex items-baseline justify-center gap-8">
           {(["clans", "players"] as const).map((k) => (
-            <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+            <Button variant="ghost" key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
               className={`font-display text-2xl transition-colors ${tab === k ? "text-foreground" : "text-muted-foreground/60"}`}>
               {k === "clans" ? (ru ? "Кланы" : "Clanuri") : (ru ? "Игроки" : "Jucători")}
-            </button>
+            </Button>
           ))}
         </div>
         {tab === "players" ? <ExPlayers /> : <>

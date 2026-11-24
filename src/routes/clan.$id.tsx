@@ -2,124 +2,24 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { fmtDate } from "@/lib/data";
-import { createInvite, findPlayer, inviteByUid, revokeInvite, setMemberStatus } from "@/lib/exg.functions";
 import { prepareImage, uploadImage } from "@/lib/storage";
 import { EmptyState, PageHeader } from "@/components/exg/AppFrame";
 import { PencilBadge, StoredAvatar } from "@/components/exg/Img";
 import { ClanMembers } from "@/components/exg/ClanMembers";
 import { Button } from "@/components/ui/button";
-import { useQueryClient } from "@tanstack/react-query";
-import { btnGhost, btnSm, field } from "@/components/exg/ui";
-
-function AddMember({ clanId }: { clanId: string; onChange: () => void }) {
-  const { t } = useI18n();
-  const find = useServerFn(findPlayer);
-  const invite = useServerFn(inviteByUid);
-  const mk = useServerFn(createInvite);
-  const ru = useI18n().lang === "ru";
-  const [uid, setUid] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [res, setRes] = useState<Awaited<ReturnType<typeof findPlayer>> | null>(null);
-  return (
-    <section className="glass-card space-y-3 p-5">
-      <h2 className="text-base">{t("addMember")}</h2>
-      <form
-        className="flex gap-2"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          setBusy(true);
-          try {
-            setRes(await find({ data: { clanId, uid } }));
-          } catch {
-            toast.error(t("error"));
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        <input className={field} inputMode="numeric" minLength={5} required placeholder={t("ffId")} value={uid} onChange={(e) => (setUid(e.target.value.replace(/\D/g, "")), setRes(null))} />
-        <button className={btnSm} disabled={busy}>{t("check")}</button>
-      </form>
-      {res && !res.found && <p className="text-sm text-gold">{t("playerNotFound")}</p>}
-      {res?.found && (
-        <div className="podium-entry flex items-center gap-3 rounded-xl border border-border p-3">
-          <StoredAvatar bucket="avatars" path={res.player?.avatar_url ?? null} fallback={res.ff?.nickname ?? res.player?.ff_nickname ?? "?"} className="h-11 w-11" />
-          <div className="min-w-0 flex-1 text-sm">
-            <p className="truncate text-base font-semibold">{res.ff?.nickname ?? res.player?.ff_nickname ?? "—"}</p>
-            <p className="text-xs text-muted-foreground">
-              ID {uid}
-              {res.ff?.level != null && ` · ${t("level")} ${res.ff.level}`}
-              {res.ff?.region && ` · ${res.ff.region}`}
-            </p>
-            {res.ff?.clanName && <p className="truncate text-xs text-muted-foreground">{ru ? "Клан" : "Clan"}: {res.ff.clanName}</p>}
-            <p className={`text-[11px] ${res.player ? "text-secondary" : "text-gold"}`}>
-              {res.player ? (ru ? "Зарегистрирован в EX GAMING" : "Înregistrat în EX GAMING") : (ru ? "Не зарегистрирован в EX GAMING" : "Neînregistrat în EX GAMING")}
-              {!res.ff && ` · ${t("ffUnavailable")}`}
-            </p>
-          </div>
-          {res.inThisClan ? (
-            <span className="text-xs text-secondary">{t("alreadyMember")}</span>
-          ) : res.inOtherClan ? (
-            <span className="text-xs text-gold">{t("inOtherClan")}</span>
-          ) : res.player ? (
-            <button
-              aria-label={t("addMember")}
-              className="grid h-10 w-10 place-items-center rounded-full bg-primary text-xl font-bold text-primary-foreground shadow-glow"
-              disabled={busy}
-              onClick={async () => {
-                setBusy(true);
-                try {
-                  if (!res.player) return;
-                  const r = await invite({ data: { clanId, userId: res.player.id } });
-                  if (r.ok) { toast.success(t("inviteSent")); setRes(null); setUid(""); }
-                  else toast.error(r.error === "already_invited" ? t("alreadyInvited") : r.error === "already_in_clan" ? t("inOtherClan") : t("error"));
-                } finally {
-                  setBusy(false);
-                }
-              }}
-            >
-              +
-            </button>
-          ) : (
-            <button
-              className={btnSm}
-              disabled={busy}
-              onClick={async () => {
-                setBusy(true);
-                try {
-                  const { token } = await mk({ data: { clanId, days: 7 } });
-                  const link = `${window.location.origin}/invite/${token}`;
-                  const text = `${ru ? "Приглашение в клан на EX GAMING" : "Invitație în clan pe EX GAMING"}: ${link}`;
-                  if (navigator.share) await navigator.share({ text }).catch(() => {});
-                  else { await navigator.clipboard.writeText(link); toast.success(ru ? "Ссылка скопирована" : "Link copiat"); }
-                } catch {
-                  toast.error(t("error"));
-                } finally {
-                  setBusy(false);
-                }
-              }}
-            >
-              {ru ? "Ссылка" : "Link invitație"}
-            </button>
-          )}
-        </div>
-      )}
-    </section>
-  );
-}
+import { btnSm, field } from "@/components/exg/ui";
 
 export const Route = createFileRoute("/clan/$id")({
   head: () => ({
     meta: [
       { title: "Pagina clanului — EX GAMING" },
-      { name: "description", content: "Pagina clanului Free Fire pe EX GAMING: membri, anunțuri și invitații." },
+      { name: "description", content: "Pagina clanului Free Fire pe EX GAMING: liderul real, membri și anunțuri." },
       { property: "og:title", content: "Pagina clanului — EX GAMING" },
-      { property: "og:description", content: "Pagina clanului Free Fire pe EX GAMING: membri, anunțuri și invitații." },
+      { property: "og:description", content: "Pagina clanului Free Fire pe EX GAMING: liderul real, membri și anunțuri." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -130,36 +30,16 @@ export const Route = createFileRoute("/clan/$id")({
 function ClanPage() {
   const { id } = Route.useParams();
   const { t, lang } = useI18n();
-  const { userId, isAdmin, refresh, membership } = useAuth();
+  const { userId, profile, refresh, membership } = useAuth();
   const logoRef = useRef<HTMLInputElement>(null);
-  const mkInvite = useServerFn(createInvite);
-  const rmInvite = useServerFn(revokeInvite);
-  const setStatus = useServerFn(setMemberStatus);
-  const qc = useQueryClient();
-
   const clanQ = useQuery({
     queryKey: ["clan", id, userId],
+    enabled: !!userId,
+    refetchInterval: 60_000,
     queryFn: async () => (await supabase.from("clans").select("*").eq("id", id).maybeSingle()).data,
   });
   const clan = clanQ.data;
-  const isLeader = !!clan && clan.leader_id === userId && clan.status === "approved" && clan.captain_match !== false;
-  const canManage = isLeader || isAdmin;
-
-  const membersQ = useQuery({
-    queryKey: ["members", id, userId],
-    enabled: !!userId && !!clan,
-    queryFn: async () => {
-      const { data: m } = await supabase.from("clan_members").select("user_id, role, status").eq("clan_id", id).neq("status", "removed");
-      const ids = (m ?? []).map((x) => x.user_id);
-      const { data: p } = ids.length ? await supabase.from("profiles").select("id, ff_nickname, ff_uid, avatar_url, ff_guild_id").in("id", ids) : { data: [] };
-      return (m ?? []).map((x) => ({ ...x, p: p?.find((y) => y.id === x.user_id) }));
-    },
-  });
-  const invitesQ = useQuery({
-    queryKey: ["invites", id],
-    enabled: canManage,
-    queryFn: async () => (await supabase.from("clan_invites").select("*").eq("clan_id", id).eq("revoked", false).order("created_at", { ascending: false })).data ?? [],
-  });
+  const isLeader = !!clan && clan.leader_id === userId && clan.status === "approved" && clan.captain_match === true && clan.captain_id === profile?.ff_uid && clan.guild_id === profile?.ff_guild_id;
   const [ann, setAnn] = useState<string | null>(null);
 
   if (clanQ.isLoading) return <PageHeader />;
@@ -173,10 +53,7 @@ function ClanPage() {
       </>
     );
 
-  const pending = (membersQ.data ?? []).filter((m) => m.status === "pending");
-  const inviteUrl = (token: string) => `${window.location.origin}/invite/${token}`;
-
-  const updateClan = async (patch: { logo_url?: string; slogan?: string | null; announcement?: string; require_leader_approval?: boolean }) => {
+  const updateClan = async (patch: { logo_url?: string; slogan?: string | null; announcement?: string }) => {
     const { error } = await supabase.from("clans").update(patch).eq("id", id);
     if (error) { toast.error(t("error")); return; }
     toast.success(t("saved"));
@@ -189,10 +66,10 @@ function ClanPage() {
       <PageHeader />
       <main className="space-y-5 px-4">
         <section className="glass-card flex flex-col items-center p-6 text-center">
-          <button className="group relative" disabled={!isLeader} onClick={() => logoRef.current?.click()} aria-label={t("logo")}>
+          <Button variant="ghost" className="group relative h-auto p-0" disabled={!isLeader} onClick={() => logoRef.current?.click()} aria-label={t("logo")}>
             <StoredAvatar bucket="clan-logos" path={clan.logo_url} fallback={clan.name ?? "CL"} className="h-24 w-24 border-2 border-primary text-2xl shadow-glow" />
             {isLeader && <PencilBadge />}
-          </button>
+          </Button>
           <input
             ref={logoRef}
             type="file"
@@ -243,78 +120,8 @@ function ClanPage() {
           </section>
         )}
 
-        {canManage && (
-          <section className="glass-card space-y-3 p-5">
-            <h2 className="text-base">{t("invite")}</h2>
-            <p className="text-xs text-muted-foreground">{t("inviteNote")}</p>
-            {isLeader && (
-              <label className="flex items-center justify-between gap-3 text-sm">
-                {t("requireApproval")}
-                <input type="checkbox" checked={clan.require_leader_approval} onChange={(e) => updateClan({ require_leader_approval: e.target.checked })} />
-              </label>
-            )}
-            <button
-              className={btnSm}
-              onClick={async () => {
-                const { token } = await mkInvite({ data: { clanId: id, days: 7 } });
-                await navigator.clipboard?.writeText(inviteUrl(token)).catch(() => {});
-                toast.success(t("copied"));
-                invitesQ.refetch();
-              }}
-            >
-              {t("createInvite")}
-            </button>
-            {(invitesQ.data ?? [])
-              .filter((i) => new Date(i.expires_at) > new Date())
-              .map((i) => (
-                <div key={i.id} className="flex items-center gap-2 text-xs">
-                  <span className="min-w-0 flex-1 truncate text-muted-foreground">
-                    {t("expires")} {fmtDate(i.expires_at, lang)}
-                  </span>
-                  <button className={btnGhost} onClick={() => navigator.clipboard.writeText(inviteUrl(i.token)).then(() => toast.success(t("copied")))}>
-                    {t("copy")}
-                  </button>
-                  <button className={btnGhost} onClick={() => rmInvite({ data: { id: i.id, clanId: id } }).then(() => invitesQ.refetch())}>
-                    {t("revoke")}
-                  </button>
-                </div>
-              ))}
-          </section>
-        )}
-
-        {canManage && <AddMember clanId={id} onChange={() => membersQ.refetch()} />}
-
-        {canManage && pending.length > 0 && (
-          <section className="glass-card space-y-2 p-5">
-            <h2 className="text-base">{t("pendingMembers")}</h2>
-            {pending.map((m) => (
-              <div key={m.user_id} className="flex items-center gap-2">
-                <StoredAvatar bucket="avatars" path={m.p?.avatar_url} fallback={m.p?.ff_nickname ?? "?"} className="h-9 w-9" />
-                <div className="min-w-0 flex-1 text-sm">
-                  <p className="truncate">{m.p?.ff_nickname ?? "—"}</p>
-                  <p className="text-xs text-muted-foreground">
-                    UID {m.p?.ff_uid} {m.p?.ff_guild_id === clan.guild_id ? "✓" : ""}
-                  </p>
-                </div>
-                <button className={btnSm} onClick={() => setStatus({ data: { clanId: id, userId: m.user_id, status: "active" } }).then((r) => { if (r.ok) membersQ.refetch(); else toast.error(t("alreadyInClan")); })}>
-                  {t("approve")}
-                </button>
-                <button className={btnGhost} onClick={() => setStatus({ data: { clanId: id, userId: m.user_id, status: "removed" } }).then(() => membersQ.refetch())}>
-                  {t("reject")}
-                </button>
-              </div>
-            ))}
-          </section>
-        )}
-
         <section className="py-3">
-          <ClanMembers clanId={id} clanName={clan.name} action={canManage ? (memberId) => memberId !== clan.leader_id && <Button variant="ghost" size="sm" onClick={async () => {
-            const r = await setStatus({ data: { clanId: id, userId: memberId, status: "removed" } });
-            if (!r.ok) { toast.error(t("error")); return; }
-            await membersQ.refetch();
-            await qc.invalidateQueries({ queryKey: ["clan-players", id] });
-            await qc.invalidateQueries({ queryKey: ["clan-counts"] });
-          }}>{t("remove")}</Button> : undefined} />
+          <ClanMembers clanId={id} clanName={clan.name} />
           {membership?.clan_id === id && membership.status === "active" && <Link to="/mesaje" className="block pt-2 text-sm text-secondary">{t("openChat")} ›</Link>}
         </section>
       </main>

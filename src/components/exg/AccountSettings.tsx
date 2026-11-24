@@ -4,14 +4,13 @@ import { useServerFn } from '@tanstack/react-start';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
-import { leaveClan, refreshMyFf } from '@/lib/exg.functions';
+import { refreshMyFf } from '@/lib/exg.functions';
 import { Button } from '@/components/ui/button';
 import { ChangePassword } from './ForgotPassword';
 
 export function AccountSettings() {
   const { t, lang } = useI18n();
-  const { userId, profile, membership, refresh } = useAuth();
-  const leave = useServerFn(leaveClan);
+  const { userId, profile, refresh } = useAuth();
   const recheck = useServerFn(refreshMyFf);
   const [checking, setChecking] = useState(false);
   const runCheck = async () => {
@@ -54,17 +53,6 @@ export function AccountSettings() {
                 </Button>
               )}
             </div>
-            {membership && membership.role !== "leader" && (
-              <Button variant="ghost"
-                className="h-auto w-full justify-start rounded-none px-5 py-3.5 text-sm text-destructive"
-                onClick={async () => {
-                  await leave();
-                  await refresh();
-                }}
-              >
-                {t("leaveClan")}
-              </Button>
-            )}
             <p className="px-5 py-3 text-xs text-muted-foreground">{t("privacy")}: {t("noGarena")}</p>
   </>;
 }

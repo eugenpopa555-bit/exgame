@@ -11,6 +11,7 @@ import { PrimeBadge } from "./PrimeBadge";
 import { useFfProfile } from "./FfProfile";
 import { RoleBadge } from "./RoleBadge";
 import { PlayerClanName } from "./PlayerClanName";
+import { ClanLeader } from './ClanLeader';
 
 export function ClanMembers({ clanId, clanName, action }: {
   clanId: string; clanName: string | null;
@@ -28,10 +29,11 @@ export function ClanMembers({ clanId, clanName, action }: {
     void queryClient.invalidateQueries({ queryKey: ["clan-counts"] });
   }, [queryClient]);
   const q = useQuery({ queryKey: ["clan-players", clanId, userId], enabled: !!userId,
-    queryFn: () => load({ data: { clanId } }) });
+    queryFn: () => load({ data: { clanId } }), refetchInterval: 60_000 });
   const players = (q.data?.players ?? []).filter((p) => !p.id || !left.has(p.id));
   if (!userId) return <Link to="/auth" search={{ next: "/clanuri" }}>{t("signInFirst")}</Link>;
   return <>
+    {q.data?.guildId && <ClanLeader guildId={q.data.guildId} />}
     <h2 className="mb-3 text-base">{t("members")}{q.data ? ` (${players.length})` : ""}</h2>
     {q.isPending ? <p className="text-sm text-muted-foreground">{t("loading")}</p>
       : q.isError ? <div className="space-y-2"><p className="text-sm text-muted-foreground">{t("error")}</p><Button variant="outline" onClick={() => q.refetch()}>{lang === "ru" ? "Повторить" : "Reîncearcă"}</Button></div>
