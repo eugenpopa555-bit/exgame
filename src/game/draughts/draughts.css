@@ -1,15 +1,37 @@
 .draughts-screen { position:fixed; inset:0; z-index:70; display:flex; flex-direction:column; background:var(--background); color:var(--foreground); overflow:hidden; touch-action:manipulation; }
 .draughts-top { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; padding:6px max(12px,env(safe-area-inset-left)) 24px; flex-shrink:0; }
-.draughts-top h1 { font-size:16px; }
+.draughts-top h1 { font-size:18px; white-space:nowrap; }
+.draughts-top h1 sup { font-size:11px; }
+.draughts-header-tools { display:flex; gap:8px; align-items:center; }
+.draughts-header-tools .kw-room-iconbtn { padding:0; border-radius:0; }
 .draughts-lobby { display:grid; grid-template-columns:minmax(0,34%) minmax(0,1fr); gap:12px; flex:1; min-height:0; padding:8px max(12px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-bottom)); }
-.draughts-description { display:flex; flex-direction:column; min-height:0; border:1px solid var(--secondary); padding:10px; }
-.draughts-description img { width:100%; aspect-ratio:16/9; object-fit:cover; border-radius:4px; }
-.draughts-description p { overflow-y:auto; min-height:0; margin-top:8px; font-size:12px; color:var(--muted-foreground); }
-.draughts-lobby-right { min-height:0; display:flex; flex-direction:column; gap:10px; }
-.draughts-seats { flex:1; min-height:0; overflow-y:auto; border:1px solid var(--secondary); padding:12px; }
-.draughts-seat { display:grid; grid-template-columns:28px minmax(0,1fr) auto; gap:8px; align-items:center; min-height:52px; margin-top:8px; background:var(--muted); padding:4px 8px; }
-.draughts-seat.mine { background:color-mix(in oklab,var(--gold) 28%,var(--card)); border-inline-end:3px solid var(--gold); }
-.draughts-seat-number { color:var(--gold); font-family:var(--font-display); }
+.draughts-lobby-left { display:flex; flex-direction:column; min-width:0; min-height:0; gap:8px; }
+.draughts-description { display:flex; flex:1; flex-direction:column; min-height:0; padding:10px; overflow:hidden; }
+.draughts-description h2 { flex-shrink:0; font-size:14px; margin-bottom:7px; }
+.draughts-description img { width:100%; aspect-ratio:2; object-fit:cover; object-position:center 55%; border-radius:4px; flex-shrink:0; border:1px solid var(--border); }
+.draughts-description h3 { font-size:12px; margin-top:8px; flex-shrink:0; }
+.draughts-description p { overflow-y:auto; min-height:0; flex:1; margin-top:6px; font-size:12px; line-height:1.5; color:var(--muted-foreground); }
+.draughts-chat-trigger { min-height:42px; height:42px; border-radius:0; padding:8px 12px; flex-shrink:0; justify-content:flex-start; gap:10px; font-size:12px; }
+.draughts-chat-trigger span { overflow:hidden; text-overflow:ellipsis; }
+.draughts-lobby-right { min-width:0; min-height:0; display:flex; flex-direction:column; gap:8px; }
+.draughts-seats { flex:1; min-height:0; overflow:hidden; display:flex; flex-direction:column; padding:10px; }
+.draughts-roster-heading { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:10px; border-bottom:1px solid var(--border); padding-bottom:7px; margin-bottom:8px; font-size:12px; }
+.draughts-roster-heading svg { width:16px; height:16px; }
+.draughts-seat-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; flex-shrink:0; }
+.draughts-seat { display:grid; grid-template-columns:26px minmax(0,1fr); gap:4px; min-width:0; }
+.draughts-seat .kw-room-num { width:26px; margin:0; }
+.draughts-seat .kw-room-slot { min-width:0; height:38px; padding:0 8px; }
+.draughts-seat-name { min-width:0; flex:1; justify-content:flex-start; padding:0; height:auto; font-size:12px; }
+.draughts-spectators { flex:1; min-height:0; display:flex; flex-direction:column; gap:8px; margin-top:12px; }
+.draughts-spectators .kw-room-spec-tab { align-self:flex-start; min-height:30px; border-radius:0; height:auto; white-space:normal; flex-shrink:0; font-size:11px; padding:5px 10px; gap:5px; }
+.draughts-spectators .kw-room-spec-tab svg { width:12px; height:12px; flex-shrink:0; }
+.draughts-spectator-list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; overflow-y:auto; min-height:0; }
+.draughts-spectator-list p { grid-column:1/-1; }
+.draughts-lobby-actions { display:flex; flex-direction:column; align-items:flex-end; gap:5px; flex-shrink:0; }
+.draughts-lobby-actions .kw-room-invite { height:32px; border-radius:0; font-size:12px; max-width:100%; }
+.draughts-ready { height:28px; font-size:11px; background:var(--background); border-color:var(--secondary); }
+.draughts-start { height:46px; font-size:18px; border-radius:0; min-width:min(240px,100%); max-width:100%; padding:8px 20px; white-space:normal; text-align:center; line-height:1.2; }
+.draughts-wait-label { display:grid; place-items:center; font-size:13px; }
 .draughts-board-stage { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:12px; flex:1; min-height:0; align-items:center; padding:0 max(12px,env(safe-area-inset-left)); }
 .draughts-board { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); grid-template-rows:repeat(8,minmax(0,1fr)); width:min(calc(100dvh - 124px),58vw); aspect-ratio:1; border:6px solid var(--checker-frame); border-radius:4px; box-shadow:var(--checker-board-shadow); overflow:hidden; touch-action:none; }
 .draughts-board .checker-cell { width:100%; height:100%; min-width:0; min-height:0; border-radius:0; padding:0; position:relative; opacity:1; background:var(--checker-light); }
@@ -27,8 +49,51 @@
 .checker-player.active .checker-clock { border-color:var(--gold); color:var(--gold); }
 .draughts-bottom { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; padding:6px max(12px,env(safe-area-inset-left)) max(6px,env(safe-area-inset-bottom)); min-height:48px; }
 .draughts-bottom p { font-size:12px; }
-.draughts-drawer { position:absolute; inset:0 auto 0 0; z-index:10; width:min(520px,65vw); display:flex; flex-direction:column; background:var(--card); border-right:1px solid var(--secondary); box-shadow:var(--checker-board-shadow); }
-.draughts-drawer-header { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:center; padding:8px 12px; border-bottom:1px solid var(--border); }
+.draughts-backdrop { position:absolute; inset:0; width:100%; height:100%; border:0; border-radius:0; z-index:10; background:color-mix(in oklab,var(--background) 45%,transparent); }
+.draughts-backdrop:hover { background:color-mix(in oklab,var(--background) 45%,transparent); }
+.draughts-drawer { position:absolute; inset:0 auto 0 0; z-index:20; width:47%; display:flex; flex-direction:column; }
+.draughts-drawer-header { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:8px; align-items:center; padding:8px 12px; border-bottom:1px solid var(--border); flex-shrink:0; }
+.draughts-chat-label { color:var(--background); background:var(--foreground); padding:5px 10px; border-radius:8px; font:12px var(--font-display); white-space:nowrap; }
 .draughts-drawer-body { flex:1; min-height:0; overflow-y:auto; padding:12px; }
-@media(max-height:380px) { .draughts-top { padding-top:2px; padding-bottom:22px; } .draughts-top h1 { font-size:13px; } .draughts-lobby { gap:8px; padding-top:2px; } .draughts-description { padding:6px; } .draughts-description img { aspect-ratio:2.5; } .draughts-seat { min-height:40px; margin-top:4px; } .draughts-seats { padding:6px; } .draughts-board { width:min(calc(100dvh - 114px),58vw); border-width:4px; } .checker-clock { font-size:18px; } .draughts-bottom { min-height:40px; } }
-@media(prefers-reduced-motion:reduce) { .checker-piece { transition:none; } }
+.draughts-chat-empty { font-size:12px; text-align:center; padding-top:8px; }
+.draughts-chat-message { display:flex; flex-direction:column; align-items:flex-start; gap:3px; margin-bottom:10px; }
+.draughts-chat-message p { padding:6px 10px; max-width:90%; background:var(--card); }
+.draughts-chat-message.mine { align-items:flex-end; }
+.draughts-chat-message.mine p { border-left:2px solid var(--gold); background:color-mix(in oklab,var(--gold) 20%,var(--card)); }
+.draughts-drawer .chat-composer-wrap { flex-shrink:0; border-top:1px solid var(--border); }
+.draughts-invite-panel { position:absolute; inset:0 0 0 auto; z-index:20; display:flex; flex-direction:column; width:46%; max-width:520px; }
+.draughts-invite-tabs { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:3px; border-bottom:1px solid var(--border); padding:6px 8px; flex-shrink:0; }
+.draughts-invite-tabs [role=tablist] { display:flex; min-width:0; gap:6px; }
+.draughts-invite-tabs [role=tab] { min-width:0; padding:5px 8px; height:auto; white-space:normal; font-size:12px; font-family:var(--font-display); }
+.draughts-invite-tabs [aria-selected=true] { color:var(--background); background:var(--foreground); }
+.draughts-invite-search { display:flex; align-items:center; margin:8px; padding:4px 8px; border:1px solid var(--border); background:var(--background); gap:6px; flex-shrink:0; }
+.draughts-invite-search svg { width:16px; flex-shrink:0; }
+.draughts-invite-search input { height:28px; min-width:0; width:100%; background:transparent; font-size:12px; outline:none; }
+.draughts-invite-list { overflow-y:auto; flex:1; min-height:0; padding:8px; }
+.draughts-candidate { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:5px; align-items:center; margin-bottom:5px; }
+.draughts-candidate-info { display:flex; min-width:0; gap:6px; align-items:center; }
+.draughts-candidate-info b { font-size:12px; }
+.draughts-candidate-info p { font-size:10px; }
+.draughts-candidate .kw-room-iconbtn { padding:0; border-radius:0; }
+.draughts-invite-footer { display:flex; flex-shrink:0; gap:6px; align-items:center; border-top:1px solid var(--border); padding:8px; font-size:11px; color:var(--muted-foreground); }
+.draughts-invite-footer svg { width:14px; height:14px; flex-shrink:0; }
+.draughts-mode-choice { display:grid; grid-template-columns:34% minmax(0,1fr); flex:1; min-height:0; gap:20px; padding:20px max(16px,env(safe-area-inset-left)); align-items:center; }
+.draughts-mode-art { min-width:0; }
+.draughts-mode-art img { width:100%; aspect-ratio:1.3; object-fit:cover; border-radius:4px; }
+.draughts-mode-art h2 { font-size:18px; margin-top:12px; text-align:center; }
+.draughts-mode-art h2 span { display:block; color:var(--secondary); font-size:12px; margin-top:4px; }
+.draughts-mode-content { min-width:0; display:flex; flex-direction:column; gap:14px; }
+.draughts-mode-content h1 { font-size:22px; }
+.draughts-mode-content>p { font-size:12px; }
+.draughts-mode-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.draughts-mode-option { width:100%; height:130px; min-width:0; display:flex; flex-direction:column; white-space:normal; gap:10px; padding:12px; border-radius:4px; }
+.draughts-mode-option>svg { width:28px; height:28px; }
+.draughts-mode-option>b { font:16px var(--font-display); }
+.draughts-mode-option>span { display:flex; align-items:center; gap:5px; justify-content:center; font-size:11px; }
+.draughts-mode-option>span svg { width:12px; height:12px; }
+.draughts-mode-option.demo-option { border-color:var(--secondary); color:var(--secondary); }
+.draughts-mode-option.diamonds-option { color:var(--gold); border-color:var(--gold); opacity:.65; }
+.draughts-history-invites { position:absolute; bottom:8px; left:12px; z-index:2; }
+@media(max-height:380px) { .draughts-top { padding-top:2px; padding-bottom:22px; } .draughts-top h1 { font-size:14px; } .draughts-lobby { gap:8px; padding-top:2px; } .draughts-description { padding:7px; } .draughts-description h2 { font-size:12px; margin-bottom:5px; } .draughts-description h3 { font-size:11px; margin-top:5px; } .draughts-description p { font-size:11px; } .draughts-seat .kw-room-slot { height:30px; } .draughts-seats { padding:7px; } .draughts-board { width:min(calc(100dvh - 114px),58vw); border-width:4px; } .checker-clock { font-size:18px; } .draughts-bottom { min-height:40px; } .draughts-mode-content { gap:10px; } .draughts-mode-option { height:112px; } }
+@media(max-width:600px) { .draughts-top { padding-inline:8px; gap:3px; } .draughts-header-tools { gap:4px; } .draughts-top h1 { font-size:12px; } .draughts-top h1 sup { font-size:9px; } .draughts-header-tools .kw-room-iconbtn { width:28px; height:30px; } .draughts-lobby { padding-inline:8px; gap:6px; } .draughts-roster-heading { font-size:10px; gap:5px; } .draughts-seat { grid-template-columns:18px minmax(0,1fr); gap:3px; } .draughts-seat .kw-room-num { width:18px; font-size:12px; } .draughts-seat .kw-room-slot { padding-inline:4px; } .draughts-seat-name { font-size:10px; } .draughts-spectators .kw-room-spec-tab { font-size:9px; padding:4px 5px; } .draughts-start { font-size:14px; min-width:0; width:100%; height:40px; padding-inline:8px; } .draughts-lobby-actions .kw-room-invite { height:auto; min-height:32px; font-size:10px; padding:5px 10px 5px 6px; white-space:normal; } .draughts-invite-panel { width:62%; } .draughts-drawer { width:65%; } .draughts-drawer-header { grid-template-columns:minmax(0,1fr) auto; gap:5px; padding:6px; } .draughts-drawer-header>span { display:none; } .draughts-chat-label { font-size:10px; padding:6px 8px; justify-self:start; } .draughts-invite-tabs { padding:4px; } .draughts-invite-tabs [role=tab] { padding:4px; gap:3px; font-size:10px; } .draughts-invite-tabs [role=tab] svg { width:12px; flex-shrink:0; } .draughts-mode-choice { gap:12px; padding:12px; } .draughts-mode-content h1 { font-size:17px; } .draughts-mode-art h2 { font-size:13px; } .draughts-mode-option { padding:8px 4px; gap:7px; } .draughts-mode-option>b { font-size:12px; } .draughts-mode-option>span { font-size:9px; } .draughts-mode-content>p { font-size:11px; } }
+@media(prefers-reduced-motion:reduce) { .checker-piece { transition:none; } .draughts-drawer,.draughts-invite-panel { animation:none; } }

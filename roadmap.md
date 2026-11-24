@@ -228,6 +228,7 @@
 - [ ] Verify real Telegram delivery after a finished 2–6-player race: requires publishing this version and linked Telegram accounts on a real race; no real bot message was sent during testing.
 
 # Russian draughts and free-prize wallet
+- [ ] Match the supplied race-lobby header, framed left cover/rules, two-seat right panel, spectator tab, beveled actions, invitation sidebar and dimmed left chat. Require a pre-lobby mode choice: DEMO works; real-value diamond wagers remain unavailable. Verify short landscape and two-player flow.
 - [x] Landscape-only Russian draughts, exactly two authenticated seats, matchmaking, spectator-only invitations, shared room chat and versioned server move validation/history.
 - [x] Guided wallet beside winners, fixed packages 500/1000/1500/2000/2500/6000, own-account confirmation and administrator manual queue. Existing undelivered free wheel/racing diamond prizes can be banked; piano vouchers remain separate. No opponent stakes or deposits.
 - [x] 42 rule/database/clan regression tests pass; two temporary authenticated players joined the same room, confirmed readiness, started, read each other's real moves and chat, and resignation awarded the remaining player. Portrait gate and landscape board/chat screenshots checked; build OK. No real diamond delivery or wager created.
