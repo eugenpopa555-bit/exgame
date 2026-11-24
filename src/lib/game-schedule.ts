@@ -1,33 +1,51 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/lib/auth';
 
 export type GameKey = 'diamond-racing' | 'lucky-wheel' | 'piano-tiles' | 'last-zone' | 'russian-draughts';
 export type GameSchedule = { game: GameKey; enabled: boolean; visible: boolean; mode: 'daily' | 'unlimited'; reward_mode: 'real' | 'test'; always_open: boolean; open_from: string; open_until: string; days: number[] };
 
-export function useGameSchedules() {
+export async function saveGameVisibility(game: GameKey, visible: boolean) {
+  const { data, error } = await supabase.from('game_schedules')
+    .update({ visible, updated_at: new Date().toISOString() })
+    .eq('game', game).select('game,visible').single();
+  if (error || data?.game !== game || data.visible !== visible) {
+    throw new Error('Game visibility was not saved');
+  }
+  return data;
+}
+
+export function useGameSchedules(live = false) {
+  const { ready, userId } = useAuth();
   return useQuery({
-    queryKey: ['game-schedules'],
+    queryKey: ['game-schedules', userId],
+    enabled: ready && !!userId,
     queryFn: async () => {
       const { data, error } = await supabase.from('game_schedules').select('game,enabled,visible,mode,reward_mode,always_open,open_from,open_until,days').order('game');
       if (error) throw error;
       return (data ?? []) as GameSchedule[];
     },
-    refetchInterval: 15000,
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: 'always',
+    refetchInterval: live ? 3000 : 15000,
   });
 }
 
 export function isGameVisible(schedules: GameSchedule[] | undefined, game: GameKey): boolean {
   const entry = schedules?.find((s) => s.game === game);
-  return entry ? entry.visible !== false : true;
+  return entry?.visible === true;
 }
 
 export function useGameOpen(game: GameKey) {
+  const { ready, userId } = useAuth();
   return useQuery({
-    queryKey: ['game-open', game],
+    queryKey: ['game-open', game, userId],
+    enabled: ready && !!userId,
     queryFn: async () => {
       const { data, error } = await supabase.rpc('game_is_open', { _game: game });
-      if (error) return true;
-      return data !== false;
+      if (error) throw error;
+      return data === true;
     },
     refetchInterval: 60_000,
   });

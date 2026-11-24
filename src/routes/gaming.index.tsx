@@ -43,7 +43,7 @@ function GamingCatalog() {
   const { userId } = useAuth();
   const fetchCounts = useServerFn(getGamePlayCounts);
   const { data: counts } = useQuery({ queryKey: ['game-play-counts'], queryFn: () => fetchCounts(), enabled: !!userId, staleTime: 60_000 });
-  const schedules = useGameSchedules();
+  const schedules = useGameSchedules(true);
   const visibleGames = GAME_CATALOG.filter((game) => isGameVisible(schedules.data, game.id));
 
   return <main className="winter-shop relative isolate min-h-dvh px-4 pb-28 pt-3">
@@ -60,7 +60,7 @@ function GamingCatalog() {
         <h2 className="mt-2 font-display text-2xl">{L('ALEGE JOCUL', 'ВЫБЕРИ ИГРУ')}</h2>
       </div>
       <div className="game-catalog" aria-label={L('Jocuri disponibile', 'Доступные игры')}>
-        {visibleGames.length === 0 ? (
+        {schedules.isPending ? <p role="status" className="col-span-full p-6 text-center text-sm text-muted-foreground">{L('Se verifică jocurile…', 'Проверяем игры…')}</p> : schedules.isError ? <div role="alert" className="col-span-full p-6 text-center text-sm text-muted-foreground"><p>{L('Jocurile nu au putut fi verificate.', 'Не удалось проверить игры.')}</p><Button variant="ghost" disabled={schedules.isFetching} onClick={() => void schedules.refetch()}>{L('Reîncearcă', 'Повторить')}</Button></div> : visibleGames.length === 0 ? (
           <p className="glass-card col-span-full p-6 text-center text-sm text-muted-foreground">
             {L('Momentan nu sunt jocuri disponibile.', 'Сейчас нет доступных игр.')}
           </p>

@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { markRaceInvitationRead } from "@/lib/notifications";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
+import { isGameVisible, useGameSchedules } from '@/lib/game-schedule';
 
 type Invite = { room_id: string; role: string; inviter_name: string | null };
 const VISIBLE_MS = 10_000;
@@ -17,6 +18,7 @@ export function RaceInvitePopup() {
   const L = (ro: string, ru: string) => (lang === "ru" ? ru : ro);
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const schedules = useGameSchedules();
   const [inv, setInv] = useState<Invite | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -40,14 +42,14 @@ export function RaceInvitePopup() {
     return () => clearTimeout(h);
   }, [inv]);
 
-  if (!inv) return null;
+  if (!inv || !isGameVisible(schedules.data, 'diamond-racing')) return null;
   const answer = async (accept: boolean) => {
     setBusy(true);
     try {
       const { data } = await supabase.rpc("respond_race_invite", { _room: inv.room_id, _accept: accept });
       if (data !== "ok") toast.error(L("Cursa nu mai este disponibilă", "Гонка уже недоступна"));
       else {
-        await markRaceInvitationRead(qc, userId!, inv.room_id);
+          if (userId) await markRaceInvitationRead(qc, userId, inv.room_id);
         if (accept) navigate({ to: "/gaming/race-room/$id", params: { id: inv.room_id } });
       }
       setInv(null);

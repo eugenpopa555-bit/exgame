@@ -1,3 +1,8 @@
+# Administrator game hiding
+- [x] Hide/Show saves only visibility immediately, with confirmed readback/error feedback; caller-keyed fail-closed schedules update the catalog/shared game gate within three seconds. All five game URLs and race-room entry are gated before engines/audio/participation mount; global invite popups and notification actions respect hidden games.
+- [x] Common database availability, racing room/invite/start and draughts entry/invite guards reject hidden games; participation and scheduled reminders exclude them, and pending phone/Telegram promotions recheck visibility without suppressing earned prize/result deliveries. Existing settings, permissions and settled records unchanged.
+- [x] Two signed-in temporary accounts verified Hide without Save → other player's card disappears → direct link blocked → Show restores for all five games, with administrator reload confirming persistence and zero page errors. Sixty-five targeted tests and build OK; all visibility values restored and temporary administrator role removed. Actual phone/Telegram receipt and physical phones unverified; web changes require publishing.
+
 # Automatic real clan affiliation
 - [x] Audited all six clans and 41 accounts (27 verified, 14 unavailable); no stale active affiliations or missing automatic memberships remain. Clan names/captains refreshed without deleting or suspending clans.
 - [x] Existing/future members follow verified game guilds without acceptance; old member/captain authority and private profile access revoked. Real unregistered captain visible and profile opens; unavailable captain data is not presented as verified.

@@ -27,6 +27,7 @@ import { ActivityEntry, HomeButtonSettings, useActivityTracker } from './Activit
 import { useRef } from 'react';
 import { AccountSettings, SettingsLogout } from './AccountSettings';
 import { KwHistory } from './KwHistory';
+import { GameVisibilityGate } from './GameVisibilityGate';
 
 const tabs: { to: "/" | "/turneu" | "/mesaje" | "/clanuri" | "/profil"; key: Key }[] = [
   { to: "/", key: "home" },
@@ -105,7 +106,8 @@ export function AppFrame({ children }: { children: ReactNode }) {
   useLiveSiteData();
   if (path === "/auth" || (path === "/" && !userId)) return <div className="mx-auto min-h-dvh max-w-md pb-6">{children}</div>;
   if (path.startsWith("/admin")) return <div className="mx-auto min-h-dvh max-w-5xl">{children}</div>;
-  if (path === "/gaming/diamond-racing" || path === "/gaming/piano-tiles" || path === "/gaming/last-zone" || path === "/gaming/dame" || path.startsWith("/gaming/race-room/")) return <div className="fixed inset-0 overflow-hidden">{children}</div>;
+  const game = path === '/gaming/roata-norocului' ? 'lucky-wheel' : path === '/gaming/diamond-racing' || path.startsWith('/gaming/race-room/') ? 'diamond-racing' : path === '/gaming/piano-tiles' ? 'piano-tiles' : path === '/gaming/last-zone' ? 'last-zone' : path === '/gaming/dame' ? 'russian-draughts' : null;
+  if (game) return <div className={game === 'lucky-wheel' ? 'mx-auto min-h-dvh max-w-md' : 'fixed inset-0 overflow-hidden'}><GameVisibilityGate game={game}>{children}</GameVisibilityGate></div>;
   if (path.startsWith("/mesaje") || path.startsWith("/kwchat/")) return <div className="chat-screen fixed inset-0 overflow-hidden">{children}</div>;
   if (path.startsWith("/turneu")) return <div className="mx-auto min-h-dvh max-w-md overflow-x-clip">{children}</div>;
   if (/^\/stiri\/(story|postare|comentarii)\//.test(path)) return <>{children}</>;

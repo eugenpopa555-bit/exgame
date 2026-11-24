@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useI18n } from '@/lib/i18n';
-import { useGameSchedules, type GameSchedule } from '@/lib/game-schedule';
+import { saveGameVisibility, useGameSchedules, type GameSchedule } from '@/lib/game-schedule';
+import { useQueryClient } from '@tanstack/react-query';
 import { field } from './ui';
 import { Button } from '@/components/ui/button';
 import { Eye, EyeOff, Gem, FlaskConical } from 'lucide-react';
@@ -11,7 +12,12 @@ const NAMES: Record<string, string> = { 'diamond-racing': 'EX DIAMOND RACING', '
 
 export function GameScheduleAdmin() {
   const q = useGameSchedules();
-  return <div className="space-y-3">{q.data?.map(s => <Row key={s.game} s={s} onSaved={() => q.refetch()} />)}</div>;
+  const client = useQueryClient();
+  const onSaved = () => {
+    void client.invalidateQueries({ queryKey: ['game-schedules'] });
+    void client.invalidateQueries({ queryKey: ['game-open'] });
+  };
+  return <div className="space-y-3">{q.data?.map(s => <Row key={s.game} s={s} onSaved={onSaved} />)}</div>;
 }
 
 function Row({ s, onSaved }: { s: GameSchedule; onSaved: () => void }) {
@@ -25,7 +31,22 @@ function Row({ s, onSaved }: { s: GameSchedule; onSaved: () => void }) {
     setBusy(true);
     try {
       const { data, error } = await supabase.from('game_schedules').update({ enabled: v.enabled, visible: v.visible, mode: v.mode, reward_mode: v.reward_mode, always_open: v.always_open, open_from: v.open_from, open_until: v.open_until, days: v.days, updated_at: new Date().toISOString() }).eq('game', s.game).select('game');
-      if (error || !data?.length) toast.error(ru ? 'Не удалось сохранить настройки.' : 'Setările nu au putut fi salvate.'); else { toast.success(ru ? 'Сохранено' : 'Salvat'); onSaved(); }
+      if (error || !data?.length) throw new Error('Settings not saved');
+      toast.success(ru ? 'Сохранено' : 'Salvat'); onSaved();
+    } catch {
+      toast.error(ru ? 'Не удалось сохранить настройки.' : 'Setările nu au putut fi salvate.');
+    } finally { setBusy(false); }
+  };
+  const setVisibility = async (visible: boolean) => {
+    if (busy || visible === s.visible) return;
+    setBusy(true);
+    try {
+      await saveGameVisibility(s.game, visible);
+      setV(current => ({ ...current, visible }));
+      onSaved();
+      toast.success(visible ? (ru ? 'Игра видна игрокам' : 'Jocul este vizibil pentru jucători') : (ru ? 'Игра скрыта от игроков' : 'Jocul este ascuns de jucători'));
+    } catch {
+      toast.error(ru ? 'Не удалось сохранить. Видимость игры не изменена.' : 'Nu s-a putut salva. Vizibilitatea jocului nu a fost schimbată.');
     } finally { setBusy(false); }
   };
   const chip = (on: boolean) => `rounded-full px-3 py-1 text-xs ${on ? 'bg-primary text-primary-foreground' : 'border border-border'}`;
@@ -38,8 +59,8 @@ function Row({ s, onSaved }: { s: GameSchedule; onSaved: () => void }) {
         </div>
         <label className="flex items-center gap-2"><input type="checkbox" checked={v.enabled} onChange={e => setV({ ...v, enabled: e.target.checked })} />{ru ? 'Включена' : 'Activ'}</label></div>
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant={v.visible ? 'default' : 'outline'} aria-pressed={v.visible} onClick={() => setV({ ...v, visible: true })}><Eye />{ru ? 'Показывать в Играх' : 'Vizibil în Jocuri'}</Button>
-        <Button size="sm" variant={!v.visible ? 'destructive' : 'outline'} aria-pressed={!v.visible} onClick={() => setV({ ...v, visible: false })}><EyeOff />{ru ? 'Скрыть от игроков' : 'Ascunde de jucători'}</Button>
+        <Button disabled={busy} size="sm" variant={v.visible ? 'default' : 'outline'} aria-pressed={v.visible} onClick={() => void setVisibility(true)}><Eye />{ru ? 'Показывать в Играх' : 'Vizibil în Jocuri'}</Button>
+        <Button disabled={busy} size="sm" variant={!v.visible ? 'destructive' : 'outline'} aria-pressed={!v.visible} onClick={() => void setVisibility(false)}><EyeOff />{ru ? 'Скрыть от игроков' : 'Ascunde de jucători'}</Button>
       </div>
       <div className="flex gap-2">
         <Button variant="ghost" size="sm" className={chip(v.mode === 'daily')} onClick={() => setV({ ...v, mode: 'daily' })}>{ru ? '1 раз в день' : 'O dată pe zi'}</Button>

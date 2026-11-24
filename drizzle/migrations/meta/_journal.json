@@ -715,6 +715,20 @@
       "when": 1795543484439,
       "tag": "0101_draughts_game_play_key",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1795546475552,
+      "tag": "0102_enforce_hidden_game_entry",
+      "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1795546728403,
+      "tag": "0103_hidden_draughts_start_guard",
+      "breakpoints": true
     }
   ]
 }

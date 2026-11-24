@@ -21,6 +21,14 @@ describe('Admin game visibility', () => {
     ];
     expect(isGameVisible(schedules, 'last-zone')).toBe(false);
     expect(isGameVisible(schedules, 'lucky-wheel')).toBe(true);
-    expect(isGameVisible(schedules, 'piano-tiles')).toBe(true);
+    expect(isGameVisible(schedules, 'piano-tiles')).toBe(false);
+  });
+  it('does not show games before settings are loaded or when a game has no settings', () => {
+    expect(isGameVisible(undefined, 'last-zone')).toBe(false);
+    expect(isGameVisible([], 'lucky-wheel')).toBe(false);
+  });
+  it.each(['diamond-racing', 'lucky-wheel', 'piano-tiles', 'last-zone', 'russian-draughts'] as const)('hides %s independently', game => {
+    expect(isGameVisible([makeSchedule(game, false)], game)).toBe(false);
+    expect(isGameVisible([makeSchedule(game, true)], game)).toBe(true);
   });
 });

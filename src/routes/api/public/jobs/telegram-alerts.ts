@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { authenticateCronRequest } from '@/integrations/supabase/cron-auth';
-import { gameAnnouncementImage, gamingAlertImage, gamingAlertPath } from '@/lib/gaming-alerts';
+import { gameAnnouncementImage, gamingAlertImage, gamingAlertPath, promotedGame } from '@/lib/gaming-alerts';
 import { announcementLink } from '@/lib/announcements';
 
 export const Route = createFileRoute('/api/public/jobs/telegram-alerts')({
@@ -24,6 +24,14 @@ export const Route = createFileRoute('/api/public/jobs/telegram-alerts')({
       try {
         const { data: media, error: mediaError } = await db.from('telegram_deliveries').select('chat_source,chat_message_id,image_path,public_image_url,destination_path,link_label,link_url,notification_id,user_id,missed_call_id,event_key').eq('id', item.id).eq('lease_id', item.lease_id).single();
         if (mediaError || !media) throw new Error('Delivery authorization unavailable');
+        const game = promotedGame(media.image_path, media.public_image_url);
+        if (game) {
+          let query = db.from('game_schedules').select('game').eq('visible', true);
+          if (game !== 'any') query = query.eq('game', game);
+          const allowed = await query.limit(1);
+          if (allowed.error) throw new Error('Game visibility unavailable');
+          if (!allowed.data?.length) { await save('skipped'); continue; }
+        }
         const resetAlert = media.event_key.startsWith('password-reset:');
         if (resetAlert) {
           const allowed = await db.rpc('has_role', { _user_id: media.user_id, _role: 'superadmin' });

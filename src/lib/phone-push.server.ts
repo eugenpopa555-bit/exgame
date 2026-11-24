@@ -1,6 +1,6 @@
 import type { PushKind } from './push-policy';
 import { deliverPhoneBatch, phoneMessage, callSignature } from './phone-delivery';
-import { gameAnnouncementImage, gamingAlertImage } from './gaming-alerts';
+import { gameAnnouncementImage, gamingAlertImage, promotedGame } from './gaming-alerts';
 
 // Shared by the minute job and by call start, so ringing phones are reached immediately.
 export async function runPhonePush(): Promise<Response | { sent: number }> {
@@ -18,6 +18,14 @@ export async function runPhonePush(): Promise<Response | { sent: number }> {
         let call: { kind: string; nickname: string; sig: string } | undefined;
         const { data: media, error: mediaError } = await db.from('push_deliveries').select('voice_call_id,chat_source,chat_message_id,image_path,public_image_url,destination_path,social_notification_id,user_id').eq('id', item.id).eq('lease_id', item.lease_id).single();
         if (mediaError || !media) throw new Error('Delivery authorization unavailable');
+        const game = promotedGame(media.image_path, media.public_image_url);
+        if (game) {
+          let query = db.from('game_schedules').select('game').eq('visible', true);
+          if (game !== 'any') query = query.eq('game', game);
+          const allowed = await query.limit(1);
+          if (allowed.error) throw new Error('Game visibility unavailable');
+          if (!allowed.data?.length) { await db.from('push_deliveries').update({ status: 'skipped' }).eq('id', item.id).eq('lease_id', item.lease_id); return; }
+        }
         if (media.voice_call_id) {
           const allowed = await db.rpc('voice_delivery_allowed', { _call: media.voice_call_id, _user: media.user_id });
           if (allowed.error) throw new Error('Call delivery unavailable');

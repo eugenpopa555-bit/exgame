@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { announcementBody, announcementLink } from "@/lib/announcements";
 import { ExternalLink } from 'lucide-react';
 import { useSignedUrl } from '@/lib/storage';
+import { isGameVisible, useGameSchedules } from '@/lib/game-schedule';
 
 function AnnouncementPhoto({ path }: { path: string }) {
   const url = useSignedUrl('site-media', path);
@@ -49,6 +50,7 @@ function NotificationsPage() {
   const approveKw = useServerFn(approveWarRequest);
   const respondRoom = useServerFn(respondKwRoomInvite);
   const profile = useFfProfile();
+  const schedules = useGameSchedules();
   const [busy, setBusy] = useState<string | null>(null);
 
   useEffect(() => {
@@ -98,7 +100,7 @@ function NotificationsPage() {
                   <img src={n.image_path?.includes('piano') ? pianoCover.url : n.image_path?.includes('racing') ? racingCover : wheelCover.url} alt="" className="h-14 w-14 shrink-0 rounded object-cover" />
                   <div className="min-w-0 flex-1 space-y-1">
                     <p className="break-words">{announcementBody(n, lang)}</p>
-                    <Link to={n.image_path?.includes('piano') ? '/gaming/piano-tiles' : n.image_path?.includes('racing') ? '/gaming/diamond-racing' : '/gaming/roata-norocului'} className="text-primary">{lang === 'ru' ? 'Играть тоже' : 'Joacă și tu'} ›</Link>
+                    {isGameVisible(schedules.data, n.image_path?.includes('piano') ? 'piano-tiles' : n.image_path?.includes('racing') ? 'diamond-racing' : 'lucky-wheel') ? <Link to={n.image_path?.includes('piano') ? '/gaming/piano-tiles' : n.image_path?.includes('racing') ? '/gaming/diamond-racing' : '/gaming/roata-norocului'} className="text-primary">{lang === 'ru' ? 'Играть тоже' : 'Joacă și tu'} ›</Link> : <p className="text-muted-foreground">{lang === 'ru' ? 'Игра недоступна' : 'Joc indisponibil'}</p>}
                     <p className="text-xs text-muted-foreground">{fmtDate(n.created_at, lang)}</p>
                   </div>
                 </li>
@@ -118,7 +120,7 @@ function NotificationsPage() {
                   <img src={racingCover} alt="" className="h-14 w-14 shrink-0 rounded object-cover" />
                   <div className="min-w-0 flex-1 space-y-2">
                     <p className="break-words">{announcementBody(n, lang)}</p>
-                    {!n.read && <div className="flex gap-2">{[true, false].map(accept => <Button key={String(accept)} size="sm" variant={accept ? 'default' : 'outline'} disabled={busy === n.id} onClick={async () => {
+                    {!n.read && <div className="flex gap-2">{[true, false].map(accept => <Button key={String(accept)} size="sm" variant={accept ? 'default' : 'outline'} disabled={busy === n.id || (accept && !isGameVisible(schedules.data, 'diamond-racing'))} onClick={async () => {
                       setBusy(n.id);
                       try {
                         const { data: r } = await supabase.rpc('respond_race_invite', { _room: roomId, _accept: accept });
