@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { ChevronRight, Eye, Globe, Search, UserPlus, Users } from 'lucide-react';
+import { ChevronRight, Eye, Globe, Search, Plus, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth';
@@ -31,7 +31,7 @@ export function DraughtsSpectators({ id, onClose, onInvited, onProfile }: { id: 
   const send = async (p: PublicPlayer) => {
     if (!p.id || busy) return;
     setBusy(p.id);
-    try { await action({ data: { action: 'invite', room: id, target: p.id } }); setInvited(v => [...v, p.id ?? '']); await onInvited(); toast.success(L('Invitație de spectator trimisă', 'Приглашение зрителю отправлено')); }
+    try { const target=p.id; await action({ data: { action: 'invite', room: id, target } }); setInvited(v => [...v, target]); await onInvited(); toast.success(L('Invitație de spectator trimisă', 'Приглашение зрителю отправлено')); }
     catch { toast.error(L('Invită un prieten, urmăritor sau coleg de clan.', 'Пригласи друга, подписчика или соклановца.')); }
     finally { setBusy(null); }
   };
@@ -41,7 +41,7 @@ export function DraughtsSpectators({ id, onClose, onInvited, onProfile }: { id: 
       <header className="draughts-invite-tabs"><div role="tablist" aria-label={L('Jucători', 'Игроки')}><Button variant="ghost" role="tab" aria-selected={tab === 'related'} onClick={() => setTab('related')}><Users/>{L('Clan și prieteni', 'Клан и друзья')}</Button><Button variant="ghost" role="tab" aria-selected={tab === 'global'} onClick={() => setTab('global')}><Globe/>Global</Button></div><Button variant="ghost" size="icon" aria-label={L('Închide invitațiile', 'Закрыть приглашения')} onClick={onClose}><ChevronRight/></Button></header>
       {tab === 'global' && <label className="draughts-invite-search"><Search/><input aria-label={L('Nume sau ID Free Fire', 'Ник или ID Free Fire')} placeholder={L('Nume sau ID Free Fire', 'Ник или ID Free Fire')} value={query} onChange={e => setQuery(e.target.value)}/></label>}
       <div className="draughts-invite-list">{loading && <p role="status">{L('Se încarcă…', 'Загрузка…')}</p>}{failed && <p role="alert">{L('Lista nu este disponibilă acum.', 'Список сейчас недоступен.')}</p>}{!loading && !failed && !rows.length && <p className="text-xs text-muted-foreground">{tab === 'related' ? L('Niciun prieten sau coleg de clan disponibil.', 'Нет доступных друзей или соклановцев.') : L('Niciun jucător găsit.', 'Игроки не найдены.')}</p>}
-        {rows.map(p => <article key={p.id} className="draughts-candidate"><div className="kw-room-friend draughts-candidate-info"><StoredAvatar bucket="avatars" path={p.avatar} fallback={p.nickname ?? 'EX'} className="h-10 w-10 shrink-0 rounded-md"/><div className="min-w-0"><b className="block truncate">{p.nickname ?? p.uid}</b><p className="truncate text-secondary">{p.guildId === profile?.ff_guild_id && profile?.ff_guild_id ? L('În clan', 'В клане') : related.data?.ids.includes(p.id ?? '') ? L('Prieten / urmărit', 'Друг / подписка') : 'EX GAMING'} · Lv.{p.level ?? '—'}</p></div></div><Button variant="ghost" className="kw-room-iconbtn" disabled={!!busy || invited.includes(p.id ?? '')} aria-label={L(`Invită ${p.nickname ?? 'jucător'} spectator`, `Пригласить ${p.nickname ?? 'игрока'} зрителем`)} onClick={() => void send(p)}>{invited.includes(p.id ?? '') ? '✓' : <UserPlus/>}</Button><Button variant="ghost" className="kw-room-iconbtn" aria-label={L(`Vezi profilul ${p.nickname ?? 'jucător'}`, `Профиль ${p.nickname ?? 'игрока'}`)} onClick={() => onProfile(p)}><Eye/></Button></article>)}
+        {rows.map(p => <article key={p.id} className="draughts-candidate"><div className="kw-room-friend draughts-candidate-info"><StoredAvatar bucket="avatars" path={p.avatar} fallback={p.nickname ?? 'EX'} className="h-10 w-10 shrink-0 rounded-md"/><div className="min-w-0"><b className="block truncate">{p.nickname ?? p.uid}</b><p className="truncate text-secondary">{p.guildId === profile?.ff_guild_id && profile?.ff_guild_id ? L('În clan', 'В клане') : related.data?.ids.includes(p.id ?? '') ? L('Prieten / urmărit', 'Друг / подписка') : 'EX GAMING'} · Lv.{p.level ?? '—'}</p></div></div><Button variant="ghost" className="kw-room-iconbtn" disabled={!!busy || invited.includes(p.id ?? '')} aria-label={L(`Invită ${p.nickname ?? 'jucător'} spectator`, `Пригласить ${p.nickname ?? 'игрока'} зрителем`)} onClick={() => void send(p)}>{invited.includes(p.id ?? '') ? '✓' : <Plus/>}</Button><Button variant="ghost" className="kw-room-iconbtn" aria-label={L(`Vezi profilul ${p.nickname ?? 'jucător'}`, `Профиль ${p.nickname ?? 'игрока'}`)} onClick={() => onProfile(p)}><Eye/></Button></article>)}
       </div><footer className="draughts-invite-footer"><Eye/>{L('Invitații intră numai ca spectatori.', 'Приглашённые входят только как зрители.')}</footer>
     </section>
   </>;

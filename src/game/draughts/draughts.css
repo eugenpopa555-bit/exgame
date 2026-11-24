@@ -29,7 +29,7 @@
 .draughts-spectator-list p { grid-column:1/-1; }
 .draughts-lobby-actions { display:flex; flex-direction:column; align-items:flex-end; gap:5px; flex-shrink:0; }
 .draughts-lobby-actions .kw-room-invite { height:32px; border-radius:0; font-size:12px; max-width:100%; }
-.draughts-ready { height:28px; font-size:11px; background:var(--background); border-color:var(--secondary); }
+.draughts-ready { height:28px; border-radius:4px; font-size:11px; background:var(--background); border-color:var(--secondary); }
 .draughts-start { height:46px; font-size:18px; border-radius:0; min-width:min(240px,100%); max-width:100%; padding:8px 20px; white-space:normal; text-align:center; line-height:1.2; }
 .draughts-wait-label { display:grid; place-items:center; font-size:13px; }
 .draughts-board-stage { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:12px; flex:1; min-height:0; align-items:center; padding:0 max(12px,env(safe-area-inset-left)); }
@@ -61,6 +61,9 @@
 .draughts-chat-message.mine { align-items:flex-end; }
 .draughts-chat-message.mine p { border-left:2px solid var(--gold); background:color-mix(in oklab,var(--gold) 20%,var(--card)); }
 .draughts-drawer .chat-composer-wrap { flex-shrink:0; border-top:1px solid var(--border); }
+.draughts-drawer .chat-composer { border-radius:0; background:var(--background); gap:8px; padding:8px 12px; }
+.draughts-drawer .chat-composer textarea { border:1px solid var(--secondary); border-radius:8px; padding:9px; font-size:12px; }
+.draughts-drawer .chat-labeled-send { border-radius:0; background:var(--secondary); color:var(--secondary-foreground); font-family:var(--font-display); font-size:12px; padding:8px 14px; height:38px; }
 .draughts-invite-panel { position:absolute; inset:0 0 0 auto; z-index:20; display:flex; flex-direction:column; width:46%; max-width:520px; }
 .draughts-invite-tabs { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:3px; border-bottom:1px solid var(--border); padding:6px 8px; flex-shrink:0; }
 .draughts-invite-tabs [role=tablist] { display:flex; min-width:0; gap:6px; }
