@@ -8,6 +8,31 @@ import { processGameRewards } from '@/lib/reward-delivery.server';
 
 afterEach(() => { vi.unstubAllGlobals(); vi.resetAllMocks(); });
 describe('Single-use prize delivery', () => {
+  it('a failed owner read leaves a pending 110-diamond prize untouched and never submits it', async () => {
+    let state = 'pending';
+    mocks.rpc.mockResolvedValue({ data: [], error: null });
+    mocks.from.mockImplementation((table: string) => {
+      let update: { status: string } | undefined;
+      const result = () => {
+        if (update) { state = update.status; return { data: null, error: null }; }
+        if (table === 'game_reward_controls') return { data: { wheel_enabled: true }, error: null };
+        if (table === 'profiles') return { data: null, error: new Error('temporary owner read failure') };
+        return { data: [{ id: 'win-1', game: 'lucky-wheel', user_id: 'player-1', ff_uid: '12345678', ff_region: 'CIS', diamonds: 110 }], error: null };
+      };
+      const query = {
+        select: () => query, eq: () => query, in: () => query, order: () => query, limit: () => query,
+        update: (value: { status: string }) => { update = value; return query; },
+        maybeSingle: async () => result(),
+        then: (resolve: (value: ReturnType<typeof result>) => unknown) => Promise.resolve(result()).then(resolve),
+      };
+      return query;
+    });
+    await processGameRewards('test-only');
+    expect(state).toBe('pending');
+    expect(mocks.lookup).not.toHaveBeenCalled();
+    expect(mocks.submit).not.toHaveBeenCalled();
+  });
+
   it('submits one 110-diamond prize once across simultaneous processors and later retries', async () => {
     let state = 'pending';
     const reward = { id: 'win-1', game: 'lucky-wheel', user_id: 'player-1', ff_uid: '12345678', ff_region: 'CIS', diamonds: 110 };

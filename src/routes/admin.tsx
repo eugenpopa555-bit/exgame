@@ -7,7 +7,9 @@ import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { useI18n, type Key } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
-import { fmtDate } from "@/lib/data";
+import { fmtDate, readSettings } from "@/lib/data";
+import { checkedRead } from '@/lib/checked-read';
+import { ReadFailure } from '@/components/exg/ReadFailure';
 import {
   adminBanUser,
   adminDecideReset,
@@ -90,6 +92,7 @@ function Admin() {
               </button>
             ))}
           </nav>
+          <AdminReadErrors />
           {tab === "admin_hero" && <HeroTab />}
           {tab === "admin_notifications" && <AnnouncementsTab />}
           {tab === "admin_apps" && <ClansTab />}
@@ -110,6 +113,17 @@ function Admin() {
       )}
     </div>
   );
+}
+
+function AdminReadErrors() {
+  const client = useQueryClient();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const update = () => setFailed(client.getQueryCache().findAll().some(query => query.getObserversCount() > 0 && query.state.status === 'error' && (String(query.queryKey[0]).startsWith('admin-') || query.queryKey[0] === 'settings')));
+    update();
+    return client.getQueryCache().subscribe(update);
+  }, [client]);
+  return failed ? <ReadFailure onRetry={() => client.refetchQueries({ type: 'active', predicate: query => String(query.queryKey[0]).startsWith('admin-') || query.queryKey[0] === 'settings' })}/> : null;
 }
 
 function SeasonControl() {
@@ -142,13 +156,13 @@ function ClansTab() {
   const { t, lang } = useI18n();
   const setStatus = useServerFn(adminSetClanStatus);
   const sync = useServerFn(adminSyncClan);
-  const q = useQuery({ queryKey: ["admin-clans"], queryFn: async () => (await supabase.from("clans").select("*").order("created_at", { ascending: false })).data ?? [] });
+  const q = useQuery({ queryKey: ["admin-clans"], queryFn: async () => (await checkedRead(supabase.from("clans").select("*").order("created_at", { ascending: false }))) ?? [] });
   const leaders = useQuery({
     queryKey: ["admin-leaders", q.data?.length],
     enabled: !!q.data,
     queryFn: async () => {
       const ids = (q.data ?? []).map((c) => c.leader_id);
-      return ids.length ? ((await supabase.from("profiles").select("id, ff_nickname, ff_uid, ff_region").in("id", ids)).data ?? []) : [];
+      return ids.length ? ((await checkedRead(supabase.from("profiles").select("id, ff_nickname, ff_uid, ff_region").in("id", ids))) ?? []) : [];
     },
   });
   const run = async (p: Promise<unknown>) => {
@@ -217,7 +231,7 @@ function RoundTab() {
   const { t, lang } = useI18n();
   const save = useServerFn(adminSaveRound);
   type RoundForm = { id?: string | undefined; title_ro: string; title_ru: string; prize_diamonds: number; starts_at: string; ends_at: string; timezone: string; status: string };
-  const q = useQuery({ queryKey: ["admin-rounds"], queryFn: async () => (await supabase.from("rounds").select("*").order("starts_at", { ascending: false }).limit(10)).data ?? [] });
+  const q = useQuery({ queryKey: ["admin-rounds"], queryFn: async () => (await checkedRead(supabase.from("rounds").select("*").order("starts_at", { ascending: false }).limit(10))) ?? [] });
   const empty: RoundForm = { id: undefined, title_ro: "Premiul săptămânii", title_ru: "Приз недели", prize_diamonds: 1000, starts_at: "", ends_at: "", timezone: "Europe/Chisinau", status: "active" };
   const [f, setF] = useState(empty);
   const set = (k: keyof typeof f, v: string | number) => setF((x) => ({ ...x, [k]: v }));
@@ -302,9 +316,9 @@ function WinnersTab() {
   const { t, lang } = useI18n();
   const confirm = useServerFn(adminConfirmWinner);
   const setStatus = useServerFn(adminSetWinnerStatus);
-  const rounds = useQuery({ queryKey: ["admin-rounds"], queryFn: async () => (await supabase.from("rounds").select("*").order("starts_at", { ascending: false }).limit(10)).data ?? [] });
-  const clans = useQuery({ queryKey: ["admin-approved"], queryFn: async () => (await supabase.from("clans").select("id, name, points, points_status").eq("status", "approved").order("points", { ascending: false, nullsFirst: false })).data ?? [] });
-  const winners = useQuery({ queryKey: ["admin-winners"], queryFn: async () => (await supabase.from("winners").select("*, clan:clans(name)").order("created_at", { ascending: false })).data ?? [] });
+  const rounds = useQuery({ queryKey: ["admin-rounds"], queryFn: async () => (await checkedRead(supabase.from("rounds").select("*").order("starts_at", { ascending: false }).limit(10))) ?? [] });
+  const clans = useQuery({ queryKey: ["admin-approved"], queryFn: async () => (await checkedRead(supabase.from("clans").select("id, name, points, points_status").eq("status", "approved").order("points", { ascending: false, nullsFirst: false }))) ?? [] });
+  const winners = useQuery({ queryKey: ["admin-winners"], queryFn: async () => (await checkedRead(supabase.from("winners").select("*, clan:clans(name)").order("created_at", { ascending: false }))) ?? [] });
   const [roundId, setRoundId] = useState("");
   const [clanId, setClanId] = useState("");
   return (
@@ -362,7 +376,7 @@ function UsersTab() {
   const { t } = useI18n();
   const ban = useServerFn(adminBanUser);
   const del = useServerFn(adminDeleteUser);
-  const q = useQuery({ queryKey: ["admin-users"], queryFn: async () => (await supabase.from("profiles").select("*").order("created_at", { ascending: false }).limit(200)).data ?? [] });
+  const q = useQuery({ queryKey: ["admin-users"], queryFn: async () => (await checkedRead(supabase.from("profiles").select("*").order("created_at", { ascending: false }).limit(200))) ?? [] });
   return (
     <div className="glass-card divide-y divide-border">
       {(q.data ?? []).map((p) => (
@@ -395,7 +409,7 @@ function ReportsTab() {
   const { t, lang } = useI18n();
   const q = useQuery({
     queryKey: ["admin-reports"],
-    queryFn: async () => (await supabase.from("message_reports").select("*, message:messages(id, body, deleted, clan_id, user_id)").eq("resolved", false).order("created_at", { ascending: false })).data ?? [],
+    queryFn: async () => (await checkedRead(supabase.from("message_reports").select("*, message:messages(id, body, deleted, clan_id, user_id)").eq("resolved", false).order("created_at", { ascending: false }))) ?? [],
   });
   return (
     <div className="space-y-2">
@@ -423,7 +437,7 @@ function ReportsTab() {
 function HeroTab() {
   const { t } = useI18n();
   const setHero = useServerFn(adminSetHero);
-  const q = useQuery({ queryKey: ["settings"], queryFn: async () => (await supabase.from("site_settings").select("*").eq("id", 1).maybeSingle()).data });
+  const q = useQuery({ queryKey: ["settings"], queryFn: readSettings });
   const url = useSignedUrl("site-media", q.data?.hero_image_path);
   const [busy, setBusy] = useState(false);
   const onFile = async (file?: File) => {
@@ -529,10 +543,11 @@ function AnnouncementsTab() {
 function RulesTab() {
   const { t } = useI18n();
   const save = useServerFn(adminSaveSettings);
-  const q = useQuery({ queryKey: ["settings"], queryFn: async () => (await supabase.from("site_settings").select("*").eq("id", 1).maybeSingle()).data });
+  const q = useQuery({ queryKey: ["settings"], queryFn: readSettings });
   const [f, setF] = useState<Record<string, string> | null>(null);
   const v = f ?? { rules_ro: q.data?.rules_ro ?? "", rules_ru: q.data?.rules_ru ?? "", announcement_ro: q.data?.announcement_ro ?? "", announcement_ru: q.data?.announcement_ru ?? "" };
   if (q.isLoading) return null;
+  if (q.isError) return <ReadFailure onRetry={() => q.refetch()}/>;
   const fields: [string, Key, number][] = [
     ["rules_ro", "rulesRo", 8],
     ["rules_ru", "rulesRu", 8],
@@ -562,8 +577,8 @@ function RulesTab() {
 
 function LogsTab() {
   const { lang } = useI18n();
-  const api = useQuery({ queryKey: ["admin-api"], queryFn: async () => (await supabase.from("api_sync_logs").select("*").order("created_at", { ascending: false }).limit(50)).data ?? [] });
-  const audit = useQuery({ queryKey: ["admin-audit"], queryFn: async () => (await supabase.from("audit_logs").select("*").order("created_at", { ascending: false }).limit(50)).data ?? [] });
+  const api = useQuery({ queryKey: ["admin-api"], queryFn: async () => (await checkedRead(supabase.from("api_sync_logs").select("*").order("created_at", { ascending: false }).limit(50))) ?? [] });
+  const audit = useQuery({ queryKey: ["admin-audit"], queryFn: async () => (await checkedRead(supabase.from("audit_logs").select("*").order("created_at", { ascending: false }).limit(50))) ?? [] });
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <div className="glass-card divide-y divide-border text-xs">

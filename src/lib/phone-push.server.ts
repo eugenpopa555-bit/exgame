@@ -30,8 +30,10 @@ export async function runPhonePush(): Promise<Response | { sent: number }> {
           const allowed = await db.rpc('voice_delivery_allowed', { _call: media.voice_call_id, _user: media.user_id });
           if (allowed.error) throw new Error('Call delivery unavailable');
           if (!allowed.data) { await db.from('push_deliveries').update({status:'skipped'}).eq('id',item.id).eq('lease_id',item.lease_id); return; }
-          const { data: vc } = await db.from('voice_calls').select('media_kind,caller_id').eq('id', media.voice_call_id).single();
-          const { data: caller } = vc ? await db.from('profiles').select('ff_nickname').eq('id', vc.caller_id).single() : { data: null };
+          const { data: vc, error: callError } = await db.from('voice_calls').select('media_kind,caller_id').eq('id', media.voice_call_id).single();
+          if (callError || !vc) throw new Error('Call details unavailable');
+          const { data: caller, error: callerError } = await db.from('profiles').select('ff_nickname').eq('id', vc.caller_id).single();
+          if (callerError || !caller) throw new Error('Caller details unavailable');
           call = { kind: vc?.media_kind === 'video' ? 'video' : 'audio', nickname: caller?.ff_nickname ?? 'EX', sig: await callSignature(media.voice_call_id, media.user_id) };
         }
         if (media.chat_source && media.chat_message_id) {

@@ -28,7 +28,8 @@ export async function processGameRewards(token: string) {
   const { data: pending } = await db.from('game_reward_orders').select('*').in('status', ['pending','held']).order('created_at').limit(4);
   for (const item of pending ?? []) {
     if (item.game !== 'lucky-wheel') continue;
-    const { data: owner } = await db.from('profiles').select('ff_uid,ff_region,banned').eq('id', item.user_id).maybeSingle();
+    const { data: owner, error: ownerError } = await db.from('profiles').select('ff_uid,ff_region,banned').eq('id', item.user_id).maybeSingle();
+    if (ownerError) continue;
     if (!owner || owner.banned || owner.ff_uid !== item.ff_uid) {
       await db.from('game_reward_orders').update({ status: 'review' }).eq('id', item.id).in('status', ['pending','held']);
       continue;

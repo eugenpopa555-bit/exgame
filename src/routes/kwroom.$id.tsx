@@ -13,6 +13,8 @@ import { useFfProfile } from "@/components/exg/FfProfile";
 import { StoredAvatar } from "@/components/exg/Img";
 import kwRoom from "@/assets/kw-room.jpg";
 import { NewYearGarland } from "@/components/exg/NewYearDecor";
+import { Button } from '@/components/ui/button';
+import { readKwRoom, readKwRoomAccess, readKwSpectators } from '@/lib/kw-room-data';
 
 export const Route = createFileRoute("/kwroom/$id")({
   head: () => ({
@@ -78,6 +80,7 @@ function RotateGate() {
 
 function Room({ id, t }: { id: string; t: (k: any) => string }) {
   const { userId, profile, ledClan, membership } = useAuth();
+  const { lang } = useI18n();
   const qc = useQueryClient();
   const ready = useServerFn(setKwReady);
   const report = useServerFn(reportKwResult);
@@ -90,15 +93,9 @@ function Room({ id, t }: { id: string; t: (k: any) => string }) {
   const move = useServerFn(moveKwSeat);
 
   const war = useQuery({
-    queryKey: ["kwroom", id],
-    queryFn: async () => {
-      const { data: w } = await supabase.from("clan_wars").select("*").eq("id", id).maybeSingle();
-      if (!w) return null;
-      const ids = [w.from_clan_id, w.to_clan_id].filter(Boolean) as string[];
-      const { data: cs } = await supabase.from("clans").select("id, name, logo_url, guild_id").in("id", ids);
-      const m = new Map((cs ?? []).map((c) => [c.id, c]));
-      return { ...w, from: m.get(w.from_clan_id) ?? null, to: w.to_clan_id ? m.get(w.to_clan_id) ?? null : null };
-    },
+    queryKey: ["kwroom", id, userId],
+    enabled: !!userId,
+    queryFn: () => readKwRoom(id),
   });
   useEffect(() => {
     const ch = supabase
@@ -114,19 +111,20 @@ function Room({ id, t }: { id: string; t: (k: any) => string }) {
   const access = useQuery({
     queryKey: ["kwaccess", id, userId],
     enabled: !!userId,
-    queryFn: async () => (await supabase.rpc("can_enter_kw", { _war: id, _user: userId! })).data === true,
+    queryFn: () => readKwRoomAccess(id, userId),
   });
   const parts = useQuery({
-    queryKey: ["kwparts", id],
+    queryKey: ["kwparts", id, userId],
     enabled: access.data === true,
-    queryFn: async () => (await supabase.from("kw_participants").select("user_id, clan_id, role, status, nickname").eq("war_id", id).eq("status", "accepted").eq("role", "spectator")).data ?? [],
+    queryFn: () => readKwSpectators(id),
   });
   const w = war.data;
   const isLeader = ledClan?.status === "approved";
-  const myClanId = isLeader ? ledClan!.id : membership?.status === "active" ? membership.clan_id : null;
+  const myClanId = isLeader ? ledClan?.id : membership?.status === "active" ? membership.clan_id : null;
   const side = w && myClanId ? (w.from_clan_id === myClanId ? "from" : w.to_clan_id === myClanId ? "to" : null) : null;
 
-  if (war.isLoading || access.isLoading) return <div className="fixed inset-0 z-[60] bg-background" />;
+  if (war.isError || access.isError || parts.isError) return <main role="alert" className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-4 bg-background p-5 text-center"><p>{lang === 'ru' ? 'Комната временно недоступна. Попробуй ещё раз.' : 'Camera nu poate fi încărcată momentan. Reîncearcă.'}</p><Button disabled={war.isFetching || access.isFetching || parts.isFetching} onClick={() => void Promise.all([war.refetch(), access.refetch(), parts.refetch()])}>{lang === 'ru' ? 'Повторить' : 'Reîncearcă'}</Button><Link to="/" className="text-secondary">‹ {t('home')}</Link></main>;
+  if (war.isLoading || access.isLoading) return <div className="fixed inset-0 z-[60] grid place-items-center bg-background"><p>{t('loading')}</p></div>;
   if (!w || !side || !access.data || !["active", "open", "pending", "awaiting_leader"].includes(w.status))
     return (
       <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-3 bg-background text-sm text-muted-foreground">

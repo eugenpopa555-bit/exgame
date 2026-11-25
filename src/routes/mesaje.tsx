@@ -17,6 +17,8 @@ import { ChatPlaneIcon } from "@/components/exg/icons";
 import { StoredAvatar } from "@/components/exg/Img";
 import { useFfProfile } from "@/components/exg/FfProfile";
 import { Button } from "@/components/ui/button";
+import { ReadFailure } from '@/components/exg/ReadFailure';
+import { checkedRead, commitRead } from '@/lib/checked-read';
 import { ImagePlus, Smile, Send } from "lucide-react";
 import { ChatComposer } from "@/components/exg/ChatComposer";
 import { ChatMessageMenu } from "@/components/exg/ChatMessageMenu";
@@ -106,7 +108,7 @@ function ClanMessages({ clanId }: { clanId: string }) {
   const war = useQuery({
     queryKey: ["my-active-war", clanId],
     queryFn: async () => {
-      const { data: w } = await supabase
+      const { data: w, error } = await supabase
         .from("clan_wars")
         .select("*")
         .eq("status", "active")
@@ -114,9 +116,10 @@ function ClanMessages({ clanId }: { clanId: string }) {
         .order("accepted_at", { ascending: false })
         .limit(1)
         .maybeSingle();
+      if (error) throw error;
       if (!w) return null;
       const otherId = w.from_clan_id === clanId ? w.to_clan_id : w.from_clan_id;
-      const { data: other } = otherId ? await supabase.from("clans").select("id, name, logo_url").eq("id", otherId).maybeSingle() : { data: null };
+      const other = otherId ? await checkedRead(supabase.from('clans').select('id,name,logo_url').eq('id', otherId).maybeSingle()) : null;
       return { ...w, other };
     },
   });
@@ -133,6 +136,7 @@ function ClanMessages({ clanId }: { clanId: string }) {
   const showKw = !!w && kw === w.id;
   return (
     <div className="flex h-full flex-col">
+      {war.isError && <ReadFailure busy={war.isFetching} onRetry={() => war.refetch()}/>}
       {w && (
         <div className="grid shrink-0 grid-cols-2 gap-1 border-b border-border bg-card/80 px-3 pb-1.5 pt-[calc(0.375rem+env(safe-area-inset-top))] text-xs font-semibold">
           <button onClick={() => nav({ search: { tab: "clan" } })} className={`rounded-full py-1.5 ${!showKw ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>{t("clanChat")}</button>
@@ -154,12 +158,13 @@ function KwChat({ war, clanId }: { war: Database["public"]["Tables"]["clan_wars"
   const send = useServerFn(sendKwMessage);
   const close = useServerFn(closeWar);
   const [msgs, setMsgs] = useState<KwMsg[]>([]);
+  const [readFailed, setReadFailed] = useState(false), [reload, setReload] = useState(0);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let live = true;
-    supabase.from("kw_messages").select("*").eq("war_id", war.id).order("created_at").limit(300).then(({ data }) => live && setMsgs(data ?? []));
+    void commitRead(supabase.from('kw_messages').select('*').eq('war_id', war.id).order('created_at').limit(300), data => { if (live) { setMsgs(data ?? []); setReadFailed(false); } }).catch(() => { if (live) setReadFailed(true); });
     const ch = supabase
       .channel(`kwchat-${war.id}-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "kw_messages", filter: `war_id=eq.${war.id}` }, (p) => {
@@ -171,7 +176,7 @@ function KwChat({ war, clanId }: { war: Database["public"]["Tables"]["clan_wars"
       live = false;
       supabase.removeChannel(ch);
     };
-  }, [war.id]);
+  }, [war.id, reload]);
   useLayoutEffect(() => {
     if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
   }, [msgs]);
@@ -180,6 +185,7 @@ function KwChat({ war, clanId }: { war: Database["public"]["Tables"]["clan_wars"
   const otherClosed = side === "from" ? war.to_closed : war.from_closed;
   return (
     <div className="flex h-full flex-col">
+      {readFailed && <ReadFailure onRetry={() => setReload(value => value + 1)}/>}
       <header className="relative flex shrink-0 items-center gap-3 border-b border-border bg-background/90 px-3 py-2.5 backdrop-blur">
         <BackButton />
         <StoredAvatar bucket="clan-logos" path={war.other?.logo_url ?? null} fallback={war.other?.name ?? "CL"} />
@@ -277,6 +283,8 @@ function ChatRoom({ clanId }: { clanId: string }) {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [authors, setAuthors] = useState<Record<string, Author>>({});
   const [loading, setLoading] = useState(true);
+  const [readError, setReadError] = useState<'initial' | 'older' | null>(null), [reload, setReload] = useState(0);
+  const historyLoaded = useRef(false);
   const [hasMore, setHasMore] = useState(false);
   const [text, setText] = useState("");
   const [replyTo, setReplyTo] = useState<Msg | null>(null);
@@ -312,16 +320,18 @@ function ChatRoom({ clanId }: { clanId: string }) {
 
   useEffect(() => {
     let live = true;
+    historyLoaded.current = false;
     (async () => {
-      const { data } = await supabase.from("messages").select("*").eq("clan_id", clanId).order("created_at", { ascending: false }).limit(60);
+      const data = await checkedRead(supabase.from("messages").select("*").eq("clan_id", clanId).order("created_at", { ascending: false }).limit(60));
       if (!live) return;
       const list = (data ?? []).reverse();
       setMsgs(list);
       setHasMore((data ?? []).length === 60);
       setLoading(false);
+      setReadError(null); historyLoaded.current = true;
       loadAuthors(list.map((m) => m.user_id));
       markRead();
-    })();
+    })().catch(() => { if (live) { setLoading(false); setReadError('initial'); } });
     const ch = supabase
       .channel(`chat-${clanId}-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "messages", filter: `clan_id=eq.${clanId}` }, (p) => {
@@ -329,7 +339,7 @@ function ChatRoom({ clanId }: { clanId: string }) {
           const m = p.new as Msg;
           setMsgs((cur) => (cur.some((x) => x.id === m.id) ? cur : [...cur, m]));
           loadAuthors([m.user_id]);
-          markRead();
+          if (historyLoaded.current) markRead();
 
         } else if (p.eventType === "UPDATE") {
           const m = p.new as Msg;
@@ -342,7 +352,7 @@ function ChatRoom({ clanId }: { clanId: string }) {
       supabase.removeChannel(ch);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clanId]);
+  }, [clanId, reload]);
 
   useLayoutEffect(() => {
     const el = scroller.current;
@@ -354,7 +364,9 @@ function ChatRoom({ clanId }: { clanId: string }) {
     if (!first) return;
     const el = scroller.current;
     const prevH = el?.scrollHeight ?? 0;
-    const { data } = await supabase.from("messages").select("*").eq("clan_id", clanId).lt("created_at", first.created_at).order("created_at", { ascending: false }).limit(60);
+    const { data, error } = await supabase.from("messages").select("*").eq("clan_id", clanId).lt("created_at", first.created_at).order("created_at", { ascending: false }).limit(60);
+    if (error) { setReadError('older'); return; }
+    setReadError(null);
     const older = (data ?? []).reverse();
     setHasMore((data ?? []).length === 60);
     stick.current = false;
@@ -424,6 +436,7 @@ function ChatRoom({ clanId }: { clanId: string }) {
   if (!clan) return null;
   return (
     <div className="chat-normal flex h-full flex-col">
+      {readError && <ReadFailure onRetry={() => readError === 'older' ? loadOlder() : setReload(value => value + 1)}/>}
       <ChatReportDialog target={report} onClose={() => setReport(null)} />
       {(pinnedMsg || clan.announcement) && (
         <div className="border-b border-border bg-card/80 px-4 py-2 text-xs">

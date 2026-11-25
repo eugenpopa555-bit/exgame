@@ -36,7 +36,8 @@ function HomeEntry() {
 function Home() {
   const { t, lang } = useI18n();
   const offset = useServerOffset();
-  const { data: round } = useCurrentRound();
+  const roundQuery = useCurrentRound();
+  const round = roundQuery.data;
   const { data: settings } = useSettings();
   const activeRound = round && round.status === "active" ? round : null;
   const announcement = lang === "ru" ? settings?.announcement_ru : settings?.announcement_ro;
@@ -78,7 +79,7 @@ function Home() {
                   </div>
                 </>
               ) : (
-                <p className="mt-2 text-sm text-muted-foreground">{t("noRound")}</p>
+                <p className="mt-2 text-sm text-muted-foreground">{roundQuery.isError ? (lang === 'ru' ? 'Данные турнира временно недоступны.' : 'Datele turneului sunt temporar indisponibile.') : t("noRound")}</p>
               )}
             </div>
           </div>

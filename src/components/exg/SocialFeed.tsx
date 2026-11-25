@@ -27,6 +27,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
+import { ReadFailure } from './ReadFailure';
 import { useI18n } from "@/lib/i18n";
 import {
   actSocial,
@@ -153,6 +154,7 @@ export function SocialMedia({
 }) {
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const [signatureAttempt, setSignatureAttempt] = useState(0);
   const [portrait, setPortrait] = useState(false);
   const ref = useRef<HTMLVideoElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -170,13 +172,13 @@ export function SocialMedia({
       .then(({ data, error }) => {
         if (live) {
           setUrl(data?.signedUrl ?? null);
-          setFailed(!!error);
+          setFailed(!!error || !data?.signedUrl);
         }
-      });
+      }).catch(() => { if (live) setFailed(true); });
     return () => {
       live = false;
     };
-  }, [item.path]);
+  }, [item.path, signatureAttempt]);
   useEffect(() => {
     const el = ref.current;
     const container = box.current;
@@ -193,7 +195,7 @@ export function SocialMedia({
   }, [paused, url]);
   return (
     <div ref={box} data-social-media={item.id} className={`social-media ${open ? "social-media-open" : ""} ${portrait ? "is-portrait" : ""}`}>
-      {url ? (
+      {url && !failed ? (
         item.mime.startsWith("video/") ? (
           <video
             ref={ref}
@@ -210,10 +212,10 @@ export function SocialMedia({
             onError={() => setFailed(true)}
           />
         ) : (
-          <img crossOrigin="anonymous" src={url} alt={item.description || text.post} onClick={onOpen} loading="lazy" onLoad={(e) => setPortrait(e.currentTarget.naturalHeight > e.currentTarget.naturalWidth * 1.1)} />
+          <img crossOrigin="anonymous" src={url} alt={item.description || text.post} onClick={onOpen} loading="lazy" onError={() => setFailed(true)} onLoad={(e) => setPortrait(e.currentTarget.naturalHeight > e.currentTarget.naturalWidth * 1.1)} />
         )
       ) : (
-        <span className="text-muted-foreground text-sm">{failed ? text.unavailable : "…"}</span>
+        failed ? <div onPointerDown={event => event.stopPropagation()} onPointerUp={event => event.stopPropagation()}><ReadFailure onRetry={() => setSignatureAttempt(value => value + 1)}/></div> : <span className="text-muted-foreground text-sm">…</span>
       )}
     </div>
   );
@@ -801,7 +803,8 @@ export function SocialFeed() {
             </span>
           </Button>
         ))}
-        {!groups.length && (
+        {stories.isError && <ReadFailure onRetry={() => stories.refetch()}/>}
+        {!groups.length && !stories.isError && (
           <p className="py-3 text-sm text-muted-foreground">
             {stories.isPending ? "…" : text.noStories}
           </p>
@@ -815,12 +818,13 @@ export function SocialFeed() {
           </Button>
         )}
         {likedOnly && <h2 className="px-4 py-3 text-lg text-destructive">{text.liked}</h2>}
+        {likedOnly && liked.isError && <ReadFailure onRetry={() => liked.refetch()}/>}
         {(likedOnly ? liked.isPending : q.isPending) ? (
           <p className="p-6 text-center">…</p>
         ) : !(likedOnly ? liked.data : q.data?.pages.flat())?.length ? (
           <div className="py-16 text-center">
             <Image className="mx-auto mb-4 h-12 w-12 text-secondary" />
-            <h2>{likedOnly ? text.noLiked : text.empty}</h2>
+            <h2>{(likedOnly ? liked.isError : q.isError) ? text.unavailable : likedOnly ? text.noLiked : text.empty}</h2>
           </div>
         ) : (
           (likedOnly ? (liked.data ?? []) : (q.data?.pages.flat() ?? [])).map((item) => (
@@ -906,7 +910,7 @@ export function SocialFullPost({ id }: { id: string }) {
         {q.isPending ? (
           <p className="m-auto">…</p>
         ) : !items.length ? (
-          <p className="m-auto">{text.unavailable}</p>
+          q.isError || feed.isError ? <ReadFailure onRetry={() => Promise.all([q.refetch(), feed.refetch()])}/> : <p className="m-auto">{text.unavailable}</p>
         ) : (
           items.map((item) => (
             <article key={item.id} className="social-reel">
@@ -1112,7 +1116,7 @@ export function SocialStory({ id }: { id: string }) {
         {item ? (
           <SocialMedia key={`${item.id}-${restart}`} item={item} open onEnded={next} paused={paused} onProgress={isVideo ? (f) => setElapsed(f * 1000) : undefined} />
         ) : (
-          <p>{q.isPending ? "…" : text.unavailable}</p>
+          q.isError || stories.isError ? <ReadFailure onRetry={() => Promise.all([q.refetch(), stories.refetch()])}/> : <p>{q.isPending ? "…" : text.unavailable}</p>
         )}
       </div>
       {item && mineStory && (
@@ -1267,7 +1271,7 @@ export function SocialComments({ id, onClose }: { id: string; onClose?: () => vo
       </header>
       <main className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
         {q.isError ? (
-          <p>{text.unavailable}</p>
+          <ReadFailure onRetry={() => q.refetch()}/>
         ) : q.isPending ? (
           <p>…</p>
         ) : (
@@ -1570,7 +1574,7 @@ function ViewCount({ id }: { id: string }) {
   const q = useQuery({
     queryKey: ["social", "views", id],
     staleTime: 30000,
-    queryFn: async () => Number((await supabase.rpc("social_view_count", { _id: id })).data ?? 0),
+    queryFn: async () => { const { data, error } = await supabase.rpc('social_view_count', { _id: id }); if (error) throw error; return Number(data ?? 0); },
   });
   useEffect(() => {
     const el = ref.current;
@@ -1588,7 +1592,7 @@ function ViewCount({ id }: { id: string }) {
   return (
     <span ref={ref} className="flex shrink-0 items-center gap-1">
       <Eye size={14} />
-      {n.toLocaleString("ro-RO")} {n === 1 ? "vizualizare" : "vizualizări"}
+      {q.isError && q.data === undefined ? '—' : n.toLocaleString("ro-RO")} {n === 1 ? "vizualizare" : "vizualizări"}
     </span>
   );
 }

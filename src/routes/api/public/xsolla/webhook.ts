@@ -26,12 +26,14 @@ export const Route = createFileRoute('/api/public/xsolla/webhook')({
     const n = parsed.data;
     const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
     if (n.notification_type === 'user_validation') {
-      const { data } = await db.from('profiles').select('id').eq('id', n.user?.id ?? '00000000-0000-0000-0000-000000000000').maybeSingle();
+      const { data, error } = await db.from('profiles').select('id').eq('id', n.user?.id ?? '00000000-0000-0000-0000-000000000000').maybeSingle();
+      if (error) return err('INTERNAL_ERROR', 500);
       return data ? new Response(null, { status: 204 }) : err('INVALID_USER');
     }
     const orderId = n.custom_parameters?.exg_order_id;
     if (!orderId || !n.transaction) return new Response(null, { status: 204 });
-    const { data: order } = await db.from('xsolla_orders').select('id,user_id,sandbox,status').eq('id', orderId).maybeSingle();
+    const { data: order, error: orderError } = await db.from('xsolla_orders').select('id,user_id,sandbox,status').eq('id', orderId).maybeSingle();
+    if (orderError) return err('INTERNAL_ERROR', 500);
     if (!order || (n.user && n.user.id !== order.user_id)) return err('INVALID_PARAMETER');
     const dry = n.transaction.dry_run === 1 || n.transaction.dry_run === true;
     if (!order.sandbox && dry) return err('INVALID_PARAMETER'); // test payment must never pay a live order

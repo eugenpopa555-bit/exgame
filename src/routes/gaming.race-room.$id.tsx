@@ -6,6 +6,8 @@ import { useServerFn } from '@tanstack/react-start';
 import { toast } from 'sonner';
 import { Eye, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ReadFailure } from '@/components/exg/ReadFailure';
+import { checkedRead } from '@/lib/checked-read';
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 import { useAuth } from '@/lib/auth';
@@ -84,12 +86,12 @@ function RaceRoomPage() {
   const [returnedToLobby, setReturnedToLobby] = useState(false);
 
   const data = useQuery({
-    queryKey: ['raceroom', id],
+    queryKey: ['raceroom', id, userId],
     enabled: !!userId,
     queryFn: async () => {
-      const [{ data: room }, { data: members }] = await Promise.all([
-        supabase.from('race_rooms').select('id, host_id, status, starts_at, winner_id, winner_name').eq('id', id).maybeSingle(),
-        supabase.from('race_room_members').select('room_id, user_id, role, status, nickname, avatar, finished_at, ready_at').eq('room_id', id).order('created_at'),
+      const [room, members] = await Promise.all([
+        checkedRead(supabase.from('race_rooms').select('id, host_id, status, starts_at, winner_id, winner_name').eq('id', id).maybeSingle()),
+        checkedRead(supabase.from('race_room_members').select('room_id, user_id, role, status, nickname, avatar, finished_at, ready_at').eq('room_id', id).order('created_at')),
       ]);
       return { room: room as Room | null, members: (members ?? []) as Member[] };
     },
@@ -114,6 +116,7 @@ function RaceRoomPage() {
   </section></main>;
   if (!userId) return <div className="fixed inset-0 z-[60] grid place-items-center bg-background"><Link to="/auth" search={{ next: `/gaming/race-room/${id}` }} className="text-primary">{L('Autentifică-te', 'Войти')}</Link></div>;
   if (data.isLoading) return <div className="fixed inset-0 z-[60] grid place-items-center bg-background text-muted-foreground">…</div>;
+  if (data.isError && !data.data) return <ReadFailure className="fixed inset-0 z-[60] flex-col" onRetry={() => data.refetch()}/>;
   const room = data.data?.room;
   const members = (data.data?.members ?? []).filter(m => m.status === 'accepted');
   const me = members.find(m => m.user_id === userId);
@@ -279,7 +282,7 @@ function InvitePanel({ roomId, onClose, onProfile, L }: { roomId: string; onClos
   const [busy, setBusy] = useState<string | null>(null);
   const list = useQuery({
     queryKey: ['racecand', roomId],
-    queryFn: async () => ((await supabase.rpc('race_invite_candidates', { _room: roomId })).data ?? []) as Candidate[],
+    queryFn: async () => ((await checkedRead(supabase.rpc('race_invite_candidates', { _room: roomId }))) ?? []) as Candidate[],
   });
   const found = useQuery({
     queryKey: ['racesearch', q],
@@ -329,11 +332,12 @@ function InvitePanel({ roomId, onClose, onProfile, L }: { roomId: string; onClos
       </label>}
       {tab === 'global' && !searching && <p className="mx-3 mt-2 text-xs text-secondary">● {L('Online acum', 'Сейчас в сети')}</p>}
       <div className="min-h-0 flex-1 space-y-1 overflow-y-auto p-2">
+        {tab === 'clan' && list.isError && <ReadFailure onRetry={() => list.refetch()}/>}
         {(tab === 'clan' ? list.isLoading : searching ? found.isFetching : online.isLoading) && <p className="pt-4 text-center text-xs text-muted-foreground">…</p>}
         {tab === 'global' && (searching ? found.isError : online.isError) && <p role="alert" className="pt-4 text-center text-xs text-destructive">{L('Lista nu poate fi încărcată momentan.', 'Список временно недоступен.')}</p>}
         {tab === 'global' && !searching && !online.isLoading && !online.isError && rows.length === 0 && <p className="pt-4 text-center text-xs text-muted-foreground">{L('Niciun alt jucător online acum.', 'Других игроков сейчас нет в сети.')}</p>}
         {tab === 'global' && searching && !found.isFetching && !found.isError && rows.length === 0 && <p className="pt-4 text-center text-xs text-muted-foreground">{L('Niciun jucător găsit.', 'Игроки не найдены.')}</p>}
-        {tab === 'clan' && !list.isLoading && rows.length === 0 && <p className="pt-4 text-center text-xs text-muted-foreground">{L('Nu ai încă colegi de clan sau prieteni. Caută în Global.', 'Нет соклановцев или друзей. Ищи в Global.')}</p>}
+        {tab === 'clan' && !list.isLoading && !list.isError && rows.length === 0 && <p className="pt-4 text-center text-xs text-muted-foreground">{L('Nu ai încă colegi de clan sau prieteni. Caută în Global.', 'Нет соклановцев или друзей. Ищи в Global.')}</p>}
         {rows.map(p => {
           const inRoom = p.status === 'accepted';
           const state = inRoom ? (p.role === 'player' ? L('Pilot în cameră', 'Пилот в комнате') : L('Spectator', 'Зритель')) : p.status === 'invited' ? L('Invitat', 'Приглашён') : p.relation === 'online' ? L('● Online', '● В сети') : p.relation === 'global' ? 'EX GAMING' : rel(p.relation);

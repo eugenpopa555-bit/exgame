@@ -53,12 +53,14 @@ export async function refreshAffiliationBatch(limit = 6) {
 /** Use current captain or any verified guild member as fallback, never just the founder. */
 export async function syncGameClan(clanId: string, force = false) {
   const db = await database();
-  const { data: c } = await db.from('clans').select('id, region, guild_id, captain_id, api_status, api_checked_at, points').eq('id', clanId).maybeSingle();
+  const { data: c, error: clanError } = await db.from('clans').select('id, region, guild_id, captain_id, api_status, api_checked_at, points').eq('id', clanId).maybeSingle();
+  if (clanError) throw new Error('Clan read unavailable');
   if (!c) return { status: 'unavailable' as const, guildApi: 'offline' as const, points: null as number | null };
   if (!force && c.api_checked_at && Date.now() - new Date(c.api_checked_at).getTime() < 5 * 60_000) {
     return { status: c.api_status === 'verified' ? 'verified' as const : 'unavailable' as const, guildApi: 'offline' as const, points: c.points };
   }
-  const { data: members } = await db.from('profiles').select('ff_uid').eq('ff_guild_id', c.guild_id).eq('banned', false).not('ff_uid', 'is', null).limit(2);
+  const { data: members, error: membersError } = await db.from('profiles').select('ff_uid').eq('ff_guild_id', c.guild_id).eq('banned', false).not('ff_uid', 'is', null).limit(2);
+  if (membersError) throw new Error('Clan members unavailable');
   let result = await lookupGuild(c.region, c.guild_id, c.captain_id ?? members?.[0]?.ff_uid);
   if (!result.data) {
     const member = members?.find(p => p.ff_uid !== c.captain_id);

@@ -139,7 +139,8 @@ function MusicPage() {
       </section>}
       <div className="mb-2 flex items-center gap-2"><Music2 className="h-5 w-5 text-primary" /><h2 className="text-lg font-semibold">{tab === 'favorites' ? (ru ? 'Избранное' : 'Favorite') : tab === 'playlist' ? (playlistTracks.length ? (ru ? 'Общий плейлист' : 'Playlist comun') : (ru ? 'Рекомендуемые песни' : 'Piese recomandate')) : query ? (ru ? 'Результаты' : 'Rezultate') : (ru ? 'Рекомендуемые песни' : 'Piese recomandate')}</h2>{query && tab === 'search' && <Button variant="ghost" size="icon" className="ml-auto" aria-label={ru ? 'Показать рекомендации' : 'Arată recomandările'} onClick={() => { setQuery(''); setItems([]); setInput(''); setNext(null); }}><X /></Button>}</div>
       {error && <p role="alert" className="mb-4 text-sm text-destructive">{error}</p>}
-      {favorites.isError && tab === 'favorites' && <p role="alert" className="text-destructive">{ru ? 'Избранное недоступно.' : 'Favoritele nu sunt disponibile.'}</p>}
+      {favorites.isError && tab === 'favorites' && <p role="alert" className="text-destructive">{ru ? 'Избранное недоступно.' : 'Favoritele nu sunt disponibile.'}<Button variant="outline" onClick={() => void favorites.refetch()}>{ru ? 'Повторить' : 'Reîncearcă'}</Button></p>}
+      {playlist.isError && tab === 'playlist' && <p role="alert" className="text-destructive">{ru ? 'Плейлист временно недоступен.' : 'Playlistul este temporar indisponibil.'}<Button variant="outline" onClick={() => void playlist.refetch()}>{ru ? 'Повторить' : 'Reîncearcă'}</Button></p>}
       {tab === 'playlist' && community.isPending && <p className="mb-4 text-sm text-muted-foreground">{ru ? 'Загрузка плейлиста…' : 'Se încarcă playlistul…'}</p>}
       {tab === 'playlist' && community.isError && <p role="alert" className="text-destructive">{ru ? 'Общий плейлист недоступен.' : 'Playlistul comunității nu este disponibil.'}<Button variant="ghost" onClick={() => void community.refetch()}>{ru ? 'Повторить' : 'Reîncearcă'}</Button></p>}
       <div className="divide-y divide-border">
@@ -150,7 +151,7 @@ function MusicPage() {
           <MusicShare track={item} />
         </article>; })}
       </div>
-      {!shown.length && !busy && !error && <div className="py-12 text-center text-muted-foreground"><Music2 className="mx-auto mb-4 h-10 w-10 text-primary" /><p>{tab === 'favorites' ? (ru ? 'Пока нет избранных песен' : 'Nicio piesă favorită încă') : query ? (ru ? 'Ничего не найдено' : 'Niciun rezultat') : (ru ? 'YouTube · Музыка и видео' : 'YouTube · Muzică și videoclipuri')}</p></div>}
+      {!shown.length && !busy && !error && !playlist.isError && !favorites.isError && !community.isError && <div className="py-12 text-center text-muted-foreground"><Music2 className="mx-auto mb-4 h-10 w-10 text-primary" /><p>{tab === 'favorites' ? (ru ? 'Пока нет избранных песен' : 'Nicio piesă favorită încă') : query ? (ru ? 'Ничего не найдено' : 'Niciun rezultat') : (ru ? 'YouTube · Музыка и видео' : 'YouTube · Muzică și videoclipuri')}</p></div>}
       {tab === 'playlist' && community.hasNextPage && <Button variant="outline" className="mt-5 w-full" disabled={community.isFetchingNextPage} onClick={() => void community.fetchNextPage()}>{ru ? 'Больше песен' : 'Mai multe piese'}</Button>}
       {next && tab === 'search' && <Button variant="outline" className="mt-5 w-full" disabled={busy} onClick={() => void run(next)}>{busy ? <Loader2 className="animate-spin" /> : ru ? 'Больше результатов' : 'Mai multe rezultate'}</Button>}
     </div>

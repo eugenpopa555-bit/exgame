@@ -64,7 +64,7 @@ type PlaylistItem = { snippet?: { title?: string; channelTitle?: string; videoOw
 
 async function loadPlaylistTracks(playlistId: string): Promise<MusicTrack[]> {
   const payload = await gatewayGet('/playlistItems', new URLSearchParams({ part: 'snippet,contentDetails', maxResults: '50', playlistId }));
-  if (!payload) return [];
+  if (!payload) throw new Error('Playlist temporarily unavailable');
   const candidates = ((payload['items'] ?? []) as PlaylistItem[]).flatMap(item => {
     const videoId = item.contentDetails?.videoId;
     const title = (item.snippet?.title ?? '').trim();
@@ -74,7 +74,7 @@ async function loadPlaylistTracks(playlistId: string): Promise<MusicTrack[]> {
   });
   if (!candidates.length) return [];
   const details = await gatewayGet('/videos', new URLSearchParams({ part: 'snippet,status', id: candidates.map(item => item.videoId).join(',') }));
-  if (!details) return candidates;
+  if (!details) throw new Error('Playlist details temporarily unavailable');
   const allowed = new Set(((details['items'] ?? []) as { id?: string; status?: { embeddable?: boolean; privacyStatus?: string } }[])
     .filter(video => video.status?.embeddable !== false && video.status?.privacyStatus === 'public')
     .map(video => video.id));
@@ -104,7 +104,8 @@ export const setMusicPlaylist = createServerFn({ method: 'POST' })
     const playlistId = youtubePlaylistId(data.link);
     if (!playlistId) throw new Error('Invalid playlist link');
     const meta = await gatewayGet('/playlists', new URLSearchParams({ part: 'snippet', id: playlistId }));
-    if (!meta || !((meta['items'] ?? []) as unknown[]).length) throw new Error('Playlist not found');
+    if (!meta) throw new Error('Playlist temporarily unavailable');
+    if (!((meta['items'] ?? []) as unknown[]).length) throw new Error('Playlist not found');
     const saved = await context.supabase.from('music_playlist').upsert({ id: true, playlist_id: playlistId, updated_by: context.userId, updated_at: new Date().toISOString() }, { onConflict: 'id' });
     if (saved.error) throw new Error('Playlist unavailable');
     return { playlistId: playlistId as string | null };

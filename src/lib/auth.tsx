@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { useI18n } from "./i18n";
 import { disconnectPhone } from "./native-push";
+import { Button } from '@/components/ui/button';
 
 export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 export type Clan = Database["public"]["Tables"]["clans"]["Row"];
@@ -42,31 +43,63 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [membership, setMembership] = useState<Membership | null>(null);
   const [ledClan, setLedClan] = useState<Clan | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [restoring, setRestoring] = useState(false);
+  const loadedFor = useRef<string | null>(null);
 
   const load = useCallback(async (uid: string | null) => {
+    if (loadedFor.current !== uid) {
+      loadedFor.current = uid;
+      setProfile(null); setMembership(null); setLedClan(null); setIsAdmin(false); setLoadFailed(false);
+    }
     if (!uid) {
       setProfile(null);
       setMembership(null);
       setLedClan(null);
       setIsAdmin(false);
+      setLoadFailed(false);
       return;
     }
+    try {
     const [p, m, l, r] = await Promise.all([
       supabase.from("profiles").select("*").eq("id", uid).maybeSingle(),
       supabase.from("clan_members").select("clan_id, role, status, last_read_at").eq("user_id", uid).in("status", ["active", "pending"]).order("created_at", { ascending: false }),
       supabase.from("clans").select("*").eq("leader_id", uid).eq("captain_match", true).order("created_at", { ascending: false }).limit(1).maybeSingle(),
       supabase.rpc("has_role", { _user_id: uid, _role: "superadmin" }),
     ]);
-    setProfile(p.data ?? null);
-    if (p.data && (p.data.lang === "ro" || p.data.lang === "ru")) setLang(p.data.lang);
+    if (p.error || m.error || l.error || r.error) throw new Error('Account read unavailable');
     const mem = (m.data ?? []).find((x) => x.status === "active") ?? m.data?.[0] ?? null;
+    let nextMembership: Membership | null = null;
     if (mem) {
-      const { data: clan } = await supabase.from("clans").select("*").eq("id", mem.clan_id).maybeSingle();
-      setMembership(clan?.status === 'approved' && p.data?.ff_guild_id === clan.guild_id && !p.data?.banned ? { ...mem, clan } : null);
-    } else setMembership(null);
+      const { data: clan, error } = await supabase.from("clans").select("*").eq("id", mem.clan_id).maybeSingle();
+      if (error) throw error;
+      nextMembership = clan?.status === 'approved' && p.data?.ff_guild_id === clan.guild_id && !p.data?.banned ? { ...mem, clan } : null;
+    }
+    if (loadedFor.current !== uid) return;
+    setProfile(p.data ?? null);
+    if (p.data && (p.data.lang === 'ro' || p.data.lang === 'ru')) setLang(p.data.lang);
+    setMembership(nextMembership);
     setLedClan(l.data?.captain_match === true && l.data.captain_id === p.data?.ff_uid && l.data.guild_id === p.data?.ff_guild_id && !p.data?.banned ? l.data : null);
     setIsAdmin(!!r.data);
+    setLoadFailed(false);
+    } catch {
+      if (loadedFor.current !== uid) return;
+      // Keep this account's last confirmed identity/clan; never retain a failed role check.
+      setIsAdmin(false);
+      setLoadFailed(true);
+    }
   }, [setLang]);
+
+  const restore = useCallback(async () => {
+    setRestoring(true);
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      if (error) throw error;
+      setSession(data.session);
+      await load(data.session?.user.id ?? null);
+    } catch { setLoadFailed(true); setIsAdmin(false); }
+    finally { setReady(true); setRestoring(false); }
+  }, [load]);
 
   useEffect(() => {
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
@@ -75,13 +108,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setTimeout(() => load(s?.user.id ?? null), 0);
       }
     });
-    supabase.auth.getSession().then(async ({ data }) => {
-      setSession(data.session);
-      await load(data.session?.user.id ?? null);
-      setReady(true);
-    });
+    void restore();
     return () => sub.subscription.unsubscribe();
-  }, [load]);
+  }, [load, restore]);
 
   // Lightweight access readback and leased game refresh; no work while backgrounded.
   const syncedFor = useRef<string | null>(null);
@@ -124,7 +153,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await supabase.auth.signOut();
     },
   };
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={value}>{loadFailed && !profile ? <main role="alert" className="fixed inset-0 z-[90] flex flex-col items-center justify-center gap-4 bg-background p-6 text-center text-foreground"><p>{lang === 'ru' ? 'Данные аккаунта временно недоступны.' : 'Datele contului sunt temporar indisponibile.'}</p><Button disabled={restoring} onClick={() => void restore()}>{lang === 'ru' ? 'Повторить' : 'Reîncearcă'}</Button></main> : children}</Ctx.Provider>;
 }
 
 export const useAuth = () => useContext(Ctx);

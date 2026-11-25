@@ -44,8 +44,10 @@ function Tournament() {
     observer.observe(target);
     return () => observer.disconnect();
   }, [ranking.hasNextPage, ranking.isFetchingNextPage, ranking.isError, ranking.fetchNextPage]);
-  const { data: round } = useCurrentRound();
-  const { data: winners } = useWinners();
+  const roundQuery = useCurrentRound(), winnersQuery = useWinners();
+  const round = roundQuery.data, winners = winnersQuery.data;
+  const unavailable = lang === 'ru' ? 'Данные временно недоступны.' : 'Datele sunt temporar indisponibile.';
+  const emptyWinners = winnersQuery.isError ? unavailable : winnersQuery.isPending ? t('loading') : t('noWinner');
   const ranked = ranking.data?.pages.flatMap(page => page.rows) ?? [];
   const podium = [ranked[1], ranked[0], ranked[2]];
   const loc = lang === "ru" ? "ru-RU" : "ro-RO";
@@ -137,14 +139,15 @@ function Tournament() {
               </p>
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground">{t("prizeNotSet")}</p>
+            <p className="text-sm text-muted-foreground">{roundQuery.isError ? unavailable : roundQuery.isPending ? t('loading') : t("prizeNotSet")}</p>
           )}
-          {round?.status === "active" ? <Countdown endsAt={round.ends_at} serverOffsetMs={offset} /> : <p className="text-center text-muted-foreground">{t("noRound")}</p>}
+          {round?.status === "active" ? <Countdown endsAt={round.ends_at} serverOffsetMs={offset} /> : !roundQuery.isError && !roundQuery.isPending && <p className="text-center text-muted-foreground">{t("noRound")}</p>}
           <p className="text-sm text-destructive">{t("botWarning")}</p>
         </section>
 
         <section>
           <h2 className="mb-3 text-lg">🏆 {t("lastWinner")}</h2>
+          {winnersQuery.isError && <Button variant="outline" size="sm" disabled={winnersQuery.isFetching} onClick={() => void winnersQuery.refetch()}>{lang === 'ru' ? 'Повторить' : 'Reîncearcă'}</Button>}
           {winners?.[0]?.clan ? (
             <div className="glass-card flex items-center gap-4 p-4">
               <StoredAvatar bucket="clan-logos" path={winners[0].clan.logo_url} fallback={winners[0].clan.name ?? "CL"} className="h-14 w-14" />
@@ -158,7 +161,7 @@ function Tournament() {
               </div>
             </div>
           ) : (
-            <EmptyState title={t("noWinner")} />
+            <EmptyState title={emptyWinners} />
           )}
         </section>
 
@@ -185,7 +188,7 @@ function Tournament() {
               ))}
             </ul>
           ) : (
-            <EmptyState title={t("noWinner")} />
+            <EmptyState title={emptyWinners} />
           )}
         </section>
       </main>

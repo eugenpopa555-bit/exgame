@@ -2,6 +2,27 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { getServerTime } from "./exg.functions";
 
+export async function readCurrentRound() {
+  const { data, error } = await supabase.from('rounds').select('*').neq('status', 'stopped').order('starts_at', { ascending: false }).limit(1).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+export async function readRankedClans() {
+  const { data, error } = await supabase.from('clans').select('*').eq('status', 'approved').order('points', { ascending: false, nullsFirst: false }).order('created_at');
+  if (error) throw error;
+  return data ?? [];
+}
+export async function readWinners() {
+  const { data, error } = await supabase.from('winners').select('*, clan:clans(id, name, logo_url, guild_id)').order('confirmed_at', { ascending: false }).limit(30);
+  if (error) throw error;
+  return data ?? [];
+}
+export async function readSettings() {
+  const { data, error } = await supabase.from('site_settings').select('*').eq('id', 1).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
 export function useServerOffset() {
   const q = useQuery({
     queryKey: ["server-time"],
@@ -19,37 +40,28 @@ export function useServerOffset() {
 export function useCurrentRound() {
   return useQuery({
     queryKey: ["round"],
-    queryFn: async () => {
-      const { data } = await supabase.from("rounds").select("*").neq("status", "stopped").order("starts_at", { ascending: false }).limit(1).maybeSingle();
-      return data;
-    },
+    queryFn: readCurrentRound,
   });
 }
 
 export function useRankedClans() {
   return useQuery({
     queryKey: ["clans-ranked"],
-    queryFn: async () => {
-      const { data } = await supabase.from("clans").select("*").eq("status", "approved").order("points", { ascending: false, nullsFirst: false }).order("created_at");
-      return data ?? [];
-    },
+    queryFn: readRankedClans,
   });
 }
 
 export function useWinners() {
   return useQuery({
     queryKey: ["winners"],
-    queryFn: async () => {
-      const { data } = await supabase.from("winners").select("*, clan:clans(id, name, logo_url, guild_id)").order("confirmed_at", { ascending: false }).limit(30);
-      return data ?? [];
-    },
+    queryFn: readWinners,
   });
 }
 
 export function useSettings() {
   return useQuery({
     queryKey: ["settings"],
-    queryFn: async () => (await supabase.from("site_settings").select("*").eq("id", 1).maybeSingle()).data,
+    queryFn: readSettings,
     refetchInterval: 15_000,
     refetchOnWindowFocus: true,
   });

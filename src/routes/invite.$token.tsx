@@ -27,7 +27,7 @@ export const Route = createFileRoute("/invite/$token")({
 
 function Invite() {
   const { token } = Route.useParams();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { ready, userId, profile, refresh } = useAuth();
   const navigate = useNavigate();
   const info = useServerFn(inviteInfo);
@@ -48,6 +48,8 @@ function Invite() {
           </section>
         ) : q.isLoading ? (
           <p className="text-sm text-muted-foreground">{t("loading")}</p>
+        ) : q.isError ? (
+          <section role="alert" className="space-y-3 py-5"><p>{lang === 'ru' ? 'Приглашение временно недоступно.' : 'Invitația nu poate fi verificată momentan.'}</p><Button disabled={q.isFetching} onClick={() => void q.refetch()}>{lang === 'ru' ? 'Повторить' : 'Reîncearcă'}</Button></section>
         ) : !q.data?.valid ? (
           <EmptyState title={t("inviteInvalid")} />
         ) : (
@@ -72,7 +74,7 @@ function Invite() {
                       await refresh();
                       navigate({ to: "/mesaje" });
                     }
-                  } finally {
+                  } catch { toast.error(t('error')); } finally {
                     setBusy(false);
                   }
                 }}

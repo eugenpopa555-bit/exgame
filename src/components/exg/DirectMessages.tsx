@@ -9,6 +9,8 @@ import { useVoiceCalls } from './VoiceCalls';
 import { useCallHistory, CallRow } from './CallHistory';
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
+import { checkedRead } from '@/lib/checked-read';
+import { ReadFailure } from './ReadFailure';
 import { useI18n } from "@/lib/i18n";
 import { StoredAvatar } from "./Img";
 import { useFfProfile } from "./FfProfile";
@@ -62,6 +64,7 @@ export function PlayerSquareRow({ p, sub, right, onClick }: { p: DmPeer; sub?: R
 }
 
 export function DmInbox({ archived = false }: { archived?: boolean }) {
+  const { userId } = useAuth();
   const navigate = useNavigate();
   const [report, setReport] = useState<ChatReportTarget | null>(null);
   const qc = useQueryClient();
@@ -71,7 +74,7 @@ export function DmInbox({ archived = false }: { archived?: boolean }) {
   const w = useW();
   const { lang } = useI18n();
   const q = useQuery({
-    queryKey: ["dm-inbox"],
+    queryKey: ["dm-inbox", userId],
     refetchInterval: 8000,
     queryFn: async () => {
       const { data, error } = await supabase.rpc("dm_inbox");
@@ -80,10 +83,12 @@ export function DmInbox({ archived = false }: { archived?: boolean }) {
     },
   });
   if (q.isPending || prefs.isPending) return <p className="p-6 text-center text-muted-foreground">…</p>;
+  if ((q.isError && !q.data) || (prefs.isError && !prefs.data)) return <ReadFailure onRetry={() => Promise.all([q.refetch(), prefs.refetch()])}/>;
   if (!q.data?.length) return <p className="p-6 text-center text-sm text-muted-foreground">{w.empty}</p>;
   const list = q.data.filter(r => { const p = prefs.data?.find(p => p.peer_id === r.peer_id); return archived ? !!p?.archived : !p?.archived && !p?.hidden; }).sort((a,b) => Number(!!prefs.data?.find(p => p.peer_id === b.peer_id)?.favorite) - Number(!!prefs.data?.find(p => p.peer_id === a.peer_id)?.favorite));
   const ru = lang === 'ru';
   return (<>
+    {(q.isError || prefs.isError) && <ReadFailure onRetry={() => Promise.all([q.refetch(), prefs.refetch()])}/>}
     <ul className="space-y-2 p-3">
       {list.map((r) => (
         <li key={r.peer_id} className="ff-search-result">
@@ -136,9 +141,10 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
   const end = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const peer = useQuery({
-    queryKey: ["dm-peer", peerId],
+    queryKey: ["dm-peer", peerId, userId],
     queryFn: async () => {
-      const { data } = await supabase.rpc("dm_peer", { _peer: peerId });
+      const { data, error } = await supabase.rpc("dm_peer", { _peer: peerId });
+      if (error) throw error;
       return data?.[0] ?? null;
     },
   });
@@ -156,7 +162,7 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
       if (error) throw error;
       const list = ((data ?? []) as Dm[]).reverse();
       const ids = list.map((m) => m.id);
-      const likes = ids.length ? (await supabase.from("direct_message_likes").select("message_id,user_id").in("message_id", ids)).data ?? [] : [];
+      const likes = ids.length ? (await checkedRead(supabase.from("direct_message_likes").select("message_id,user_id").in("message_id", ids))) ?? [] : [];
       return { list, likes };
     },
   });
@@ -258,6 +264,7 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
         <Button variant="ghost" size="icon" disabled={!p?.allowed || calls.busy} aria-label={lang === 'ru' ? 'Видеозвонок' : 'Apel video'} title={lang === 'ru' ? 'Видеозвонок' : 'Apel video'} onClick={() => calls.start(peerId, 'video')}><Video className="size-5 text-secondary" /></Button>
       </header>
       <main className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 py-4">
+        {(msgs.isError || peer.isError) && <ReadFailure onRetry={() => Promise.all([msgs.refetch(), peer.refetch()])}/>}
         {msgs.data && !msgs.data.list.length && <p className="mt-10 text-center text-sm text-muted-foreground">{w.start}</p>}
         {msgs.data?.list.map((m, i, arr) => {
           const prevAt = i ? arr[i - 1]!.created_at : '';
