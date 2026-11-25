@@ -165,11 +165,11 @@ function RootComponent() {
           <MusicDock />
           <DraughtsRoomReturn />
           <PrizeWallet host />
+          <DraughtsInvites />
           {!racing && <>
             <CallPermissionWelcome />
             <KwInvitePopup />
             <RaceInvitePopup />
-            <DraughtsInvites />
             <PhonePush />
             <AppUpdate />
           </>}

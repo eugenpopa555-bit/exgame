@@ -15,7 +15,7 @@ export function useDraughtsRooms() {
     staleTime: 0,
     refetchOnMount: 'always',
     refetchOnWindowFocus: 'always',
-    refetchInterval: 15000,
+    refetchInterval: 5000,
     retry: 1,
   });
 }

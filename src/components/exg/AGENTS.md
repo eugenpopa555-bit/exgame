@@ -3,6 +3,7 @@
 - OwnClan reads the caller's current verified game guild independently of EX GAMING membership and takes precedence over former led-clan display; why: game affiliation must show correctly without granting private clan/chat access.
 
 ## Draughts room return
+- Draughts has one root-mounted non-modal invitation host with explicit accept/refuse; refusal uses the caller-bound leave action only for pending membership, and the shared account-keyed history refreshes every five seconds while visible. Why: decisions survive reload without resigning an unaccepted match or duplicating popups on game pages.
 - Active draughts uses a shared memoized board independent of clock ticks, side-player status and a single top Exit with explicit confirmation; why: maximize playable area and keep touches responsive without changing server match or wallet rules.
 - Root return controls and game re-entry share caller-scoped accepted live-room history; Home only navigates, explicit Exit retains resignation, and minimized rooms use the existing heartbeat with unchanged clocks. Only the normalized button position is stored on-device, never ownership or wallet balances; why: return must preserve the original room without authorizing stale rooms or resetting matches.
 
