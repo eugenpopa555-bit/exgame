@@ -1,0 +1,76 @@
+{
+  "source": "soldierthirdpersonthreejs-main.zip",
+  "target": "EX COMBAT 3D at /gaming/combat-3d; existing Last Zone preserved hidden",
+  "capabilities": [
+    {
+      "capability": "source code",
+      "source": "Three.js 0.185, lil-gui, MIT",
+      "outcome": "MIT source retained; actual camera/input/movement/locomotion/equipment mounts/hitboxes/effects reused; full upstream App/material studio not migrated",
+      "status": "partially_verified",
+      "next_action": "original full feature parity requires legally distributable matching assets"
+    },
+    {
+      "capability": "current game backup",
+      "source": "EX LAST ZONE",
+      "outcome": "original route/game retained plus CDN-backed source TAR; existing visibility false unchanged",
+      "status": "verified",
+      "next_action": null
+    },
+    {
+      "capability": "schema and records",
+      "source": "none in uploaded project",
+      "outcome": "retain existing EX GAMING Cloud data",
+      "status": "not_applicable",
+      "next_action": null
+    },
+    {
+      "capability": "auth identities and authorization",
+      "source": "none in uploaded project",
+      "outcome": "existing sign-in/profile/clan/friend projection and independent combat-3d visibility gate; test-player entry confirmed",
+      "status": "verified",
+      "next_action": null
+    },
+    {
+      "capability": "uploaded model bytes and licenses",
+      "source": "Barcelo Sketchfab model; Mixamo animations; ambientCG and Poly Haven",
+      "outcome": "CC0 articulated male Swat/female Soldier and Kenney guns/crates loaded; unknown source FBX/Sketchfab bytes withheld; stylized, not photorealistic",
+      "status": "verified_alternative",
+      "next_action": "photorealistic fidelity requires authorized detailed models"
+    },
+    {
+      "capability": "external providers, public endpoints, callbacks, webhooks, schedules, secrets",
+      "source": "none detected in uploaded project",
+      "outcome": "existing providers and public callers unchanged",
+      "status": "not_applicable",
+      "next_action": null
+    },
+    {
+      "capability": "training, touch and HUD",
+      "source": "original third-person locomotion/camera/gunplay/equipment",
+      "outcome": "21 tests pass; signed-in START/movement/FIRE ammo/EX wall/jump/HUD save/stay-exit/female/portrait/desktop/teardown pass without page errors; source parity, authored jump/crouch clips and real-device feel not verified",
+      "status": "verified_partial",
+      "next_action": "physical device and complete unseeded victory check"
+    },
+    {
+      "capability": "competitive multiplayer",
+      "source": "no gameplay server in archive or current app",
+      "outcome": "requires separately hosted authoritative simulation; lobby is not gameplay authority",
+      "status": "blocked",
+      "next_action": "dedicated game-server deployment for ranked precision combat"
+    },
+    {
+      "capability": "Android verification",
+      "source": "existing Capacitor web wrapper",
+      "outcome": "landscape touch browser implementation; physical APK testing separate",
+      "status": "blocked",
+      "next_action": "connected Android device required"
+    },
+    {
+      "capability": "cutover and verification",
+      "source": "existing /gaming/last-zone",
+      "outcome": "new catalog/game route in preview; build OK; actual-scene cover; no automatic publication",
+      "status": "preview_verified",
+      "next_action": "publish web changes after review; original full migration remains incomplete"
+    }
+  ]
+}

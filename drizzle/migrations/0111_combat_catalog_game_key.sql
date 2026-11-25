@@ -1,0 +1,2 @@
+ALTER TABLE public.game_schedules DROP CONSTRAINT game_schedules_game_check;
+ALTER TABLE public.game_schedules ADD CONSTRAINT game_schedules_game_check CHECK (game IN ('lucky-wheel','diamond-racing','piano-tiles','last-zone','russian-draughts','combat-3d'));

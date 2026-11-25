@@ -27,7 +27,12 @@ describe('Admin game visibility', () => {
     expect(isGameVisible(undefined, 'last-zone')).toBe(false);
     expect(isGameVisible([], 'lucky-wheel')).toBe(false);
   });
-  it.each(['diamond-racing', 'lucky-wheel', 'piano-tiles', 'last-zone', 'russian-draughts'] as const)('hides %s independently', game => {
+  it('adds EX COMBAT without revealing the administrator-hidden Last Zone',()=>{
+    const schedules=[makeSchedule('last-zone',false),makeSchedule('combat-3d',true)];
+    expect(isGameVisible(schedules,'last-zone')).toBe(false);
+    expect(isGameVisible(schedules,'combat-3d')).toBe(true);
+  });
+  it.each(['diamond-racing', 'lucky-wheel', 'piano-tiles', 'last-zone', 'russian-draughts','combat-3d'] as const)('hides %s independently', game => {
     expect(isGameVisible([makeSchedule(game, false)], game)).toBe(false);
     expect(isGameVisible([makeSchedule(game, true)], game)).toBe(true);
   });

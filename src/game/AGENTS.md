@@ -1,4 +1,10 @@
 ## Diamond Racing development checks
+## Combat source integration
+- EX COMBAT has its own combat-3d path/schedule key; the administrator-hidden Last Zone and CDN-backed source backup stay untouched. Why: adding a game must not reveal another hidden game.
+- The uploaded MIT source is preserved in combat/vendor; only its camera, input, locomotion, movement, hitboxes, effects and bone-mount subsystems are imported. CC0 rigged models replace unverified third-party FBX/weapon assets; why: code licensing does not authorize redistributing other artists' models.
+- Combat training is local and never writes prizes or rankings; competitive online remains unavailable without an authoritative external gameplay service, never simulated matchmaking. Why: lobby rooms and browser broadcasts cannot validate competitive shooting.
+- Combat settings/HUD are explicit account-device saves and never grant access; the single disposable canvas owns input/audio/resources, pauses for editors/rotation/background, and exposes dev-only window.__combat (state(), start(), sim(seconds), engine) plus data-scene-ready. Why: verify actual movement and release resources on exit.
+
 - Driving HUD uses a shared normalized device-local layout/editor for solo and DEMO; edits only change geometry, never race inputs, clocks, readiness or prizes. Save explicitly and keep every resized target inside its viewport.
 - Racing videos are presentation-only; solo starts automatically after its unskippable intro and title, versus retains its shared server start time and confirmed winner, and finish clips return to results without starting another race.
 - Grenade recovery preserves high-water diamonds and elapsed time; exactly two single-use clocks exist per race after the first explosion, and replacement cars retain the chosen visual. Why: no backward farming or unlimited time.

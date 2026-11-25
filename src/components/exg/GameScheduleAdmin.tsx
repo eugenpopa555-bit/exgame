@@ -8,7 +8,7 @@ import { field } from './ui';
 import { Button } from '@/components/ui/button';
 import { Eye, EyeOff, Gem, FlaskConical } from 'lucide-react';
 
-const NAMES: Record<string, string> = { 'diamond-racing': 'EX DIAMOND RACING', 'lucky-wheel': 'Roata norocului', 'piano-tiles': 'EX PIANO TILES', 'last-zone': 'EX LAST ZONE', 'russian-draughts':'EX DAME · 1 VS 1' };
+const NAMES: Record<string, string> = { 'diamond-racing': 'EX DIAMOND RACING', 'lucky-wheel': 'Roata norocului', 'piano-tiles': 'EX PIANO TILES', 'last-zone': 'EX LAST ZONE', 'combat-3d':'EX COMBAT 3D', 'russian-draughts':'EX DAME · 1 VS 1' };
 
 export function GameScheduleAdmin() {
   const q = useGameSchedules();
@@ -66,14 +66,14 @@ function Row({ s, onSaved }: { s: GameSchedule; onSaved: () => void }) {
         <Button variant="ghost" size="sm" className={chip(v.mode === 'daily')} onClick={() => setV({ ...v, mode: 'daily' })}>{ru ? '1 раз в день' : 'O dată pe zi'}</Button>
         <Button variant="ghost" size="sm" className={chip(v.mode === 'unlimited')} onClick={() => setV({ ...v, mode: 'unlimited' })}>{ru ? 'Без лимита' : 'Nelimitat'}</Button>
       </div>
-      <fieldset className="space-y-2 border-y border-border py-3" disabled={busy}>
+      {s.game!=='combat-3d'&&<fieldset className="space-y-2 border-y border-border py-3" disabled={busy}>
         <legend className="font-semibold">{ru ? 'Режим призов' : 'Modul premiilor'}</legend>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant={v.reward_mode === 'real' ? 'default' : 'outline'} aria-pressed={v.reward_mode === 'real'} onClick={() => setV({ ...v, reward_mode: 'real' })}><Gem />{ru ? 'Реальные призы' : 'Premii reale'}</Button>
           <Button size="sm" variant={v.reward_mode === 'test' ? 'secondary' : 'outline'} aria-pressed={v.reward_mode === 'test'} onClick={() => setV({ ...v, reward_mode: 'test' })}><FlaskConical />{ru ? 'Только проба' : 'Doar de probă'}</Button>
         </div>
         <p className="text-xs text-muted-foreground">{s.game==='russian-draughts' ? (v.reward_mode==='real' ? (ru ? 'Бесплатная победа над роботом: недельный ваучер с ручной доставкой. Матчи между игроками и тренировка без призов.' : 'Victoria gratuită contra robotului: voucher săptămânal, cu livrare manuală. Meciurile între jucători și antrenamentul rămân fără premii.') : (ru ? 'Робот и матчи между игроками без призов. Баланс не меняется.' : 'Robotul și meciurile între jucători sunt fără premii. Soldul nu se schimbă.')) : v.reward_mode === 'test' ? (ru ? 'Без реальных призов и игровых уведомлений в Telegram. Лимит попыток выбирается отдельно.' : 'Fără premii reale și fără notificări de joc pe Telegram. Numărul încercărilor se alege separat.') : (ru ? 'Выигрыши записываются для ручной доставки. Уведомления в Telegram включены.' : 'Câștigurile se înregistrează pentru livrare manuală. Notificările de joc pe Telegram sunt active.')}</p>
-      </fieldset>
+      </fieldset>}
       <div className="flex gap-2">
         <Button variant="ghost" size="sm" className={chip(v.always_open)} onClick={() => setV({ ...v, always_open: true })}>24/7</Button>
         <Button variant="ghost" size="sm" className={chip(!v.always_open)} onClick={() => setV({ ...v, always_open: false })}>{ru ? 'По расписанию' : 'Program'}</Button>

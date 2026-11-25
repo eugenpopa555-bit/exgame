@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/lib/auth';
 
-export type GameKey = 'diamond-racing' | 'lucky-wheel' | 'piano-tiles' | 'last-zone' | 'russian-draughts';
+export type GameKey = 'diamond-racing' | 'lucky-wheel' | 'piano-tiles' | 'last-zone' | 'russian-draughts' | 'combat-3d';
 export type GameSchedule = { game: GameKey; enabled: boolean; visible: boolean; mode: 'daily' | 'unlimited'; reward_mode: 'real' | 'test'; always_open: boolean; open_from: string; open_until: string; days: number[] };
 
 export async function saveGameVisibility(game: GameKey, visible: boolean) {

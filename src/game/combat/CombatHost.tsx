@@ -1,0 +1,19 @@
+import {useEffect,useRef,useState} from 'react';
+import {Crosshair,Heart,ShieldAlert} from 'lucide-react';
+import {Button} from '@/components/ui/button';
+import {CombatEngine,type CombatSnapshot} from './engine';
+import {CombatControls,LookSurface} from './Controls';
+import type {CombatSettings} from './settings';
+declare global { interface Window {__combat?:{state:()=>ReturnType<CombatEngine['inspect']>;start:()=>void;sim:(seconds:number)=>void;engine:CombatEngine}} }
+export function CombatHost({settings,lang,paused,onEngine,onSnapshot}:{settings:CombatSettings;lang:'ro'|'ru';paused:boolean;onEngine:(e:CombatEngine|null)=>void;onSnapshot:(s:CombatSnapshot)=>void}){
+  const canvas=useRef<HTMLCanvasElement>(null);const ref=useRef<CombatEngine|null>(null);const callbacks=useRef({onEngine,onSnapshot});callbacks.current={onEngine,onSnapshot};const initial=useRef(settings);initial.current=settings;
+  const [status,setStatus]=useState<'loading'|'ready'|'error'>('loading');const [attempt,setAttempt]=useState(0);const [snapshot,setSnapshot]=useState<CombatSnapshot|null>(null);const L=(ro:string,ru:string)=>lang==='ru'?ru:ro;
+  useEffect(()=>{const c=canvas.current;if(!c)return;let disposed=false;setStatus('loading');let engine:CombatEngine;try{engine=new CombatEngine(c,initial.current,s=>{if(disposed)return;setSnapshot(s);callbacks.current.onSnapshot(s);},()=>{if(!disposed)setStatus('ready');});}catch(error){console.error('EX Combat renderer failed',error);setStatus('error');return;}ref.current=engine;callbacks.current.onEngine(engine);engine.load().then(()=>{if(import.meta.env.DEV&&!disposed)window.__combat={engine,state:()=>engine.inspect(),start:()=>engine.start(),sim:seconds=>{for(let i=0;i<Math.min(seconds,180)*60;i++)engine.step(1/60);}};}).catch(error=>{console.error('EX Combat load failed',error);if(!disposed)setStatus('error');});return()=>{disposed=true;callbacks.current.onEngine(null);ref.current=null;if(import.meta.env.DEV)delete window.__combat;engine.dispose();};},[settings.gender,attempt]);
+  useEffect(()=>{if(ref.current){ref.current.updateSettings(settings);ref.current.paused=paused;if(paused)ref.current.input.clear();}},[settings,paused,status]);
+  const playing=snapshot?.phase!=='lobby'&&snapshot!==null;
+  return <div className="combat-host" data-scene-ready={status==='ready'?'true':'false'}><canvas key={`${settings.gender}:${attempt}`} ref={canvas} className="combat-canvas"/>
+    {status==='loading'&&<section className="combat-load" role="status"><h1>EX COMBAT 3D</h1><p>{L('Se încarcă soldații și arena…','Загрузка бойцов и арены…')}</p><div className="mx-auto h-1 w-40 bg-muted"><div className="h-full w-1/2 animate-pulse bg-secondary"/></div></section>}
+    {status==='error'&&<section className="combat-load" role="alert"><ShieldAlert className="mx-auto h-10 w-10 text-gold"/><h1>EX COMBAT 3D</h1><p>{L('Personajele nu au putut fi încărcate.','Не удалось загрузить персонажей.')}</p><Button onClick={()=>setAttempt(v=>v+1)}>{L('Reîncearcă','Повторить')}</Button></section>}
+    {playing&&status==='ready'&&snapshot&&<><LookSurface engine={ref.current}/><Crosshair aria-hidden className={`combat-crosshair ${snapshot.hit?'is-hit':''}`}/><div className="combat-ammo"><small>{snapshot.weapon}</small><b>{snapshot.ammo}</b> / {snapshot.reserve}{snapshot.reloading>0&&<small>{L('REÎNCĂRCARE','ПЕРЕЗАРЯДКА')}</small>}</div><div className="combat-hp"><Heart className="h-4 w-4"/><span>{snapshot.hp}</span><div className="combat-hp-track"><i style={{width:`${snapshot.hp}%`}}/></div><span>HP</span></div>{snapshot.phase==='playing'&&!paused&&<CombatControls engine={ref.current} layout={settings.layout} lang={lang}/>}</>}
+  </div>;
+}

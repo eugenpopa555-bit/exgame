@@ -1,0 +1,11 @@
+export type ControlId='stick'|'fire'|'aim'|'jump'|'crouch'|'reload'|'wall'|'weapon';
+export type Control={x:number;y:number;size:number;opacity:number};
+export type Layout=Record<ControlId,Control>;
+export type CombatSettings={quality:'low'|'medium'|'high';sensitivityX:number;sensitivityY:number;muted:boolean;gender:'male'|'female';gunScale:number;gunX:number;gunY:number;gunZ:number;layout:Layout};
+export function defaultLayout():Layout{return {stick:{x:0.13,y:0.73,size:116,opacity:0.7},fire:{x:0.88,y:0.69,size:74,opacity:0.92},aim:{x:0.91,y:0.42,size:54,opacity:0.8},jump:{x:0.74,y:0.82,size:54,opacity:0.8},crouch:{x:0.66,y:0.82,size:50,opacity:0.8},reload:{x:0.77,y:0.48,size:50,opacity:0.8},wall:{x:0.57,y:0.82,size:54,opacity:0.9},weapon:{x:0.66,y:0.46,size:50,opacity:0.8}};}
+export function defaultSettings():CombatSettings{return {quality:'medium',sensitivityX:1,sensitivityY:1,muted:false,gender:'male',gunScale:1,gunX:0,gunY:0,gunZ:0,layout:defaultLayout()};}
+export function normalizeControl(c:Control):Control{return {x:Math.max(0.04,Math.min(0.96,c.x)),y:Math.max(0.12,Math.min(0.88,c.y)),size:Math.max(44,Math.min(160,c.size)),opacity:Math.max(0.2,Math.min(1,c.opacity))};}
+export function loadSettings(user:string):CombatSettings {try{const raw=JSON.parse(localStorage.getItem(`ex.combat.v1:${user}`)??'null');const d=defaultSettings();if(!raw||typeof raw!=='object')return d;const layout=defaultLayout();for(const id of Object.keys(layout) as ControlId[]){const c=raw.layout?.[id];if(c&&[c.x,c.y,c.size,c.opacity].every((v:unknown)=>typeof v==='number'&&Number.isFinite(v)))layout[id]=normalizeControl(c);}
+  return {...d,quality:['low','medium','high'].includes(raw.quality)?raw.quality:d.quality,gender:raw.gender==='female'?'female':'male',muted:raw.muted===true,sensitivityX:bounded(raw.sensitivityX,0.2,3,1),sensitivityY:bounded(raw.sensitivityY,0.2,3,1),gunScale:bounded(raw.gunScale,0.6,1.5,1),gunX:bounded(raw.gunX,-0.2,0.2,0),gunY:bounded(raw.gunY,-0.2,0.2,0),gunZ:bounded(raw.gunZ,-0.2,0.2,0),layout};}catch{return defaultSettings();}}
+function bounded(v:unknown,min:number,max:number,fallback:number){return typeof v==='number'&&Number.isFinite(v)?Math.max(min,Math.min(max,v)):fallback;}
+export function saveSettings(user:string,s:CombatSettings){localStorage.setItem(`ex.combat.v1:${user}`,JSON.stringify(s));}

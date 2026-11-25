@@ -12,6 +12,7 @@ import racingCover from '@/assets/diamond-racing-cover.jpg';
 import racingCdn from '@/assets/diamond-racing-cover.jpg.asset.json';
 import pianoCover from '@/assets/piano-tiles-cover.png.asset.json';
 import lastZoneCover from '@/assets/last-zone-cover.png.asset.json';
+import combatCover from '@/assets/combat/cover.png.asset.json';
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { Users } from 'lucide-react';
@@ -74,6 +75,8 @@ function GamingCatalog() {
                   ? <img src={pianoCover.url} alt={L('Clape de pian, patru coloane și trei coroane', 'Клавиши пианино, четыре дорожки и три короны')} width={1254} height={1254} loading="lazy" />
                   : game.id === 'last-zone'
                     ? <img src={lastZoneCover.url} alt={L('EX Last Zone: portal luminos și arenă Battle Royale 3D', 'EX Last Zone: сияющий портал и 3D-арена королевской битвы')} width={1024} height={1024} loading="lazy" />
+                  : game.id === 'combat-3d'
+                    ? <img src={combatCover.url} alt={L('EX COMBAT 3D: soldat animat în arena de antrenament', 'EX COMBAT 3D: боец на тренировочной арене')} width={844} height={390} loading="lazy" />
                   : game.id === 'russian-draughts'
                     ? <img src={draughtsCover.url} alt={L('Tabla de dame cu piese albe și negre', 'Шашечная доска с белыми и чёрными шашками')} width={1254} height={1254} loading="lazy" />
                 : <span className="game-card-neutral" aria-hidden="true"><RotateCcw /></span>}
@@ -82,7 +85,7 @@ function GamingCatalog() {
           <p className="game-card-detail">{lang === 'ru' ? game.detailRu : game.detailRo}</p>
           <div className="game-card-community">
             <p className="game-card-count"><Users className="h-4 w-4 shrink-0" aria-hidden /><span>{counts ? `${counts[game.id] ?? 0} ${L('jucători au jucat', 'игроков играли')}` : '—'}</span></p>
-            <GameShare path={game.to} title={lang === 'ru' ? game.titleRu : game.titleRo} image={game.id === 'lucky-wheel' ? wheelCover : game.id === 'piano-tiles' ? pianoCover.url : game.id === 'last-zone' ? lastZoneCover.url : game.id === 'russian-draughts' ? draughtsCover.url : racingCdn.url} />
+            <GameShare path={game.to} title={lang === 'ru' ? game.titleRu : game.titleRo} image={game.id === 'lucky-wheel' ? wheelCover : game.id === 'piano-tiles' ? pianoCover.url : game.id === 'last-zone' ? lastZoneCover.url : game.id === 'combat-3d' ? combatCover.url : game.id === 'russian-draughts' ? draughtsCover.url : racingCdn.url} />
           </div>
           <Button asChild className="game-play">
             <Link to={game.to}>
