@@ -13,6 +13,7 @@ import { StoredAvatar } from "./Img";
 import { PrimeBadge } from "./PrimeBadge";
 import { useFfProfile } from "./FfProfile";
 import { PrizeWallet } from './PrizeWallet';
+import { ReadFailure } from './ReadFailure';
 
 /** Snowflake button opening the list of recent wheel winners; tapping a winner opens the shared profile. */
 export function WheelWinners({ guided = false }: { guided?: boolean }) {
@@ -95,9 +96,10 @@ export function WheelWinners({ guided = false }: { guided?: boolean }) {
           </div>
         </>}
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5"><div className="mx-auto max-w-2xl">
+        {q.isError && <ReadFailure busy={q.isFetching} onRetry={() => q.refetch()}/>}
         {q.isPending ? <p className="text-sm text-muted-foreground">{L("Se încarcă…", "Загрузка…")}</p>
-          : q.isError ? <p className="text-sm text-destructive">{L("Nu s-a putut încărca.", "Не удалось загрузить.")}</p>
-          : !q.data.winners.length ? <p className="text-sm text-muted-foreground">{L("Încă nu sunt câștigători.", "Пока нет победителей.")}</p>
+          : !q.data ? null
+          : !q.data.winners.length && !q.isError ? <p className="text-sm text-muted-foreground">{L("Încă nu sunt câștigători.", "Пока нет победителей.")}</p>
           : <ul className="space-y-3">{q.data.winners.map((w) => { const p = w.player; return <li key={w.id} className="ff-search-result">
             <div className="ff-search-game-row">
               <Button variant="ghost" className="ff-search-profile h-auto justify-start whitespace-normal rounded-none" aria-label={p.nickname ?? p.uid ?? "EX"}

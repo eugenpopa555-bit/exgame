@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import searchIce from "@/assets/winter-search-icon.png";
 import { Search } from 'lucide-react';
 import { useWinter } from '@/lib/season-provider';
+import { ReadFailure } from './ReadFailure';
 
 type Detail = Awaited<ReturnType<typeof getPlayer>>;
 
@@ -43,6 +44,8 @@ export function GlobalSearch() {
   const [meta, setMeta] = useState<Record<string, SearchMeta>>({});
   const [mutualOf, setMutualOf] = useState<PublicPlayer | null>(null);
   const [mutualList, setMutualList] = useState<PublicPlayer[] | null>(null);
+  const [mutualError, setMutualError] = useState(false);
+  const mutualRequest = useRef(0), detailRequest = useRef(0);
   const fetchMeta = useServerFn(playerSearchMeta);
   const fetchMutual = useServerFn(mutualFriends);
   const loadMeta = async (results: PublicPlayer[]) => {
@@ -51,8 +54,12 @@ export function GlobalSearch() {
     try { setMeta((await fetchMeta({ data: { ids } })).meta); } catch { /* row extras are optional */ }
   };
   const showMutual = async (p: PublicPlayer) => {
-    setMutualOf(p); setMutualList(null);
-    try { setMutualList((await fetchMutual({ data: { id: p.id! } })).players); } catch { setMutualList([]); }
+    if (!p.id) return;
+    const request = ++mutualRequest.current;
+    if (mutualOf?.id !== p.id) setMutualList(null);
+    setMutualOf(p); setMutualError(false);
+    try { const response = await fetchMutual({ data: { id: p.id } }); if (request === mutualRequest.current) setMutualList(response.players); }
+    catch { if (request === mutualRequest.current) setMutualError(true); }
   };
   const follow = useServerFn(setPlayerFollow);
   const qc = useQueryClient();
@@ -108,10 +115,12 @@ export function GlobalSearch() {
   };
 
   const openPlayer = async (p: PublicPlayer) => {
+    const request = ++detailRequest.current;
     setSel(p);
-    setDetail(null);
+    if (sel?.id !== p.id) setDetail(null);
     setShowProfile(true);
-    if (p.id) setDetail(await fetchPlayer({ data: { id: p.id } }));
+    if (p.id) try { const response = await fetchPlayer({ data: { id: p.id } }); if (request === detailRequest.current) setDetail(response); }
+    catch { toast.error(L('Datele jucătorului sunt temporar indisponibile.', 'Данные игрока временно недоступны.')); }
   };
 
   const share = async (text: string) => {
@@ -153,7 +162,8 @@ export function GlobalSearch() {
                   <b>{L("Prieteni comuni cu", "Общие друзья с")} {mutualOf.nickname}</b>
                   <button aria-label="×" className="text-xl leading-none text-muted-foreground" onClick={() => setMutualOf(null)}>×</button>
                 </div>
-                {!mutualList ? <p className="text-xs text-muted-foreground">…</p> : !mutualList.length ? <p className="text-xs text-muted-foreground">{L("Nu aveți prieteni comuni în EX GAMING.", "Нет общих друзей в EX GAMING.")}</p> : (
+                {mutualError && <ReadFailure onRetry={() => showMutual(mutualOf)}/>}
+                {!mutualList ? mutualError ? null : <p className="text-xs text-muted-foreground">…</p> : !mutualList.length ? mutualError ? null : <p className="text-xs text-muted-foreground">{L("Nu aveți prieteni comuni în EX GAMING.", "Нет общих друзей в EX GAMING.")}</p> : (
                   <ul className="space-y-1.5">
                     {mutualList.map((x) => (
                       <li key={x.id}><button className="flex w-full items-center gap-2 text-left text-sm" onClick={() => { setMutualOf(null); openPlayer(x); }}>

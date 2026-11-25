@@ -29,6 +29,7 @@ vi.mock('sonner', () => ({ toast: { success: mocks.success, error: vi.fn() } }))
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
     from: (table: string) => {
+      if (table === 'game_schedules') return { select: () => ({ order: async () => ({ data: [{ game: 'diamond-racing', visible: true, enabled: true, mode: 'daily', reward_mode: 'test', always_open: true, open_from: '00:00', open_until: '23:59', days: [1,2,3,4,5,6,7] }], error: null }) }) };
       if (table !== 'notifications') throw new Error(`Unexpected table ${table}`);
       return {
         select: () => ({ eq: () => ({ order: () => ({ limit: async () => ({ data: mocks.rows }) }) }) }),
@@ -48,7 +49,7 @@ vi.mock('@/integrations/supabase/client', () => ({
     },
     rpc: async (name: string) => {
       if (name !== 'respond_race_invite') return { data: false };
-      mocks.rows[0]!.read = true;
+      const row = mocks.rows[0]; if (row) row.read = true;
       return { data: 'ok' };
     },
     channel: () => ({ on: () => ({ subscribe: () => ({}) }) }),
@@ -66,8 +67,7 @@ function renderPage() {
 }
 
 beforeEach(() => {
-  mocks.rows[0]!.read = false;
-  mocks.rows[1]!.read = false;
+  for (const row of mocks.rows) row.read = false;
   mocks.navigate.mockReset();
   mocks.success.mockReset();
 });
@@ -86,10 +86,12 @@ describe('Notifications page actions', () => {
 
   it('Accept enters the same race room and clears only the race invitation', async () => {
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'Accept' }));
+    const accept = await screen.findByRole('button', { name: 'Accept' });
+    await waitFor(() => expect(accept).toBeEnabled());
+    fireEvent.click(accept);
     await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: '/gaming/race-room/$id', params: { id: 'room-1' } }));
-    expect(mocks.rows[0]!.read).toBe(true);
-    expect(mocks.rows[1]!.read).toBe(false);
+    expect(mocks.rows[0]?.read).toBe(true);
+    expect(mocks.rows[1]?.read).toBe(false);
     expect(screen.queryByRole('button', { name: 'Accept' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Citește tot' })).toBeInTheDocument();
   });

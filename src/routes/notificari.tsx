@@ -20,6 +20,7 @@ import { announcementBody, announcementLink } from "@/lib/announcements";
 import { ExternalLink } from 'lucide-react';
 import { useSignedUrl } from '@/lib/storage';
 import { isGameVisible, useGameSchedules } from '@/lib/game-schedule';
+import { ReadFailure } from '@/components/exg/ReadFailure';
 
 function AnnouncementPhoto({ path }: { path: string }) {
   const url = useSignedUrl('site-media', path);
@@ -43,7 +44,7 @@ export const Route = createFileRoute("/notificari")({
 function NotificationsPage() {
   const { t, lang } = useI18n();
   const { ready, userId, refresh } = useAuth();
-  const { data, refetch, unread, markRead } = useNotifications();
+  const { data, refetch, unread, markRead, isError, isPending } = useNotifications();
   const navigate = useNavigate();
   const respond = useServerFn(respondInvite);
   const respondFriend = useServerFn(respondFriendRequest);
@@ -87,8 +88,9 @@ function NotificationsPage() {
             } finally { setBusy(null); }
           }}>{lang === 'ru' ? 'Прочитать все' : 'Citește tot'}</Button>}
         </div>
-        {!data?.length ? (
-          <EmptyState title={t("noNotifications")} />
+        {isError && <ReadFailure onRetry={() => refetch()}/>}
+        {isPending ? <p role="status">{t('loading')}</p> : !data?.length ? (
+          isError ? null : <EmptyState title={t("noNotifications")} />
         ) : (
           <ul className="space-y-2">
             {data.map((n) => {

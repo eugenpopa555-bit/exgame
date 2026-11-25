@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { OwnClan } from "@/components/exg/OwnClan";
 import { ClanMembers } from "@/components/exg/ClanMembers";
 import { X } from "lucide-react";
+import { ReadFailure } from '@/components/exg/ReadFailure';
 
 
 export const Route = createFileRoute("/clanuri")({
@@ -83,7 +84,8 @@ function CreateClan() {
 
 function Clans() {
   const { t } = useI18n();
-  const { data: clans, isLoading } = useRankedClans();
+  const clansQuery = useRankedClans();
+  const { data: clans, isLoading } = clansQuery;
   const { userId, refresh } = useAuth();
   const queryClient = useQueryClient();
   const loadCounts = useServerFn(clanMemberCounts);
@@ -133,10 +135,11 @@ function Clans() {
           ))}
         </div>
         {tab === "players" ? <ExPlayers /> : <>
+        {(clansQuery.isError || counts.isError) && <ReadFailure onRetry={() => Promise.all([clansQuery.refetch(), counts.refetch()])}/>}
         {isLoading ? (
           <p className="text-sm text-muted-foreground">{t("loading")}</p>
         ) : !clans?.length ? (
-          <EmptyState title={t("noClans")} />
+          clansQuery.isError ? null : <EmptyState title={t("noClans")} />
         ) : (
           <ul className="space-y-2">
             {clans.map((c) => (
@@ -187,7 +190,7 @@ function ExPlayers() {
   const { userId } = useAuth();
   const load = useServerFn(listExPlayers);
   const profile = useFfProfile();
-  const q = useQuery({ queryKey: ["ex-players"], enabled: !!userId, queryFn: () => load(), staleTime: 60_000 });
+  const q = useQuery({ queryKey: ["ex-players", userId], enabled: !!userId, queryFn: () => load(), staleTime: 60_000 });
   const fetchMeta = useServerFn(playerSearchMeta);
   const [meta, setMeta] = useState<Record<string, SearchMeta>>({});
   const ids = (q.data?.players ?? []).map((p) => p.id).filter(Boolean).join(",");
@@ -205,7 +208,7 @@ function ExPlayers() {
   if (!userId) return <Link to="/auth" search={{ next: "/clanuri" }} className={`${btn} block text-center`}>{t("signInFirst")}</Link>;
   if (q.isLoading) return <p className="text-sm text-muted-foreground">{t("loading")}</p>;
   const players = q.data?.players ?? [];
-  if (!players.length) return <EmptyState title={ru ? "Пока нет игроков" : "Încă nu sunt jucători"} />;
+  if (!players.length) return q.isError ? <ReadFailure onRetry={() => q.refetch()}/> : <EmptyState title={ru ? "Пока нет игроков" : "Încă nu sunt jucători"} />;
   return (
     <>
       <ul className="space-y-2">

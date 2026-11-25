@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { StoredAvatar } from './Img';
 import { musicShareUrl } from '@/lib/music-share';
 import type { MusicTrack } from '@/lib/music';
+import { ReadFailure } from './ReadFailure';
 
 type Target = { id: string; name: string; avatar: string | null; clan: boolean };
 export function MusicRecipients({ track, query }: { track: MusicTrack; query: string }) {
@@ -26,7 +27,7 @@ export function MusicRecipients({ track, query }: { track: MusicTrack; query: st
     return out;
   } });
   async function send() {
-    if (!userId || busy) return;
+    if (!userId || busy || targets.isError) return;
     setBusy(true); setNotice('');
     const failed: string[] = [];
     for (const target of (targets.data ?? []).filter(t => picked.includes(t.id))) {
@@ -41,13 +42,13 @@ export function MusicRecipients({ track, query }: { track: MusicTrack; query: st
   const list = (targets.data ?? []).filter(t => t.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
   return <>
     {targets.isPending && userId && <Loader2 className="mx-auto my-6 animate-spin text-muted-foreground" />}
-    {targets.isError && <p role="alert" className="py-6 text-center text-destructive">{ru ? 'Список недоступен' : 'Lista nu este disponibilă'}</p>}
-    {!targets.isPending && !list.length && <p className="py-8 text-center text-sm text-muted-foreground">{ru ? 'Нет игроков для отправки' : 'Niciun jucător pentru distribuire'}</p>}
+    {targets.isError && <ReadFailure onRetry={() => targets.refetch()}/>}
+    {!targets.isPending && !targets.isError && !list.length && <p className="py-8 text-center text-sm text-muted-foreground">{ru ? 'Нет игроков для отправки' : 'Niciun jucător pentru distribuire'}</p>}
     <div className="grid grid-cols-3 gap-x-3 gap-y-5">{list.map(t => <Button key={t.id} variant="ghost" disabled={busy} aria-pressed={picked.includes(t.id)} aria-label={`${ru ? 'Выбрать' : 'Selectează'} ${t.name}`} className="h-auto min-w-0 flex-col gap-2 p-0" onClick={() => setPicked(p => p.includes(t.id) ? p.filter(id => id !== t.id) : [...p, t.id])}>
       <span className="relative aspect-square w-full overflow-hidden rounded-lg"><StoredAvatar bucket={t.clan ? 'clan-logos' : 'avatars'} path={t.avatar} fallback={t.name.slice(0, 2)} className="h-full w-full rounded-lg" />{picked.includes(t.id) && <span className="absolute bottom-1 right-1 rounded-full bg-primary p-1 text-primary-foreground"><Check size={18} /></span>}</span>
       <span className="w-full truncate text-sm">{t.clan ? `🛡 ${t.name}` : t.name}</span>
     </Button>)}</div>
     {notice && <p role="status" className="mt-4 text-center text-sm">{notice}</p>}
-    {picked.length > 0 && <Button className="sticky bottom-0 mt-5 w-full" disabled={busy} onClick={() => void send()}>{busy ? <Loader2 className="animate-spin" /> : null}{ru ? 'Отправить' : 'Trimite'} ({picked.length})</Button>}
+    {picked.length > 0 && <Button className="sticky bottom-0 mt-5 w-full" disabled={busy || targets.isError} onClick={() => void send()}>{busy ? <Loader2 className="animate-spin" /> : null}{ru ? 'Отправить' : 'Trimite'} ({picked.length})</Button>}
   </>;
 }

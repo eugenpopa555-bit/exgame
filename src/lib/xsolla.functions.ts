@@ -16,9 +16,11 @@ export const createXsollaCheckout = createServerFn({ method: 'POST' })
     const sandbox = mode === 'sandbox';
     const ret = new URL(data.returnUrl);
     if (ret.protocol !== 'https:' && ret.hostname !== 'localhost') return { error: 'Adresă invalidă.' as const };
-    const { data: p } = await context.supabase.from('shop_products').select('id,name,image_path,region,diamonds,price_usd,active').eq('id', data.productId).maybeSingle();
+    const { data: p, error: productError } = await context.supabase.from('shop_products').select('id,name,image_path,region,diamonds,price_usd,active').eq('id', data.productId).maybeSingle();
+    if (productError) throw new Error('Pachetele nu pot fi verificate momentan.');
     if (!p?.active || p.price_usd == null) return { error: 'Pachet indisponibil.' as const };
-    const { count } = await context.supabase.from('xsolla_orders').select('id', { count: 'exact', head: true }).eq('status', 'paid').eq('sandbox', false);
+    const { count, error: historyError } = await context.supabase.from('xsolla_orders').select('id', { count: 'exact', head: true }).eq('status', 'paid').eq('sandbox', false);
+    if (historyError) throw new Error('Istoricul plăților nu poate fi verificat momentan.');
     const amount = shopPricing(p.diamonds, Number(p.price_usd), (count ?? 0) > 0).price;
     if (amount == null) return { error: 'Pachet indisponibil.' as const };
     const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');

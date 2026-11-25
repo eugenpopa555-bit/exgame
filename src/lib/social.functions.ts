@@ -130,8 +130,9 @@ export const readLikedSocial = createServerFn({ method: "POST" })
     const items: SocialItem[] = [];
     for (const l of likes.data ?? []) {
       const r = await context.supabase.rpc("social_read", { _kind: "post", _id: l.item_id });
+      if (r.error) throw new Error('Conținut indisponibil');
       const found = ((r.data ?? []) as unknown as SocialItem[])[0];
-      if (!r.error && found && found.kind === "post") items.push(found);
+      if (found && found.kind === "post") items.push(found);
     }
     return items;
   });

@@ -607,6 +607,8 @@ function ResetsTab() {
   const decide = useServerFn(adminDecideReset);
   const q = useQuery({ queryKey: ["admin-resets"], queryFn: () => list(), refetchInterval: 5000 });
   const ru = lang === "ru";
+  if (q.isPending) return <p role="status" className="p-6 text-center text-muted-foreground">…</p>;
+  if (q.isError && !q.data) return <ReadFailure onRetry={() => q.refetch()}/>;
   if (!q.data?.length) return <p className="glass-card p-6 text-center text-sm text-muted-foreground">{ru ? "Нет запросов на смену пароля." : "Nicio cerere de schimbare a parolei."}</p>;
   return (
     <ul className="glass-card divide-y divide-border">

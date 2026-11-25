@@ -5,36 +5,74 @@ import { defaultAvatarUrl } from "@/lib/default-avatars";
 
 type Bucket = "avatars" | "clan-logos" | "chat-images" | "site-media";
 const cache = new Map<string, { url: string; exp: number }>();
+const pending = new Map<string, Promise<string | null>>();
 
 export async function signedUrl(bucket: Bucket, path: string): Promise<string | null> {
   const defaultUrl = bucket === "avatars" ? defaultAvatarUrl(path) : null;
   if (defaultUrl) return defaultUrl;
   const k = bucket + "/" + path;
-  const hit = cache.get(k);
+  const displayMedia = bucket === 'avatars' || bucket === 'clan-logos';
+  // Only the public display signer is shared. Private storage reads keep their
+  // current caller's access checks instead of reusing another session's URL.
+  const hit = displayMedia ? cache.get(k) : undefined;
   if (hit && hit.exp > Date.now()) return hit.url;
-  let url: string | null = null;
-  if (bucket === "avatars" || bucket === "clan-logos") {
-    // Photos and logos are signed on the server; storage is closed to direct reads.
-    url = (await signMedia({ data: { bucket, paths: [path] } }).catch(() => ({}) as Record<string, string>))[path] ?? null;
-  } else {
-    const { data } = await supabase.storage.from(bucket).createSignedUrl(path, 3600);
-    url = data?.signedUrl ?? null;
-  }
-  if (!url) return null;
-  cache.set(k, { url, exp: Date.now() + 3300_000 });
-  return url;
+  const inFlight = displayMedia ? pending.get(k) : undefined;
+  if (inFlight) return inFlight;
+  const read = async () => {
+    let url: string | null;
+    if (bucket === 'avatars' || bucket === 'clan-logos') {
+      url = (await signMedia({ data: { bucket, paths: [path] } }))[path] ?? null;
+    } else {
+      const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, 3600);
+      if (error) throw error;
+      url = data?.signedUrl ?? null;
+    }
+    if (url && displayMedia) cache.set(k, { url, exp: Date.now() + 3300_000 });
+    return url;
+  };
+  if (!displayMedia) return read();
+  const request = read().finally(() => pending.delete(k));
+  pending.set(k, request);
+  return request;
 }
 
 export function useSignedUrl(bucket: Bucket, path: string | null | undefined) {
-  const [url, setUrl] = useState<string | null>(null);
+  const key = bucket + '/' + (path ?? '');
+  const [snapshot, setSnapshot] = useState<{ key: string; url: string | null } | null>(null);
   useEffect(() => {
     let live = true;
-    if (!path) return setUrl(null);
-    signedUrl(bucket, path).then((u) => live && setUrl(u));
+    if (!path) return;
+    let retries = 0, failed = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const load = () => {
+      void signedUrl(bucket, path).then(url => {
+        if (!live) return;
+        failed = false; retries = 0;
+        setSnapshot({ key, url });
+      }).catch(() => {
+        if (!live) return;
+        failed = true;
+        // These operations only sign/read media; never reuse this retry for
+        // uploads, room ticks, messages, prizes or other state-changing calls.
+        if (retries < 2) { retries++; timer = setTimeout(load, retries * 1000); }
+      });
+    };
+    const recover = () => {
+      if (!failed || document.visibilityState === 'hidden') return;
+      if (timer !== undefined) clearTimeout(timer);
+      retries = 0; load();
+    };
+    load();
+    window.addEventListener('online', recover);
+    document.addEventListener('visibilitychange', recover);
     return () => {
       live = false;
+      if (timer !== undefined) clearTimeout(timer);
+      window.removeEventListener('online', recover);
+      document.removeEventListener('visibilitychange', recover);
     };
-  }, [bucket, path]);
+  }, [bucket, path, key]);
+  const url = snapshot?.key === key ? snapshot.url : null;
   return bucket === "avatars" ? defaultAvatarUrl(path) ?? url : url;
 }
 

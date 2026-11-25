@@ -8,6 +8,7 @@ import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { StoredAvatar } from "./Img";
 import { FfProfileDialog, type FfProfileTarget } from "./FfProfile";
+import { ReadFailure } from './ReadFailure';
 
 type GameClanPreview = { id: string; name: string; level: number | null; memberNum: number | null; capacity: number | null; captainId: string | null };
 
@@ -17,15 +18,16 @@ export function ClanProfileDialog({ guildId, onClose, gameClan, gameRegion }: { 
   const load = useServerFn(clanProfile);
   const [clan, setClan] = useState<Awaited<ReturnType<typeof clanProfile>>>(null);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false), [reload, setReload] = useState(0);
   const [leader, setLeader] = useState<FfProfileTarget | null>(null);
   const panel = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; dx: number; dy: number } | null>(null);
   const offset = useRef({ x: 0, y: 0 });
   useEffect(() => {
     let live = true;
-    void load({ data: { guildId } }).then((r) => { if (live) setClan(r); }).catch(() => {}).finally(() => { if (live) setLoading(false); });
+    void load({ data: { guildId } }).then((r) => { if (live) { setClan(r); setFailed(false); } }).catch(() => { if (live) setFailed(true); }).finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
-  }, [guildId, load]);
+  }, [guildId, load, reload]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === "Escape" && !leader) onClose(); };
     window.addEventListener("keydown", key);
@@ -57,7 +59,8 @@ export function ClanProfileDialog({ guildId, onClose, gameClan, gameRegion }: { 
           <span className="min-w-0 truncate text-[11px] text-muted-foreground">ID: {guildId}</span><GripHorizontal className="h-4 w-4 text-muted-foreground" />
           <Button variant="ghost" size="icon" className="h-6 w-6" aria-label={ru ? "Закрыть клан" : "Închide clanul"} onClick={onClose}><X className="h-4 w-4" /></Button>
         </div>
-        {loading ? <p className="p-6 text-center text-sm text-muted-foreground">{ru ? "Загрузка…" : "Se încarcă…"}</p> : !shown ? <p className="p-6 text-center text-sm text-muted-foreground">{ru ? "Клан недоступен в EX GAMING." : "Clanul nu este disponibil în EX GAMING."}</p> : <>
+        {failed && <ReadFailure onRetry={() => setReload(value => value + 1)}/>}
+        {loading ? <p className="p-6 text-center text-sm text-muted-foreground">{ru ? "Загрузка…" : "Se încarcă…"}</p> : !shown ? failed ? null : <p className="p-6 text-center text-sm text-muted-foreground">{ru ? "Клан недоступен в EX GAMING." : "Clanul nu este disponibil în EX GAMING."}</p> : <>
           <div className="ff-clan-overview flex items-center gap-4 px-4 pb-5 pt-3">
             <StoredAvatar bucket="clan-logos" path={shown.logo_url} fallback={shown.name ?? "CL"} className="ff-clan-logo h-20 w-20" />
             <div className="min-w-0 flex-1"><h2 className="break-words text-lg leading-tight">{shown.name}</h2>

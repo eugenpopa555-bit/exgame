@@ -35,7 +35,7 @@ export function DraughtsRoomReturn() {
   useEffect(() => {
     if (snapshot.isError || (status && !isLiveDraughtsRoom(status))) void qc.invalidateQueries({ queryKey: ['my-draughts', userId] });
   }, [status, snapshot.isError, qc, userId]);
-  if (!visible || !id || !userId || snapshot.isError || (status && !isLiveDraughtsRoom(status)) ||
+  if (!visible || !id || !userId || (snapshot.isError && !snapshot.data) || (status && !isLiveDraughtsRoom(status)) ||
     path === '/auth' || path.startsWith('/gaming/')) return null;
   return <RoomReturnButton key={userId} userId={userId} roomId={id} />;
 }

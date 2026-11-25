@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { lookupAccount, lookupProfile } from "./ff.server";
 import { refreshAffiliationBatch, refreshGameAccount, saveGameAccount } from "./clan-sync.server";
+import { checkedRead } from './checked-read';
 
 const clean = (s: unknown, max = 40) => String(s ?? "").trim().slice(0, max);
 const uuid = (s: unknown) => {
@@ -33,9 +34,9 @@ export type PublicPlayer = {
 async function publicRows(ids: string[]) {
   const db = await admin();
   if (!ids.length) return new Map<string, PublicPlayer>();
-  const [{ data: ps }, { data: ms }] = await Promise.all([
-    db.from("profiles").select("id, ff_uid, ff_nickname, ff_level, ff_region, ff_guild_id, ff_clan_data, ff_status, avatar_url, banned").in("id", ids),
-    db.from("clan_members").select("user_id, clan_id, clans(name, guild_id)").in("user_id", ids).eq("status", "active"),
+  const [ps, ms] = await Promise.all([
+    checkedRead(db.from("profiles").select("id, ff_uid, ff_nickname, ff_level, ff_region, ff_guild_id, ff_clan_data, ff_status, avatar_url, banned").in("id", ids)),
+    checkedRead(db.from("clan_members").select("user_id, clan_id, clans(name, guild_id)").in("user_id", ids).eq("status", "active")),
   ]);
   const map = new Map<string, PublicPlayer>();
   for (const p of ps ?? []) {
@@ -60,7 +61,7 @@ export const playerGameClan = createServerFn({ method: "POST" })
   .validator((d: { id: string }) => ({ id: uuid(d.id) }))
   .handler(async ({ data }) => {
     const db = await admin();
-    const { data: initial } = await db.from("profiles").select("ff_uid, banned").eq("id", data.id).maybeSingle();
+    const initial = await checkedRead(db.from("profiles").select("ff_uid, banned").eq("id", data.id).maybeSingle());
     if (!initial?.ff_uid || initial.banned) return { status: "unavailable" as const, guildId: null, clanName: null };
     await refreshGameAccount(data.id);
     const { data: player, error } = await db.from("profiles").select("ff_status, ff_guild_id, ff_clan_data").eq("id", data.id).maybeSingle();
@@ -80,9 +81,9 @@ export const searchPlayers = createServerFn({ method: "POST" })
     const db = await admin();
     const q = data.q;
     if (/^\d{5,15}$/.test(q)) {
-      const [{ data: p }, { data: me }] = await Promise.all([
-        db.from("profiles").select("id").eq("ff_uid", q).maybeSingle(),
-        db.from("profiles").select("ff_region").eq("id", context.userId).single(),
+      const [p, me] = await Promise.all([
+        checkedRead(db.from("profiles").select("id").eq("ff_uid", q).maybeSingle()),
+        checkedRead(db.from("profiles").select("ff_region").eq("id", context.userId).single()),
       ]);
       const ff = await lookupAccount(me?.ff_region ?? "EU", q);
       const reg = p ? (await publicRows([p.id])).get(p.id) : undefined;
@@ -107,7 +108,7 @@ export const searchPlayers = createServerFn({ method: "POST" })
     }
     if (q.length < 2) return { results: [] as PublicPlayer[], ffDown: false };
     const safe = q.replace(/[%_\\,()]/g, "");
-    const { data: ps } = await db.from("profiles").select("id").ilike("ff_nickname", `%${safe}%`).limit(10);
+    const ps = await checkedRead(db.from("profiles").select("id").ilike("ff_nickname", `%${safe}%`).limit(10));
     const map = await publicRows((ps ?? []).map((p) => p.id));
     return { results: [...map.values()], ffDown: false };
   });
@@ -118,11 +119,12 @@ export const getPlayer = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const db = await admin();
     const player = (await publicRows([data.id])).get(data.id) ?? null;
-    const { data: f } = await db
+    const { data: f, error: friendshipError } = await db
       .from("friendships")
       .select("id, requester_id, status")
       .or(`and(requester_id.eq.${context.userId},addressee_id.eq.${data.id}),and(requester_id.eq.${data.id},addressee_id.eq.${context.userId})`)
       .maybeSingle();
+    if (friendshipError) throw friendshipError;
     return {
       player,
       self: data.id === context.userId,
@@ -136,25 +138,26 @@ export const sendFriendRequest = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     if (data.id === context.userId) return { ok: false as const, error: "invalid" };
     const db = await admin();
-    const { data: target } = await db.from("profiles").select("id, banned").eq("id", data.id).maybeSingle();
+    const target = await checkedRead(db.from("profiles").select("id, banned").eq("id", data.id).maybeSingle());
     if (!target || target.banned) return { ok: false as const, error: "invalid" };
-    const { data: existing } = await db
+    const { data: existing, error: existingError } = await db
       .from("friendships")
       .select("id, status, requester_id")
       .or(`and(requester_id.eq.${context.userId},addressee_id.eq.${data.id}),and(requester_id.eq.${data.id},addressee_id.eq.${context.userId})`)
       .maybeSingle();
+    if (existingError) throw existingError;
+    const me = await checkedRead(db.from('profiles').select('ff_nickname').eq('id', context.userId).single());
     let fid: string;
     if (existing) {
       if (existing.status !== "rejected") return { ok: false as const, error: existing.status === "accepted" ? "already_friends" : "already_sent" };
-      await db.from("friendships").update({ requester_id: context.userId, addressee_id: data.id, status: "pending", responded_at: null, created_at: new Date().toISOString() }).eq("id", existing.id);
+      await checkedRead(db.from("friendships").update({ requester_id: context.userId, addressee_id: data.id, status: "pending", responded_at: null, created_at: new Date().toISOString() }).eq("id", existing.id));
       fid = existing.id;
     } else {
       const { data: row, error } = await db.from("friendships").insert({ requester_id: context.userId, addressee_id: data.id }).select("id").single();
       if (error || !row) return { ok: false as const, error: "failed" };
       fid = row.id;
     }
-    const { data: me } = await db.from("profiles").select("ff_nickname").eq("id", context.userId).single();
-    await db.from("notifications").insert({ user_id: data.id, type: "friend_request", friendship_id: fid, actor_name: me?.ff_nickname ?? null });
+    await checkedRead(db.from("notifications").insert({ user_id: data.id, type: "friend_request", friendship_id: fid, actor_name: me?.ff_nickname ?? null }));
     return { ok: true as const };
   });
 
@@ -163,12 +166,12 @@ export const respondFriendRequest = createServerFn({ method: "POST" })
   .validator((d: { friendshipId: string; accept: boolean }) => ({ friendshipId: uuid(d.friendshipId), accept: !!d.accept }))
   .handler(async ({ data, context }) => {
     const db = await admin();
-    const { data: f } = await db.from("friendships").select("*").eq("id", data.friendshipId).eq("addressee_id", context.userId).maybeSingle();
+    const f = await checkedRead(db.from("friendships").select("*").eq("id", data.friendshipId).eq("addressee_id", context.userId).maybeSingle());
     if (!f || f.status !== "pending") return { ok: false as const, error: "invalid" };
-    await db.from("friendships").update({ status: data.accept ? "accepted" : "rejected", responded_at: new Date().toISOString() }).eq("id", f.id);
-    await db.from("notifications").update({ read: true }).eq("friendship_id", f.id).eq("user_id", context.userId);
-    const { data: me } = await db.from("profiles").select("ff_nickname").eq("id", context.userId).single();
-    await db.from("notifications").insert({ user_id: f.requester_id, type: data.accept ? "friend_accepted" : "friend_rejected", actor_name: me?.ff_nickname ?? null });
+    const me = await checkedRead(db.from("profiles").select("ff_nickname").eq("id", context.userId).single());
+    await checkedRead(db.from("friendships").update({ status: data.accept ? "accepted" : "rejected", responded_at: new Date().toISOString() }).eq("id", f.id));
+    await checkedRead(db.from("notifications").update({ read: true }).eq("friendship_id", f.id).eq("user_id", context.userId));
+    await checkedRead(db.from("notifications").insert({ user_id: f.requester_id, type: data.accept ? "friend_accepted" : "friend_rejected", actor_name: me?.ff_nickname ?? null }));
     return { ok: true as const };
   });
 
@@ -189,11 +192,11 @@ export const ffProfile = createServerFn({ method: "POST" })
     // Resolve the target identity: by app user, by friendship (the other participant), or raw FF UID.
     let targetUserId = data.userId;
     if (!targetUserId && data.friendshipId) {
-      const { data: f } = await db.from("friendships").select("requester_id, addressee_id").eq("id", data.friendshipId).maybeSingle();
+      const f = await checkedRead(db.from("friendships").select("requester_id, addressee_id").eq("id", data.friendshipId).maybeSingle());
       if (f) targetUserId = f.requester_id === context.userId ? f.addressee_id : f.requester_id;
     }
     if (targetUserId) {
-      const { data: p } = await db.from("profiles").select("ff_uid, ff_region, banned").eq("id", targetUserId).maybeSingle();
+      const p = await checkedRead(db.from("profiles").select("ff_uid, ff_region, banned").eq("id", targetUserId).maybeSingle());
       if (!p || p.banned) return { status: "unavailable" as const, account: null, br: null, cs: null, fetchedAt: null, registered: false, avatar: null, banner: null, appClan: null };
       uid = uid || p.ff_uid;
       region = region || p.ff_region;
@@ -204,7 +207,7 @@ export const ffProfile = createServerFn({ method: "POST" })
     const { data: registeredPlayer, error } = await db.from("profiles").select("id, avatar_url, banner_path").eq("ff_uid", uid).eq("banned", false).maybeSingle();
     if (error) throw error;
     if (!region) {
-      const { data: me } = await db.from("profiles").select("ff_region").eq("id", context.userId).single();
+      const me = await checkedRead(db.from("profiles").select("ff_region").eq("id", context.userId).single());
       region = me?.ff_region ?? "EU";
     }
     const checkedAt = new Date().toISOString();
@@ -212,7 +215,7 @@ export const ffProfile = createServerFn({ method: "POST" })
     const res = await lookupProfile(region, uid);
     if (registeredPlayer && res.account) await saveGameAccount(registeredPlayer.id, uid, res.account, checkedAt);
     const guildId = res.account?.guildId;
-    const { data: appClan } = guildId ? await context.supabase.from("clans").select("id, guild_id, name, member_num, capacity").eq("guild_id", guildId).eq("status", "approved").maybeSingle() : { data: null };
+    const appClan = guildId ? await checkedRead(context.supabase.from("clans").select("id, guild_id, name, member_num, capacity").eq("guild_id", guildId).eq("status", "approved").maybeSingle()) : null;
     return { ...res, uid, registered: !!registeredPlayer, avatar: registeredPlayer?.avatar_url ?? null, banner: registeredPlayer?.banner_path ?? null, appClan };
   });
 
@@ -221,7 +224,7 @@ export const listExPlayers = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async () => {
     const db = await admin();
-    const { data: ps } = await db.from("profiles").select("id").not("ff_uid", "is", null).eq("banned", false).order("created_at", { ascending: false }).limit(200);
+    const ps = await checkedRead(db.from("profiles").select("id").not("ff_uid", "is", null).eq("banned", false).order("created_at", { ascending: false }).limit(200));
     const map = await publicRows((ps ?? []).map((p) => p.id));
     return { players: [...map.values()] };
   });
@@ -242,7 +245,7 @@ export const listClanPlayers = createServerFn({ method: "POST" })
     if (error) throw error;
     const ids = (members ?? []).map((m) => m.user_id);
     // Hide players whose verified Free Fire account has left this clan's guild.
-    const { data: profs } = ids.length ? await db.from("profiles").select("id, ff_checked_at, ff_guild_id").in("id", ids) : { data: [] };
+    const profs = ids.length ? await checkedRead(db.from("profiles").select("id, ff_checked_at, ff_guild_id").in("id", ids)) : [];
     const left = new Set((profs ?? []).filter(p => !p.ff_checked_at || p.ff_guild_id !== clan.guild_id).map(p => p.id));
     const players = await publicRows(ids.filter((id) => !left.has(id)));
     return { players: [...players.values()], leaderId: [...players.values()].find(p => p.uid === clan.captain_id)?.id ?? null, guildId: clan.guild_id as string };
@@ -258,12 +261,13 @@ export const clanMemberCounts = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     if (data.refresh) await refreshAffiliationBatch();
     const db = await admin();
-    const [{ data: rows, error }, { data: stale }] = await Promise.all([
+    const [{ data: rows, error }, { data: stale, error: staleError }] = await Promise.all([
       context.supabase.rpc("clan_member_counts"),
       db.from("profiles").select("id").eq("banned", false).not("ff_uid", "is", null)
         .or(`ff_sync_after.is.null,ff_sync_after.lte.${new Date().toISOString()}`).limit(1),
     ]);
     if (error) throw error;
+    if (staleError) throw staleError;
     const counts: Record<string, number> = {};
     for (const row of rows ?? []) counts[row.clan_id] = Number(row.members);
     return { counts, needsRefresh: !!stale?.length };
@@ -271,7 +275,8 @@ export const clanMemberCounts = createServerFn({ method: "POST" })
   });
 
 async function friendIdsOf(db: any, userId: string) {
-  const { data } = await db.from("friendships").select("requester_id, addressee_id").eq("status", "accepted").or(`requester_id.eq.${userId},addressee_id.eq.${userId}`).limit(1000);
+  const { data, error } = await db.from("friendships").select("requester_id, addressee_id").eq("status", "accepted").or(`requester_id.eq.${userId},addressee_id.eq.${userId}`).limit(1000);
+  if (error) throw error;
   return new Set<string>((data ?? []).map((f: any) => (f.requester_id === userId ? f.addressee_id : f.requester_id)));
 }
 
@@ -288,12 +293,14 @@ export const playerSearchMeta = createServerFn({ method: "POST" })
     if (!data.ids.length) return { meta: out };
     const mine = await friendIdsOf(db, me);
     const since = new Date(Date.now() - 90_000).toISOString();
-    const [{ data: online }, { data: fs }] = await Promise.all([
+    const [{ data: online, error: onlineError }, { data: fs, error: friendshipError }] = await Promise.all([
       db.from("app_online_sessions").select("user_id").in("user_id", data.ids).gt("seen_at", since),
       db.from("friendships").select("id, requester_id, addressee_id, status").or(`requester_id.eq.${me},addressee_id.eq.${me}`).in("status", ["pending", "accepted"]),
     ]);
+    if (onlineError) throw onlineError;
+    if (friendshipError) throw friendshipError;
     const on = new Set((online ?? []).map((o: any) => o.user_id));
-    const { data: fol } = await db.from("player_follows").select("followed_id").eq("follower_id", me).in("followed_id", data.ids);
+    const fol = await checkedRead(db.from("player_follows").select("followed_id").eq("follower_id", me).in("followed_id", data.ids));
     const followed = new Set((fol ?? []).map((r: any) => r.followed_id));
     for (const id of data.ids) {
       const theirs = await friendIdsOf(db, id);

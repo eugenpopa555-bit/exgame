@@ -14,14 +14,20 @@ export const signMedia = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     if (!data.paths.length) return {} as Record<string, string>;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const used =
+    const references =
       data.bucket === "avatars"
-        ? (await supabaseAdmin.from("profiles").select("avatar_url").in("avatar_url", data.paths)).data?.map((r) => r.avatar_url)
-        : (await supabaseAdmin.from("clans").select("logo_url").eq("status", "approved").in("logo_url", data.paths)).data?.map((r) => r.logo_url);
+        ? await supabaseAdmin.from("profiles").select("avatar_url").in("avatar_url", data.paths)
+        : await supabaseAdmin.from("clans").select("logo_url").eq("status", "approved").in("logo_url", data.paths);
+    if (references.error) throw new Error('Media temporarily unavailable');
+    const used = (references.data ?? []).flatMap(row => 'avatar_url' in row ? [row.avatar_url] : [row.logo_url]);
     const allowed = (used ?? []).filter((p): p is string => !!p);
     if (!allowed.length) return {} as Record<string, string>;
-    const { data: signed } = await supabaseAdmin.storage.from(data.bucket).createSignedUrls(allowed, 3600);
+    const { data: signed, error } = await supabaseAdmin.storage.from(data.bucket).createSignedUrls(allowed, 3600);
+    if (error) throw new Error('Media temporarily unavailable');
     const out: Record<string, string> = {};
-    for (const s of signed ?? []) if (s.path && s.signedUrl) out[s.path] = s.signedUrl;
+    for (const s of signed ?? []) {
+      if (s.error) throw new Error('Media temporarily unavailable');
+      if (s.path && s.signedUrl) out[s.path] = s.signedUrl;
+    }
     return out;
   });

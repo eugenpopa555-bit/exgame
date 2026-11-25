@@ -11,6 +11,7 @@ import { useI18n } from "@/lib/i18n";
 import { SOCIALS, SOCIAL_LABEL, socialUrl, type Social } from "@/lib/sponsor-links";
 import { siFacebook, siInstagram, siTelegram, siTiktok, siVk } from "simple-icons";
 import { getPlayerSocial, setMySocial } from "@/lib/player-social.functions";
+import { ReadFailure } from './ReadFailure';
 
 const LOGOS: Record<Social, { path: string; hex: string }> = { tiktok: siTiktok, instagram: siInstagram, facebook: siFacebook, telegram: siTelegram, vk: siVk };
 
@@ -43,6 +44,7 @@ export function PlayerSocial({ uid, userId }: { uid: string | null; userId?: str
     onError: () => toast.error(ru ? "Проверь имя аккаунта." : "Verifică numele contului."),
   });
   const p = state.data;
+  if (viewer && state.isError && !p) return <ReadFailure onRetry={() => state.refetch()}/>;
   if (!viewer || !p) return null;
   const kind = (SOCIALS as readonly string[]).includes(p.platform ?? "") ? (p.platform as Social) : null;
   const url = kind ? socialUrl(kind, p.handle) : null;
@@ -51,6 +53,7 @@ export function PlayerSocial({ uid, userId }: { uid: string | null; userId?: str
   const edit = () => { setPlatform(kind ?? "tiktok"); setHandle(p.handle ?? ""); setOpen(true); };
   const valid = !handle.trim() || !!socialUrl(platform, handle);
   return <div className="ff-id-sociallink">
+    {state.isError && <ReadFailure onRetry={() => state.refetch()}/>}
     {url && kind && <a href={url} target="_blank" rel="noopener noreferrer" className={`ff-social-chip ff-social-${kind}`} aria-label={`${SOCIAL_LABEL[kind]} ${name}`}>
       <SocialLogo kind={kind} size={26} /><span className="ff-social-name">{SOCIAL_LABEL[kind].toUpperCase()}</span>
     </a>}

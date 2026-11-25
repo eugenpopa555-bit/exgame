@@ -15,6 +15,7 @@ import kwRoom from "@/assets/kw-room.jpg";
 import { NewYearGarland } from "@/components/exg/NewYearDecor";
 import { Button } from '@/components/ui/button';
 import { readKwRoom, readKwRoomAccess, readKwSpectators } from '@/lib/kw-room-data';
+import { ReadFailure } from '@/components/exg/ReadFailure';
 
 export const Route = createFileRoute("/kwroom/$id")({
   head: () => ({
@@ -123,7 +124,8 @@ function Room({ id, t }: { id: string; t: (k: any) => string }) {
   const myClanId = isLeader ? ledClan?.id : membership?.status === "active" ? membership.clan_id : null;
   const side = w && myClanId ? (w.from_clan_id === myClanId ? "from" : w.to_clan_id === myClanId ? "to" : null) : null;
 
-  if (war.isError || access.isError || parts.isError) return <main role="alert" className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-4 bg-background p-5 text-center"><p>{lang === 'ru' ? 'Комната временно недоступна. Попробуй ещё раз.' : 'Camera nu poate fi încărcată momentan. Reîncearcă.'}</p><Button disabled={war.isFetching || access.isFetching || parts.isFetching} onClick={() => void Promise.all([war.refetch(), access.refetch(), parts.refetch()])}>{lang === 'ru' ? 'Повторить' : 'Reîncearcă'}</Button><Link to="/" className="text-secondary">‹ {t('home')}</Link></main>;
+  const readFailed = war.isError || access.isError || parts.isError;
+  if ((war.isError && !w) || (access.isError && access.data === undefined)) return <main role="alert" className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-4 bg-background p-5 text-center"><p>{lang === 'ru' ? 'Комната временно недоступна. Попробуй ещё раз.' : 'Camera nu poate fi încărcată momentan. Reîncearcă.'}</p><Button disabled={war.isFetching || access.isFetching || parts.isFetching} onClick={() => void Promise.all([war.refetch(), access.refetch(), parts.refetch()])}>{lang === 'ru' ? 'Повторить' : 'Reîncearcă'}</Button><Link to="/" className="text-secondary">‹ {t('home')}</Link></main>;
   if (war.isLoading || access.isLoading) return <div className="fixed inset-0 z-[60] grid place-items-center bg-background"><p>{t('loading')}</p></div>;
   if (!w || !side || !access.data || !["active", "open", "pending", "awaiting_leader"].includes(w.status))
     return (
@@ -141,6 +143,7 @@ function Room({ id, t }: { id: string; t: (k: any) => string }) {
   const total = mine.players.length + them.players.length;
 
   const run = async (fn: () => Promise<{ ok: boolean }>) => {
+    if (readFailed) return;
     setBusy(true);
     try {
       const r = await fn();
@@ -155,13 +158,13 @@ function Room({ id, t }: { id: string; t: (k: any) => string }) {
   };
 
   const startLabel = !live ? t("kwWaitOpponent") : !bothReady ? (mine.ready ? t("kwWaitReady") : t("kwStart")) : mine.result ? t("kwResultSent") : t("kwFinished");
-  const startDisabled = !live || !isLeader || busy || (mine.ready && !bothReady) || !!mine.result;
+  const startDisabled = readFailed || !live || !isLeader || busy || (mine.ready && !bothReady) || !!mine.result;
   const onStart = () => setAsk(bothReady ? "result" : "ready");
 
   const myUid = profile?.ff_uid ?? null;
   const spectators = parts.data ?? [];
   const amSpectator = spectators.some((p) => p.user_id === userId);
-  const canMove = !bothReady;
+  const canMove = !readFailed && !bothReady;
   const moveTo = async (to: "player" | "spectator") => {
     if (busy) return;
     setBusy(true);
@@ -205,6 +208,7 @@ function Room({ id, t }: { id: string; t: (k: any) => string }) {
 
   return (
     <div className="kw-room fixed inset-0 z-[60] flex flex-col overflow-hidden text-foreground">
+      {readFailed && <ReadFailure busy={war.isFetching || access.isFetching || parts.isFetching} onRetry={() => Promise.all([war.refetch(), access.refetch(), parts.refetch()])}/>}
       {/* Top bar */}
       <header className="winter-garland-header relative flex shrink-0 items-center gap-3 px-[max(0.75rem,env(safe-area-inset-left))] pt-[max(0.25rem,env(safe-area-inset-top))]">
         <NewYearGarland />

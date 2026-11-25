@@ -2,6 +2,7 @@ import { useCallback, useEffect } from "react";
 import { QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./auth";
+import { checkedRead } from './checked-read';
 
 type NotificationRow = { id: string; read: boolean };
 
@@ -12,13 +13,13 @@ export function setNotificationsReadCache<T extends NotificationRow>(qc: QueryCl
   );
 }
 
-/** Optimistically clears the bell, then persists only the caller's own notifications. */
+/** Clear the bell only after the caller-owned write is confirmed. */
 export async function markNotificationsRead(qc: QueryClient, userId: string, ids?: string[]) {
   if (ids && ids.length === 0) return true;
-  setNotificationsReadCache(qc, userId, ids);
   let statement = supabase.from("notifications").update({ read: true }).eq("user_id", userId).eq("read", false);
   if (ids?.length) statement = statement.in("id", ids);
   const { error } = await statement;
+  if (!error) setNotificationsReadCache(qc, userId, ids);
   await qc.invalidateQueries({ queryKey: ["notifications", userId] });
   return !error;
 }
@@ -34,8 +35,7 @@ export function useNotifications() {
   const q = useQuery({
     queryKey: ["notifications", userId],
     enabled: !!userId,
-    queryFn: async () =>
-      (await supabase.from("notifications").select("*").eq("user_id", userId!).order("created_at", { ascending: false }).limit(50)).data ?? [],
+    queryFn: async () => userId ? readNotifications(userId) : [],
   });
   useEffect(() => {
     if (!userId) return;
@@ -52,4 +52,8 @@ export function useNotifications() {
   const markRead = useCallback((ids?: string[]) => userId ? markNotificationsRead(qc, userId, ids) : Promise.resolve(false), [qc, userId]);
   const unread = (q.data ?? []).filter((n) => !n.read).length;
   return { ...q, unread, markRead };
+}
+
+export async function readNotifications(userId: string) {
+  return (await checkedRead(supabase.from('notifications').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(50))) ?? [];
 }
