@@ -5,9 +5,9 @@ import { AlertDialog, AlertDialogCancel, AlertDialogDescription, AlertDialogOver
 import { useI18n } from '@/lib/i18n';
 import { draughtsExitPolicy } from '@/lib/draughts-exit';
 
-export function DraughtsExitDialog({ open, onOpenChange, onConfirm, opponent, active, spectator = false, busy = false }: {
+export function DraughtsExitDialog({ open, onOpenChange, onConfirm, opponent, active, spectator = false, busy = false, prizeMatch = false }: {
   open: boolean; onOpenChange: (open: boolean) => void; onConfirm: () => void;
-  opponent: 'robot' | 'player'; active: boolean; spectator?: boolean; busy?: boolean;
+  opponent: 'robot' | 'player'; active: boolean; spectator?: boolean; busy?: boolean; prizeMatch?: boolean;
 }) {
   const { lang } = useI18n();
   const L = (ro: string, ru: string) => lang === 'ru' ? ru : ro;
@@ -19,7 +19,7 @@ export function DraughtsExitDialog({ open, onOpenChange, onConfirm, opponent, ac
         <AlertDialogTitle className="text-base leading-snug">{L('Sigur dorești să părăsești acest meci?', 'Ты точно хочешь покинуть этот матч?')}</AlertDialogTitle>
         <AlertDialogDescription>{policy.forfeitsMatch
           ? L('Dacă ieși, adversarul câștigă meciul. Este DEMO, fără pierdere de diamante.', 'Если выйдешь, соперник победит. Это ДЕМО — алмазы не теряются.')
-          : opponent === 'robot' ? L('Partida DEMO cu robotul se va încheia.', 'ДЕМО-матч с роботом завершится.')
+          : opponent === 'robot' ? prizeMatch ? L('Partida cu robotul se va încheia, fără premiu și fără pierdere de diamante.', 'Матч с роботом завершится без приза и без потери алмазов.') : L('Partida DEMO cu robotul se va încheia.', 'ДЕМО-матч с роботом завершится.')
           : L('Vei ieși din acest meci.', 'Ты выйдешь из этого матча.')}</AlertDialogDescription>
         <div className="grid grid-cols-2 gap-2">
           <AlertDialogCancel asChild><Button variant="outline" className="mt-0" disabled={busy}>{L('Rămân', 'Остаться')}</Button></AlertDialogCancel>

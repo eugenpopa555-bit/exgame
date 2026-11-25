@@ -1,0 +1,1 @@
+ALTER TABLE public.game_schedules DROP CONSTRAINT IF EXISTS draughts_free_mode;

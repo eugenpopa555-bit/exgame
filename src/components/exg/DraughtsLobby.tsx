@@ -4,6 +4,7 @@ import { Bot, Eye, Flag, Gem, LockKeyhole, MessageCircle, Play, Users, ChevronDo
 import { useI18n } from '@/lib/i18n';
 import type { readDraughts } from '@/lib/draughts.functions';
 import cover from '@/assets/draughts-cover.png.asset.json';
+import { useGameSchedules } from '@/lib/game-schedule';
 
 type Member = Awaited<ReturnType<typeof readDraughts>>['members'][number];
 type Props = {
@@ -50,8 +51,10 @@ export function DraughtsLobby(p: Props) {
 
 export function DraughtsModeChoice({ onDemo, onRobot, onBack }: { onDemo: () => void; onRobot: () => void; onBack: () => void }) {
   const { lang } = useI18n(); const L = (a: string, b: string) => lang === 'ru' ? b : a;
+  const schedules = useGameSchedules();
+  const robotPrizes = schedules.data?.some(s => s.game==='russian-draughts' && s.reward_mode==='real');
   return <section className="draughts-mode-choice" role="dialog" aria-modal="true" aria-label={L('Alege modul de joc', 'Выбери режим игры')}>
     <div className="draughts-mode-art"><img src={cover.url} alt={L('Dame rusești', 'Русские шашки')}/><h2 className="font-display">EX · {L('DAME RUSEȘTI', 'РУССКИЕ ШАШКИ')}<span>1 VS 1</span></h2></div>
-    <div className="draughts-mode-content"><h1 className="font-display">{L('CUM VREI SĂ JOCI?', 'КАК ХОЧЕШЬ ИГРАТЬ?')}</h1><div className="draughts-mode-options"><Button variant="outline" className="draughts-mode-option demo-option" onClick={onDemo}><Users/><b>DEMO</b><span>{L('Cu un jucător', 'С игроком')}</span></Button><Button variant="outline" className="draughts-mode-option robot-option" onClick={onRobot}><Bot/><b>{L('ROBOT', 'РОБОТ')}</b><span>{L('Expert · foarte greu', 'Эксперт · очень трудно')}</span></Button><Button variant="outline" disabled className="draughts-mode-option diamonds-option"><Gem/><b>{L('DIAMANTE', 'АЛМАЗЫ')}</b><span><LockKeyhole/>{L('Indisponibil', 'Недоступно')}</span></Button></div><p className="text-muted-foreground">{L('DEMO și robotul sunt gratuite, fără premii. Diamantele reale din portofel nu pot fi puse ca miză între jucători.', 'ДЕМО и робот бесплатны, без призов. Реальные алмазы из кошелька нельзя ставить в игре против других игроков.')}</p><Button variant="ghost" className="justify-start" onClick={onBack}>{L('Înapoi la Jocuri', 'Назад к Играм')}</Button></div>
+    <div className="draughts-mode-content"><h1 className="font-display">{L('CUM VREI SĂ JOCI?', 'КАК ХОЧЕШЬ ИГРАТЬ?')}</h1><div className="draughts-mode-options"><Button variant="outline" className="draughts-mode-option demo-option" onClick={onDemo}><Users/><b>DEMO</b><span>{L('Cu un jucător', 'С игроком')}</span></Button><Button variant="outline" className="draughts-mode-option robot-option" onClick={onRobot}><Bot/><b>{L('ROBOT', 'РОБОТ')}</b><span>{robotPrizes ? L('Victorie → Voucher 7 zile', 'Победа → Ваучер 7 дней') : L('Expert · foarte greu', 'Эксперт · очень трудно')}</span></Button><Button variant="outline" disabled className="draughts-mode-option diamonds-option"><Gem/><b>{L('DIAMANTE', 'АЛМАЗЫ')}</b><span><LockKeyhole/>{L('Indisponibil', 'Недоступно')}</span></Button></div><p className="text-muted-foreground">{robotPrizes ? L('Participare gratuită. Învinge robotul pentru un voucher săptămânal. Înfrângerea nu scade soldul; DEMO între jucători rămâne fără premii.', 'Участие бесплатно. Победи робота и получи недельный ваучер. Проигрыш не уменьшает баланс; ДЕМО между игроками без призов.') : L('DEMO și robotul sunt gratuite, fără premii. Diamantele reale din portofel nu pot fi puse ca miză între jucători.', 'ДЕМО и робот бесплатны, без призов. Реальные алмазы из кошелька нельзя ставить в игре против других игроков.')}</p><Button variant="ghost" className="justify-start" onClick={onBack}>{L('Înapoi la Jocuri', 'Назад к Играм')}</Button></div>
   </section>;
 }

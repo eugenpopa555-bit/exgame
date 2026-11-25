@@ -16,7 +16,7 @@ beforeEach(() => {
   mocks.from.mockReset();
   mocks.from.mockImplementation((table: string) => {
     const data = table === 'game_prizes' ? [prize] : table === 'profiles' ? [{ id: 'winner', ff_uid: '7617180887', ff_nickname: 'RMD ITACHI', banned: false }] : [];
-    const q = { select: () => q, gt: () => q, eq: () => q, order: () => q, limit: () => q, in: () => q, then: (resolve: (value: unknown) => unknown) => Promise.resolve({ data, error: null }).then(resolve) };
+    const q = { select: () => q, gt: () => q, eq: () => q, is: () => q, order: () => q, limit: () => q, in: () => q, then: (resolve: (value: unknown) => unknown) => Promise.resolve({ data, error: null }).then(resolve) };
     return q;
   });
 });

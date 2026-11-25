@@ -783,6 +783,63 @@ export type Database = {
           },
         ]
       }
+      draughts_robot_matches: {
+        Row: {
+          black_ms: number
+          created_at: string
+          id: string
+          prize_id: string | null
+          reward_eligible: boolean
+          state: Json
+          status: string
+          turn_at: string
+          user_id: string
+          version: number
+          white_ms: number
+        }
+        Insert: {
+          black_ms?: number
+          created_at?: string
+          id?: string
+          prize_id?: string | null
+          reward_eligible?: boolean
+          state: Json
+          status?: string
+          turn_at?: string
+          user_id: string
+          version?: number
+          white_ms?: number
+        }
+        Update: {
+          black_ms?: number
+          created_at?: string
+          id?: string
+          prize_id?: string | null
+          reward_eligible?: boolean
+          state?: Json
+          status?: string
+          turn_at?: string
+          user_id?: string
+          version?: number
+          white_ms?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "draughts_robot_matches_prize_id_fkey"
+            columns: ["prize_id"]
+            isOneToOne: false
+            referencedRelation: "game_prizes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "draughts_robot_matches_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       draughts_rooms: {
         Row: {
           black_id: string | null
@@ -3367,6 +3424,21 @@ export type Database = {
         }[]
       }
       clan_message_like: { Args: { _id: string }; Returns: boolean }
+      close_verified_robot: {
+        Args: { _caller: string; _match: string }
+        Returns: Json
+      }
+      commit_verified_robot: {
+        Args: {
+          _black_ms: number
+          _caller: string
+          _match: string
+          _state: Json
+          _version: number
+          _white_ms: number
+        }
+        Returns: Json
+      }
       consume_password_reset: {
         Args: { _code: string; _hash: string; _id: string; _secret: string }
         Returns: Json
@@ -3736,6 +3808,10 @@ export type Database = {
       start_piano_attempt: { Args: never; Returns: Json }
       start_race_room: { Args: { _room: string }; Returns: string }
       start_racing_attempt: { Args: never; Returns: Json }
+      start_verified_robot: {
+        Args: { _caller: string; _initial: Json }
+        Returns: Json
+      }
       sync_verified_captain: {
         Args: { _captain: string; _clan: string }
         Returns: boolean

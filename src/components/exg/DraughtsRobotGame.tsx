@@ -1,0 +1,119 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useServerFn } from '@tanstack/react-start';
+import { Bot, ChevronLeft, Crown, Home, LoaderCircle, Play, RotateCcw, Shield, Ticket, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { useAuth } from '@/lib/auth';
+import { useI18n } from '@/lib/i18n';
+import { useWinter } from '@/lib/season-provider';
+import { useGameSchedules, useGameOpen } from '@/lib/game-schedule';
+import { verifiedRobotAction } from '@/lib/draughts-robot.functions';
+import { initialDraughts, legalDraughtsMoves } from '@/lib/draughts-rules';
+import { refreshPrizeQueries } from '@/lib/prize-rewards';
+import { StoredAvatar } from './Img';
+import { NewYearGarland } from './NewYearDecor';
+import { DraughtsMatchBoard } from './DraughtsMatchBoard';
+import { DraughtsExitDialog } from './DraughtsExitDialog';
+import { DraughtsBotGame } from './DraughtsBotGame';
+import { PrizeWallet } from './PrizeWallet';
+import cover from '@/assets/draughts-cover.png.asset.json';
+
+const clock = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
+
+export function DraughtsRobotGame({ onBack, onHome }: { onBack: () => void; onHome: () => void }) {
+  const [practice, setPractice] = useState(false);
+  return practice ? <DraughtsBotGame onBack={() => setPractice(false)} onHome={onHome}/>
+    : <VerifiedRobot onBack={onBack} onHome={onHome} onPractice={() => setPractice(true)}/>;
+}
+
+/** Reward matches use only persisted server moves; local practice and admin assistance never enter this view. */
+function VerifiedRobot({ onBack, onHome, onPractice }: { onBack: () => void; onHome: () => void; onPractice: () => void }) {
+  const { userId, profile } = useAuth();
+  const { lang } = useI18n(), winter = useWinter();
+  const L = useCallback((ro: string, ru: string) => lang === 'ru' ? ru : ro, [lang]);
+  const schedules = useGameSchedules(), open = useGameOpen('russian-draughts');
+  const schedule = schedules.data?.find(s => s.game === 'russian-draughts');
+  const action = useServerFn(verifiedRobotAction), client = useQueryClient();
+  const key = useMemo(() => ['verified-robot', userId], [userId]);
+  const q = useQuery({ queryKey: key, queryFn: () => action({ data: { action: 'read' } }), enabled: !!userId, retry: 1, refetchOnMount: 'always', refetchInterval: 15000 });
+  const [fresh, setFresh] = useState(false), [busy, setBusy] = useState(false);
+  const locked = useRef(false), refreshedPrize = useRef<string | null>(null);
+  const [selected, setSelected] = useState<number | null>(null), [error, setError] = useState<string | null>(null);
+  const [exitOpen, setExitOpen] = useState(false), [resultOpen, setResultOpen] = useState(false);
+  const [now, setNow] = useState(Date.now());
+  const match = fresh ? null : q.data?.match;
+  const state = match?.state ?? initialDraughts();
+  const moves = useMemo(() => legalDraughtsMoves(state), [state]);
+  const started = !!match && match.status !== 'closed', playing = match?.status === 'playing';
+  const finished = match?.status === 'finished', won = finished && state.winner === 'white';
+  const voucher = !!match?.prize_id;
+  const offset = (q.data?.serverNow ?? now) - (q.dataUpdatedAt || now);
+  const whiteMs = match ? Math.max(0, match.white_ms - (playing ? Math.max(0, now + offset - Date.parse(match.turn_at)) : 0)) : 600000;
+  const myTurn = playing && state.turn === 'white' && !busy && whiteMs > 0;
+  const rewardMode = match ? match.reward_eligible : schedule?.reward_mode === 'real';
+  const canStart = !busy && !q.isPending && !q.isError && !schedules.isPending && !open.isPending && open.data === true && schedule?.visible === true && schedule.enabled;
+  useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(timer); }, []);
+  useEffect(() => { setSelected(null); }, [match?.version, match?.id]);
+  useEffect(() => { if (finished) setResultOpen(true); }, [finished, match?.id]);
+  useEffect(() => {
+    if (!match?.prize_id || refreshedPrize.current === match.prize_id) return;
+    refreshedPrize.current = match.prize_id;
+    void refreshPrizeQueries(client, userId);
+  }, [match?.prize_id, client, userId]);
+
+  const run = useCallback(async (data: Parameters<typeof action>[0]['data']) => {
+    if (locked.current) return;
+    locked.current = true; setBusy(true); setError(null);
+    try {
+      const result = await action({ data });
+      client.setQueryData(key, result); setFresh(false);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : L('Conexiunea s-a întrerupt. Verifică partida.', 'Связь прервана. Проверь матч.'));
+      // Read back, never replay an ambiguously committed move/start.
+      await q.refetch();
+    } finally { locked.current = false; setBusy(false); }
+  }, [action, client, key, L, q.refetch]);
+  const play = useCallback((square: number) => {
+    if (!myTurn || !match) return;
+    const move = moves.find(m => m.from === selected && m.to === square);
+    if (move) void run({ action: 'move', id: match.id, version: match.version, from: move.from, to: move.to });
+    else setSelected(moves.some(m => m.from === square) ? square : null);
+  }, [myTurn, match, moves, selected, run]);
+  const leave = async () => {
+    if (locked.current) return;
+    if (match?.status === 'playing') {
+      locked.current = true; setBusy(true); setError(null);
+      try {
+        const result = await action({ data: { action: 'close', id: match.id } });
+        client.setQueryData(key, result); setExitOpen(false); onBack();
+      } catch { setError(L('Ieșirea nu s-a confirmat. Verifică partida.', 'Выход не подтверждён. Проверь матч.')); await q.refetch(); }
+      finally { locked.current = false; setBusy(false); }
+    } else onBack();
+  };
+  const status = busy ? L('Robotul gândește…', 'Робот думает…') : error ? error : won ? L('AI ÎNVINS ROBOTUL!', 'ТЫ ПОБЕДИЛ РОБОТА!') : finished ? state.winner === 'draw' ? L('REMIZĂ', 'НИЧЬЯ') : L('ROBOTUL A CÂȘTIGAT', 'РОБОТ ПОБЕДИЛ') : state.forced !== null ? L('Continuă captura', 'Продолжай взятие') : moves.some(m => m.capture !== null) ? L('Captură obligatorie', 'Взятие обязательно') : L('Rândul tău', 'Твой ход');
+  return <main className={`draughts-screen kw-room ${winter ? 'winter-app' : ''} ${started ? 'draughts-match' : ''}`}>
+    {started ? <Button variant="ghost" size="icon" className="draughts-match-close" aria-label={L('Încheie partida', 'Завершить партию')} title={L('Încheie partida', 'Завершить партию')} disabled={busy} onClick={() => playing ? setExitOpen(true) : void leave()}><X/></Button> : <header className="draughts-top winter-garland-header relative"><NewYearGarland/>
+      <div className="kw-room-me flex min-w-0 items-center gap-2"><StoredAvatar bucket="avatars" path={profile?.avatar_url} fallback={profile?.ff_nickname ?? 'EX'} className="h-9 w-9 shrink-0 rounded-sm"/><b className="min-w-0 truncate text-xs">{profile?.ff_nickname ?? 'EX'}</b></div>
+      <div className="draughts-header-tools"><h1 className="font-display">{L('DAME', 'ШАШКИ')} <sup className="text-secondary">{L('ROBOT', 'РОБОТ')}</sup></h1><Button variant="ghost" className="kw-room-iconbtn" aria-label={L('Înapoi la moduri', 'Назад к режимам')} onClick={onBack}><ChevronLeft/></Button><Button variant="ghost" className="kw-room-iconbtn" aria-label={L('Acasă', 'Главная')} onClick={onHome}><Home/></Button></div>
+    </header>}
+    {!started ? <section className="draughts-lobby">
+      <aside className="draughts-lobby-left"><div className="kw-room-panel draughts-description"><h2 className="font-display">EX · {L('ROBOT EXPERT', 'РОБОТ ЭКСПЕРТ')}</h2><img src={cover.url} alt={L('Dame rusești', 'Русские шашки')} width={1254} height={1254}/><h3 className="font-semibold text-gold">{L('DIFICULTATE · FOARTE GREU', 'СЛОЖНОСТЬ · ОЧЕНЬ ТРУДНО')}</h3><p>{L('Albele încep. Captura este obligatorie, inclusiv înapoi. 10 minute/jucător. Participare gratuită: dacă pierzi, soldul rămâne neatins.', 'Белые начинают. Взятие обязательно, в том числе назад. 10 минут на игрока. Участие бесплатно: проигрыш не уменьшает баланс.')}</p></div></aside>
+      <section className="draughts-lobby-right"><div className="kw-room-panel draughts-seats"><div className="draughts-roster-heading"><span className="flex shrink-0 items-center gap-2"><Bot/>1 VS 1</span><span className="min-w-0 text-right text-secondary">{rewardMode ? L('VOUCHER · 7 ZILE', 'ВАУЧЕР · 7 ДНЕЙ') : L('PROBĂ · FĂRĂ PREMII', 'ПРОБА · БЕЗ ПРИЗОВ')}</span></div><div className="draughts-seat-grid"><div className="kw-room-slot kw-room-slot-filled min-w-0"><span className="truncate">{profile?.ff_nickname ?? 'EX'} ★</span></div><div className="kw-room-slot kw-room-slot-filled min-w-0 gap-2"><Bot className="shrink-0"/><span className="truncate">EX ROBOT</span><span>✓</span></div></div><div className="draughts-bot-badge"><Shield/><strong>{L('EXPERT', 'ЭКСПЕРТ')}</strong><span>{L('FOARTE GREU', 'ОЧЕНЬ ТРУДНО')}</span></div></div>
+        <div className="space-y-2 px-2 text-sm text-muted-foreground">{rewardMode && <p className="flex items-start gap-2 text-gold"><Ticket className="h-5 w-5 shrink-0"/>{L('Învinge robotul → Voucher săptămânal, livrat manual.', 'Победи робота → Недельный ваучер с ручной доставкой.')}</p>}{profile?.ff_status !== 'verified' && rewardMode && <p>{L('Verifică profilul Free Fire înainte de START pentru premii.', 'Подтверди профиль Free Fire до START для получения призов.')}</p>}{(error || q.isError) && <p role="alert" className="text-destructive">{error ?? L('Partida nu s-a putut verifica.', 'Матч не удалось проверить.')}</p>}</div>
+        <div className="draughts-lobby-actions">{q.isError && <Button variant="outline" onClick={() => void q.refetch()}><RotateCcw/>{L('Reîncearcă', 'Повторить')}</Button>}<Button variant="outline" size="sm" disabled={busy} onClick={onPractice}><Shield/>{L('Antrenament · fără premii', 'Тренировка · без призов')}</Button><Button variant="ghost" className="kw-room-start draughts-start" disabled={!canStart} onClick={() => void run({ action: 'start' })}>{busy ? <LoaderCircle className="animate-spin"/> : <Play/>}START</Button></div>
+      </section>
+    </section> : <section className="draughts-board-stage">
+      <aside className={`checker-player ${myTurn ? 'active' : ''}`}><StoredAvatar bucket="avatars" path={profile?.avatar_url} fallback={profile?.ff_nickname ?? 'EX'} className="h-14 w-14 rounded-md"/><b>{profile?.ff_nickname ?? 'EX'}</b><span className="text-xs text-muted-foreground">{L('ALBE', 'БЕЛЫЕ')}</span><span className="checker-clock">{clock(whiteMs)}</span>{won && <Crown className="text-gold"/>}<p role="status" className="checker-match-status">{status}</p>{(error || q.isError) && <Button variant="outline" size="icon" title={L('Verifică partida', 'Проверить матч')} aria-label={L('Verifică partida', 'Проверить матч')} onClick={() => { setError(null); void q.refetch(); }}><RotateCcw/></Button>}{finished && <Button variant="outline" size="icon" title={L('Rezultatul partidei', 'Результат матча')} aria-label={L('Rezultatul partidei', 'Результат матча')} onClick={() => setResultOpen(true)}><Ticket/></Button>}</aside>
+      <DraughtsMatchBoard state={state} moves={moves} selected={selected} enabled={!!myTurn && !q.isError} label={L('Tabla de dame', 'Шашечная доска')} onSelect={play}/>
+      <aside className={`checker-player ${busy ? 'active' : ''}`}><div className="draughts-robot-avatar"><Bot/></div><b>EX ROBOT</b><span className="text-xs text-muted-foreground">{L('EXPERT · NEGRE', 'ЭКСПЕРТ · ЧЁРНЫЕ')}</span><span className="checker-clock">{clock(match?.black_ms ?? 600000)}</span>{finished && state.winner === 'black' && <Crown className="text-gold"/>}</aside>
+    </section>}
+    <DraughtsExitDialog open={exitOpen} onOpenChange={setExitOpen} opponent="robot" active={!!playing} prizeMatch busy={busy} onConfirm={() => void leave()}/>
+    <Dialog open={resultOpen && !!finished} onOpenChange={setResultOpen}><DialogContent className="z-[150] max-h-[calc(100dvh-24px)] w-[min(340px,calc(100vw-24px))] overflow-y-auto rounded-lg border-secondary">
+      <div className="flex items-center gap-3 text-gold">{won ? <Crown className="h-8 w-8"/> : <Bot className="h-8 w-8"/>}<DialogTitle>{won ? L('Ai învins robotul!', 'Ты победил робота!') : state.winner === 'draw' ? L('Remiză', 'Ничья') : L('Robotul a câștigat', 'Робот победил')}</DialogTitle></div>
+      <DialogDescription>{voucher ? L('Voucher săptămânal câștigat · 7 zile. Premiul este înregistrat pentru livrare manuală de către EX GAMING.', 'Выигран недельный ваучер · 7 дней. Приз записан для ручной доставки EX GAMING.') : won ? L('Victorie înregistrată. Această partidă nu era eligibilă pentru premii.', 'Победа записана. Этот матч не участвовал в выдаче призов.') : L('Nu ai pierdut diamante. Mai încearcă!', 'Алмазы не потеряны. Попробуй ещё!')}</DialogDescription>
+      {voucher && <div className="flex items-center gap-3 border-y border-border py-4 text-gold"><Ticket className="h-8 w-8 shrink-0"/><div><b>{L('Voucher săptămânal', 'Недельный ваучер')}</b><p className="text-xs text-muted-foreground">{L('În așteptarea livrării', 'Ожидает доставки')}</p></div></div>}
+      <div className="flex flex-wrap gap-2"><Button onClick={() => { setFresh(true); setResultOpen(false); setError(null); }}><RotateCcw/>{L('Din nou', 'Ещё раз')}</Button>{voucher && <div onClick={() => setResultOpen(false)}><PrizeWallet label/></div>}<Button variant="outline" onClick={() => void leave()}><ChevronLeft/>{L('Înapoi', 'Назад')}</Button></div>
+    </DialogContent></Dialog>
+  </main>;
+}

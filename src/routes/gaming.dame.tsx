@@ -17,7 +17,7 @@ import { legalDraughtsMoves, initialDraughts, type DraughtsState } from '@/lib/d
 import { DraughtsLobby, DraughtsModeChoice } from '@/components/exg/DraughtsLobby';
 import { DraughtsSpectators } from '@/components/exg/DraughtsSpectators';
 import { draughtsEntryMode } from '@/lib/draughts-entry';
-import { DraughtsBotGame } from '@/components/exg/DraughtsBotGame';
+import { DraughtsRobotGame } from '@/components/exg/DraughtsRobotGame';
 import { DraughtsMatchBoard } from '@/components/exg/DraughtsMatchBoard';
 import { DraughtsExitDialog } from '@/components/exg/DraughtsExitDialog';
 import { draughtsExitPolicy } from '@/lib/draughts-exit';
@@ -66,7 +66,7 @@ function DraughtsPage(){
   if(landscape===null||!ready)return <main className="draughts-screen"/>;
   if(!landscape)return <main className={`racing-game ${winter?'is-winter':''}`}><section className="race-rotate-screen" role="alert"><div className="race-phone-stage" aria-hidden><div className="race-phone"><span/></div></div><h1>{L('ÎNTOARCE TELEFONUL','ПОВЕРНИ ТЕЛЕФОН')}</h1><p>{L('Damele se joacă doar cu telefonul culcat.','В шашки играют только с телефоном горизонтально.')}</p><Button asChild variant="ghost"><Link to="/gaming">{L('Înapoi la jocuri','Назад к играм')}</Link></Button></section></main>;
   if(!userId)return <main className="draughts-screen items-center justify-center gap-4"><h1 className="font-display">EX · {L('DAME RUSEȘTI','РУССКИЕ ШАШКИ')}</h1><Button asChild><Link to="/auth" search={{next:'/gaming/dame'}}>{L('Autentifică-te pentru a juca','Войди, чтобы играть')}</Link></Button></main>;
-  if(!id&&opponent==='robot')return <DraughtsBotGame onBack={()=>void nav({to:'/gaming/dame',search:{room:undefined,opponent:undefined}})} onHome={()=>void nav({to:'/'})}/>;
+  if(!id&&opponent==='robot')return <DraughtsRobotGame onBack={()=>void nav({to:'/gaming/dame',search:{room:undefined,opponent:undefined}})} onHome={()=>void nav({to:'/'})}/>;
   const room=q.data?.room,members=q.data?.members??[],players=members.filter(p=>p.role!=='spectator'),spectators=members.filter(p=>p.role==='spectator'),me=members.find(m=>m.user_id===userId),playing=room?.status==='playing',finished=room?.status==='finished';
   const myTurn=playing&&me?.role===state?.turn; const clocks=(side:'white'|'black')=>{if(!room)return '10:00';const elapsed=playing&&state?.turn===side&&room.turn_at?Math.max(0,now-Date.parse(room.turn_at)):0;const ms=Math.max(0,(side==='white'?room.white_ms:room.black_ms)-elapsed);return `${Math.floor(ms/60000)}:${String(Math.floor(ms/1000)%60).padStart(2,'0')}`;};
   const closed=!isGameVisible(schedules.data,'russian-draughts')||opened.data===false;

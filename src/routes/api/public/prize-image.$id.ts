@@ -5,7 +5,7 @@ export const Route = createFileRoute("/api/public/prize-image/$id")({
   server: { handlers: { GET: async ({ params }) => {
     if (!/^[0-9a-f-]{36}$/i.test(params.id)) return new Response("Not found", { status: 404 });
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
-    const { data } = await db.from("game_prizes").select("diamonds, game, ff_uid").eq("id", params.id).maybeSingle();
+    const { data } = await db.from("game_prizes").select("diamonds, game, ff_uid").eq("id", params.id).is('prize_label',null).in('game',['lucky-wheel','diamond-racing']).maybeSingle();
     if (!data?.ff_uid) return new Response("Not found", { status: 404 });
     const { readSharedProfile } = await import("@/lib/shared-profile.server");
     const p = await readSharedProfile(data.ff_uid);

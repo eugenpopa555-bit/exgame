@@ -16,7 +16,7 @@ export const getGameRewardControls = createServerFn({ method: 'GET' }).middlewar
   return data ?? { wheel_enabled: false, diamond_enabled: false, daily_limit_usd: 10, diamond_prize: 110 };
 });
 export const getMyGameRewards = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
-  const { data, error } = await context.supabase.from('game_prizes').select('id,game,diamonds,status,created_at').eq('user_id', context.userId).order('created_at', { ascending: false }).limit(10);
+  const { data, error } = await context.supabase.from('game_prizes').select('id,game,diamonds,status,created_at').eq('user_id', context.userId).is('prize_label',null).in('game',['lucky-wheel','diamond-racing']).order('created_at', { ascending: false }).limit(10);
   if (error) throw new Error('EX GAMING: premiile nu sunt disponibile');
   return data ?? [];
 });

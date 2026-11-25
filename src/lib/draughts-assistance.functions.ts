@@ -14,11 +14,12 @@ export const requestAdminPracticeHint = createServerFn({ method: 'POST' })
         return !result.error && result.data === true;
       },
       canPlay: async () => {
-        const [profile, game] = await Promise.all([
+        const [profile, game, rewardMatch] = await Promise.all([
           context.supabase.from('profiles').select('banned').eq('id', context.userId).single(),
           context.supabase.from('game_schedules').select('visible').eq('game', 'russian-draughts').single(),
+          context.supabase.from('draughts_robot_matches').select('id').eq('user_id',context.userId).eq('status','playing').limit(1),
         ]);
-        return !profile.error && profile.data?.banned === false && !game.error && game.data?.visible === true;
+        return !profile.error && profile.data?.banned === false && !game.error && game.data?.visible === true && !rewardMatch.error && rewardMatch.data?.length === 0;
       },
     });
   });

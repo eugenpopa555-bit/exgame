@@ -328,7 +328,7 @@ export const listWheelWinners = createServerFn({ method: "GET" })
   .handler(async () => {
     const db = await admin();
     const { data, error } = await db.from("game_prizes").select("id, user_id, game, created_at, diamonds")
-      .gt("diamonds", 0).order("created_at", { ascending: false }).limit(80);
+      .is('prize_label',null).in('game',['lucky-wheel','diamond-racing']).gt("diamonds", 0).order("created_at", { ascending: false }).limit(80);
     if (error) throw error;
     // Only identity/result summaries leave this boundary; private race photos and rosters do not.
     const [{ data: races, error: raceError }, { data: rewards, error: rewardError }] = await Promise.all([

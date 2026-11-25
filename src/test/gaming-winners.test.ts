@@ -16,7 +16,9 @@ beforeEach(() => {
       : table === "game_reward_orders" ? [{ id: "reward", user_id: "b", updated_at: "2026-11-13T11:00:00Z", diamonds: 110, supplier_order_id: "private" }]
       : table === "profiles" ? [{ id: "a", ff_nickname: "A", banned: false }, { id: "b", ff_nickname: "B", banned: false }]
       : [];
-    const q = { select: () => q, gt: () => q, order: () => q, limit: () => q, in: () => q,
+    const q = { select: () => q, gt: () => q, order: () => q, limit: () => q,
+      is: (...args: unknown[]) => { mocks.filters.push([table,...args]); return q; },
+      in: (...args: unknown[]) => { mocks.filters.push([table,...args]); return q; },
       eq: (...args: unknown[]) => { mocks.filters.push([table, ...args]); return q; },
       then: (resolve: (value: unknown) => unknown) => Promise.resolve({ data, error: null }).then(resolve) };
     return q;
@@ -30,5 +32,7 @@ it("includes wheel, DEMO versus and delivered DIAMOND results without private ph
   expect(winners[1]?.opponents).toEqual(["Rival"]);
   expect(mocks.filters).toContainEqual(["game_reward_orders", "game", "diamond-racing"]);
   expect(mocks.filters).toContainEqual(["game_reward_orders", "status", "delivered"]);
+  expect(mocks.filters).toContainEqual(['game_prizes','prize_label',null]);
+  expect(mocks.filters).toContainEqual(['game_prizes','game',['lucky-wheel','diamond-racing']]);
   expect(JSON.stringify(winners)).not.toContain("private");
 });

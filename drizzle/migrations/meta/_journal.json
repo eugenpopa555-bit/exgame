@@ -764,6 +764,20 @@
       "when": 1795563409807,
       "tag": "0108_preserve_draughts_completed_chat",
       "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "7",
+      "when": 1795569315410,
+      "tag": "0109_verified_free_robot_vouchers",
+      "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1795569623013,
+      "tag": "0110_allow_free_robot_reward_mode",
+      "breakpoints": true
     }
   ]
 }
