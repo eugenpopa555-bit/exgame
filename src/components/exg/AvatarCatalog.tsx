@@ -13,9 +13,10 @@ const portraits = [
   ...avatarCatalog,
 ];
 
-export function AvatarCatalog({ open, onOpenChange, current, onEquip, onUpload }: {
+export function AvatarCatalog({ open, onOpenChange, current, onEquip, onUpload, onConfirmed }: {
   open: boolean; onOpenChange: (open: boolean) => void; current: string | null | undefined;
   onEquip: (path: string) => Promise<void>; onUpload: () => void;
+  onConfirmed?: () => void;
 }) {
   const { lang, t } = useI18n();
   const ru = lang === "ru";
@@ -29,9 +30,9 @@ export function AvatarCatalog({ open, onOpenChange, current, onEquip, onUpload }
             className={`relative aspect-square h-auto w-full min-w-0 overflow-hidden rounded-md p-0 ${current === avatar.path ? "border-primary ring-2 ring-primary" : "border-border"}`}
             onClick={async () => {
               if (saving) return;
-              if (avatar.path === current) { onOpenChange(false); return; }
+              if (avatar.path === current) { onConfirmed?.(); onOpenChange(false); return; }
               setSaving(avatar.path);
-              try { await onEquip(avatar.path); onOpenChange(false); toast.success(t("saved")); }
+              try { await onEquip(avatar.path); onConfirmed?.(); onOpenChange(false); toast.success(t("saved")); }
               catch { toast.error(t("error")); }
               finally { setSaving(null); }
             }}>

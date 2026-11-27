@@ -1,55 +1,85 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, HelpCircle, Image, ImagePlus } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { createPortal } from 'react-dom';
+import { ArrowDown, ArrowUp } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
-import { StoredAvatar } from './Img';
-import { bannerCatalog, catalogBannerUrl } from '@/lib/banner-catalog';
+import { confirmProfileGuideChoice, profileGuideKey, readProfileGuideStep, type ProfileGuideStep } from '@/lib/profile-guide';
 
-export function ProfileGuide({ userId, avatar, banner, onAvatar, onBanner }: {
-  userId: string; avatar: string | null | undefined; banner: string | null | undefined;
-  onAvatar: () => void; onBanner: () => void;
-}) {
+export function useProfileGuide(userId: string | null | undefined) {
+  const [step, setStep] = useState<ProfileGuideStep>('done');
+  useEffect(() => {
+    if (!userId) { setStep('done'); return; }
+    try { setStep(readProfileGuideStep(localStorage.getItem(profileGuideKey(userId)))); }
+    catch { setStep('avatar'); }
+  }, [userId]);
+  const persist = (next: ProfileGuideStep) => {
+    setStep(next);
+    if (userId) { try { localStorage.setItem(profileGuideKey(userId), next); } catch { /* Keep current visit usable. */ } }
+  };
+  return { step, restart: () => persist('avatar'), confirm: (choice: 'avatar' | 'banner') => persist(confirmProfileGuideChoice(step, choice, true)) };
+}
+
+type Position = { x: number; y: number; width: number; height: number; textTop: number; above: boolean };
+export function ProfileGuide({ step, pickerOpen }: { step: ProfileGuideStep; pickerOpen: boolean }) {
   const { lang } = useI18n();
   const L = (ro: string, ru: string) => lang === 'ru' ? ru : ro;
-  const [open, setOpen] = useState(false);
-  const [step, setStep] = useState(0);
-  const key = `ex-profile-personalization-guide:${userId}`;
+  const [position, setPosition] = useState<Position | null>(null);
   useEffect(() => {
-    setStep(0);
-    try { setOpen(localStorage.getItem(key) !== 'done'); }
-    catch { setOpen(true); }
-  }, [key]);
-  const finish = () => {
-    try { localStorage.setItem(key, 'done'); } catch { /* This visit still stays dismissed. */ }
-    setOpen(false);
-  };
-  const preview = catalogBannerUrl(banner) ?? bannerCatalog[0]?.url;
-  return <>
-    <div className="flex justify-end">
-      <Button variant="ghost" size="icon" className="h-9 w-9 text-secondary" aria-label={L('Ghid de personalizare a profilului', 'Гид по оформлению профиля')} title={L('Ghid de personalizare a profilului', 'Гид по оформлению профиля')} onClick={() => { setStep(0); setOpen(true); }}><HelpCircle /></Button>
+    if (step === 'done' || pickerOpen) { setPosition(null); return; }
+    const target = document.querySelector<HTMLButtonElement>(`[data-profile-guide="${step}"]`);
+    if (!target) return;
+    const measure = () => {
+      const r = target.getBoundingClientRect();
+      const h = window.visualViewport?.height ?? innerHeight;
+      const above = r.bottom + 140 > h;
+      setPosition({ x: r.left, y: r.top, width: r.width, height: r.height, textTop: above ? Math.max(8, r.top - 126) : r.bottom + 14, above });
+    };
+    target.scrollIntoView({ block: 'center', behavior: 'instant' });
+    target.focus({ preventScroll: true });
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(target);
+    window.addEventListener('resize', measure);
+    window.addEventListener('scroll', measure, true);
+    window.visualViewport?.addEventListener('resize', measure);
+    const blockOtherClicks = (e: Event) => {
+      if (e.target instanceof Node && target.contains(e.target)) return;
+      e.preventDefault(); e.stopImmediatePropagation(); target.focus({ preventScroll: true });
+    };
+    const trapKeys = (e: KeyboardEvent) => {
+      if (e.key === 'Tab' || e.key === 'Escape' || !target.contains(document.activeElement)) {
+        e.preventDefault(); e.stopImmediatePropagation(); target.focus({ preventScroll: true });
+      }
+    };
+    const trapFocus = (e: FocusEvent) => {
+      if (e.target instanceof Node && !target.contains(e.target)) target.focus({ preventScroll: true });
+    };
+    document.addEventListener('click', blockOtherClicks, true);
+    document.addEventListener('keydown', trapKeys, true);
+    document.addEventListener('focusin', trapFocus, true);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('scroll', measure, true);
+      window.visualViewport?.removeEventListener('resize', measure);
+      document.removeEventListener('click', blockOtherClicks, true);
+      document.removeEventListener('keydown', trapKeys, true);
+      document.removeEventListener('focusin', trapFocus, true);
+    };
+  }, [step, pickerOpen]);
+  if (step === 'done' || pickerOpen || !position) return null;
+  const { x, y, width, height, textTop, above } = position;
+  return createPortal(<div className="fixed inset-0 z-[190] pointer-events-none" role="dialog" aria-modal="true" aria-label={L('Ghid de personalizare a profilului', 'Гид по оформлению профиля')}>
+    <div className="gaming-guide-shade absolute left-0 top-0 w-full pointer-events-auto" style={{ height: Math.max(0, y) }} />
+    <div className="gaming-guide-shade absolute left-0 pointer-events-auto" style={{ top: y, width: Math.max(0, x), height }} />
+    <div className="gaming-guide-shade absolute right-0 pointer-events-auto" style={{ top: y, left: x + width, height }} />
+    <div className="gaming-guide-shade absolute bottom-0 left-0 w-full pointer-events-auto" style={{ top: y + height }} />
+    <div className="profile-guide-outline absolute" style={{ left: x, top: y, width, height }} />
+    <div className="absolute left-4 right-4 mx-auto max-w-sm text-center text-foreground" style={{ top: textTop }} role="status">
+      {above ? null : <ArrowUp className="mx-auto mb-2 h-6 w-6 text-secondary" />}
+      <p className="text-xs font-semibold text-secondary">{step === 'avatar' ? '1 / 2' : '2 / 2'}</p>
+      <p className="mt-1 font-display text-base">{step === 'avatar' ? L('Apasă pe poza ta', 'Нажми на своё фото') : L('Apasă pe pictograma fundalului', 'Нажми на значок фона')}</p>
+      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step === 'avatar' ? L('Alege un avatar sau o poză din telefon pentru a continua.', 'Выбери аватар или фото с телефона, чтобы продолжить.') : L('Alege fundalul profilului pentru a încheia ghidul.', 'Выбери фон профиля, чтобы завершить гид.')}</p>
+      {above && <ArrowDown className="mx-auto mt-2 h-6 w-6 text-secondary" />}
     </div>
-    <Dialog open={open} onOpenChange={(value) => { if (!value) finish(); }}>
-      <DialogContent className="w-[calc(100%-2rem)] max-w-80 gap-5 rounded-lg border-secondary/40 p-5">
-        <div className="flex items-center gap-2 pr-6 text-secondary" aria-label={L(`Pasul ${step + 1} din 2`, `Шаг ${step + 1} из 2`)}>
-          <ImagePlus className={step === 0 ? 'h-5 w-5' : 'h-5 w-5 text-muted-foreground'} /><span className="h-px w-8 bg-border" /><Image className={step === 1 ? 'h-5 w-5' : 'h-5 w-5 text-muted-foreground'} /><span className="ml-auto text-xs">{step + 1} / 2</span>
-        </div>
-        <div className="grid h-32 place-items-center overflow-hidden rounded-md border border-border bg-muted">
-          {step === 0 ? <StoredAvatar bucket="avatars" path={avatar} fallback="EX" className="h-24 w-24 rounded-md object-cover" /> : preview && <img src={preview} alt="" className="h-full w-full object-cover" />}
-        </div>
-        <div className="space-y-3">
-          <DialogTitle className="font-display text-base">{step === 0 ? L('Avatarul tău, alegerea ta', 'Твой аватар — твой выбор') : L('Un fundal pe stilul tău', 'Фон в твоём стиле')}</DialogTitle>
-          <DialogDescription className="text-sm leading-relaxed">{step === 0 ? L('Apasă pe poza ta de profil. Alege un avatar din colecție sau „Poză din telefon” pentru orice imagine preferată.', 'Нажми на фото профиля. Выбери аватар из коллекции или «Фото с телефона», чтобы поставить любимое изображение.') : L('Apasă pe pictograma imaginii din dreptul numelui. Alege un fundal din colecție: îl vor vedea și ceilalți când îți deschid profilul.', 'Нажми на значок изображения рядом с именем. Выбери фон из коллекции: его увидят и другие игроки в твоём профиле.')}</DialogDescription>
-        </div>
-        {step === 1 && <div className="grid grid-cols-2 gap-2">
-          <Button variant="secondary" onClick={() => { finish(); onAvatar(); }}><ImagePlus />{L('Avatar', 'Аватар')}</Button>
-          <Button variant="secondary" onClick={() => { finish(); onBanner(); }}><Image />{L('Fundal', 'Фон')}</Button>
-        </div>}
-        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 border-t border-border pt-3">
-          <Button variant="ghost" size="icon" disabled={step === 0} aria-label={L('Pasul anterior', 'Предыдущий шаг')} onClick={() => setStep(0)}><ArrowLeft /></Button>
-          <Button variant="outline" className="min-w-0" onClick={() => { if (step === 0) setStep(1); else finish(); }}>{step === 0 ? L('Mai departe', 'Далее') : L('Am înțeles', 'Понятно')}{step === 0 ? <ArrowRight /> : <Check />}</Button>
-        </div>
-      </DialogContent>
-    </Dialog>
-  </>;
+  </div>, document.body);
 }

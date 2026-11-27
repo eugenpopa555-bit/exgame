@@ -1,4 +1,5 @@
 ## Clan display
+- Own-profile guidance spotlights the original avatar/background controls, locks other actions, and advances only after confirmed picker choices or successful uploads; why: cancellation or failed saving must not bypass onboarding or change another player's profile.
 - All gear entry points render the shared categorized account settings, with sign-out last; why: Home and Profile must expose identical actions without duplicate account handlers.
 - OwnClan reads the caller's current verified game guild independently of EX GAMING membership and takes precedence over former led-clan display; why: game affiliation must show correctly without granting private clan/chat access.
 

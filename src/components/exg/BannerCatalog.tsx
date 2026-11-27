@@ -6,18 +6,19 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { bannerCatalog } from "@/lib/banner-catalog";
 import { useI18n } from "@/lib/i18n";
 
-export function BannerCatalog({ open, onOpenChange, current, onEquip }: {
+export function BannerCatalog({ open, onOpenChange, current, onEquip, onConfirmed }: {
   open: boolean; onOpenChange: (open: boolean) => void; current: string | null | undefined;
   onEquip: (path: string | null) => Promise<void>;
+  onConfirmed?: () => void;
 }) {
   const { lang, t } = useI18n();
   const ru = lang === "ru";
   const [saving, setSaving] = useState<string | null>(null);
   const pick = async (path: string | null) => {
     if (saving) return;
-    if (path === (current ?? null)) { onOpenChange(false); return; }
+    if (path === (current ?? null)) { onConfirmed?.(); onOpenChange(false); return; }
     setSaving(path ?? "none");
-    try { await onEquip(path); onOpenChange(false); toast.success(t("saved")); }
+    try { await onEquip(path); onConfirmed?.(); onOpenChange(false); toast.success(t("saved")); }
     catch { toast.error(t("error")); }
     finally { setSaving(null); }
   };

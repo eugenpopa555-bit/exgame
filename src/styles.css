@@ -726,6 +726,7 @@ body:not(.winter-app) .lucky-start { background: var(--primary); color: var(--pr
 
 /* Catalog guidance highlights only the real snowflake control above a blocking shade. */
 .gaming-guide-shade { background: color-mix(in oklch, var(--background) 90%, transparent); touch-action: none; }
+.profile-guide-outline { outline: 2px solid var(--secondary); outline-offset: 3px; box-shadow: 0 0 20px color-mix(in oklch, var(--secondary) 60%, transparent); }
 .social-floating.activity-guide-button { z-index:61; overflow:visible; background:transparent; box-shadow:none; }
 .activity-guide-panel { position:absolute; left:20px; right:20px; top:50%; transform:translateY(-50%); max-height:calc(100dvh - 180px); overflow-y:auto; }
 .activity-celebration { animation:activity-reveal .7s ease-out both; }
