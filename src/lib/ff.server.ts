@@ -3,6 +3,8 @@
 // in the FF_API_BASE_URL secret (optional FF_API_KEY sent as ?key=). Without it, every
 // lookup returns status "unavailable" — we never invent data.
 
+import { pickFfKey } from "./ff-keys";
+
 export type FfStatus = "verified" | "unavailable";
 export type FfAccount = { nickname: string; level: number | null; guildId: string | null };
 export type FfGuild = {
@@ -35,9 +37,63 @@ async function log(endpoint: string, status: string, message: string) {
 
 const COMMUNITY_BASE = "https://developers.freefirecommunity.com/";
 
+// The provider key comes from Admin (service-only ff_api_keys, latest activation wins) and falls
+// back to the FF_COMMUNITY_API_KEY secret. Kept briefly in memory so lookups do not query per call.
+const KEY_TTL_MS = 30_000;
+let keyCache: { at: number; key: string | null } | null = null;
+
+async function communityKeyValue(): Promise<string | null> {
+  const secret = process.env["FF_COMMUNITY_API_KEY"] ?? null;
+  if (keyCache && Date.now() - keyCache.at < KEY_TTL_MS) return pickFfKey(keyCache.key, secret).key;
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin.from("ff_api_keys").select("key_value").order("activated_at", { ascending: false }).limit(1).maybeSingle();
+    if (error) throw error;
+    keyCache = { at: Date.now(), key: data?.key_value ?? null };
+    return pickFfKey(keyCache.key, secret).key;
+  } catch {
+    // A failed read is not "no key saved": use the last known key, uncached, and retry next call.
+    return pickFfKey(keyCache?.key ?? null, secret).key;
+  }
+}
+
+/** Called after Admin changes keys: the next lookup reads the new key and old partial results are dropped. */
+export function forgetCommunityKey() {
+  keyCache = null;
+  cache.clear();
+}
+
+export type FfKeyProbe = { profile: boolean; stats: boolean; guild: boolean | null };
+
+/** Checks one key against the three provider endpoints for a real player; returns only pass/fail. */
+export async function probeCommunityKey(key: string, region: string, uid: string): Promise<FfKeyProbe> {
+  const get = async (path: string, params: Record<string, string>) => {
+    try {
+      const url = new URL(path, COMMUNITY_BASE);
+      Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
+      const res = await fetch(url, { headers: { "x-api-key": key, "User-Agent": "EXGaming/1.0 (+https://exgame.lovable.app)" }, signal: AbortSignal.timeout(8000) });
+      return res.ok ? ((await res.json()) as any) : null;
+    } catch {
+      return null;
+    }
+  };
+  let r = region.toLowerCase();
+  let info = await get("api/v1/info", { region: r, uid });
+  if (!info?.basicInfo && r !== "sg") { r = "sg"; info = await get("api/v1/info", { region: r, uid }); }
+  if (!info?.basicInfo) return { profile: false, stats: false, guild: null };
+  const stats = await get("api/v1/stats", { region: r, uid });
+  const guildId = str(info?.clanBasicInfo?.clanId);
+  const guild = guildId ? await get("api/v1/guild", { region: r, guildId }) : null;
+  return {
+    profile: true,
+    stats: !!(stats?.brCareer_solo || stats?.brCareer_duo || stats?.brCareer_squad),
+    guild: guildId ? !!(guild?.clan_info ?? guild?.clanInfo ?? guild?.clanBasicInfo) : null,
+  };
+}
+
 async function call(path: string, params: Record<string, string>): Promise<unknown | null> {
-  // Preferred provider: developers.freefirecommunity.com (secret FF_COMMUNITY_API_KEY, sent as x-api-key).
-  const communityKey = process.env["FF_COMMUNITY_API_KEY"];
+  // Preferred provider: developers.freefirecommunity.com (key sent as x-api-key).
+  const communityKey = await communityKeyValue();
   const base = communityKey ? COMMUNITY_BASE : process.env["FF_API_BASE_URL"];
   if (!base) {
     await log(path, "unavailable", "Free Fire provider not configured");
@@ -91,7 +147,7 @@ function parseGuild(g: any): FfGuild | null {
 export async function lookupAccount(region: string, uid: string): Promise<{ status: FfStatus; data: FfAccountFull | null }> {
   let queriedRegion = region;
   let j = (await call("api/v1/account", { region, uid })) as any;
-  if (!j?.basicInfo && process.env["FF_COMMUNITY_API_KEY"] && region.toLowerCase() !== "sg") {
+  if (!j?.basicInfo && (await communityKeyValue()) && region.toLowerCase() !== "sg") {
     queriedRegion = "SG";
     j = (await call("api/v1/account", { region: "sg", uid })) as any;
   }

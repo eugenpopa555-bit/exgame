@@ -891,6 +891,33 @@ export type Database = {
         }
         Relationships: []
       }
+      ff_api_keys: {
+        Row: {
+          activated_at: string
+          created_at: string
+          created_by: string | null
+          id: string
+          key_value: string
+          label: string
+        }
+        Insert: {
+          activated_at?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          key_value: string
+          label: string
+        }
+        Update: {
+          activated_at?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          key_value?: string
+          label?: string
+        }
+        Relationships: []
+      }
       friendships: {
         Row: {
           addressee_id: string
