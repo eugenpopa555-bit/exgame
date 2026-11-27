@@ -1,7 +1,7 @@
 # Direct profile spotlight guide
-- [ ] Move help to the right edge of the profile clan bar.
-- [ ] Replace the centered guide with a dimmed, target-only avatar then background flow; cancelled/failed choices retain the current step.
-- [ ] Verify real authenticated selections, upload, blocked background controls, completion/replay and mobile/desktop placement.
+- [x] Help now sits at the right edge of the own-profile clan bar, without the extra row below the profile.
+- [x] Original avatar square and background control are spotlighted on a dimmed page; other clicks/keyboard navigation are blocked. Picker cancellation preserves progress; only confirmed selections or a confirmed personal-photo save advance the guide.
+- [x] Temporary signed-in player verified actual catalog avatar/background saves, photo upload, cancellation, blocked unrelated actions, focus trapping, reload completion and replay. Checked 430×932, 430×351 and desktop; eight targeted tests pass and build OK. No physical phone tested; real player profiles unchanged.
 
 # Wallet search and profile personalization guides
 - [x] Player search shares a row with Back; list close/clear X removed. Existing totals and profile returns unchanged.
