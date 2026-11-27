@@ -577,6 +577,10 @@
 .ff-search-mutual svg { flex-shrink: 0; width: 14px; height: 14px; color: var(--gold); }
 .ff-search-online { flex-shrink: 0; color: var(--gold); font-weight: 700; }
 .ff-search-offline { flex-shrink: 0; color: var(--muted-foreground); }
+.wallet-player-card { display: flex; flex-direction: column; align-items: stretch; width: 100%; height: auto; gap: 0; padding: 0; border-radius: 0; text-align: left; white-space: normal; }
+.wallet-player-card:hover { background: transparent; }
+.wallet-player-card:hover .ff-search-game-row { box-shadow: inset 0 0 0 1px var(--gold); }
+.wallet-player-total { min-height: 36px; padding: 5px 10px; }
 @media (max-width: 380px) {
   .ff-search-game-row { min-height: 80px; }
   .ff-search-avatar, .ff-search-avatar-image, .ff-search-avatar > img, .ff-search-avatar > span:not(.ff-search-prime) { width: 70px; height: 70px; flex-basis: 70px; }
