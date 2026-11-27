@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { ChevronDown, ChevronRight, Gem, Search, Users, X } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronRight, Gem, Search, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/lib/auth';
@@ -11,7 +11,7 @@ import type { FfProfileTarget } from './FfProfile';
 import { StoredAvatar } from './Img';
 import { ReadFailure } from './ReadFailure';
 
-export function WalletPlayers({ onProfile }: { onProfile: (target: FfProfileTarget) => void }) {
+export function WalletPlayers({ onProfile, onBack }: { onProfile: (target: FfProfileTarget) => void; onBack: () => void }) {
   const { userId } = useAuth();
   const { lang } = useI18n();
   const L = (ro: string, ru: string) => lang === 'ru' ? ru : ro;
@@ -30,9 +30,12 @@ export function WalletPlayers({ onProfile }: { onProfile: (target: FfProfileTarg
   });
   const players = q.data?.pages.flatMap(page => page.players) ?? [];
   return <main className="mx-auto flex w-full max-w-2xl min-h-0 flex-1 flex-col">
+    <header className="grid shrink-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-2 border-b border-border px-3 py-3 pt-[max(.75rem,env(safe-area-inset-top))]">
+      <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label={L('Înapoi la portofel', 'Назад в кошелёк')} onClick={onBack}><ArrowLeft /></Button>
+      <div className="relative min-w-0"><Search className="pointer-events-none absolute left-3 top-3 h-5 w-5 text-secondary" aria-hidden /><Input maxLength={40} aria-label={L('Caută jucător după nume sau ID', 'Поиск игрока по имени или ID')} placeholder={L('Nume sau Free Fire ID', 'Имя или Free Fire ID')} value={search} onChange={e => setSearch(e.target.value)} className="h-11 min-w-0 rounded-lg border-secondary/40 bg-card pl-10 pr-3 focus-visible:ring-secondary/40" /></div>
+    </header>
     <section className="shrink-0 space-y-3 border-b border-border px-5 py-4">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3"><div className="min-w-0"><p className="font-display">EX GAMING</p><p className="text-xs text-muted-foreground">{L('Total diamante câștigate', 'Всего выигранных алмазов')}</p></div><span className="flex shrink-0 items-center gap-2 text-sm text-secondary"><Users className="h-5 w-5" aria-hidden />{q.data ? number(q.data.pages[0]?.total ?? 0) : '—'}</span></div>
-      <div className="relative"><Search className="pointer-events-none absolute left-3 top-3 h-5 w-5 text-muted-foreground" aria-hidden /><Input maxLength={40} aria-label={L('Caută jucător după nume sau ID', 'Поиск игрока по имени или ID')} placeholder={L('Nume sau Free Fire ID', 'Имя или Free Fire ID')} value={search} onChange={e => setSearch(e.target.value)} className="h-11 pl-10 pr-11" />{search && <Button variant="ghost" size="icon" className="absolute right-0 top-0 h-11 w-11" aria-label={L('Șterge căutarea', 'Очистить поиск')} onClick={() => setSearch('')}><X className="h-4 w-4" /></Button>}</div>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3"><div className="min-w-0"><h2 className="font-display text-base">{L('JUCĂTORI', 'ИГРОКИ')}</h2><p className="mt-1 text-xs text-muted-foreground">EX GAMING · {L('Total diamante câștigate', 'Всего выигранных алмазов')}</p></div><span className="flex shrink-0 items-center gap-2 text-sm text-secondary"><Users className="h-5 w-5" aria-hidden />{q.data ? number(q.data.pages[0]?.total ?? 0) : '—'}</span></div>
     </section>
     <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-[max(2rem,env(safe-area-inset-bottom))]" aria-busy={q.isFetching}>
       {q.isError && q.data && <ReadFailure busy={q.isFetching} onRetry={() => q.refetch()}/>}

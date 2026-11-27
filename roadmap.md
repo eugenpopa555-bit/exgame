@@ -1,3 +1,8 @@
+# Wallet search and profile personalization guides
+- [x] Player search shares a row with Back; list close/clear X removed. Existing totals and profile returns unchanged.
+- [x] First-visit, replayable RO/RU own-profile guide explains personal uploads/catalog avatars and catalog backgrounds; both catalog shortcuts work. Background assumed pending clarification.
+- [x] Temporary signed-in player verified both guide stages/catalogs, dismissal after reload/manual replay, loaded player list, real Dorin search result, shared profile open/return and wallet Back; aligned controls/no X/no overflow at 320/390px and desktop. 53 wallet tests pass; build OK. No actual photo/background changed; physical phone unverified.
+
 # EX COMBAT 3D source integration
 - [x] Preserved original Last Zone route/game and an inspected CDN-backed source backup; its administrator-hidden setting remains false. EX COMBAT is a separate visible combat-3d entry following the latest request to add it to Gaming.
 - [x] Preserved real MIT source and reused camera/input/locomotion/movement/hitboxes/muzzle/impact/bone-mount modules; documented provenance. User has no licensed models; installed CC0 clothed Swat/Soldier GLBs with 24 native clips and Kenney weapons/crates. Stylized humans, not photorealistic textured bodies; unverified Barcelo/Mixamo/Sketchfab bytes are not distributed.
