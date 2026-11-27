@@ -200,12 +200,15 @@ function parseMode(raw: any): FfModeStats {
 
 // Simple in-memory cache so repeated profile opens don't burn the provider quota.
 const CACHE_TTL_MS = 30 * 60 * 1000;
+const PARTIAL_TTL_MS = 2 * 60 * 1000;
 const cache = new Map<string, { at: number; value: unknown }>();
 async function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.value as T;
   const value = await load();
-  if (value !== null) cache.set(key, { at: Date.now(), value });
+  // A profile whose career stats failed is kept only briefly, so stats return soon after the provider recovers.
+  const partial = value !== null && typeof value === "object" && (value as { br?: unknown }).br === null;
+  if (value !== null) cache.set(key, { at: partial ? Date.now() - CACHE_TTL_MS + PARTIAL_TTL_MS : Date.now(), value });
   return value;
 }
 
