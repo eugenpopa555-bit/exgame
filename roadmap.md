@@ -1,3 +1,8 @@
+# Direct profile spotlight guide
+- [ ] Move help to the right edge of the profile clan bar.
+- [ ] Replace the centered guide with a dimmed, target-only avatar then background flow; cancelled/failed choices retain the current step.
+- [ ] Verify real authenticated selections, upload, blocked background controls, completion/replay and mobile/desktop placement.
+
 # Wallet search and profile personalization guides
 - [x] Player search shares a row with Back; list close/clear X removed. Existing totals and profile returns unchanged.
 - [x] First-visit, replayable RO/RU own-profile guide explains personal uploads/catalog avatars and catalog backgrounds; both catalog shortcuts work. Background assumed pending clarification.
