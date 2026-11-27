@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '@/lib/i18n';
+import { createFlameAudio, type FlameAudio } from '@/lib/flame-audio';
 import flame from '@/assets/activity-flame.png';
 import continuous from '@/assets/activity-flame-continuous.mp4.asset.json';
 
@@ -22,6 +23,7 @@ export function FlameMascot({ active }: { active: boolean }) {
   const [reduced, setReduced] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
+  const audio = useRef<FlameAudio | null>(null);
   const scene = scenes[index % scenes.length] ?? scenes[0];
   const playing = active && visible && !reduced;
   const syncScene = () => {
@@ -44,6 +46,16 @@ export function FlameMascot({ active }: { active: boolean }) {
     else player.pause();
     return () => player.pause();
   }, [playing]);
+  // Sound belongs to the flame page only: it starts with the animation and stops the moment the page is left.
+  useEffect(() => {
+    if (!playing) return;
+    try { audio.current ??= createFlameAudio(); } catch { audio.current = null; }
+    const sound = audio.current;
+    sound?.start();
+    return () => sound?.stop();
+  }, [playing]);
+  useEffect(() => { if (playing) audio.current?.cue(scene.id); }, [playing, index, scene.id]);
+  useEffect(() => () => { audio.current?.dispose(); audio.current = null; }, []);
 
   return <div className={`activity-flame-stage ${playing ? '' : 'activity-flame-still'}`} data-flame-scene={scene.id}>
     <div className="activity-flame-speech-space">

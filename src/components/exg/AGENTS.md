@@ -13,6 +13,7 @@
 ## Seasonal presentation
 - Shared winter selectors and a pointer-inert atmosphere decorate existing surfaces; why: seasonal visuals must not alter access, content, click targets or layout dimensions.
 - FlameMascot keeps one CDN-hosted blended-loop video mounted, syncing localized speech to media time independently of calendar data; no per-scene source swaps, whole-image transforms or fake gem overlays, pause off-page/hidden and respect reduced motion so decoration never creates rewards or background work.
+- Flame sounds are procedural (`src/lib/flame-audio.ts`), start with the flame page without a toggle and stop/suspend when it is left; why: the owner wants sound only on that page, and no audio may leak into other screens.
 
 ## Social playback
 - SocialMedia uses one disposable browser playback controller for viewport, visibility and pause intent; why: competing play/pause effects freeze tall previews and stories after gestures or backgrounding.
