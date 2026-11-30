@@ -1,4 +1,5 @@
 # Varied Telegram greetings
+- [ ] Extend images to morning, afternoon and evening: awaiting owner's choice between recurring automatic generation (credit usage) and prepared rotating images; hold generation and recurring spending until answered.
 - [x] Rotate 12 morning and 7 daytime/evening RO/RU Telegram wishes by queued Chisinau date, with 3 rotating app-owned morning photographs; schedules, authorization and other alerts remain unchanged. All 15 targeted tests pass and build OK; public photo download verified. No real Telegram message sent; published delivery requires publication.
 
 # Direct profile spotlight guide
