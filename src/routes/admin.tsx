@@ -27,6 +27,7 @@ import {
 import { Brand, LangSwitch } from "@/components/exg/AppFrame";
 import { btnGhost, btnSm, field } from "@/components/exg/ui";
 import { SponsorsAdmin } from "@/components/exg/SponsorsAdmin";
+import { SupportAdmin } from "@/components/exg/SupportAdmin";
 import { ShopAdmin } from "@/components/exg/ShopAdmin";
 import { PurchaseHistory } from '@/components/exg/PurchaseHistory';
 import { GameScheduleAdmin } from "@/components/exg/GameScheduleAdmin";
@@ -61,7 +62,7 @@ export const Route = createFileRoute("/admin")({
   component: Admin,
 });
 
-const TABS = ["admin_hero", "admin_notifications", "admin_apps", "admin_round", "admin_winners", "admin_users", "admin_resets", "admin_reports", "admin_rules", "admin_logs", "admin_sponsors", "admin_shop", "admin_transactions", "admin_games", "admin_prizes", "admin_activity", "admin_ffkeys"] as const;
+const TABS = ["admin_hero", "admin_notifications", "admin_apps", "admin_round", "admin_winners", "admin_users", "admin_resets", "admin_support", "admin_reports", "admin_rules", "admin_logs", "admin_sponsors", "admin_shop", "admin_transactions", "admin_games", "admin_prizes", "admin_activity", "admin_ffkeys"] as const;
 
 function Admin() {
   const { t, lang } = useI18n();
@@ -89,7 +90,7 @@ function Admin() {
           <nav className="mb-4 flex gap-2 overflow-x-auto pb-1">
             {TABS.map((k) => (
               <button key={k} onClick={() => setTab(k)} className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${tab === k ? "bg-primary text-primary-foreground" : "border border-border"}`}>
-                {k === 'admin_ffkeys' ? (lang === 'ru' ? 'Ключи Free Fire' : 'Chei Free Fire') : k === 'admin_prizes' ? (lang === 'ru' ? 'Победители игр' : 'Câștigători jocuri') : k === 'admin_activity' ? (lang === 'ru' ? 'Календарь · Запросы' : 'Calendar · Revendicări') : k === 'admin_transactions' ? (lang === 'ru' ? 'Транзакции Xsolla' : 'Tranzacții Xsolla') : k === "admin_notifications" ? (lang === "ru" ? "Уведомления" : "Notificări") : k === "admin_sponsors" ? (lang === "ru" ? "Информация" : "Informații") : t(k as Key)}
+                {k === 'admin_support' ? (lang === 'ru' ? 'Поддержка' : 'Suport') : k === 'admin_ffkeys' ? (lang === 'ru' ? 'Ключи Free Fire' : 'Chei Free Fire') : k === 'admin_prizes' ? (lang === 'ru' ? 'Победители игр' : 'Câștigători jocuri') : k === 'admin_activity' ? (lang === 'ru' ? 'Календарь · Запросы' : 'Calendar · Revendicări') : k === 'admin_transactions' ? (lang === 'ru' ? 'Транзакции Xsolla' : 'Tranzacții Xsolla') : k === "admin_notifications" ? (lang === "ru" ? "Уведомления" : "Notificări") : k === "admin_sponsors" ? (lang === "ru" ? "Информация" : "Informații") : t(k as Key)}
               </button>
             ))}
           </nav>
@@ -101,6 +102,7 @@ function Admin() {
           {tab === "admin_winners" && <WinnersTab />}
           {tab === "admin_users" && <UsersTab />}
           {tab === "admin_resets" && <ResetsTab />}
+          {tab === 'admin_support' && <SupportAdmin />}
           {tab === "admin_reports" && <><ChatReportsAdmin /><SocialModeration /><ReportsTab /></>}
           {tab === "admin_rules" && <RulesTab />}
           {tab === "admin_logs" && <LogsTab />}

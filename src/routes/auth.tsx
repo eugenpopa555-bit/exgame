@@ -1,4 +1,5 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Headset } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
@@ -145,9 +146,14 @@ function AuthPage() {
             )}
             <input className={field} type="password" autoComplete="current-password" required minLength={6} placeholder={t("passwordPh")} value={pw} onChange={(e) => setPw(e.target.value)} autoFocus={!!savedUid} />
             <button className={btn} disabled={busy}>{busy ? t("loading") : t("enter")}</button>
-            <button type="button" className="w-full text-center text-sm text-secondary" onClick={() => setTab("forgot")}>
-              {lang === "ru" ? "Забыли пароль?" : "Ai uitat parola?"}
-            </button>
+            <div className="flex items-center justify-between gap-3 text-sm text-secondary">
+              <button type="button" onClick={() => setTab("forgot")}>
+                {lang === "ru" ? "Забыли пароль?" : "Ai uitat parola?"}
+              </button>
+              <Link to="/suport" className="inline-flex items-center gap-1.5 font-semibold">
+                <Headset className="h-4 w-4" />{lang === "ru" ? "Поддержка" : "Suport"}
+              </Link>
+            </div>
           </form>
         ) : (
           <form onSubmit={submit} className="glass-card space-y-3 p-5">

@@ -2892,6 +2892,101 @@ export type Database = {
           },
         ]
       }
+      support_messages: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          image_path: string | null
+          kind: string
+          sender: string
+          ticket_id: string
+        }
+        Insert: {
+          body?: string
+          created_at?: string
+          id?: string
+          image_path?: string | null
+          kind?: string
+          sender: string
+          ticket_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          image_path?: string | null
+          kind?: string
+          sender?: string
+          ticket_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_messages_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "support_tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      support_tickets: {
+        Row: {
+          admin_id: string | null
+          ai_replies: number
+          code: string | null
+          code_attempts: number
+          code_expires_at: string | null
+          created_at: string
+          ff_uid: string
+          id: string
+          images: number
+          ip_hash: string | null
+          lang: string
+          nickname: string | null
+          secret_hash: string
+          status: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          admin_id?: string | null
+          ai_replies?: number
+          code?: string | null
+          code_attempts?: number
+          code_expires_at?: string | null
+          created_at?: string
+          ff_uid: string
+          id?: string
+          images?: number
+          ip_hash?: string | null
+          lang?: string
+          nickname?: string | null
+          secret_hash: string
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          admin_id?: string | null
+          ai_replies?: number
+          code?: string | null
+          code_attempts?: number
+          code_expires_at?: string | null
+          created_at?: string
+          ff_uid?: string
+          id?: string
+          images?: number
+          ip_hash?: string | null
+          lang?: string
+          nickname?: string | null
+          secret_hash?: string
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       telegram_deliveries: {
         Row: {
           attempts: number
@@ -3838,6 +3933,14 @@ export type Database = {
       start_verified_robot: {
         Args: { _caller: string; _initial: Json }
         Returns: Json
+      }
+      support_consume_code: {
+        Args: { _code: string; _secret: string; _ticket: string }
+        Returns: Json
+      }
+      support_issue_code: {
+        Args: { _admin: string; _code: string; _ticket: string }
+        Returns: string
       }
       sync_verified_captain: {
         Args: { _captain: string; _clan: string }

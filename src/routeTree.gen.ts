@@ -23,6 +23,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ShopRouteImport } from './routes/shop'
 import { Route as StergereContRouteImport } from './routes/stergere-cont'
 import { Route as StiriRouteImport } from './routes/stiri'
+import { Route as SuportRouteImport } from './routes/suport'
 import { Route as TurneuRouteImport } from './routes/turneu'
 import { Route as ClanIdRouteImport } from './routes/clan.$id'
 import { Route as GamingIndexRouteImport } from './routes/gaming.index'
@@ -122,6 +123,11 @@ const StergereContRoute = StergereContRouteImport.update({
 const StiriRoute = StiriRouteImport.update({
   id: '/stiri',
   path: '/stiri',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SuportRoute = SuportRouteImport.update({
+  id: '/suport',
+  path: '/suport',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TurneuRoute = TurneuRouteImport.update({
@@ -295,6 +301,7 @@ export interface FileRoutesByFullPath {
   '/shop': typeof ShopRoute
   '/stergere-cont': typeof StergereContRoute
   '/stiri': typeof StiriRouteWithChildren
+  '/suport': typeof SuportRoute
   '/turneu': typeof TurneuRoute
   '/clan/$id': typeof ClanIdRoute
   '/gaming/combat-3d': typeof GamingCombat3dRoute
@@ -340,6 +347,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/shop': typeof ShopRoute
   '/stergere-cont': typeof StergereContRoute
+  '/suport': typeof SuportRoute
   '/turneu': typeof TurneuRoute
   '/clan/$id': typeof ClanIdRoute
   '/gaming/combat-3d': typeof GamingCombat3dRoute
@@ -387,6 +395,7 @@ export interface FileRoutesById {
   '/shop': typeof ShopRoute
   '/stergere-cont': typeof StergereContRoute
   '/stiri': typeof StiriRouteWithChildren
+  '/suport': typeof SuportRoute
   '/turneu': typeof TurneuRoute
   '/clan/$id': typeof ClanIdRoute
   '/gaming/combat-3d': typeof GamingCombat3dRoute
@@ -435,6 +444,7 @@ export interface FileRouteTypes {
     | '/shop'
     | '/stergere-cont'
     | '/stiri'
+    | '/suport'
     | '/turneu'
     | '/clan/$id'
     | '/gaming/combat-3d'
@@ -480,6 +490,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/shop'
     | '/stergere-cont'
+    | '/suport'
     | '/turneu'
     | '/clan/$id'
     | '/gaming/combat-3d'
@@ -526,6 +537,7 @@ export interface FileRouteTypes {
     | '/shop'
     | '/stergere-cont'
     | '/stiri'
+    | '/suport'
     | '/turneu'
     | '/clan/$id'
     | '/gaming/combat-3d'
@@ -573,6 +585,7 @@ export interface RootRouteChildren {
   ShopRoute: typeof ShopRoute
   StergereContRoute: typeof StergereContRoute
   StiriRoute: typeof StiriRouteWithChildren
+  SuportRoute: typeof SuportRoute
   TurneuRoute: typeof TurneuRoute
   ClanIdRoute: typeof ClanIdRoute
   GamingCombat3dRoute: typeof GamingCombat3dRoute
@@ -699,6 +712,13 @@ declare module '@tanstack/react-router' {
       path: '/stiri'
       fullPath: '/stiri'
       preLoaderRoute: typeof StiriRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/suport': {
+      id: '/suport'
+      path: '/suport'
+      fullPath: '/suport'
+      preLoaderRoute: typeof SuportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/turneu': {
@@ -945,6 +965,7 @@ const rootRouteChildren: RootRouteChildren = {
   ShopRoute: ShopRoute,
   StergereContRoute: StergereContRoute,
   StiriRoute: StiriRouteWithChildren,
+  SuportRoute: SuportRoute,
   TurneuRoute: TurneuRoute,
   ClanIdRoute: ClanIdRoute,
   GamingCombat3dRoute: GamingCombat3dRoute,
