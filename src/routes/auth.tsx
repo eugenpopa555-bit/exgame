@@ -12,6 +12,7 @@ import { ForgotPassword } from "@/components/exg/ForgotPassword";
 import { btn, field } from "@/components/exg/ui";
 import { Button } from "@/components/ui/button";
 import { defaultAvatarUrl, type AvatarChoice } from "@/lib/default-avatars";
+import { takeRecoveryCodeIntent } from "@/lib/account-scan";
 
 const REGIONS = ["EU", "IND", "BR", "SG", "RU", "ID", "TW", "US", "VN", "TH", "ME", "PK", "CIS", "BD", "NA", "SAC"];
 
@@ -83,6 +84,7 @@ function AuthPage() {
       setUid(s);
       setTab("login");
     }
+    if (takeRecoveryCodeIntent()) setTab("forgot");
     signInFromDevice();
   }, []);
 
@@ -146,7 +148,7 @@ function AuthPage() {
             )}
             <input className={field} type="password" autoComplete="current-password" required minLength={6} placeholder={t("passwordPh")} value={pw} onChange={(e) => setPw(e.target.value)} autoFocus={!!savedUid} />
             <button className={btn} disabled={busy}>{busy ? t("loading") : t("enter")}</button>
-            <div className="flex items-center justify-between gap-3 text-sm text-secondary">
+            <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-2 text-sm text-secondary">
               <button type="button" onClick={() => setTab("forgot")}>
                 {lang === "ru" ? "Забыли пароль?" : "Ai uitat parola?"}
               </button>

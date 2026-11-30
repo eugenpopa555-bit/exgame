@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Bot, Check, Copy, Headset, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Bot, Check, Copy, Headset, KeyRound, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/lib/i18n';
@@ -13,13 +13,15 @@ import { completeSupportRecovery, openSupportTicket, readSupportTicket, requestS
 import { ChatComposer } from './ChatComposer';
 import { ReadFailure } from './ReadFailure';
 import { field } from './ui';
+import { askRecoveryCode, readConfirmedAccount, saveConfirmedAccount, type ScanAccount } from '@/lib/account-scan';
+import { AccountScanner, ConfirmedAccount } from './AccountScanner';
 
 type Saved = { ticketId: string; secret: string; uid: string };
 
 const TXT = {
   ro: {
     title: 'Suport', ai: 'Asistent AI', waiting: 'Se caută un om…', human: 'Suport real conectat', closed: 'Conversație închisă',
-    intro: 'Scrie ID-ul tău Free Fire și vorbește cu asistentul nostru. Dacă nu te descurci, poți cere un om din echipă.',
+    intro: 'Scrie ID-ul tău Free Fire, îți găsim contul și vorbești cu asistentul nostru. Dacă nu te descurci, poți cere un om din echipă.',
     start: 'Începe conversația', limit: 'Prea multe încercări. Mai încearcă puțin mai târziu.', askHuman: 'Cere suport uman',
     youLabel: 'Tu', aiLabel: 'Asistent AI', adminLabel: 'Suport real', typing: 'Asistentul scrie…',
     code: 'Codul tău de recuperare', copy: 'Copiază', copied: 'Copiat', valid: 'Valabil încă', expired: 'Codul a expirat. Cere suportului un cod nou.',
@@ -30,7 +32,7 @@ const TXT = {
   },
   ru: {
     title: 'Поддержка', ai: 'ИИ-ассистент', waiting: 'Ищем оператора…', human: 'Оператор на связи', closed: 'Чат закрыт',
-    intro: 'Введите свой ID Free Fire и напишите ассистенту. Если не получится — позовите человека из команды.',
+    intro: 'Введите свой ID Free Fire — найдём аккаунт, и можно писать ассистенту. Если не получится — позовите человека из команды.',
     start: 'Начать чат', limit: 'Слишком много попыток. Попробуйте позже.', askHuman: 'Позвать оператора',
     youLabel: 'Вы', aiLabel: 'ИИ-ассистент', adminLabel: 'Оператор', typing: 'Ассистент печатает…',
     code: 'Ваш код восстановления', copy: 'Скопировать', copied: 'Скопировано', valid: 'Действует ещё', expired: 'Код истёк. Попросите у поддержки новый.',
@@ -66,6 +68,8 @@ export function SupportChat() {
   const [uid, setUid] = useState('');
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  const [account, setAccount] = useState<ScanAccount | null>(null);
+  const [scanning, setScanning] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const [deadline, setDeadline] = useState<{ value: string; at: number } | null>(null);
   const [seconds, setSeconds] = useState(0);
@@ -80,7 +84,11 @@ export function SupportChat() {
     try {
       const raw = localStorage.getItem(SUPPORT_STORE);
       if (raw) setSaved(JSON.parse(raw) as Saved);
-      else setUid(getSavedUid() ?? '');
+      else {
+        const confirmed = readConfirmedAccount();
+        if (confirmed) { setAccount(confirmed); setUid(confirmed.uid); }
+        else setUid(getSavedUid() ?? '');
+      }
     } catch { /* start fresh */ }
     setLoaded(true);
   }, []);
@@ -111,11 +119,12 @@ export function SupportChat() {
   useEffect(() => { setCopied(false); }, [deadline?.value]);
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [messages.length, busy, seconds > 0]);
 
-  const reset = () => { localStorage.removeItem(SUPPORT_STORE); setSaved(null); setUid(getSavedUid() ?? ''); setCode(''); setPw(''); setPw2(''); };
+  const reset = () => { localStorage.removeItem(SUPPORT_STORE); setSaved(null); setAccount(readConfirmedAccount()); setUid(readConfirmedAccount()?.uid ?? getSavedUid() ?? ''); setCode(''); setPw(''); setPw2(''); };
   const refresh = () => client.invalidateQueries({ queryKey: key });
 
   const start = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (!account) { if (uid.length >= 5) setScanning(true); return; }
     setBusy(true);
     try {
       const result = await open({ data: { uid, lang: ru ? 'ru' : 'ro' } });
@@ -205,9 +214,16 @@ export function SupportChat() {
         <form onSubmit={start} className="glass-card space-y-3 p-5">
           <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-primary/15 text-primary"><Headset className="h-7 w-7" /></div>
           <p className="text-center text-sm text-muted-foreground">{L.intro}</p>
-          <input className={field} inputMode="numeric" required minLength={5} maxLength={20} placeholder="Free Fire ID" aria-label="Free Fire ID" value={uid} onChange={(e) => setUid(e.target.value.replace(/\D/g, ''))} />
-          <Button className="w-full" disabled={busy || uid.length < 5}>{busy ? '…' : L.start}</Button>
+          {account ? <>
+            <ConfirmedAccount account={account} onChange={() => { saveConfirmedAccount(null); setAccount(null); }} />
+            <Button className="w-full" disabled={busy}><Headset className="h-4 w-4" />{busy ? '…' : L.start}</Button>
+            <Button asChild type="button" variant="outline" className="w-full"><Link to="/auth" search={{ next: undefined }} onClick={askRecoveryCode}><KeyRound className="h-4 w-4" />{ru ? 'Запросить код' : 'Cere cod'}</Link></Button>
+          </> : <>
+            <input className={field} inputMode="numeric" required minLength={5} maxLength={15} placeholder="Free Fire ID" aria-label="Free Fire ID" value={uid} onChange={(e) => setUid(e.target.value.replace(/\D/g, ''))} />
+            <Button className="w-full" disabled={uid.length < 5}>{ru ? 'Найти аккаунт' : 'Caută contul'}</Button>
+          </>}
         </form>
+        {scanning && <AccountScanner uid={uid} onClose={() => setScanning(false)} onConfirm={(found) => { saveConfirmedAccount(found); setAccount(found); setUid(found.uid); setScanning(false); }} />}
       </main>
     </div>
   );

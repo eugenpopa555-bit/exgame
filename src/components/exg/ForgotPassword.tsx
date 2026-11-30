@@ -8,7 +8,10 @@ import { btn, field } from "./ui";
 import { Button } from '@/components/ui/button';
 import { requestTelegramReset } from '@/lib/password-recovery.functions';
 import { copiedRecoveryCode, recoverySeconds } from '@/lib/password-recovery';
-import { ClipboardPaste } from 'lucide-react';
+import { ClipboardPaste, Headset } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
+import { readConfirmedAccount, saveConfirmedAccount, type ScanAccount } from '@/lib/account-scan';
+import { AccountScanner, ConfirmedAccount } from './AccountScanner';
 
 const STORE = "exg-reset-request";
 type Saved = { requestId: string; secret: string; uid: string; expiresAt?: string; mode?: 'telegram' | 'admin' };
@@ -68,8 +71,13 @@ export function ForgotPassword({ initialUid, onBack }: { initialUid: string; onB
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
   const [busy, setBusy] = useState(false);
+  const [account, setAccount] = useState<ScanAccount | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const changeAccount = () => { saveConfirmedAccount(null); setAccount(null); };
 
   useEffect(() => {
+    const confirmed = readConfirmedAccount();
+    if (confirmed) { setAccount(confirmed); setUid(confirmed.uid); }
     try {
       const raw = localStorage.getItem(STORE);
       if (raw) {
@@ -171,7 +179,8 @@ export function ForgotPassword({ initialUid, onBack }: { initialUid: string; onB
   return (
     <div className="glass-card space-y-3 p-5">
       <h1 className="text-xl">🔑 {L.title}</h1>
-      {status === 'idle' && <div className="grid grid-cols-2 gap-2">
+      {scanning && <AccountScanner uid={uid} onClose={() => setScanning(false)} onConfirm={(found) => { saveConfirmedAccount(found); setAccount(found); setUid(found.uid); setScanning(false); }} />}
+      {status === 'idle' && account && <div className="grid grid-cols-2 gap-2">
         <Button type="button" variant={mode === 'telegram' ? 'default' : 'outline'} onClick={() => setMode('telegram')}>Telegram</Button>
         <Button type="button" variant={mode === 'admin' ? 'default' : 'outline'} onClick={() => setMode('admin')}>{lang === 'ru' ? 'Администратор' : 'Administrator'}</Button>
       </div>}
@@ -208,11 +217,18 @@ export function ForgotPassword({ initialUid, onBack }: { initialUid: string; onB
           <p className="text-sm text-muted-foreground">{L.waiting}</p>
           <button type="button" className="text-xs text-secondary" onClick={reset}>{L.again}</button>
         </div>
+      ) : !account ? (
+        <form onSubmit={(e) => { e.preventDefault(); if (uid.length >= 5) setScanning(true); }} className="space-y-3">
+          <p className="text-sm text-muted-foreground">{status === "rejected" ? L.rejected : status === "expired" ? L.expired : lang === 'ru' ? 'Введите свой ID Free Fire — мы найдём твой аккаунт в EX GAMING.' : 'Scrie ID-ul tău Free Fire și îți căutăm contul în EX GAMING.'}</p>
+          <input className={field} inputMode="numeric" required minLength={5} maxLength={15} placeholder={t("ffId")} aria-label={t("ffId")} value={uid} onChange={(e) => setUid(e.target.value.replace(/\D/g, ""))} />
+          <Button className="w-full" disabled={uid.length < 5}>{lang === 'ru' ? 'Найти аккаунт' : 'Caută contul'}</Button>
+        </form>
       ) : (
         <form onSubmit={send} className="space-y-3">
+          <ConfirmedAccount account={account} onChange={changeAccount} />
           <p className="text-sm text-muted-foreground">{status === "rejected" ? L.rejected : status === "expired" ? L.expired : mode === 'telegram' ? (lang === 'ru' ? 'Код отправляется только в Telegram, подключённый заранее. Он действует 60 секунд. Без Telegram выберите администратора.' : 'Codul se trimite doar pe Telegram conectat anterior contului. Expiră după 60 de secunde. Fără Telegram, alege Administrator.') : L.hint}</p>
-          <input className={field} inputMode="numeric" required minLength={5} placeholder={t("ffId")} value={uid} onChange={(e) => setUid(e.target.value.replace(/\D/g, ""))} />
           <Button className="w-full" disabled={busy}>{busy ? t("loading") : mode === 'telegram' ? (lang === 'ru' ? 'Отправить код в Telegram' : 'Trimite cod pe Telegram') : L.send}</Button>
+          <Button asChild type="button" variant="outline" className="w-full"><Link to="/suport"><Headset className="h-4 w-4" />{lang === 'ru' ? 'Написать в поддержку' : 'Intră la suport'}</Link></Button>
           {status !== 'idle' && <Button type="button" variant="ghost" className="w-full" onClick={reset}>{L.again}</Button>}
         </form>
       )}

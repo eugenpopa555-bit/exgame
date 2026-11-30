@@ -897,3 +897,17 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
   background: var(--background);
   color: var(--foreground);
 }
+
+/* Account scanner shown before password recovery and support. */
+.account-scan { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: color-mix(in oklch, var(--background) 78%, transparent); backdrop-filter: blur(6px); animation: account-scan-in .25s ease-out; }
+.account-scan-panel { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 400px; max-height: 100%; overflow-y: auto; }
+.account-scan-window { position: relative; height: min(330px, 46dvh); overflow: hidden; border: 1px solid color-mix(in oklch, var(--secondary) 55%, transparent); background: color-mix(in oklch, var(--background) 70%, transparent); mask-image: linear-gradient(to bottom, transparent, black 14%, black 86%, transparent); }
+.account-scan-reel { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 0; animation: account-scan-reel linear infinite; }
+.account-scan-reel > li { padding-bottom: 0; }
+.account-scan-beam { position: absolute; inset-inline: 0; top: 0; height: 3px; background: var(--secondary); box-shadow: 0 0 18px 6px color-mix(in oklch, var(--secondary) 60%, transparent); animation: account-scan-beam 1.3s ease-in-out infinite alternate; }
+.account-scan-bar { height: 10px; overflow: hidden; border: 1px solid color-mix(in oklch, var(--secondary) 55%, transparent); border-radius: 999px; background: color-mix(in oklch, var(--background) 60%, transparent); }
+.account-scan-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--primary), var(--secondary)); transition: width .12s linear; }
+@keyframes account-scan-in { from { opacity: 0; } }
+@keyframes account-scan-reel { to { transform: translateY(-50%); } }
+@keyframes account-scan-beam { to { top: calc(100% - 3px); } }
+@media (prefers-reduced-motion: reduce) { .account-scan, .account-scan-reel, .account-scan-beam { animation: none; } .account-scan-beam { display: none; } }
