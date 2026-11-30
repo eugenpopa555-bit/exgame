@@ -911,3 +911,24 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 @keyframes account-scan-reel { to { transform: translateY(-50%); } }
 @keyframes account-scan-beam { to { top: calc(100% - 3px); } }
 @media (prefers-reduced-motion: reduce) { .account-scan, .account-scan-reel, .account-scan-beam { animation: none; } .account-scan-beam { display: none; } }
+/* Found: the player's own card is circled, the screen darkens, then the profile appears. */
+.account-scan[data-phase="lock"] { animation: account-scan-dark .45s ease-in 1.45s both; }
+.account-scan[data-phase="found"] { background: color-mix(in oklch, var(--background) 96%, transparent); }
+.account-scan-lock { display: flex; flex-direction: column; gap: 18px; animation: account-scan-out .4s ease-in 1.5s both; }
+.account-scan-lock-title { text-align: center; font-family: var(--font-display); font-size: 20px; color: var(--gold); text-shadow: 0 0 14px color-mix(in oklch, var(--gold) 70%, transparent); animation: account-scan-pop .35s ease-out .75s both; }
+.account-scan-target { position: relative; margin: 0 8px; animation: account-scan-pop .3s ease-out both; }
+.account-scan-ring { position: absolute; inset: -9px; pointer-events: none; filter: drop-shadow(0 0 8px var(--gold)); }
+.account-scan-ring i { position: absolute; background: var(--gold); animation: account-scan-draw .2s linear both; }
+.account-scan-ring i:nth-child(1) { top: 0; left: 0; right: 0; height: 3px; transform-origin: left; animation-delay: .15s; }
+.account-scan-ring i:nth-child(2) { top: 0; right: 0; bottom: 0; width: 3px; transform-origin: top; animation-delay: .35s; }
+.account-scan-ring i:nth-child(3) { bottom: 0; left: 0; right: 0; height: 3px; transform-origin: right; animation-delay: .55s; }
+.account-scan-ring i:nth-child(4) { top: 0; left: 0; bottom: 0; width: 3px; transform-origin: bottom; animation-delay: .75s; }
+.account-scan-reveal { animation: account-scan-pop .45s ease-out both; }
+.account-scan-ring i:nth-child(odd) { animation-name: account-scan-draw-x; }
+.account-scan-ring i:nth-child(even) { animation-name: account-scan-draw-y; }
+@keyframes account-scan-draw-x { from { transform: scaleX(0); } }
+@keyframes account-scan-draw-y { from { transform: scaleY(0); } }
+@keyframes account-scan-pop { from { opacity: 0; transform: scale(.94); } }
+@keyframes account-scan-out { to { opacity: 0; transform: scale(1.04); } }
+@keyframes account-scan-dark { to { background: color-mix(in oklch, var(--background) 96%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .account-scan[data-phase="lock"], .account-scan-lock, .account-scan-lock-title, .account-scan-target, .account-scan-ring i, .account-scan-reveal { animation: none; } }
