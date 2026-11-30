@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { authenticateCronRequest } from '@/integrations/supabase/cron-auth';
 import { gameAnnouncementImage, gamingAlertImage, gamingAlertPath, promotedGame } from '@/lib/gaming-alerts';
 import { announcementLink } from '@/lib/announcements';
+import { telegramGreeting } from '@/lib/telegram-greetings';
 
 export const Route = createFileRoute('/api/public/jobs/telegram-alerts')({
   server: { handlers: { POST: async ({ request }) => {
@@ -99,7 +100,13 @@ export const Route = createFileRoute('/api/public/jobs/telegram-alerts')({
             photo = signed.signedUrl;
           }
         }
-        const text = item.lang === 'ru' ? item.body_ru : item.body_ro;
+        let text = item.lang === 'ru' ? item.body_ru : item.body_ro;
+        if (media.notification_id && media.destination_path === '/gaming' && gamingAlertImage(media.public_image_url)) {
+          const queued = await db.from('notifications').select('created_at').eq('id', media.notification_id).eq('user_id', media.user_id).single();
+          if (queued.error || !queued.data) throw new Error('Greeting date unavailable');
+          const greeting = telegramGreeting(media.public_image_url, text, item.lang, queued.data.created_at);
+          if (greeting) { text = greeting.text; photo = greeting.photo; }
+        }
         const response = await fetch(`https://connector-gateway.lovable.dev/telegram/${photo ? 'sendPhoto' : 'sendMessage'}`, {
           method: 'POST', signal: AbortSignal.timeout(8000),
           headers: { Authorization: `Bearer ${appKey}`, 'X-Connection-Api-Key': key, 'Content-Type': 'application/json' },

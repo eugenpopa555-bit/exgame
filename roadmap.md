@@ -1,3 +1,6 @@
+# Varied Telegram greetings
+- [x] Rotate 12 morning and 7 daytime/evening RO/RU Telegram wishes by queued Chisinau date, with 3 rotating app-owned morning photographs; schedules, authorization and other alerts remain unchanged. All 15 targeted tests pass and build OK; public photo download verified. No real Telegram message sent; published delivery requires publication.
+
 # Direct profile spotlight guide
 - [x] Help now sits at the right edge of the own-profile clan bar, without the extra row below the profile.
 - [x] Original avatar square and background control are spotlighted on a dimmed page; other clicks/keyboard navigation are blocked. Picker cancellation preserves progress; only confirmed selections or a confirmed personal-photo save advance the guide.
