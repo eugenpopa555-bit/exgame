@@ -1,3 +1,6 @@
+# Media on separate services (owner's decision Dec 1)
+- [ ] Waiting on the owner's Cloudinary credentials (free account he creates): cloud name, API key, API secret. Then: signed uploads and secured delivery for private chat photos/videos, a separate folder for public post media with thumbnails/compression/optimized video, move the existing 6 chat and 9 post files, test each service separately. Nothing built yet.
+
 # Full technical audit (Dec 1)
 - [x] Hidden fault fixed: the hourly clan check was cut off by the scheduler after about 5 s on every run for at least 2 days (two clans unchecked since Nov 26/29); each run now does a bounded slice (2 oldest clans + 4 players, more players while under 2 s). Needs publishing; not yet observed on the live schedule.
 - [x] Load on Mini, read-only, 12 s stages, 0 failures in 128,162 requests: 100 users page 1,732 req/s p95 115 ms, data 860 req/s p95 153 ms; 250 users page 3,176 / 190 ms, data 901 / 325 ms; 500 users page 2,775 / 314 ms, data 869 / 768 ms. Data reads plateau near 870-900 req/s. 1,000+ not tested; writes, sign-in, live chat and calls not load tested.
