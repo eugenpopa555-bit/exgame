@@ -16,6 +16,8 @@ import outgoing from '@/assets/call-outgoing.mp3.asset.json';
 import incoming from '@/assets/call-incoming.mp3.asset.json';
 
 const Context = createContext<{ start: (peer: string, kind?: 'audio' | 'video') => void; busy: boolean }>({ start: () => {}, busy: false });
+const IDLE_CALL_POLL_MS = 15_000;
+
 export const useVoiceCalls = () => useContext(Context);
 
 export function VoiceCallsProvider({ children }: { children: ReactNode }) {
@@ -79,10 +81,10 @@ export function VoiceCallsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!userId) { finish(); return; }
-    let stopped = false, polling = false;
+    let stopped = false, polling = false, last = 0;
     const poll = async () => {
       if (polling || locked.current) return;
-      polling = true;
+      polling = true; last = Date.now();
       try {
         if (pendingEnd.current) {
           const id = pendingEnd.current;
@@ -102,8 +104,13 @@ export function VoiceCallsProvider({ children }: { children: ReactNode }) {
       finally { polling = false; }
     };
     void poll();
-    const timer = setInterval(() => void poll(), 2500);
-    const channel = supabase.channel(`calls-${userId}-${Date.now()}`).on('postgres_changes', { event: '*', schema: 'public', table: 'voice_calls' }, () => void poll()).subscribe();
+    // Live updates announce calls at once. Idle accounts only keep a slow visible-tab
+    // fallback; the fast rhythm is reserved for a call in progress.
+    const timer = setInterval(() => {
+      const active = !!current.current || !!pendingEnd.current;
+      if (active || (document.visibilityState === 'visible' && Date.now() - last >= IDLE_CALL_POLL_MS)) void poll();
+    }, 2500);
+    const channel = supabase.channel(`calls-${userId}-${Date.now()}`).on('postgres_changes', { event: '*', schema: 'public', table: 'voice_calls' }, () => void poll()).subscribe(status => { if (status === 'SUBSCRIBED') void poll(); });
     const visible = () => { if (document.visibilityState === 'visible') void poll(); };
     document.addEventListener('visibilitychange', visible);
     return () => { stopped = true; clearInterval(timer); document.removeEventListener('visibilitychange', visible); void supabase.removeChannel(channel); };

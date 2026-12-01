@@ -41,9 +41,10 @@ export function useNotifications() {
     if (!userId) return;
     const ch = supabase
       .channel(`notif-${Math.random().toString(36).slice(2)}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` }, () =>
-        qc.invalidateQueries({ queryKey: ["notifications", userId] }),
-      )
+      .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` }, () => {
+        void qc.invalidateQueries({ queryKey: ["notifications", userId] });
+        void qc.invalidateQueries({ queryKey: ["my-draughts", userId] });
+      })
       .subscribe();
     return () => {
       supabase.removeChannel(ch);
