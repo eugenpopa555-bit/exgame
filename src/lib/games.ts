@@ -33,4 +33,11 @@ export const GAME_CATALOG = [
   },
   { id:'combat-3d',to:'/gaming/combat-3d',titleRo:'EX COMBAT 3D',titleRu:'EX COMBAT 3D',detailRo:'Training 1 VS 1 · Soldați 3D · Fără premii',detailRu:'Тренировка 1 VS 1 · 3D-бойцы · Без призов' },
   { id: 'russian-draughts', to: '/gaming/dame', titleRo: 'EX DAME RUSEȘTI', titleRu: 'EX РУССКИЕ ШАШКИ', detailRo: '1 VS 1 · Gratis · Lobby, chat și spectatori', detailRu: '1 VS 1 · Бесплатно · Лобби, чат и зрители' },
+  { id: 'retakes-io', to: '/gaming/retakes-io', titleRo: 'RETAKES.IO', titleRu: 'RETAKES.IO', detailRo: 'FPS multiplayer · Se deschide pe pagina oficială Y8', detailRu: 'Онлайн-шутер · Открывается на официальной странице Y8' },
 ] as const;
+
+/** Y8 offers only a link (no iframe code) for Retakes.io, so the game opens on its official page. */
+export const RETAKES_OFFICIAL_URL = 'https://ro.y8.com/games/retakes_io';
+/** Thumbnail published by Y8 for linking to the game; hotlinked, never copied. */
+export const RETAKES_COVER_URL = 'https://cdn2.y8.com/cloudimage/415199/file/w380h285_retina_webp-9693321159c8f10346cfee8d63c5cd9b.webp';
+

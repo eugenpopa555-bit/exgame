@@ -4,7 +4,7 @@ import { BackButton } from '@/components/exg/BackButton';
 import { NewYearGarland } from '@/components/exg/NewYearDecor';
 import { WinterSnow } from '@/components/exg/WinterShop';
 import { Button } from '@/components/ui/button';
-import { GAME_CATALOG } from '@/lib/games';
+import { GAME_CATALOG, RETAKES_COVER_URL } from '@/lib/games';
 import { useI18n } from '@/lib/i18n';
 import { useWinter } from '@/lib/season-provider';
 import wheelCover from '@/assets/lucky-wheel-nexus-cover.jpg';
@@ -79,13 +79,15 @@ function GamingCatalog() {
                     ? <img src={combatCover.url} alt={L('EX COMBAT 3D: soldat animat în arena de antrenament', 'EX COMBAT 3D: боец на тренировочной арене')} width={844} height={390} loading="lazy" />
                   : game.id === 'russian-draughts'
                     ? <img src={draughtsCover.url} alt={L('Tabla de dame cu piese albe și negre', 'Шашечная доска с белыми и чёрными шашками')} width={1254} height={1254} loading="lazy" />
+                  : game.id === 'retakes-io'
+                    ? <img src={RETAKES_COVER_URL} alt={L('Retakes.io: FPS multiplayer în browser', 'Retakes.io: многопользовательский шутер в браузере')} width={380} height={285} loading="lazy" />
                 : <span className="game-card-neutral" aria-hidden="true"><RotateCcw /></span>}
           </Link>
           <h3 className="game-card-title">{lang === 'ru' ? game.titleRu : game.titleRo}</h3>
           <p className="game-card-detail">{lang === 'ru' ? game.detailRu : game.detailRo}</p>
           <div className="game-card-community">
             <p className="game-card-count"><Users className="h-4 w-4 shrink-0" aria-hidden /><span>{counts ? `${counts[game.id] ?? 0} ${L('jucători au jucat', 'игроков играли')}` : '—'}</span></p>
-            <GameShare path={game.to} title={lang === 'ru' ? game.titleRu : game.titleRo} image={game.id === 'lucky-wheel' ? wheelCover : game.id === 'piano-tiles' ? pianoCover.url : game.id === 'last-zone' ? lastZoneCover.url : game.id === 'combat-3d' ? combatCover.url : game.id === 'russian-draughts' ? draughtsCover.url : racingCdn.url} />
+            <GameShare path={game.to} title={lang === 'ru' ? game.titleRu : game.titleRo} image={game.id === 'lucky-wheel' ? wheelCover : game.id === 'piano-tiles' ? pianoCover.url : game.id === 'last-zone' ? lastZoneCover.url : game.id === 'combat-3d' ? combatCover.url : game.id === 'russian-draughts' ? draughtsCover.url : game.id === 'retakes-io' ? RETAKES_COVER_URL : racingCdn.url} />
           </div>
           <Button asChild className="game-play">
             <Link to={game.to}>

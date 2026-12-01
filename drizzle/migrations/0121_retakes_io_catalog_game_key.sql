@@ -1,0 +1,3 @@
+ALTER TABLE public.game_schedules DROP CONSTRAINT game_schedules_game_check;
+ALTER TABLE public.game_schedules ADD CONSTRAINT game_schedules_game_check CHECK (game IN ('lucky-wheel','diamond-racing','piano-tiles','last-zone','russian-draughts','combat-3d','retakes-io'));
+INSERT INTO public.game_schedules(game,enabled,visible,mode,reward_mode,always_open) VALUES('retakes-io',true,true,'unlimited','test',true) ON CONFLICT (game) DO NOTHING;

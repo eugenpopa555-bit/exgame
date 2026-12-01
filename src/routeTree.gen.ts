@@ -32,6 +32,7 @@ import { Route as GamingDameRouteImport } from './routes/gaming.dame'
 import { Route as GamingDiamondRacingRouteImport } from './routes/gaming.diamond-racing'
 import { Route as GamingLastZoneRouteImport } from './routes/gaming.last-zone'
 import { Route as GamingPianoTilesRouteImport } from './routes/gaming.piano-tiles'
+import { Route as GamingRetakesIoRouteImport } from './routes/gaming.retakes-io'
 import { Route as GamingRoataNoroculuiRouteImport } from './routes/gaming.roata-norocului'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as KwIdRouteImport } from './routes/kw.$id'
@@ -169,6 +170,11 @@ const GamingLastZoneRoute = GamingLastZoneRouteImport.update({
 const GamingPianoTilesRoute = GamingPianoTilesRouteImport.update({
   id: '/gaming/piano-tiles',
   path: '/gaming/piano-tiles',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GamingRetakesIoRoute = GamingRetakesIoRouteImport.update({
+  id: '/gaming/retakes-io',
+  path: '/gaming/retakes-io',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GamingRoataNoroculuiRoute = GamingRoataNoroculuiRouteImport.update({
@@ -316,6 +322,7 @@ export interface FileRoutesByFullPath {
   '/gaming/diamond-racing': typeof GamingDiamondRacingRoute
   '/gaming/last-zone': typeof GamingLastZoneRoute
   '/gaming/piano-tiles': typeof GamingPianoTilesRoute
+  '/gaming/retakes-io': typeof GamingRetakesIoRoute
   '/gaming/roata-norocului': typeof GamingRoataNoroculuiRoute
   '/invite/$token': typeof InviteTokenRoute
   '/kw/$id': typeof KwIdRoute
@@ -363,6 +370,7 @@ export interface FileRoutesByTo {
   '/gaming/diamond-racing': typeof GamingDiamondRacingRoute
   '/gaming/last-zone': typeof GamingLastZoneRoute
   '/gaming/piano-tiles': typeof GamingPianoTilesRoute
+  '/gaming/retakes-io': typeof GamingRetakesIoRoute
   '/gaming/roata-norocului': typeof GamingRoataNoroculuiRoute
   '/invite/$token': typeof InviteTokenRoute
   '/kw/$id': typeof KwIdRoute
@@ -412,6 +420,7 @@ export interface FileRoutesById {
   '/gaming/diamond-racing': typeof GamingDiamondRacingRoute
   '/gaming/last-zone': typeof GamingLastZoneRoute
   '/gaming/piano-tiles': typeof GamingPianoTilesRoute
+  '/gaming/retakes-io': typeof GamingRetakesIoRoute
   '/gaming/roata-norocului': typeof GamingRoataNoroculuiRoute
   '/invite/$token': typeof InviteTokenRoute
   '/kw/$id': typeof KwIdRoute
@@ -462,6 +471,7 @@ export interface FileRouteTypes {
     | '/gaming/diamond-racing'
     | '/gaming/last-zone'
     | '/gaming/piano-tiles'
+    | '/gaming/retakes-io'
     | '/gaming/roata-norocului'
     | '/invite/$token'
     | '/kw/$id'
@@ -509,6 +519,7 @@ export interface FileRouteTypes {
     | '/gaming/diamond-racing'
     | '/gaming/last-zone'
     | '/gaming/piano-tiles'
+    | '/gaming/retakes-io'
     | '/gaming/roata-norocului'
     | '/invite/$token'
     | '/kw/$id'
@@ -557,6 +568,7 @@ export interface FileRouteTypes {
     | '/gaming/diamond-racing'
     | '/gaming/last-zone'
     | '/gaming/piano-tiles'
+    | '/gaming/retakes-io'
     | '/gaming/roata-norocului'
     | '/invite/$token'
     | '/kw/$id'
@@ -606,6 +618,7 @@ export interface RootRouteChildren {
   GamingDiamondRacingRoute: typeof GamingDiamondRacingRoute
   GamingLastZoneRoute: typeof GamingLastZoneRoute
   GamingPianoTilesRoute: typeof GamingPianoTilesRoute
+  GamingRetakesIoRoute: typeof GamingRetakesIoRoute
   GamingRoataNoroculuiRoute: typeof GamingRoataNoroculuiRoute
   InviteTokenRoute: typeof InviteTokenRoute
   KwIdRoute: typeof KwIdRoute
@@ -789,6 +802,13 @@ declare module '@tanstack/react-router' {
       path: '/gaming/piano-tiles'
       fullPath: '/gaming/piano-tiles'
       preLoaderRoute: typeof GamingPianoTilesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/gaming/retakes-io': {
+      id: '/gaming/retakes-io'
+      path: '/gaming/retakes-io'
+      fullPath: '/gaming/retakes-io'
+      preLoaderRoute: typeof GamingRetakesIoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/gaming/roata-norocului': {
@@ -994,6 +1014,7 @@ const rootRouteChildren: RootRouteChildren = {
   GamingDiamondRacingRoute: GamingDiamondRacingRoute,
   GamingLastZoneRoute: GamingLastZoneRoute,
   GamingPianoTilesRoute: GamingPianoTilesRoute,
+  GamingRetakesIoRoute: GamingRetakesIoRoute,
   GamingRoataNoroculuiRoute: GamingRoataNoroculuiRoute,
   InviteTokenRoute: InviteTokenRoute,
   KwIdRoute: KwIdRoute,

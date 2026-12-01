@@ -32,7 +32,7 @@ describe('Admin game visibility', () => {
     expect(isGameVisible(schedules,'last-zone')).toBe(false);
     expect(isGameVisible(schedules,'combat-3d')).toBe(true);
   });
-  it.each(['diamond-racing', 'lucky-wheel', 'piano-tiles', 'last-zone', 'russian-draughts','combat-3d'] as const)('hides %s independently', game => {
+  it.each(['diamond-racing', 'lucky-wheel', 'piano-tiles', 'last-zone', 'russian-draughts','combat-3d','retakes-io'] as const)('hides %s independently', game => {
     expect(isGameVisible([makeSchedule(game, false)], game)).toBe(false);
     expect(isGameVisible([makeSchedule(game, true)], game)).toBe(true);
   });
