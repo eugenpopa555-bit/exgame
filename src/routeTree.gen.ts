@@ -40,6 +40,7 @@ import { Route as KwroomIdRouteImport } from './routes/kwroom.$id'
 import { Route as PiesaIdRouteImport } from './routes/piesa.$id'
 import { Route as PlayerUidRouteImport } from './routes/player.$uid'
 import { Route as StiriIndexRouteImport } from './routes/stiri.index'
+import { Route as ApiPublicTelegramGreetingsRouteImport } from './routes/api/public/telegram-greetings'
 import { Route as GamingRaceRoomIdRouteImport } from './routes/gaming.race-room.$id'
 import { Route as StiriComentariiIdRouteImport } from './routes/stiri.comentarii.$id'
 import { Route as StiriPostareIdRouteImport } from './routes/stiri.postare.$id'
@@ -210,6 +211,12 @@ const StiriIndexRoute = StiriIndexRouteImport.update({
   path: '/',
   getParentRoute: () => StiriRoute,
 } as any)
+const ApiPublicTelegramGreetingsRoute =
+  ApiPublicTelegramGreetingsRouteImport.update({
+    id: '/api/public/telegram-greetings',
+    path: '/api/public/telegram-greetings',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const GamingRaceRoomIdRoute = GamingRaceRoomIdRouteImport.update({
   id: '/gaming/race-room/$id',
   path: '/gaming/race-room/$id',
@@ -318,6 +325,7 @@ export interface FileRoutesByFullPath {
   '/player/$uid': typeof PlayerUidRoute
   '/gaming/': typeof GamingIndexRoute
   '/stiri/': typeof StiriIndexRoute
+  '/api/public/telegram-greetings': typeof ApiPublicTelegramGreetingsRoute
   '/gaming/race-room/$id': typeof GamingRaceRoomIdRoute
   '/stiri/comentarii/$id': typeof StiriComentariiIdRoute
   '/stiri/postare/$id': typeof StiriPostareIdRoute
@@ -364,6 +372,7 @@ export interface FileRoutesByTo {
   '/player/$uid': typeof PlayerUidRoute
   '/gaming': typeof GamingIndexRoute
   '/stiri': typeof StiriIndexRoute
+  '/api/public/telegram-greetings': typeof ApiPublicTelegramGreetingsRoute
   '/gaming/race-room/$id': typeof GamingRaceRoomIdRoute
   '/stiri/comentarii/$id': typeof StiriComentariiIdRoute
   '/stiri/postare/$id': typeof StiriPostareIdRoute
@@ -412,6 +421,7 @@ export interface FileRoutesById {
   '/player/$uid': typeof PlayerUidRoute
   '/gaming/': typeof GamingIndexRoute
   '/stiri/': typeof StiriIndexRoute
+  '/api/public/telegram-greetings': typeof ApiPublicTelegramGreetingsRoute
   '/gaming/race-room/$id': typeof GamingRaceRoomIdRoute
   '/stiri/comentarii/$id': typeof StiriComentariiIdRoute
   '/stiri/postare/$id': typeof StiriPostareIdRoute
@@ -461,6 +471,7 @@ export interface FileRouteTypes {
     | '/player/$uid'
     | '/gaming/'
     | '/stiri/'
+    | '/api/public/telegram-greetings'
     | '/gaming/race-room/$id'
     | '/stiri/comentarii/$id'
     | '/stiri/postare/$id'
@@ -507,6 +518,7 @@ export interface FileRouteTypes {
     | '/player/$uid'
     | '/gaming'
     | '/stiri'
+    | '/api/public/telegram-greetings'
     | '/gaming/race-room/$id'
     | '/stiri/comentarii/$id'
     | '/stiri/postare/$id'
@@ -554,6 +566,7 @@ export interface FileRouteTypes {
     | '/player/$uid'
     | '/gaming/'
     | '/stiri/'
+    | '/api/public/telegram-greetings'
     | '/gaming/race-room/$id'
     | '/stiri/comentarii/$id'
     | '/stiri/postare/$id'
@@ -601,6 +614,7 @@ export interface RootRouteChildren {
   PiesaIdRoute: typeof PiesaIdRoute
   PlayerUidRoute: typeof PlayerUidRoute
   GamingIndexRoute: typeof GamingIndexRoute
+  ApiPublicTelegramGreetingsRoute: typeof ApiPublicTelegramGreetingsRoute
   GamingRaceRoomIdRoute: typeof GamingRaceRoomIdRoute
   ApiPublicCallsDeclineRoute: typeof ApiPublicCallsDeclineRoute
   ApiPublicJobsClanSyncRoute: typeof ApiPublicJobsClanSyncRoute
@@ -833,6 +847,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StiriIndexRouteImport
       parentRoute: typeof StiriRoute
     }
+    '/api/public/telegram-greetings': {
+      id: '/api/public/telegram-greetings'
+      path: '/api/public/telegram-greetings'
+      fullPath: '/api/public/telegram-greetings'
+      preLoaderRoute: typeof ApiPublicTelegramGreetingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/gaming/race-room/$id': {
       id: '/gaming/race-room/$id'
       path: '/gaming/race-room/$id'
@@ -981,6 +1002,7 @@ const rootRouteChildren: RootRouteChildren = {
   PiesaIdRoute: PiesaIdRoute,
   PlayerUidRoute: PlayerUidRoute,
   GamingIndexRoute: GamingIndexRoute,
+  ApiPublicTelegramGreetingsRoute: ApiPublicTelegramGreetingsRoute,
   GamingRaceRoomIdRoute: GamingRaceRoomIdRoute,
   ApiPublicCallsDeclineRoute: ApiPublicCallsDeclineRoute,
   ApiPublicJobsClanSyncRoute: ApiPublicJobsClanSyncRoute,

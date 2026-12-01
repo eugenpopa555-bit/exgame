@@ -3108,6 +3108,51 @@ export type Database = {
           },
         ]
       }
+      telegram_greeting_control: {
+        Row: {
+          id: boolean
+          lease_until: string | null
+          pause_reason: string | null
+          paused: boolean
+        }
+        Insert: {
+          id?: boolean
+          lease_until?: string | null
+          pause_reason?: string | null
+          paused?: boolean
+        }
+        Update: {
+          id?: boolean
+          lease_until?: string | null
+          pause_reason?: string | null
+          paused?: boolean
+        }
+        Relationships: []
+      }
+      telegram_greeting_images: {
+        Row: {
+          created_at: string
+          greeting_date: string
+          image_path: string | null
+          kind: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          greeting_date: string
+          image_path?: string | null
+          kind: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          greeting_date?: string
+          image_path?: string | null
+          kind?: string
+          status?: string
+        }
+        Relationships: []
+      }
       telegram_link_tokens: {
         Row: {
           expires_at: string
@@ -3538,6 +3583,10 @@ export type Database = {
           war_id: string
         }[]
       }
+      claim_telegram_greeting: {
+        Args: { _date: string; _kind: string }
+        Returns: boolean
+      }
       clan_member_counts: {
         Args: never
         Returns: {
@@ -3642,6 +3691,10 @@ export type Database = {
       enqueue_scheduled_gaming_alerts: { Args: never; Returns: number }
       expire_unanswered_calls: { Args: never; Returns: undefined }
       finish_race_room: { Args: { _room: string }; Returns: string }
+      finish_telegram_greeting: {
+        Args: { _date: string; _kind: string; _path?: string; _reason?: string }
+        Returns: undefined
+      }
       game_has_real_prizes: { Args: { _game: string }; Returns: boolean }
       game_is_open: { Args: { _game: string }; Returns: boolean }
       game_is_unlimited: { Args: { _game: string }; Returns: boolean }

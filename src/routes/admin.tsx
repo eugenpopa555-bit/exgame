@@ -46,6 +46,7 @@ import { NewYearGarland } from '@/components/exg/NewYearDecor';
 import { ActivityAdmin } from '@/components/exg/ActivityCalendar';
 import { GamePrizesAdmin } from '@/components/exg/GamePrizesAdmin';
 import { FfKeysAdmin } from '@/components/exg/FfKeysAdmin';
+import { TelegramGreetingAdmin } from '@/components/exg/TelegramGreetingAdmin';
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -96,7 +97,7 @@ function Admin() {
           </nav>
           <AdminReadErrors />
           {tab === "admin_hero" && <HeroTab />}
-          {tab === "admin_notifications" && <AnnouncementsTab />}
+          {tab === "admin_notifications" && <><TelegramGreetingAdmin /><AnnouncementsTab /></>}
           {tab === "admin_apps" && <ClansTab />}
           {tab === "admin_round" && <RoundTab />}
           {tab === "admin_winners" && <WinnersTab />}

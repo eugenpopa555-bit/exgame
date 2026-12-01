@@ -806,6 +806,20 @@
       "when": 1796031874438,
       "tag": "0114_support_code_keeps_window",
       "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1796104110418,
+      "tag": "0115_generated_telegram_greetings",
+      "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "7",
+      "when": 1796104193314,
+      "tag": "0116_greeting_optional_checkpoint_fields",
+      "breakpoints": true
     }
   ]
 }

@@ -3,6 +3,7 @@ import { authenticateCronRequest } from '@/integrations/supabase/cron-auth';
 import { gameAnnouncementImage, gamingAlertImage, gamingAlertPath, promotedGame } from '@/lib/gaming-alerts';
 import { announcementLink } from '@/lib/announcements';
 import { telegramGreeting } from '@/lib/telegram-greetings';
+import { greetingPhotoPath } from '@/lib/telegram-greeting-jobs';
 
 export const Route = createFileRoute('/api/public/jobs/telegram-alerts')({
   server: { handlers: { POST: async ({ request }) => {
@@ -105,7 +106,24 @@ export const Route = createFileRoute('/api/public/jobs/telegram-alerts')({
           const queued = await db.from('notifications').select('created_at').eq('id', media.notification_id).eq('user_id', media.user_id).single();
           if (queued.error || !queued.data) throw new Error('Greeting date unavailable');
           const greeting = telegramGreeting(media.public_image_url, text, item.lang, queued.data.created_at);
-          if (greeting) { text = greeting.text; photo = greeting.photo; }
+          if (greeting) {
+            const generated = await db.from('telegram_greeting_images').select('status,image_path').eq('greeting_date', greeting.date).eq('kind', greeting.kind).maybeSingle();
+            if (generated.error) throw new Error('Greeting image unavailable');
+            if (generated.data?.status !== 'ready') {
+              const control = await db.from('telegram_greeting_control').select('paused').eq('id', true).single();
+              if (control.error) throw new Error('Greeting control unavailable');
+              const expired = Date.now() - new Date(queued.data.created_at).getTime() > 3_600_000;
+              // Preparing a shared photo is not a Telegram delivery attempt.
+              const pending = await db.from('telegram_deliveries').update({ status: control.data.paused || expired || generated.data?.status === 'failed' ? 'skipped' : 'pending', attempts: Math.max(0, item.attempts - 1), available_at: new Date(Date.now() + 120_000).toISOString() }).eq('id', item.id).eq('lease_id', item.lease_id);
+              if (pending.error) throw new Error('Greeting defer unavailable');
+              continue;
+            }
+            const path = greetingPhotoPath(greeting.date, greeting.kind);
+            if (generated.data.image_path !== path) throw new Error('Greeting image path invalid');
+            const signed = await db.storage.from('site-media').createSignedUrl(path, 3600);
+            if (signed.error || !signed.data?.signedUrl) throw new Error('Greeting signing unavailable');
+            text = greeting.text; photo = signed.data.signedUrl;
+          }
         }
         const response = await fetch(`https://connector-gateway.lovable.dev/telegram/${photo ? 'sendPhoto' : 'sendMessage'}`, {
           method: 'POST', signal: AbortSignal.timeout(8000),

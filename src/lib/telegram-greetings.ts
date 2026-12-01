@@ -62,6 +62,8 @@ export function telegramGreeting(image: unknown, text: string, lang: string, cre
   const pictures = [sunrise, flowers, mountains];
   const picture = pictures[day % pictures.length];
   return {
+    kind,
+    date: `${number('year')}-${String(number('month')).padStart(2, '0')}-${String(number('day')).padStart(2, '0')}`,
     text: `${wish[lang === 'ru' ? 1 : 0]}\n\nEX GAMING`,
     photo: kind === 'morning' && picture ? new URL(picture.url, 'https://exgame.app').href : String(image),
   };

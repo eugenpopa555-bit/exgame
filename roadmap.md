@@ -1,5 +1,5 @@
 # Varied Telegram greetings
-- [ ] Generate one fresh shared photo before each morning, afternoon and evening Telegram greeting; owner approved recurring generation/credit usage. Verify durable execution support before enabling scheduled inference; keep existing deliveries intact.
+- [x] One fresh shared JPEG for each morning/afternoon/evening greeting, using Inngest signed hourly dispatch at 09:00/14:00/21:00 Chisinau, private storage and database single-flight/idempotency. Telegram waits for ready images; failed/paused/late photos never trigger repeated inference. Circuit breaker and owner resume appear in Admin → Notifications. Three real AI photos generated/stored/read back and inspected; 20 tests pass, unsigned execution denied, stable dev workflow successfully registered. Admin active status checked with a temporary administrator, not the owner; no real Telegram greeting sent. Publish to use the new delivery code on exgame.app.
 - [x] Rotate 12 morning and 7 daytime/evening RO/RU Telegram wishes by queued Chisinau date, with 3 rotating app-owned morning photographs; schedules, authorization and other alerts remain unchanged. All 15 targeted tests pass and build OK; public photo download verified. No real Telegram message sent; published delivery requires publication.
 
 # Direct profile spotlight guide
