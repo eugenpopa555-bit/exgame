@@ -5,7 +5,7 @@
 - [x] Gaming-guide tests repaired (missing query provider in the test); 754 of 754 tests pass.
 - [x] Performance screen checked in a real browser with real data through a temporary superadmin test account on a temporary page (both removed), not through the owner's code-protected Admin; clipped cards fixed.
 - [x] Staged read-only load: 100 users 264 req/s and 250 users 318 req/s with 0 failures (p95 1.3–2.0 s at 250). The 500/1000 stage overloaded the data service: results lost and the live app's data calls timed out for roughly ten minutes before recovering. No higher stage was repeated. Capacity above ~250 simultaneous needs a larger database instance (paid, owner's decision) and should be tested off-peak.
-- [ ] Publish (owner's answer pending) so the Telegram job changes, Free Fire order, monitoring and limits run on exgame.app; then repeat the 100/250 stages there.
+- [x] Published on the owner's approval; repeated the read-only stages on exgame.app for 15 s each with automatic stop at 3% failures: 100 users page 1,540 req/s p95 154 ms, data call 559 req/s p95 434 ms; 250 users page 3,165 req/s p95 194 ms, data call 452 req/s p95 2,176 ms; 0 failures in 88,880 requests. Data calls are the limit at 250 on the smallest database size; stages above 250 were not run on the live site. Sign-in and message sending were not load tested.
 
 # Backend performance and monitoring
 - [x] 19 indexes for message, friendship, notification, KW, social, delivery and API-log filters/foreign keys; bounded previously unlimited admin/ranking lists. No data deleted, design unchanged. API log top-50 now uses its index (11.7 ms measured).
