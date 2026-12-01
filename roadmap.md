@@ -1,9 +1,10 @@
 # Backend performance and monitoring
-- [ ] Measured indexes for hot filters/foreign keys; no data deleted, design unchanged.
-- [ ] Latency/error monitoring recorded from real calls; Admin → Performance shows database health, connected users, errors and response times.
-- [ ] Ad-hoc database rate limiting on sensitive actions (sign-in lookups, account scan, support, messages, reset codes) — confirmed by the user.
-- [ ] Reconnect: live channel resubscribe + refetch when back online; redundant settings polling reduced.
-- [ ] Real load test results reported; Redis/Upstash assessed.
+- [x] 19 indexes for message, friendship, notification, KW, social, delivery and API-log filters/foreign keys; bounded previously unlimited admin/ranking lists. No data deleted, design unchanged. API log top-50 now uses its index (11.7 ms measured).
+- [x] Browser-measured latency/error monitoring batched per minute; Admin → Performanță shows database health, connected players and peak, response times (avg/95%/max), errors, provider failures and queue depth. Summary read verified with a temporary superadmin against the real database; the Admin screen itself sits behind the owner's entry code and was verified only by a render test.
+- [x] Rate limiting confirmed by the user: account scan 12/min (13th refused in the running app), reset requests and code attempts, support codes/photos, chat 40 messages/min per player. Sign-in itself is handled by the auth service's own limits.
+- [x] Live site channel reloads after reconnecting; settings polling 15 s → 60 s fallback.
+- [x] Load test on exgame.app (300 requests each): page 144 req/s at 60 concurrent, p95 785 ms, 0 failures; database call 250 req/s, p95 314 ms, 0 failures. Redis/Upstash judged unnecessary at 83 MB / 22 of 60 connections / 100% memory reads.
+- [ ] Not changed: the minute reminder job (19 ms per run) and game-visibility polling stay as they are; Free Fire provider failures (335 of 602 calls in 24 h) need a working provider key. Publish to apply monitoring and limits on exgame.app.
 
 # Varied Telegram greetings
 - [x] One fresh shared JPEG for each morning/afternoon/evening greeting, using Inngest signed hourly dispatch at 09:00/14:00/21:00 Chisinau, private storage and database single-flight/idempotency. Telegram waits for ready images; failed/paused/late photos never trigger repeated inference. Circuit breaker and owner resume appear in Admin → Notifications. Three real AI photos generated/stored/read back and inspected; 20 tests pass, unsigned execution denied, stable dev workflow successfully registered. Admin active status checked with a temporary administrator, not the owner; no real Telegram greeting sent. Publish to use the new delivery code on exgame.app.
