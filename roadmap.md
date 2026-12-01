@@ -1,6 +1,7 @@
 # Media on separate services (owner's decision Dec 1)
 - [x] Credentials saved; sign-in verified (ping 200). Asset listing, deletion and settings reads are allowed.
 - [ ] BLOCKED on the owner: the saved key is refused for uploads (403 missing permission `create`) and for consumption figures (403 missing permission `read` on usage). Needs a key with full access (or a verified account), then re-run Admin → Performanță → Cloudinary → Verifică.
+- [x] Chat videos (private and clan, up to 100 MB, mp4/mov/webm) work now on the private Lovable Cloud chat storage; move them with the other chat files once Cloudinary uploads are allowed. Database rules tested (clan path accepted/refused, permissions); a real phone upload between two accounts was not exercised.
 - [ ] After uploads work: direct signed browser uploads; private chat photos+videos as authenticated assets with permission-checked expiring links; posts in a separate folder with CDN thumbnails/compression/progressive video; copy the 6 chat files and 9 post files (270 MB), verify each, keep originals; test upload/view/delete; Admin consumption figures.
 - [x] Signed-out account scanner no longer signs uploaded private photos (catalog portraits only); test added.
 - [x] Admin → Performanță shows a Cloudinary check (sign-in, upload, usage permissions; consumption when readable). Server check run against the real account; panel not opened in a browser (Admin sits behind the owner's code).

@@ -27,3 +27,7 @@
 - The music page requests a portrait orientation lock and releases it only while the player itself is fullscreen (`musicOrientationLock`), entered through the page's own expand button or the player's control, always unlocking on unmount; media-session pause/stop actions are ignored so headphone or output switches never stop the song; why: the page must not rotate, manual fullscreen may, and leaving must never trap rotation.
 - YouTube teardown releases its reference first, independently guards pause/destroy and removes iframe children; why: detached or loading player errors must not break Back or leave audio running.
 - The administrator's playlist is combined with a paginated authenticated aggregate of current favorites (no user identities); own recent searches/favorite artists seed cached official search recommendations, with in-app suggestion buttons because cross-origin YouTube outbound links cannot be intercepted safely.
+
+## Chat media
+- Chat photos and videos share the private chat bucket and one database media check (owner, type, 5 MB photos / 100 MB videos) used by both the private-message send function and the clan message trigger; videos upload in resumable chunks and play from signed links; why: Cloudinary uploads are not permitted yet and large files must never bypass access or size rules.
+- Private and clan threads share ChatMedia (stamps, long-press menu anchor, media tile, viewer); the viewer keeps one media element mounted across framed and full-screen states; why: toggling full screen must not restart playback.

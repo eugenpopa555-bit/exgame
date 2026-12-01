@@ -1,0 +1,138 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { Download, Pause, Play, Send, X } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
+import { useSignedUrl } from "@/lib/storage";
+import { chatStamp, isChatVideo, mediaClock } from "@/lib/chat-media";
+
+/** Centered time between message groups. */
+export function ChatStamp({ iso }: { iso: string }) {
+  const ru = useI18n().lang === "ru";
+  return <p className="chat-stamp">{chatStamp(iso, ru)}</p>;
+}
+
+/** Long press (or right click) for the message menu; the click that ends a long press is swallowed. */
+export function useLongPress(onLongPress: (id: string) => void) {
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const fired = useRef(false);
+  const clear = () => { if (timer.current !== undefined) clearTimeout(timer.current); timer.current = undefined; start.current = null; };
+  useEffect(() => clear, []);
+  return (id: string) => ({
+    onPointerDown: (e: React.PointerEvent) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      clear();
+      fired.current = false;
+      start.current = { x: e.clientX, y: e.clientY };
+      timer.current = setTimeout(() => { fired.current = true; timer.current = undefined; try { navigator.vibrate?.(12); } catch { /* unsupported */ } onLongPress(id); }, 450);
+    },
+    onPointerMove: (e: React.PointerEvent) => { const s = start.current; if (s && Math.hypot(e.clientX - s.x, e.clientY - s.y) > 10) clear(); },
+    onPointerUp: clear,
+    onPointerCancel: clear,
+    onPointerLeave: clear,
+    onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); clear(); fired.current = true; onLongPress(id); },
+    onClickCapture: (e: React.MouseEvent) => { if (fired.current) { fired.current = false; e.preventDefault(); e.stopPropagation(); } },
+  });
+}
+
+function ProgressRing({ pct }: { pct: number }) {
+  return (
+    <span className="chat-media-ring" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+      <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" /><circle cx="22" cy="22" r="20" className="arc" strokeDasharray="125.66" strokeDashoffset={125.66 * (1 - Math.max(4, pct) / 100)} /></svg>
+    </span>
+  );
+}
+
+/** Photo or video thumbnail shown without a bubble. `pct` marks a file that is still uploading. */
+export function MediaTile({ url, video, onOpen, pct, label }: { url: string | null; video: boolean; onOpen?: (() => void) | undefined; pct?: number | undefined; label: string }) {
+  const [ready, setReady] = useState(false);
+  return (
+    <button type="button" className={`chat-media-tile ${ready ? "" : "is-loading"}`} aria-label={label} disabled={!onOpen} onClick={(e) => { e.stopPropagation(); onOpen?.(); }}>
+      {url && (video
+        ? <video src={`${url}#t=0.1`} muted playsInline preload="metadata" tabIndex={-1} onLoadedData={() => setReady(true)} onLoadedMetadata={() => setReady(true)} />
+        : <img src={url} alt="" draggable={false} onLoad={() => setReady(true)} />)}
+      {video && <Play className="chat-media-play" fill="currentColor" aria-hidden="true" />}
+      {pct !== undefined && <ProgressRing pct={pct} />}
+    </button>
+  );
+}
+
+/** Signed thumbnail for a stored chat photo or video. */
+export function ChatMedia({ path, onOpen }: { path: string; onOpen: () => void }) {
+  const ru = useI18n().lang === "ru";
+  const url = useSignedUrl("chat-images", path);
+  const video = isChatVideo(path);
+  return <MediaTile url={url} video={video} onOpen={url ? onOpen : undefined} label={video ? (ru ? "Открыть видео" : "Deschide videoclipul") : (ru ? "Открыть фото" : "Deschide fotografia")} />;
+}
+
+/**
+ * Full viewer: one tap on the media fills the whole screen, another tap brings the framed view back.
+ * The media element stays mounted across both states so playback never restarts.
+ */
+export function MediaViewer({ url, video, name, avatar, when, onClose, onReply }: {
+  url: string | null; video: boolean; name: string; avatar?: ReactNode; when: string; onClose: () => void;
+  onReply?: ((text: string) => Promise<boolean>) | undefined;
+}) {
+  const ru = useI18n().lang === "ru";
+  const ref = useRef<HTMLVideoElement>(null);
+  const [full, setFull] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [cur, setCur] = useState(0);
+  const [dur, setDur] = useState(0);
+  const [reply, setReply] = useState("");
+  const [sending, setSending] = useState(false);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [onClose]);
+  const toggle = () => { const v = ref.current; if (!v) return; if (v.paused) void v.play().catch(() => {}); else v.pause(); };
+  return createPortal(
+    <div className={`chat-viewer ${full ? "is-full" : ""}`} role="dialog" aria-modal="true" aria-label={video ? "Video" : "Foto"}>
+      <header className="chat-viewer-top">
+        <button type="button" aria-label={ru ? "Закрыть" : "Închide"} onClick={onClose}><X size={30} /></button>
+        <span className="chat-viewer-avatar">{avatar}</span>
+        <span className="min-w-0 flex-1"><b className="block truncate text-lg leading-tight">{name}</b><span className="block text-sm text-muted-foreground">{when}</span></span>
+        {url && <a href={`${url}${url.includes("?") ? "&" : "?"}download=`} aria-label={ru ? "Скачать" : "Descarcă"} className="grid h-11 w-11 place-items-center"><Download size={26} /></a>}
+      </header>
+      <div className="chat-viewer-stage" onClick={() => setFull((f) => !f)} data-testid="chat-viewer-stage">
+        {!url ? <span className="m-auto animate-pulse text-muted-foreground">…</span> : video ? (
+          <video ref={ref} src={url} autoPlay playsInline loop
+            onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
+            onLoadedMetadata={(e) => setDur(e.currentTarget.duration || 0)} onDurationChange={(e) => setDur(e.currentTarget.duration || 0)}
+            onTimeUpdate={(e) => setCur(e.currentTarget.currentTime)} />
+        ) : <img src={url} alt="" draggable={false} />}
+        {video && url && (
+          <div className="chat-viewer-controls" onClick={(e) => e.stopPropagation()}>
+            <button type="button" aria-label={playing ? (ru ? "Пауза" : "Pauză") : (ru ? "Воспроизвести" : "Redă")} onClick={toggle}>
+              {playing ? <Pause size={26} fill="currentColor" /> : <Play size={26} fill="currentColor" />}
+            </button>
+            <input type="range" className="chat-seek" min={0} max={dur || 0} step={0.1} value={Math.min(cur, dur || 0)} aria-label={ru ? "Перемотка" : "Poziție în videoclip"}
+              style={{ ["--seek" as string]: `${dur ? (cur / dur) * 100 : 0}%` }}
+              onChange={(e) => { const t = Number(e.target.value); setCur(t); if (ref.current) ref.current.currentTime = t; }} />
+            <span className="tabular-nums">{mediaClock(dur - cur)}</span>
+          </div>
+        )}
+      </div>
+      {onReply && (
+        <form className="chat-viewer-reply" onSubmit={async (e) => {
+          e.preventDefault();
+          const text = reply.trim();
+          if (!text || sending) return;
+          setSending(true);
+          try { if (await onReply(text)) setReply(""); } finally { setSending(false); }
+        }}>
+          <input value={reply} maxLength={2000} disabled={sending} onChange={(e) => setReply(e.target.value)} placeholder={ru ? "Ответить…" : "Răspunde…"} aria-label={ru ? "Ответить" : "Răspunde"} />
+          {reply.trim() && <button type="submit" disabled={sending} aria-label={ru ? "Отправить" : "Trimite"}><Send size={22} /></button>}
+        </form>
+      )}
+    </div>,
+    document.body,
+  );
+}
+
+/** Viewer for a stored chat photo or video. */
+export function ChatMediaViewer({ path, ...rest }: { path: string; name: string; avatar?: ReactNode; when: string; onClose: () => void; onReply?: ((text: string) => Promise<boolean>) | undefined }) {
+  const url = useSignedUrl("chat-images", path);
+  return <MediaViewer url={url} video={isChatVideo(path)} {...rest} />;
+}

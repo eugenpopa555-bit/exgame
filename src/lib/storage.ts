@@ -132,3 +132,11 @@ export async function uploadImage(bucket: Bucket, folder: string, blob: Blob, on
   const { error } = await supabase.storage.from(bucket).upload(path, blob, { contentType: blob.type });
   return error ? null : path;
 }
+
+/** Uploads a chat video in resumable chunks; the caller validated type and size, the database checks them again. */
+export async function uploadChatVideo(folder: string, file: File, type: { mime: string; ext: string }, onProgress?: (percent: number) => void): Promise<string> {
+  const { resumableUpload } = await import("@/lib/resumable-upload");
+  const path = `${folder}/${crypto.randomUUID()}.${type.ext}`;
+  await resumableUpload("chat-images", path, file, type.mime, onProgress);
+  return path;
+}

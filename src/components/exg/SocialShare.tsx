@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Search, X, Play } from "lucide-react";
+import { Check, Search, X, Play, CircleDashed } from "lucide-react";
+import { readSocial } from "@/lib/social.functions";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -19,20 +20,63 @@ export function shareBody(kind: ShareKind, id: string) {
   return `${kind === "story" ? "📤 Story distribuit" : "📤 Postare distribuită"}\nhttps://exgame.app/stiri/${kind}/${id}`;
 }
 
+/** Signed address of a post's media, valid for an hour; null while loading or when the post is not readable. */
+function useSocialMediaUrl(path: string | undefined) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    setUrl(null);
+    if (!path) return;
+    supabase.storage.from("social-media").createSignedUrl(path, 3600)
+      .then(({ data }) => { if (live) setUrl(data?.signedUrl ?? null); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [path]);
+  return url;
+}
+
+/** Tall preview of a shared post or story: author on top, play mark in the middle. */
+export function SharedPostTile({ url, video, author, avatar, story }: { url: string | null; video: boolean; author: string; avatar?: React.ReactNode; story: boolean }) {
+  return (
+    <span className="chat-share-tile">
+      {url && (video
+        ? <video src={`${url}#t=0.1`} muted playsInline preload="metadata" tabIndex={-1} />
+        : <img src={url} alt="" loading="lazy" draggable={false} />)}
+      <span className="chat-share-author">{avatar}<b>{author}</b></span>
+      {video && <Play className="chat-share-play" fill="currentColor" aria-hidden="true" />}
+      <span className="chat-share-kind" aria-hidden="true">{story ? <CircleDashed size={20} /> : <svg viewBox="0 0 24 24" width="22" height="22"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5" fill="currentColor" /><path d="M10 8.2v7.6l6-3.8Z" fill="var(--background)" /></svg>}</span>
+    </span>
+  );
+}
+
 /** Tappable card for shared stories/posts inside chats; returns null for plain text. */
 export function SharedSocialCard({ body }: { body: string }) {
   const m = body.match(SHARE_RE);
+  const kind = (m?.[1] ?? "").toLowerCase() as ShareKind;
+  const id = m?.[2] ?? "";
+  const { userId } = useAuth();
+  const q = useQuery({
+    queryKey: kind === "story" ? ["social", "shared-story", id, userId] : ["social", "item", id, userId],
+    enabled: !!m && !!userId,
+    retry: false,
+    staleTime: 5 * 60_000,
+    queryFn: () => readSocial({ data: { kind: kind === "story" ? "story" : "post", id } }),
+  });
+  const item = q.data?.[0];
+  const url = useSocialMediaUrl(item?.path);
   if (!m) return null;
-  const kind = (m[1] ?? "").toLowerCase() as ShareKind;
-  const id = m[2] ?? "";
+  const label = kind === "story" ? "Story distribuit" : "Postare distribuită";
+  const to = kind === "story" ? "/stiri/story/$id" : "/stiri/postare/$id";
+  if (item) return (
+    <Link to={to} params={{ id }} aria-label={`${label} · ${item.author.nickname ?? "EX"}`} draggable={false} className="block">
+      <SharedPostTile url={url} video={item.mime.startsWith("video/")} story={kind === "story"} author={item.author.nickname ?? "EX"}
+        avatar={<StoredAvatar bucket="avatars" path={item.author.avatar} fallback={(item.author.nickname ?? "EX").slice(0, 2)} className="h-7 w-7 !rounded-full" />} />
+    </Link>
+  );
   return (
-    <Link
-      to={kind === "story" ? "/stiri/story/$id" : "/stiri/postare/$id"}
-      params={{ id }}
-      className="flex items-center gap-2 rounded-lg border border-primary/40 bg-primary/10 p-2 text-sm font-semibold"
-    >
-      <span className="grid h-10 w-10 place-items-center rounded-md bg-primary text-primary-foreground"><Play size={18} /></span>
-      <span>{kind === "story" ? "Story distribuit" : "Postare distribuită"}<br /><span className="text-xs font-normal text-muted-foreground">Apasă pentru a deschide</span></span>
+    <Link to={to} params={{ id }} draggable={false} className="chat-pill flex items-center gap-3 text-sm font-semibold">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-background/20"><Play size={18} /></span>
+      <span>{label}<br /><span className="text-xs font-normal opacity-70">{q.isPending ? "…" : q.isError || !item ? (kind === "story" ? "Story-ul nu mai este disponibil" : "Apasă pentru a deschide") : ""}</span></span>
     </Link>
   );
 }

@@ -16,8 +16,10 @@ import { StoredAvatar } from "./Img";
 import { useFfProfile } from "./FfProfile";
 import { ImagePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { prepareImage, uploadImage } from "@/lib/storage";
-import { ChatMessageMenu, ChatPhoto } from "./ChatMessageMenu";
+import { prepareImage, uploadImage, uploadChatVideo } from "@/lib/storage";
+import { CHAT_VIDEO_MAX, chatVideoType, emojiOnly, looksLikeVideo, needsStamp } from "@/lib/chat-media";
+import { ChatMedia, ChatMediaViewer, ChatStamp, MediaTile, useLongPress } from "./ChatMedia";
+import { ChatMessageMenu } from "./ChatMessageMenu";
 import { ChatComposer } from "./ChatComposer";
 import { BackButton } from './BackButton';
 import { PlayerClanName } from './PlayerClanName';
@@ -136,7 +138,10 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [replyTo, setReplyTo] = useState<Dm | null>(null);
   const [editing, setEditing] = useState<Dm | null>(null);
-  const file = useRef<HTMLInputElement>(null);
+  const [menu, setMenu] = useState<string | null>(null);
+  const [viewer, setViewer] = useState<Dm | null>(null);
+  const [pending, setPending] = useState<{ url: string; pct: number } | null>(null);
+  const press = useLongPress(setMenu);
   const lastTap = useRef<{ id: string; t: number } | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -171,6 +176,7 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
     end.current?.scrollIntoView({ block: "end" });
     if (count) supabase.rpc("dm_mark_read", { _peer: peerId }).then(() => qc.invalidateQueries({ queryKey: ["dm-inbox"] }));
   }, [count, peerId, qc]);
+  useEffect(() => { if (pending) end.current?.scrollIntoView({ block: "end" }); }, [!!pending]);
   const refresh = () => qc.invalidateQueries({ queryKey: ["dm-thread", peerId] });
   // Typing indicator: only a "typing" flag travels over a per-conversation broadcast, never message text.
   const [peerTyping, setPeerTyping] = useState(false);
@@ -230,8 +236,25 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
     refresh();
     qc.invalidateQueries({ queryKey: ["dm-inbox"] });
   }
+  async function onVideo(f: File) {
+    const type = chatVideoType(f);
+    if (!type || f.size > CHAT_VIDEO_MAX) {
+      toast.error(!type ? (lang === "ru" ? "Этот формат видео не поддерживается" : "Acest format video nu este acceptat") : (lang === "ru" ? "Видео слишком большое (до 100 МБ)" : "Videoclipul este prea mare (maximum 100 MB)"));
+      return;
+    }
+    const url = URL.createObjectURL(f);
+    setBusy(true);
+    setPending({ url, pct: 0 });
+    try {
+      const path = await uploadChatVideo(`dm/${userId}/${peerId}`, f, type, (pct) => setPending((cur) => (cur ? { ...cur, pct } : cur)));
+      const { error } = await supabase.rpc("dm_send_photo", { _to: peerId, _path: path, _body: body, ...(replyTo ? { _reply: replyTo.id } : {}) });
+      if (error) throw error;
+      setBody(""); setReplyTo(null); await refresh(); qc.invalidateQueries({ queryKey: ["dm-inbox"] });
+    } catch { toast.error(w.error); } finally { setBusy(false); setPending(null); URL.revokeObjectURL(url); }
+  }
   async function onPhoto(f: File | undefined) {
     if (!f || !userId || busy) return;
+    if (looksLikeVideo(f)) return onVideo(f);
     setBusy(true);
     setUploadProgress(0);
     try {
@@ -263,7 +286,7 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
         <Button variant="ghost" size="icon" disabled={!p?.allowed || calls.busy} aria-label={lang === 'ru' ? 'Аудиозвонок' : 'Apel audio'} title={lang === 'ru' ? 'Аудиозвонок' : 'Apel audio'} onClick={() => calls.start(peerId)}><Phone className="size-5 text-secondary" /></Button>
         <Button variant="ghost" size="icon" disabled={!p?.allowed || calls.busy} aria-label={lang === 'ru' ? 'Видеозвонок' : 'Apel video'} title={lang === 'ru' ? 'Видеозвонок' : 'Apel video'} onClick={() => calls.start(peerId, 'video')}><Video className="size-5 text-secondary" /></Button>
       </header>
-      <main className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 py-4">
+      <main className="chat-thread min-h-0 flex-1 overflow-y-auto px-3 py-4">
         {(msgs.isError || peer.isError) && <ReadFailure onRetry={() => Promise.all([msgs.refetch(), peer.refetch()])}/>}
         {msgs.data && !msgs.data.list.length && <p className="mt-10 text-center text-sm text-muted-foreground">{w.start}</p>}
         {msgs.data?.list.map((m, i, arr) => {
@@ -274,36 +297,37 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
           const liked = ls.some((l) => l.user_id === userId);
           const rep = m.reply_to ? byId.get(m.reply_to) : null;
           if (m.deleted) return before.length ? <div key={m.id}>{before.map(c => <CallRow key={c.id} c={c} />)}</div> : null;
+          const prev = arr.slice(0, i).reverse().find((x) => !x.deleted);
+          const next = arr.slice(i + 1).find((x) => !x.deleted);
+          const lastOfGroup = !next || next.sender_id !== m.sender_id || needsStamp(m.created_at, next.created_at);
+          const shared = /exgame\.app\/stiri\/(story|postare)\//.test(m.body);
+          const music = /exgame\.app\/piesa\//.test(m.body);
+          const clock = new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
           return (
-            <div key={m.id} className="space-y-2">{before.map(c => <CallRow key={c.id} c={c} />)}
-            <div className={`flex items-end gap-1 ${mine ? "flex-row-reverse" : ""}`}>
-              <div
-                className={`dm-bubble relative max-w-[78%] select-none rounded-2xl px-3.5 py-2 text-sm ${mine ? "bg-primary text-primary-foreground" : "bg-card border border-border"}`}
-                onClick={() => tap(m.id)}
-              >
+            <div key={m.id}>{before.map(c => <CallRow key={c.id} c={c} />)}
+            {needsStamp(prev?.created_at, m.created_at) && <ChatStamp iso={m.created_at} />}
+            <div className={`chat-row ${mine ? "mine" : ""}`}>
+              {!mine && <span className="chat-row-avatar">{lastOfGroup && (
+                <button type="button" aria-label={nick(m.sender_id)} onClick={() => profile.open({ userId: m.sender_id, nickname: nick(m.sender_id) })}>
+                  <StoredAvatar bucket="avatars" path={p?.avatar ?? null} fallback={nick(m.sender_id).slice(0, 2)} className="h-7 w-7 !rounded-full" />
+                </button>
+              )}</span>}
+              <div className="chat-stack dm-bubble" {...press(m.id)} onClick={() => tap(m.id)}>
+                {m.edited_at && <span className="chat-edited">{w.edited}</span>}
                 {rep && (
-                  <div className="mb-1 border-l-2 border-current/50 pl-2 text-xs opacity-75">
-                    <b>{nick(rep.sender_id)}</b> {rep.deleted ? "…" : rep.body.slice(0, 60)}
+                  <div className="chat-quote">
+                    <b>{nick(rep.sender_id)}</b> {rep.deleted ? "…" : rep.body.slice(0, 60) || "📷"}
                   </div>
                 )}
-                <Button variant="ghost" className="h-auto max-w-full justify-start p-0 text-xs text-secondary" onClick={(e) => { e.stopPropagation(); profile.open({ userId: m.sender_id, nickname: nick(m.sender_id) }); }}>{nick(m.sender_id)}</Button>
-                {m.image_path && <ChatPhoto path={m.image_path} />}
-                {/exgame\.app\/piesa\//.test(m.body) ? <SharedMusicCard body={m.body} /> : /exgame\.app\/stiri\/(story|postare)\//.test(m.body) ? <SharedSocialCard body={m.body} /> : <p className="whitespace-pre-wrap break-words">{m.body}</p>}
-                <span className="mt-0.5 block text-[10px] opacity-60">
-                  {new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                  {m.edited_at ? ` · ${w.edited}` : ""}
-                </span>
-                {!!ls.length && (
-                  <span className={`absolute -bottom-2 ${mine ? "left-2" : "right-2"} rounded-full border border-border bg-background px-1.5 text-[11px]`}>
-                    ❤️{ls.length > 1 ? ls.length : ""}
-                  </span>
-                )}
+                {m.image_path && <ChatMedia path={m.image_path} onOpen={() => setViewer(m)} />}
+                {shared ? <SharedSocialCard body={m.body} /> : music ? <div className="chat-pill"><SharedMusicCard body={m.body} /></div> : !m.body ? null : emojiOnly(m.body) ? <p className="chat-emoji">{m.body}</p> : <p className="chat-pill">{m.body}</p>}
+                {!!ls.length && <span className="chat-heart">❤️{ls.length > 1 ? ` ${ls.length}` : ""}</span>}
+                <ChatMessageMenu open={menu === m.id} onOpenChange={(on) => setMenu(on ? m.id : null)} onReport={() => setReport({id:m.sender_id,kind:"dm",message:m.id})} time={clock} mine={mine} canEdit={mine && !!m.body && !shared && !music}
+                  onLike={() => like(m.id)} onReply={() => { setEditing(null); setReplyTo(m); input.current?.focus(); }}
+                  onEdit={() => { setReplyTo(null); setEditing(m); setBody(m.body); input.current?.focus(); }}
+                  onDelete={async () => { const { error } = await supabase.rpc("dm_delete", { _id: m.id }); if (error) toast.error(w.error); refresh(); }} />
+                {liked && <span className="sr-only">{w.like}</span>}
               </div>
-              <ChatMessageMenu onReport={() => setReport({id:m.sender_id,kind:"dm",message:m.id})} time={new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} mine={mine} canEdit={mine && !!m.body}
-                onLike={() => like(m.id)} onReply={() => { setEditing(null); setReplyTo(m); input.current?.focus(); }}
-                onEdit={() => { setReplyTo(null); setEditing(m); setBody(m.body); input.current?.focus(); }}
-                onDelete={async () => { const { error } = await supabase.rpc("dm_delete", { _id: m.id }); if (error) toast.error(w.error); refresh(); }} />
-              {liked && <span className="sr-only">{w.like}</span>}
             </div></div>
           );
         })}
@@ -315,8 +339,9 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
           const label = last.read_at
             ? (Date.now() - new Date(last.read_at).getTime() < 60000 ? "Văzut acum" : `Văzut acum ${ago(last.read_at, false)}`)
             : "Trimis";
-          return <p className="pr-1 text-right text-[11px] text-muted-foreground">{label}</p>;
+          return <p className="pr-1 pt-1 text-right text-xs text-muted-foreground">{label}</p>;
         })()}
+        {pending && <div className="chat-row mine"><div className="chat-stack"><MediaTile url={pending.url} video pct={pending.pct} label={lang === "ru" ? "Видео загружается" : "Videoclipul se încarcă"} /></div></div>}
         {peerTyping && (
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <span className="rounded-2xl border border-border bg-card px-3 py-2 tracking-widest animate-pulse">•••</span>
@@ -339,10 +364,21 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
         {p && !p.allowed && !editing ? (
           <p className="py-2 text-center text-sm text-muted-foreground">{w.locked}</p>
         ) : (
-          <ChatComposer value={body} onChange={onType} onSend={() => void send()} onPhoto={editing ? undefined : f => void onPhoto(f)} uploadProgress={uploadProgress} disabled={busy} />
+          <ChatComposer value={body} onChange={onType} onSend={() => void send()} onPhoto={editing ? undefined : f => void onPhoto(f)} allowVideo uploadProgress={uploadProgress} disabled={busy} />
         )}
       </footer>
       <ChatReportDialog target={report} onClose={() => setReport(null)} />
+      {viewer?.image_path && (
+        <ChatMediaViewer path={viewer.image_path} onClose={() => setViewer(null)}
+          name={viewer.sender_id === userId ? (lang === "ru" ? "Ты" : "Tu") : nick(viewer.sender_id)} when={ago(viewer.created_at, lang === "ru")}
+          avatar={<StoredAvatar bucket="avatars" path={viewer.sender_id === userId ? me?.avatar_url ?? null : p?.avatar ?? null} fallback={nick(viewer.sender_id).slice(0, 2)} className="h-11 w-11 !rounded-full" />}
+          {...(p?.allowed ? { onReply: async (text: string) => {
+            const { error } = await supabase.rpc("dm_send", { _to: peerId, _body: text, _reply: viewer.id });
+            if (error) { toast.error(w.error); return false; }
+            void refresh(); qc.invalidateQueries({ queryKey: ["dm-inbox"] });
+            return true;
+          } } : {})} />
+      )}
       {profile.node}
     </div>
   );

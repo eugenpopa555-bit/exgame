@@ -10,7 +10,9 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
-import { prepareImage, uploadImage, useSignedUrl } from "@/lib/storage";
+import { prepareImage, uploadImage, uploadChatVideo } from "@/lib/storage";
+import { CHAT_VIDEO_MAX, chatVideoType, emojiOnly, looksLikeVideo, needsStamp } from "@/lib/chat-media";
+import { ChatMedia, ChatMediaViewer, ChatStamp, MediaTile, useLongPress } from "@/components/exg/ChatMedia";
 import { EmptyState } from "@/components/exg/AppFrame";
 import { BackButton } from "@/components/exg/BackButton";
 import { ChatPlaneIcon } from "@/components/exg/icons";
@@ -263,17 +265,6 @@ function MessagesHeader() {
   );
 }
 
-function ChatImage({ path }: { path: string }) {
-  const url = useSignedUrl("chat-images", path);
-  return url ? (
-    <a href={url} target="_blank" rel="noreferrer">
-      <img src={url} alt="" className="mt-1 max-h-72 rounded-xl object-cover" />
-    </a>
-  ) : (
-    <div className="mt-1 h-40 w-56 animate-pulse rounded-xl bg-muted" />
-  );
-}
-
 function ChatRoom({ clanId }: { clanId: string }) {
   const [report, setReport] = useState<ChatReportTarget | null>(null);
   const { t, lang } = useI18n();
@@ -299,6 +290,10 @@ function ChatRoom({ clanId }: { clanId: string }) {
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [menu, setMenu] = useState<string | null>(null);
+  const [viewer, setViewer] = useState<Msg | null>(null);
+  const [pending, setPending] = useState<{ url: string; pct: number } | null>(null);
+  const press = useLongPress(setMenu);
   const scroller = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const stick = useRef(true);
@@ -357,7 +352,7 @@ function ChatRoom({ clanId }: { clanId: string }) {
   useLayoutEffect(() => {
     const el = scroller.current;
     if (el && stick.current) el.scrollTop = el.scrollHeight;
-  }, [msgs]);
+  }, [msgs, pending]);
 
   const loadOlder = async () => {
     const first = msgs[0];
@@ -375,37 +370,56 @@ function ChatRoom({ clanId }: { clanId: string }) {
     requestAnimationFrame(() => el && (el.scrollTop = el.scrollHeight - prevH));
   };
 
-  const send = async (imagePath?: string) => {
-    const body = text.trim();
-    if ((!body && !imagePath) || !userId || sending) return;
+  const send = async (imagePath?: string, replyText?: string, replyId?: string) => {
+    const body = replyText ?? text.trim();
+    if ((!body && !imagePath) || !userId || sending) return false;
     setSending(true);
     stick.current = true;
     try {
-      if (editing && !imagePath) {
+      if (editing && !imagePath && replyText === undefined) {
         const { error } = await supabase.from("messages").update({ body }).eq("id", editing.id);
         if (error) throw error;
         setEditing(null);
       } else {
         const { data, error } = await supabase
           .from("messages")
-          .insert({ clan_id: clanId, user_id: userId, body: body || null, image_path: imagePath ?? null, reply_to: replyTo?.id ?? null })
+          .insert({ clan_id: clanId, user_id: userId, body: body || null, image_path: imagePath ?? null, reply_to: replyId ?? replyTo?.id ?? null })
           .select()
           .single();
         if (error) throw error;
         setMsgs((cur) => (cur.some((x) => x.id === data.id) ? cur : [...cur, data]));
-        setReplyTo(null);
+        if (replyText === undefined) setReplyTo(null);
       }
-      setText("");
+      if (replyText === undefined) setText("");
       setEmojiOpen(false);
+      return true;
     } catch (e) {
       toast.error(e instanceof Error && e.message.includes("rate_limited") ? t("rateLimited") : t("error"));
+      return false;
     } finally {
       setSending(false);
     }
   };
 
+  const onVideo = async (f: File) => {
+    const type = chatVideoType(f);
+    if (!type || f.size > CHAT_VIDEO_MAX) {
+      toast.error(!type ? (lang === "ru" ? "Этот формат видео не поддерживается" : "Acest format video nu este acceptat") : (lang === "ru" ? "Видео слишком большое (до 100 МБ)" : "Videoclipul este prea mare (maximum 100 MB)"));
+      return;
+    }
+    const url = URL.createObjectURL(f);
+    stick.current = true;
+    setPending({ url, pct: 0 });
+    try {
+      const path = await uploadChatVideo(clanId, f, type, (pct) => setPending((cur) => (cur ? { ...cur, pct } : cur)));
+      await send(path);
+    } catch { toast.error(t("error")); }
+    finally { setPending(null); URL.revokeObjectURL(url); }
+  };
+
   const onFile = async (f: File | undefined) => {
-    if (!f || sending || uploadProgress != null) return;
+    if (!f || sending || uploadProgress != null || pending) return;
+    if (looksLikeVideo(f)) return onVideo(f);
     setUploadProgress(0);
     try {
       const blob = await prepareImage(f, 5);
@@ -450,7 +464,7 @@ function ChatRoom({ clanId }: { clanId: string }) {
           const el = e.currentTarget;
           stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
         }}
-        className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain px-3 py-3"
+        className="chat-thread min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3"
       >
         {hasMore && (
           <button onClick={loadOlder} className="mx-auto block rounded-full bg-card px-3 py-1 text-xs text-muted-foreground">
@@ -463,43 +477,50 @@ function ChatRoom({ clanId }: { clanId: string }) {
           const mine = m.user_id === userId;
           const a = authors[m.user_id];
           const prev = msgs[i - 1];
-          const newDay = !prev || new Date(prev.created_at).toDateString() !== new Date(m.created_at).toDateString();
-          const grouped = !newDay && prev?.user_id === m.user_id;
+          const next = msgs[i + 1];
+          const stamp = needsStamp(prev?.created_at, m.created_at);
+          const firstOfGroup = stamp || prev?.user_id !== m.user_id;
+          const lastOfGroup = !next || next.user_id !== m.user_id || needsStamp(m.created_at, next.created_at);
           const quoted = m.reply_to ? msgs.find((x) => x.id === m.reply_to) : null;
+          const count = likes.data?.filter(l => l.message_id === m.id).length ?? 0;
+          const shared = !!m.body && /exgame\.app\/stiri\/(story|postare)\//.test(m.body);
+          const music = !!m.body && /exgame\.app\/piesa\//.test(m.body);
+          const openProfile = () => profile.open({ userId: m.user_id, nickname: a?.ff_nickname ?? null, avatar: a?.avatar_url ?? null, clanName: clan.name, registered: true });
 
           return (
             <div key={m.id}>
-              {newDay && <p className="my-2 text-center text-[11px] text-muted-foreground">{day(m.created_at)}</p>}
-              <div className={`flex items-end gap-2 ${mine ? "flex-row-reverse" : ""} ${grouped ? "" : "mt-2"}`}>
-                <div className="relative max-w-[78%]">
-                  <div onDoubleClick={() => { if (!m.deleted) void like(m.id); }} className={`block w-full rounded-2xl px-3 py-2 text-left text-sm ${mine ? "rounded-br-md bg-primary text-primary-foreground" : "rounded-bl-md bg-card"} ${m.pinned ? "ring-1 ring-gold" : ""}`}>
-                    <Button variant="ghost" className="mb-1 h-auto max-w-full justify-start whitespace-normal p-0 text-xs" onClick={() => profile.open({ userId: m.user_id, nickname: a?.ff_nickname ?? null, avatar: a?.avatar_url ?? null, clanName: clan.name, registered: true })}>{a?.ff_nickname ?? "…"}</Button>
-                    {quoted && (
-                      <p className={`mb-1 line-clamp-2 border-l-2 pl-2 text-xs opacity-80 ${mine ? "border-primary-foreground" : "border-primary"}`}>
-                        {authors[quoted.user_id]?.ff_nickname}: {quoted.deleted ? t("deletedMsg") : (quoted.body ?? t("photo"))}
-                      </p>
-                    )}
-                    {m.deleted ? (
-                      <i className="opacity-70">{t("deletedMsg")}</i>
-                    ) : (
-                      <>
-                        {m.image_path && <ChatImage path={m.image_path} />}
-                        {m.body && <SharedSocialCard body={m.body} />}{m.body && <SharedMusicCard body={m.body} />}{m.body && !/exgame\.app\/(?:stiri\/(story|postare)|piesa)\//.test(m.body) && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
-                      </>
-                    )}
-                    <span className="mt-0.5 block text-right text-[10px] opacity-70">
-                      {m.edited_at && !m.deleted && `${t("edited")} · `}
-                      {time(m.created_at)}
-                    </span>
-                    {!!likes.data?.filter(l => l.message_id === m.id).length && <span className="text-xs">❤️ {likes.data.filter(l => l.message_id === m.id).length}</span>}
-                  </div>
-                  {!m.deleted && <ChatMessageMenu onReport={() => setReport({id:m.user_id,kind:'clan',message:m.id})} time={time(m.created_at)} mine={mine} canDelete={mine || isMod} canEdit={mine && !!m.body}
+              {stamp && <ChatStamp iso={m.created_at} />}
+              {!mine && firstOfGroup && <button type="button" className="chat-name" onClick={openProfile}>{a?.ff_nickname ?? "…"}</button>}
+              <div className={`chat-row ${mine ? "mine" : ""} ${firstOfGroup && mine ? "mt-2" : ""}`}>
+                {!mine && <span className="chat-row-avatar">{lastOfGroup && (
+                  <button type="button" aria-label={a?.ff_nickname ?? "EX"} onClick={openProfile}>
+                    <StoredAvatar bucket="avatars" path={a?.avatar_url ?? null} fallback={(a?.ff_nickname ?? "EX").slice(0, 2)} className="h-7 w-7 !rounded-full" />
+                  </button>
+                )}</span>}
+                <div className="chat-stack" {...(m.deleted ? {} : press(m.id))} onDoubleClick={() => { if (!m.deleted) void like(m.id); }}>
+                  {m.edited_at && !m.deleted && <span className="chat-edited">{t("edited")}</span>}
+                  {quoted && (
+                    <p className="chat-quote line-clamp-2">
+                      <b>{authors[quoted.user_id]?.ff_nickname}</b> {quoted.deleted ? t("deletedMsg") : (quoted.body ?? t("photo"))}
+                    </p>
+                  )}
+                  {m.deleted ? (
+                    <p className="chat-pill italic opacity-70">{t("deletedMsg")}</p>
+                  ) : (
+                    <>
+                      {m.image_path && <ChatMedia path={m.image_path} onOpen={() => setViewer(m)} />}
+                      {shared ? <SharedSocialCard body={m.body ?? ""} /> : music ? <div className="chat-pill"><SharedMusicCard body={m.body ?? ""} /></div> : !m.body ? null : emojiOnly(m.body) ? <p className="chat-emoji">{m.body}</p> : <p className={`chat-pill ${m.pinned ? "ring-1 ring-gold" : ""}`}>{m.body}</p>}
+                    </>
+                  )}
+                  {count > 0 && <span className="chat-heart">❤️{count > 1 ? ` ${count}` : ""}</span>}
+                  {!m.deleted && <ChatMessageMenu open={menu === m.id} onOpenChange={(on) => setMenu(on ? m.id : null)} onReport={() => setReport({id:m.user_id,kind:'clan',message:m.id})} time={time(m.created_at)} mine={mine} canDelete={mine || isMod} canEdit={mine && !!m.body && !shared && !music}
                     onLike={() => void like(m.id)} onReply={() => void act(m, "reply")} onEdit={() => void act(m, "edit")} onDelete={() => void act(m, "delete")} />}
                 </div>
               </div>
             </div>
           );
         })}
+        {pending && <div className="chat-row mine"><div className="chat-stack"><MediaTile url={pending.url} video pct={pending.pct} label={lang === "ru" ? "Видео загружается" : "Videoclipul se încarcă"} /></div></div>}
       </div>
 
       {(replyTo || editing) && (
@@ -511,7 +532,13 @@ function ChatRoom({ clanId }: { clanId: string }) {
           </button>
         </div>
       )}
-      <ChatComposer value={text} onChange={setText} onSend={() => void send()} onPhoto={editing ? undefined : f => void onFile(f)} uploadProgress={uploadProgress} disabled={sending || uploadProgress != null} />
+      <ChatComposer value={text} onChange={setText} onSend={() => void send()} onPhoto={editing ? undefined : f => void onFile(f)} allowVideo uploadProgress={uploadProgress} disabled={sending || uploadProgress != null || !!pending} />
+      {viewer?.image_path && (
+        <ChatMediaViewer path={viewer.image_path} onClose={() => setViewer(null)}
+          name={viewer.user_id === userId ? (lang === "ru" ? "Ты" : "Tu") : authors[viewer.user_id]?.ff_nickname ?? "EX"} when={`${day(viewer.created_at)}, ${time(viewer.created_at)}`}
+          avatar={<StoredAvatar bucket="avatars" path={authors[viewer.user_id]?.avatar_url ?? null} fallback={(authors[viewer.user_id]?.ff_nickname ?? "EX").slice(0, 2)} className="h-11 w-11 !rounded-full" />}
+          onReply={(replyText) => send(undefined, replyText, viewer.id)} />
+      )}
       {profile.node}
     </div>
   );
