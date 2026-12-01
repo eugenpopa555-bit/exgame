@@ -5,6 +5,8 @@ import { announcementLink } from '@/lib/announcements';
 import { telegramGreeting } from '@/lib/telegram-greetings';
 import { greetingPhotoPath } from '@/lib/telegram-greeting-jobs';
 
+const RUN_BUDGET_MS = 4000;
+
 export const Route = createFileRoute('/api/public/jobs/telegram-alerts')({
   server: { handlers: { POST: async ({ request }) => {
     const denied = await authenticateCronRequest(request);
@@ -21,8 +23,18 @@ export const Route = createFileRoute('/api/public/jobs/telegram-alerts')({
     if (error) return Response.json({ error: 'Queue unavailable' }, { status: 503 });
     let sent = 0;
     // Sequential sends avoid Telegram's per-bot bursts.
-    for (const item of data ?? []) {
-      const save = (status: string, seconds = 120) => db.from('telegram_deliveries').update({ status, available_at: new Date(Date.now() + seconds * 1000).toISOString() }).eq('id', item.id).eq('lease_id', item.lease_id);
+    const items = data ?? [];
+    const runStarted = Date.now();
+    for (const [index, item] of items.entries()) {
+      // The scheduler stops waiting after a few seconds: hand unstarted items back instead of leaving them half-claimed.
+      if (Date.now() - runStarted > RUN_BUDGET_MS) {
+        const { error: releaseError } = await db.rpc('release_telegram_alerts', { _leases: items.slice(index).map((rest) => rest.lease_id) });
+        if (releaseError) console.error('Telegram queue release failed');
+        break;
+      }
+      let sendStarted = false;
+      // Returning to the queue is only for outcomes known to be undelivered, so the send marker is cleared with it.
+      const save = (status: string, seconds = 120) => db.from('telegram_deliveries').update({ status, available_at: new Date(Date.now() + seconds * 1000).toISOString(), ...(status === 'pending' ? { send_started_at: null } : {}) }).eq('id', item.id).eq('lease_id', item.lease_id);
       try {
         const { data: media, error: mediaError } = await db.from('telegram_deliveries').select('chat_source,chat_message_id,image_path,public_image_url,destination_path,link_label,link_url,notification_id,user_id,missed_call_id,event_key,withdrawal_id,status').eq('id', item.id).eq('lease_id', item.lease_id).single();
         if (mediaError || !media) throw new Error('Delivery authorization unavailable');
@@ -125,6 +137,9 @@ export const Route = createFileRoute('/api/public/jobs/telegram-alerts')({
             text = greeting.text; photo = signed.data.signedUrl;
           }
         }
+        const begun = await db.from('telegram_deliveries').update({ send_started_at: new Date().toISOString() }).eq('id', item.id).eq('lease_id', item.lease_id).eq('status', 'sending').select('id');
+        if (begun.error || !begun.data.length) throw new Error('Delivery lease unavailable');
+        sendStarted = true;
         const response = await fetch(`https://connector-gateway.lovable.dev/telegram/${photo ? 'sendPhoto' : 'sendMessage'}`, {
           method: 'POST', signal: AbortSignal.timeout(8000),
           headers: { Authorization: `Bearer ${appKey}`, 'X-Connection-Api-Key': key, 'Content-Type': 'application/json' },
@@ -143,7 +158,8 @@ export const Route = createFileRoute('/api/public/jobs/telegram-alerts')({
         }
       } catch (error) {
         console.error('Telegram delivery preparation failed', error);
-        await save(item.attempts < 5 ? 'pending' : 'failed');
+        // After the provider call began the outcome is unknown: never resend, a duplicate is worse than a miss.
+        await save(!sendStarted && item.attempts < 5 ? 'pending' : 'failed');
       }
     }
     return Response.json({ sent }, { headers: { 'Cache-Control': 'no-store' } });

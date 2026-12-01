@@ -25,7 +25,7 @@ const p95 = (b: number[]) => { const edge = perfPercentile(b, 0.95); return edge
 const pct = (value: number | null) => (value === null ? '—' : `${value}%`);
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return <div className="glass-card min-w-0 p-3"><p className="truncate text-xs text-muted-foreground">{label}</p><p className="truncate font-display text-xl">{value}</p>{hint && <p className="truncate text-[11px] text-muted-foreground">{hint}</p>}</div>;
+  return <div className="glass-card min-w-0 px-4 py-3"><p className="text-xs text-muted-foreground">{label}</p><p className="break-words font-display text-xl">{value}</p>{hint && <p className="text-[11px] text-muted-foreground">{hint}</p>}</div>;
 }
 
 export function PerformanceAdmin() {
@@ -47,7 +47,7 @@ export function PerformanceAdmin() {
 
       <section className="space-y-2">
         <h2 className="font-display text-base">{ru ? 'Игроки онлайн' : 'Jucători conectați'}</h2>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2">
           <Stat label={ru ? 'Сейчас' : 'Acum'} value={String(d.online.users)} hint={ru ? `${d.online.sessions} открытых вкладок` : `${d.online.sessions} ferestre deschise`} />
           <Stat label={ru ? 'Пик за 24 часа' : 'Vârf în 24 ore'} value={String(d.online.peak_24h)} />
           <Stat label={ru ? 'Аккаунтов' : 'Conturi'} value={String(d.online.registered)} />
@@ -57,7 +57,7 @@ export function PerformanceAdmin() {
 
       <section className="space-y-2">
         <h2 className="font-display text-base">{ru ? 'Время ответа сервера' : 'Timpi de răspuns ai serverului'}</h2>
-        <div className="glass-card overflow-x-auto">
+        <div className="glass-card overflow-x-auto px-1 py-2">
           <table className="w-full min-w-[420px] text-left text-xs">
             <thead className="text-muted-foreground"><tr><th className="px-3 py-2">{ru ? 'Период' : 'Interval'}</th><th className="px-3 py-2">{ru ? 'Запросы' : 'Cereri'}</th><th className="px-3 py-2">{ru ? 'Среднее' : 'Medie'}</th><th className="px-3 py-2">95%</th><th className="px-3 py-2">{ru ? 'Макс.' : 'Maxim'}</th><th className="px-3 py-2">{ru ? 'Ошибки' : 'Erori'}</th></tr></thead>
             <tbody className="divide-y divide-border">
@@ -69,7 +69,7 @@ export function PerformanceAdmin() {
           </table>
         </div>
         {d.hours.length > 0 && (
-          <div className="glass-card p-3">
+          <div className="glass-card px-4 py-3">
             <p className="mb-2 text-xs text-muted-foreground">{ru ? 'Запросы по часам (красным — с ошибками)' : 'Cereri pe ore (roșu — cu erori)'}</p>
             <div className="flex h-16 items-end gap-0.5">
               {d.hours.map((h) => <div key={h.t} title={`${fmtDate(h.t, lang)} · ${h.calls} · ${ms(h.avg_ms)}`} className={`min-w-0 flex-1 rounded-t ${h.errors ? 'bg-destructive' : 'bg-primary'}`} style={{ height: `${Math.max(4, (h.calls / peakHour) * 100)}%` }} />)}
@@ -82,7 +82,7 @@ export function PerformanceAdmin() {
       {d.functions.length > 0 && (
         <section className="space-y-2">
           <h2 className="font-display text-base">{ru ? 'Самые нагруженные действия (24 часа)' : 'Cele mai solicitate acțiuni (24 ore)'}</h2>
-          <div className="glass-card overflow-x-auto">
+          <div className="glass-card overflow-x-auto px-1 py-2">
             <table className="w-full min-w-[420px] text-left text-xs">
               <tbody className="divide-y divide-border">
                 {d.functions.map((f) => (
@@ -97,7 +97,7 @@ export function PerformanceAdmin() {
       <section className="space-y-2">
         <h2 className="font-display text-base">{ru ? 'База данных' : 'Baza de date'}</h2>
         {d.db && (
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2">
             <Stat label={ru ? 'Соединения' : 'Conexiuni'} value={`${d.db.connections} / ${d.db.max_connections}`} />
             <Stat label={ru ? 'Размер' : 'Mărime'} value={`${(d.db.size_bytes / 1048576).toFixed(1)} MB`} />
             <Stat label={ru ? 'Чтение из памяти' : 'Citiri din memorie'} value={pct(d.db.cache_hit)} />
@@ -105,7 +105,7 @@ export function PerformanceAdmin() {
           </div>
         )}
         {d.queries.length > 0 && (
-          <div className="glass-card divide-y divide-border text-xs">
+          <div className="glass-card divide-y divide-border px-1 py-2 text-xs">
             <p className="px-3 py-2 font-semibold">{ru ? 'Самые затратные запросы' : 'Cele mai costisitoare interogări'}</p>
             {d.queries.map((row, i) => <p key={i} className="px-3 py-2"><span className="text-secondary">{row.mean_ms} ms</span> · max {row.max_ms} ms · ×{row.calls}<br /><span className="break-all text-muted-foreground">{row.query}</span></p>)}
           </div>
@@ -116,9 +116,9 @@ export function PerformanceAdmin() {
         <h2 className="font-display text-base">{ru ? 'Ошибки' : 'Erori'}</h2>
         <div className="grid grid-cols-2 gap-2">
           <Stat label={ru ? 'Free Fire API: успешно (24 ч)' : 'API Free Fire: reușite (24 ore)'} value={String(d.provider['ok'] ?? 0)} />
-          <Stat label={ru ? 'Free Fire API: сбои (24 ч)' : 'API Free Fire: eșecuri (24 ore)'} value={String(Object.entries(d.provider).filter(([k]) => k !== 'ok').reduce((n, [, v]) => n + v, 0))} />
+          <Stat label={ru ? 'Free Fire API: сбои (24 ч)' : 'API Free Fire: eșecuri (24 ore)'} value={String(Object.entries(d.provider).filter(([k]) => k !== 'ok' && k !== 'not_found').reduce((n, [, v]) => n + v, 0))} />
         </div>
-        <div className="glass-card divide-y divide-border text-xs">
+        <div className="glass-card divide-y divide-border px-1 py-2 text-xs">
           {d.errors.length === 0 && <p className="px-3 py-2 text-muted-foreground">{ru ? 'Ошибок сервера не записано.' : 'Nicio eroare de server înregistrată.'}</p>}
           {d.errors.map((e, i) => <p key={i} className="break-words px-3 py-2"><span className="text-destructive">{e.name}</span> — {e.message} · {fmtDate(e.at, lang)}</p>)}
         </div>

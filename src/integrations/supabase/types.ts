@@ -3107,6 +3107,7 @@ export type Database = {
           notification_id: string | null
           public_image_url: string | null
           race_result_id: string | null
+          send_started_at: string | null
           status: string
           user_id: string
           war_id: string | null
@@ -3132,6 +3133,7 @@ export type Database = {
           notification_id?: string | null
           public_image_url?: string | null
           race_result_id?: string | null
+          send_started_at?: string | null
           status?: string
           user_id: string
           war_id?: string | null
@@ -3157,6 +3159,7 @@ export type Database = {
           notification_id?: string | null
           public_image_url?: string | null
           race_result_id?: string | null
+          send_started_at?: string | null
           status?: string
           user_id?: string
           war_id?: string | null
@@ -3936,6 +3939,7 @@ export type Database = {
         Returns: string
       }
       register_push_device: { Args: { _token: string }; Returns: undefined }
+      release_telegram_alerts: { Args: { _leases: string[] }; Returns: number }
       report_piano_voucher: {
         Args: { _crowns: number; _score: number; _song_id: string }
         Returns: Json

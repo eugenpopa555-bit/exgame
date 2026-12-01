@@ -114,7 +114,8 @@ async function call(path: string, params: Record<string, string>): Promise<unkno
         continue;
       }
       if (!res.ok) {
-        await log(path, "error", `HTTP ${res.status}`);
+        // 404 is the provider's answer for "no such player/guild here", not an outage.
+        await log(path, res.status === 404 ? "not_found" : "error", `HTTP ${res.status}`);
         return null;
       }
       const json = await res.json();
@@ -142,14 +143,26 @@ function parseGuild(g: any): FfGuild | null {
   };
 }
 
+const SG_CLUSTER = new Set(["eu", "ru", "cis"]);
+
+/**
+ * Which provider cluster to ask first, then second. EU/RU/CIS accounts live on the community
+ * provider's "sg" cluster, so asking their own region first only produced a 404 on every lookup.
+ */
+export function accountRegionOrder(region: string, community: boolean): [string, string | null] {
+  if (!community || region.toLowerCase() === "sg") return [region, null];
+  return SG_CLUSTER.has(region.toLowerCase()) ? ["SG", region] : [region, "SG"];
+}
+
 // The community provider serves CIS/RU/EU accounts from its "sg" cluster; the account's real
 // server comes back in basicInfo.region (e.g. "RU"). We report it but never overwrite the user's region.
 export async function lookupAccount(region: string, uid: string): Promise<{ status: FfStatus; data: FfAccountFull | null }> {
-  let queriedRegion = region;
-  let j = (await call("api/v1/account", { region, uid })) as any;
-  if (!j?.basicInfo && (await communityKeyValue()) && region.toLowerCase() !== "sg") {
-    queriedRegion = "SG";
-    j = (await call("api/v1/account", { region: "sg", uid })) as any;
+  const [first, second] = accountRegionOrder(region, !!(await communityKeyValue()));
+  let queriedRegion = first;
+  let j = (await call("api/v1/account", { region: first, uid })) as any;
+  if (!j?.basicInfo && second) {
+    queriedRegion = second;
+    j = (await call("api/v1/account", { region: second, uid })) as any;
   }
   const b = j?.basicInfo ?? j?.AccountInfo ?? null;
   const nickname = str(b?.nickname ?? b?.AccountName);

@@ -1,5 +1,6 @@
 import React from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render as mount, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { gamingGuideKey, needsGamingGuide } from "@/lib/gaming-guide";
 
@@ -9,6 +10,9 @@ vi.mock("@/lib/i18n", () => ({ useI18n: () => ({ lang: "ro" }) }));
 vi.mock("@/components/exg/FfProfile", () => ({ useFfProfile: () => ({ open: vi.fn(), node: null }) }));
 vi.mock("@/components/exg/Img", () => ({ StoredAvatar: () => null }));
 import { WheelWinners } from "@/components/exg/WheelWinners";
+
+// The winners list hosts the prize wallet, which lives under the app-wide query provider.
+const render = (node: React.ReactElement) => mount(<QueryClientProvider client={new QueryClient()}>{node}</QueryClientProvider>);
 
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
