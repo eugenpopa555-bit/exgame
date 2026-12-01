@@ -47,6 +47,7 @@ import { ActivityAdmin } from '@/components/exg/ActivityCalendar';
 import { GamePrizesAdmin } from '@/components/exg/GamePrizesAdmin';
 import { PerformanceAdmin } from "@/components/exg/PerformanceAdmin";
 import { FfKeysAdmin } from '@/components/exg/FfKeysAdmin';
+import { MediaServiceAdmin } from '@/components/exg/MediaServiceAdmin';
 import { TelegramGreetingAdmin } from '@/components/exg/TelegramGreetingAdmin';
 
 export const Route = createFileRoute("/admin")({
@@ -115,7 +116,7 @@ function Admin() {
           {tab === 'admin_activity' && <ActivityAdmin />}
           {tab === 'admin_prizes' && <GamePrizesAdmin />}
           {tab === 'admin_ffkeys' && <FfKeysAdmin />}
-          {tab === 'admin_perf' && <PerformanceAdmin />}
+          {tab === 'admin_perf' && <><PerformanceAdmin /><MediaServiceAdmin /></>}
         </>
       )}
     </div>

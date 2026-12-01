@@ -1,5 +1,9 @@
 # Media on separate services (owner's decision Dec 1)
-- [ ] Waiting on the owner's Cloudinary credentials (free account he creates): cloud name, API key, API secret. Then: signed uploads and secured delivery for private chat photos/videos, a separate folder for public post media with thumbnails/compression/optimized video, move the existing 6 chat and 9 post files, test each service separately. Nothing built yet.
+- [x] Credentials saved; sign-in verified (ping 200). Asset listing, deletion and settings reads are allowed.
+- [ ] BLOCKED on the owner: the saved key is refused for uploads (403 missing permission `create`) and for consumption figures (403 missing permission `read` on usage). Needs a key with full access (or a verified account), then re-run Admin → Performanță → Cloudinary → Verifică.
+- [ ] After uploads work: direct signed browser uploads; private chat photos+videos as authenticated assets with permission-checked expiring links; posts in a separate folder with CDN thumbnails/compression/progressive video; copy the 6 chat files and 9 post files (270 MB), verify each, keep originals; test upload/view/delete; Admin consumption figures.
+- [x] Signed-out account scanner no longer signs uploaded private photos (catalog portraits only); test added.
+- [x] Admin → Performanță shows a Cloudinary check (sign-in, upload, usage permissions; consumption when readable). Server check run against the real account; panel not opened in a browser (Admin sits behind the owner's code).
 
 # Full technical audit (Dec 1)
 - [x] Hidden fault fixed: the hourly clan check was cut off by the scheduler after about 5 s on every run for at least 2 days (two clans unchecked since Nov 26/29); each run now does a bounded slice (2 oldest clans + 4 players, more players while under 2 s). Needs publishing; not yet observed on the live schedule.

@@ -1,10 +1,16 @@
 import { z } from 'zod';
+import { defaultAvatarUrl } from './default-avatars';
 
 export const scanUid = z.object({ uid: z.string().regex(/^\d{5,15}$/) });
 
 export type ScanPlayer = { nickname: string; level: number | null; clanName: string | null; avatarUrl: string | null };
 export type ScanAccount = ScanPlayer & { uid: string; bannerUrl: string | null };
 export type ScanResult = { account: ScanAccount | null; players: ScanPlayer[] };
+
+/** Photo shown by the signed-out scan: only an app-owned catalog portrait, never a player's uploaded photo. */
+export function scanAvatarUrl(stored: string | null | undefined): string | null {
+  return defaultAvatarUrl(stored);
+}
 
 /** The scan always plays this long, so a fast answer still shows the scanner. */
 export const SCAN_MIN_MS = 2600;

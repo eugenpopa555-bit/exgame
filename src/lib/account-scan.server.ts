@@ -1,7 +1,6 @@
 import { checkedRead } from './checked-read';
-import { defaultAvatarUrl } from './default-avatars';
 import { catalogBannerUrl } from './banner-catalog';
-import type { ScanPlayer, ScanResult } from './account-scan';
+import { scanAvatarUrl, type ScanPlayer, type ScanResult } from './account-scan';
 
 const clanOf = (data: unknown) => {
   const name = (data as { name?: unknown } | null)?.name;
@@ -19,7 +18,7 @@ export async function scanForAccount(uid: string): Promise<ScanResult> {
     checkedRead(db.from('profiles').select('ff_uid, ff_nickname, ff_level, ff_clan_data, avatar_url').eq('banned', false).not('ff_nickname', 'is', null).order('created_at', { ascending: false }).limit(60)),
   ]);
   const pool: ScanPlayer[] = (others ?? []).filter((p) => p.ff_uid !== uid && p.ff_nickname).map((p) => ({
-    nickname: p.ff_nickname as string, level: p.ff_level, clanName: clanOf(p.ff_clan_data), avatarUrl: defaultAvatarUrl(p.avatar_url),
+    nickname: p.ff_nickname as string, level: p.ff_level, clanName: clanOf(p.ff_clan_data), avatarUrl: scanAvatarUrl(p.avatar_url),
   }));
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -27,11 +26,8 @@ export async function scanForAccount(uid: string): Promise<ScanResult> {
   }
   const players = pool.slice(0, 10);
   if (!own || own.banned || !own.ff_uid) return { account: null, players };
-  let avatarUrl = defaultAvatarUrl(own.avatar_url);
-  if (!avatarUrl && own.avatar_url && /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(webp|gif|png|jpe?g)$/i.test(own.avatar_url)) {
-    const signed = await db.storage.from('avatars').createSignedUrl(own.avatar_url, 900);
-    avatarUrl = signed.data?.signedUrl ?? null;
-  }
+  // No sign-in exists here, so an uploaded private photo is never signed: only app-owned catalog portraits.
+  const avatarUrl = scanAvatarUrl(own.avatar_url);
   return {
     players,
     account: {
