@@ -1,3 +1,8 @@
+# Games: visible robot moves and faster exits (Dec 1)
+- [x] Draughts: every move slides, captured pieces fade, last move is outlined; the robot pauses like a person and shows capture chains one jump at a time (practice and prize matches). Board animation checked in a browser on a temporary page (removed); the two robot screens were not opened signed in.
+- [x] Exits: games list preloaded while a game is open, robot match closes in the background, online draughts exit makes one fewer wait, list snow starts after the page shows. Not timed on a real phone.
+- [ ] Not done: no separate game server connected (not needed for current games; only a real-time online shooter would need a paid one).
+
 # Media on separate services (owner's decision Dec 1)
 - [x] Credentials saved; sign-in verified (ping 200). Asset listing, deletion and settings reads are allowed.
 - [ ] BLOCKED on the owner: the saved key is refused for uploads (403 missing permission `create`) and for consumption figures (403 missing permission `read` on usage). Needs a key with full access (or a verified account), then re-run Admin → Performanță → Cloudinary → Verifică.

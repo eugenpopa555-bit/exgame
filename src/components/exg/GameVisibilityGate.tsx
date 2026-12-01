@@ -1,12 +1,14 @@
-import type { ReactNode } from 'react';
-import { Link } from '@tanstack/react-router';
+import { useEffect, type ReactNode } from 'react';
+import { Link, useRouter } from '@tanstack/react-router';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/lib/i18n';
 import { isGameVisible, useGameSchedules, type GameKey } from '@/lib/game-schedule';
 
 /** Do not mount engines, audio or participation effects until visibility is confirmed. */
 export function GameVisibilityGate({ game, children }: { game: GameKey; children: ReactNode }) {
-  const schedules = useGameSchedules(true);
+  const schedules = useGameSchedules(true), router = useRouter();
+  // The games list is fetched while the game is open, so leaving a game opens it without a wait.
+  useEffect(() => { void router.preloadRoute({ to: '/gaming' }).catch(() => undefined); }, [router]);
   const { lang } = useI18n();
   const L = (ro: string, ru: string) => lang === 'ru' ? ru : ro;
   if (!schedules.isError && isGameVisible(schedules.data, game)) return children;

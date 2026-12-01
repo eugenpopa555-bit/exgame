@@ -12,7 +12,8 @@ export function WinterSnow() {
     if (!node || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let dispose: (() => void) | undefined;
     let cancelled = false;
-    void import("three").then((THREE) => {
+    // Starts after the page is on screen, so arriving here (for example on leaving a game) is not held up by decoration.
+    const start = window.setTimeout(() => void import("three").then((THREE) => {
       if (cancelled) return;
       let renderer: InstanceType<typeof THREE.WebGLRenderer>;
       try { renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false }); }
@@ -77,8 +78,8 @@ export function WinterSnow() {
         geometry.dispose(); material.dispose(); texture.dispose(); renderer.dispose();
         renderer.domElement.remove();
       };
-    });
-    return () => { cancelled = true; dispose?.(); };
+    }), 450);
+    return () => { cancelled = true; window.clearTimeout(start); dispose?.(); };
   }, []);
   return <div ref={host} aria-hidden="true" className="winter-snow" />;
 }

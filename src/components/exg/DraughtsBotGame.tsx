@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Bot, ChevronLeft, Crown, Home, Play, RotateCcw, Shield, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { useWinter } from '@/lib/season-provider';
 import { legalDraughtsMoves, applyDraughtsMove, type CheckerMove, type DraughtsState } from '@/lib/draughts-rules';
-import { applyBotTurn, type BotResult } from '@/lib/draughts-bot';
+import type { BotResult } from '@/lib/draughts-bot';
+import { ROBOT_STEP_MS, robotThinkMs } from '@/lib/draughts-replay';
 import { botSessionKey, newBotSession, parseBotSession } from '@/lib/draughts-bot-session';
 import { StoredAvatar } from './Img';
 import { NewYearGarland } from './NewYearDecor';
@@ -61,10 +62,26 @@ export function DraughtsBotGame({ onBack, onHome }: { onBack: () => void; onHome
     }, 200);
     return () => clearInterval(timer);
   }, [loaded, started, state.winner, error]);
+  // The robot's turn is shown one step at a time after a short, human-like pause.
+  const plan = useRef<{ state: DraughtsState; moves: CheckerMove[] } | null>(null);
   useEffect(() => {
     if (!loaded || !started || state.winner || state.turn !== 'black' || error) return;
+    const step = (move: CheckerMove, rest: CheckerMove[]) => {
+      try {
+        const next = applyDraughtsMove(state, move.from, move.to);
+        plan.current = rest.length && !next.winner && next.turn === 'black' ? { state: next, moves: rest } : null;
+        setSession(current => current.state === state ? { ...current, state: next } : current);
+      } catch { plan.current = null; setError(true); }
+    };
+    const planned = plan.current?.state === state ? plan.current.moves : null, continued = planned?.[0];
+    if (planned && continued) {
+      const pause = setTimeout(() => step(continued, planned.slice(1)), ROBOT_STEP_MS);
+      return () => clearTimeout(pause);
+    }
     let worker: Worker | undefined;
     let cancelled = false;
+    let reveal: ReturnType<typeof setTimeout> | undefined;
+    const begun = performance.now(), think = robotThinkMs(moves.length, moves.some(m => m.capture !== null));
     const timeout = setTimeout(() => { if (!cancelled) { worker?.terminate(); setError(true); } }, 10000);
     const timer = setTimeout(() => {
       try {
@@ -72,20 +89,17 @@ export function DraughtsBotGame({ onBack, onHome }: { onBack: () => void; onHome
         worker.onmessage = (event: MessageEvent<{ ok: boolean; result?: BotResult }>) => {
           if (cancelled) return;
           clearTimeout(timeout);
-          const result = event.data.result;
-          if (!event.data.ok || !result?.moves.length) { setError(true); return; }
-          try {
-            const next = applyBotTurn(state, result.moves);
-            setSession(current => current.state === state ? { ...current, state: next } : current);
-          } catch { setError(true); }
           worker?.terminate();
+          const result = event.data.result, first = result?.moves[0];
+          if (!event.data.ok || !result || !first) { setError(true); return; }
+          reveal = setTimeout(() => { if (!cancelled) step(first, result.moves.slice(1)); }, Math.max(0, think - (performance.now() - begun)));
         };
         worker.onerror = () => { clearTimeout(timeout); worker?.terminate(); if (!cancelled) setError(true); };
         worker.postMessage({ state });
       } catch { clearTimeout(timeout); setError(true); }
     }, 200);
-    return () => { cancelled = true; clearTimeout(timer); clearTimeout(timeout); worker?.terminate(); };
-  }, [loaded, started, state, error, retry]);
+    return () => { cancelled = true; clearTimeout(timer); clearTimeout(timeout); clearTimeout(reveal); worker?.terminate(); };
+  }, [loaded, started, state, moves, error, retry]);
 
   const play = useCallback((n: number) => {
     if (!myTurn) return;
