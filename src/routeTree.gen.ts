@@ -24,7 +24,6 @@ import { Route as ShopRouteImport } from './routes/shop'
 import { Route as StergereContRouteImport } from './routes/stergere-cont'
 import { Route as StiriRouteImport } from './routes/stiri'
 import { Route as SuportRouteImport } from './routes/suport'
-import { Route as TmpDameCheckRouteImport } from './routes/tmp-dame-check'
 import { Route as TurneuRouteImport } from './routes/turneu'
 import { Route as ClanIdRouteImport } from './routes/clan.$id'
 import { Route as GamingIndexRouteImport } from './routes/gaming.index'
@@ -131,11 +130,6 @@ const StiriRoute = StiriRouteImport.update({
 const SuportRoute = SuportRouteImport.update({
   id: '/suport',
   path: '/suport',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const TmpDameCheckRoute = TmpDameCheckRouteImport.update({
-  id: '/tmp-dame-check',
-  path: '/tmp-dame-check',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TurneuRoute = TurneuRouteImport.update({
@@ -321,7 +315,6 @@ export interface FileRoutesByFullPath {
   '/stergere-cont': typeof StergereContRoute
   '/stiri': typeof StiriRouteWithChildren
   '/suport': typeof SuportRoute
-  '/tmp-dame-check': typeof TmpDameCheckRoute
   '/turneu': typeof TurneuRoute
   '/clan/$id': typeof ClanIdRoute
   '/gaming/combat-3d': typeof GamingCombat3dRoute
@@ -370,7 +363,6 @@ export interface FileRoutesByTo {
   '/shop': typeof ShopRoute
   '/stergere-cont': typeof StergereContRoute
   '/suport': typeof SuportRoute
-  '/tmp-dame-check': typeof TmpDameCheckRoute
   '/turneu': typeof TurneuRoute
   '/clan/$id': typeof ClanIdRoute
   '/gaming/combat-3d': typeof GamingCombat3dRoute
@@ -421,7 +413,6 @@ export interface FileRoutesById {
   '/stergere-cont': typeof StergereContRoute
   '/stiri': typeof StiriRouteWithChildren
   '/suport': typeof SuportRoute
-  '/tmp-dame-check': typeof TmpDameCheckRoute
   '/turneu': typeof TurneuRoute
   '/clan/$id': typeof ClanIdRoute
   '/gaming/combat-3d': typeof GamingCombat3dRoute
@@ -473,7 +464,6 @@ export interface FileRouteTypes {
     | '/stergere-cont'
     | '/stiri'
     | '/suport'
-    | '/tmp-dame-check'
     | '/turneu'
     | '/clan/$id'
     | '/gaming/combat-3d'
@@ -522,7 +512,6 @@ export interface FileRouteTypes {
     | '/shop'
     | '/stergere-cont'
     | '/suport'
-    | '/tmp-dame-check'
     | '/turneu'
     | '/clan/$id'
     | '/gaming/combat-3d'
@@ -572,7 +561,6 @@ export interface FileRouteTypes {
     | '/stergere-cont'
     | '/stiri'
     | '/suport'
-    | '/tmp-dame-check'
     | '/turneu'
     | '/clan/$id'
     | '/gaming/combat-3d'
@@ -623,7 +611,6 @@ export interface RootRouteChildren {
   StergereContRoute: typeof StergereContRoute
   StiriRoute: typeof StiriRouteWithChildren
   SuportRoute: typeof SuportRoute
-  TmpDameCheckRoute: typeof TmpDameCheckRoute
   TurneuRoute: typeof TurneuRoute
   ClanIdRoute: typeof ClanIdRoute
   GamingCombat3dRoute: typeof GamingCombat3dRoute
@@ -759,13 +746,6 @@ declare module '@tanstack/react-router' {
       path: '/suport'
       fullPath: '/suport'
       preLoaderRoute: typeof SuportRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/tmp-dame-check': {
-      id: '/tmp-dame-check'
-      path: '/tmp-dame-check'
-      fullPath: '/tmp-dame-check'
-      preLoaderRoute: typeof TmpDameCheckRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/turneu': {
@@ -1027,7 +1007,6 @@ const rootRouteChildren: RootRouteChildren = {
   StergereContRoute: StergereContRoute,
   StiriRoute: StiriRouteWithChildren,
   SuportRoute: SuportRoute,
-  TmpDameCheckRoute: TmpDameCheckRoute,
   TurneuRoute: TurneuRoute,
   ClanIdRoute: ClanIdRoute,
   GamingCombat3dRoute: GamingCombat3dRoute,
