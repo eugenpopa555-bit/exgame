@@ -57,4 +57,3 @@
 - Chat preferences are caller-owned and favorite changes lock the caller row; reasoned reports resolve only through a role-checked atomic decision with an inbox response, preventing concurrent favorite-limit bypass and forged bans.
 
 - All chat composers share a visual-viewport-aware input; offline chat alerts reserve service-only Telegram/Firebase deliveries and recheck account presence and conversation access without inbox rows, preventing duplicate foreground alerts and leaked messages.
-- Third-party games lacking a publisher iframe code open on their official page; never frame or copy them.
