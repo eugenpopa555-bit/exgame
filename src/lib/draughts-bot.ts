@@ -1,12 +1,17 @@
 import { applyDraughtsMove, legalDraughtsMoves, type CheckerMove, type DraughtsState } from './draughts-rules';
 
 export type BotResult = { moves: CheckerMove[]; depth: number; nodes: number };
+export type DraughtsLevel = 'easy' | 'hard';
+export type BotOptions = { timeMs?: number; maxDepth?: number; maxNodes?: number; margin?: number; random?: () => number };
+/** Easy looks a few moves ahead and varies between near-equal moves; it still never skips a capture or hangs a piece it can see. */
+export const DRAUGHTS_LEVELS: Record<DraughtsLevel, BotOptions> = { easy: { maxDepth: 3, maxNodes: 6_000, margin: 24 }, hard: {} };
+export const parseDraughtsLevel = (value: unknown): DraughtsLevel => value === 'easy' ? 'easy' : 'hard';
 type Turn = { moves: CheckerMove[]; state: DraughtsState };
 const WIN = 1_000_000;
 const INTERRUPTED = Symbol('search budget');
 
 /** Uses the same Russian-rules adapter as human matches, including full capture chains. */
-export function searchDraughtsBot(state: DraughtsState, options: { timeMs?: number; maxDepth?: number; maxNodes?: number } = {}): BotResult {
+export function searchDraughtsBot(state: DraughtsState, options: BotOptions = {}): BotResult {
   if (state.winner) return { moves: [], depth: 0, nodes: 0 };
   const side = state.turn;
   const deadline = performance.now() + (options.timeMs ?? 1400);
@@ -64,6 +69,7 @@ export function searchDraughtsBot(state: DraughtsState, options: { timeMs?: numb
   const first = legalDraughtsMoves(state)[0];
   if (!first) return { moves: [], depth: 0, nodes };
   let best: CheckerMove[] = [first], completedDepth = 0;
+  let ranked: { turn: Turn; score: number }[] = [];
   try {
     let roots = turns(state);
     for (let depth = 1; depth <= (options.maxDepth ?? 9); depth++) {
@@ -77,11 +83,18 @@ export function searchDraughtsBot(state: DraughtsState, options: { timeMs?: numb
       scores.sort((a, b) => b.score - a.score);
       const chosen = scores[0];
       if (!chosen) break;
-      best = chosen.turn.moves; completedDepth = depth;
+      best = chosen.turn.moves; completedDepth = depth; ranked = scores;
       roots = scores.map(s => s.turn);
       if (chosen.score >= WIN - 100) break;
     }
   } catch (error) { if (error !== INTERRUPTED) throw error; }
+  const top = ranked[0], margin = options.margin ?? 0;
+  if (top && margin > 0 && top.score < WIN - 100) {
+    // Only moves the finished search rates almost as good as the best one are eligible.
+    const close = ranked.filter(r => r.score >= top.score - margin);
+    const pick = close[Math.min(close.length - 1, Math.floor((options.random ?? Math.random)() * close.length))];
+    if (pick) best = pick.turn.moves;
+  }
   return { moves: best, depth: completedDepth, nodes };
 }
 

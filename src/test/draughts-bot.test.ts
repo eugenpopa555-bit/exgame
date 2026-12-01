@@ -48,3 +48,23 @@ it('account-scoped local practice resumes without resetting clocks or accessing 
   expect(parseBotSession('{broken')).toBeNull();
   expect(parseBotSession(JSON.stringify({ ...session, whiteMs: 700000 }))).toBeNull();
 });
+it('easy robot still thinks: it only varies between moves rated close to the best one', async () => {
+  const { DRAUGHTS_LEVELS } = await import('@/lib/draughts-bot');
+  const start = initialDraughts(), easy = DRAUGHTS_LEVELS.easy;
+  const best = searchDraughtsBot(start, { ...easy, margin: 0 });
+  expect(searchDraughtsBot(start, { ...easy, random: () => 0 }).moves).toEqual(best.moves);
+  expect(searchDraughtsBot(start, { ...easy, random: () => 0.999 }).depth).toBe(best.depth);
+  // A hanging piece is taken and a losing trap avoided on every roll.
+  const capture = position([{ x: 6, y: 5, side: 'black', king: false }, { x: 5, y: 4, side: 'white', king: false }, { x: 3, y: 2, side: 'white', king: false }]);
+  const trap = position([{ x: 2, y: 5, side: 'black', king: false }, { x: 0, y: 3, side: 'white', king: false }]);
+  for (const roll of [0, 0.5, 0.999]) {
+    expect(applyBotTurn(capture, searchDraughtsBot(capture, { ...easy, random: () => roll }).moves).winner).toBe('black');
+    expect(searchDraughtsBot(trap, { ...easy, random: () => roll }).moves[0]).toEqual({ from: 42, to: 35, capture: null });
+  }
+});
+it('hard robot keeps the full search and an unknown level never weakens it', async () => {
+  const { DRAUGHTS_LEVELS, parseDraughtsLevel } = await import('@/lib/draughts-bot');
+  expect(DRAUGHTS_LEVELS.hard).toEqual({});
+  expect(parseDraughtsLevel('easy')).toBe('easy');
+  expect(parseDraughtsLevel('anything')).toBe('hard');
+});

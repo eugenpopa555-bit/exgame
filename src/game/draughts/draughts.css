@@ -133,3 +133,18 @@
 @keyframes checker-slide { from { transform:translate(calc(var(--dx) * 126.58%),calc(var(--dy) * 126.58%)) scale(1.1); } to { transform:none; } }
 @keyframes checker-taken { from { opacity:.7; transform:none; } to { opacity:0; transform:scale(.55); } }
 @media(prefers-reduced-motion:reduce) { .checker-piece.moving,.checker-piece.ghost { animation:none; } }
+
+/* Robot strength, picked before START. */
+.draughts-level { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; flex:1; min-height:0; margin-top:8px; }
+.draughts-level-option { display:flex; min-width:0; min-height:0; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:6px; border:1px solid var(--border); border-radius:4px; background:color-mix(in oklab,var(--background) 60%,transparent); color:var(--muted-foreground); text-align:center; }
+.draughts-level-option svg { width:26px; height:26px; flex-shrink:0; }
+.draughts-level-option strong { font:15px var(--font-display); }
+.draughts-level-option span { font-size:10px; line-height:1.2; }
+.draughts-level-option[aria-checked=true] { border-color:var(--gold); color:var(--gold); background:color-mix(in oklab,var(--gold) 12%,var(--background)); box-shadow:0 0 12px color-mix(in oklab,var(--gold) 30%,transparent); }
+.draughts-level-option[aria-checked=true] span { color:var(--foreground); }
+.draughts-level-option:disabled { opacity:.6; }
+@media(max-height:380px) { .draughts-level-option { flex-direction:row; flex-wrap:wrap; gap:3px 6px; padding:4px; } .draughts-level-option svg { width:18px; height:18px; } .draughts-level-option strong { font-size:13px; } .draughts-level-option span { width:100%; font-size:9px; } }
+
+/* Winter scenery behind the board: snowy pines on the left, Santa with his sleigh on the right. Decoration only. */
+.draughts-screen.winter-app::before { content:''; position:absolute; inset:0; z-index:-1; pointer-events:none; background:linear-gradient(to bottom,color-mix(in oklab,var(--background) 55%,transparent),transparent 55%),url('../../assets/draughts-winter-scene.jpg') center bottom / cover no-repeat; }
+@media(orientation:portrait) { .draughts-screen.winter-app::before { top:auto; height:56.25vw; background:url('../../assets/draughts-winter-scene.jpg') center bottom / 100% auto no-repeat; mask-image:linear-gradient(to bottom,transparent,#000 45%); } }

@@ -5,7 +5,8 @@ import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { useWinter } from '@/lib/season-provider';
 import { legalDraughtsMoves, applyDraughtsMove, type CheckerMove, type DraughtsState } from '@/lib/draughts-rules';
-import type { BotResult } from '@/lib/draughts-bot';
+import { parseDraughtsLevel, type BotResult, type DraughtsLevel } from '@/lib/draughts-bot';
+import { DraughtsLevelChoice } from './DraughtsLevelChoice';
 import { ROBOT_STEP_MS, robotThinkMs } from '@/lib/draughts-replay';
 import { botSessionKey, newBotSession, parseBotSession } from '@/lib/draughts-bot-session';
 import { StoredAvatar } from './Img';
@@ -19,12 +20,13 @@ import { draughtsExitPolicy } from '@/lib/draughts-exit';
 const clock = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
 
 /** Local free practice is deliberately separate from authoritative online rooms and wallets. */
-export function DraughtsBotGame({ onBack, onHome }: { onBack: () => void; onHome: () => void }) {
+export function DraughtsBotGame({ onBack, onHome, startLevel }: { onBack: () => void; onHome: () => void; startLevel?: DraughtsLevel }) {
   const { userId, profile, isAdmin } = useAuth();
   const { lang } = useI18n(), winter = useWinter();
   const L = (ro: string, ru: string) => lang === 'ru' ? ru : ro;
   const [session, setSession] = useState(newBotSession);
   const [loaded, setLoaded] = useState(false);
+  const [level, setLevel] = useState<DraughtsLevel>(startLevel ?? 'hard');
   const [selected, setSelected] = useState<number | null>(null);
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -39,14 +41,18 @@ export function DraughtsBotGame({ onBack, onHome }: { onBack: () => void; onHome
 
   useEffect(() => {
     if (!userId) return;
-    try { setSession(parseBotSession(sessionStorage.getItem(botSessionKey(userId))) ?? newBotSession()); }
-    catch { setSession(newBotSession()); }
+    // A level picked on the entry screen starts a new practice game at once.
+    if (startLevel) setSession({ ...newBotSession(), started: true });
+    else try {
+      setSession(parseBotSession(sessionStorage.getItem(botSessionKey(userId))) ?? newBotSession());
+      setLevel(parseDraughtsLevel(sessionStorage.getItem(`${botSessionKey(userId)}:level`)));
+    } catch { setSession(newBotSession()); }
     setLoaded(true);
-  }, [userId]);
+  }, [userId, startLevel]);
   useEffect(() => {
     if (!loaded || !userId) return;
-    try { sessionStorage.setItem(botSessionKey(userId), JSON.stringify(session)); } catch { /* storage may be unavailable */ }
-  }, [session, loaded, userId]);
+    try { sessionStorage.setItem(botSessionKey(userId), JSON.stringify(session)); sessionStorage.setItem(`${botSessionKey(userId)}:level`, level); } catch { /* storage may be unavailable */ }
+  }, [session, level, loaded, userId]);
   useEffect(() => { setSelected(null); }, [state]);
   useEffect(() => {
     if (!loaded || !started || state.winner || error) return;
@@ -95,11 +101,11 @@ export function DraughtsBotGame({ onBack, onHome }: { onBack: () => void; onHome
           reveal = setTimeout(() => { if (!cancelled) step(first, result.moves.slice(1)); }, Math.max(0, think - (performance.now() - begun)));
         };
         worker.onerror = () => { clearTimeout(timeout); worker?.terminate(); if (!cancelled) setError(true); };
-        worker.postMessage({ state });
+        worker.postMessage({ state, level });
       } catch { clearTimeout(timeout); setError(true); }
     }, 200);
     return () => { cancelled = true; clearTimeout(timer); clearTimeout(timeout); clearTimeout(reveal); worker?.terminate(); };
-  }, [loaded, started, state, moves, error, retry]);
+  }, [loaded, started, state, moves, error, retry, level]);
 
   const play = useCallback((n: number) => {
     if (!myTurn) return;
@@ -128,13 +134,13 @@ export function DraughtsBotGame({ onBack, onHome }: { onBack: () => void; onHome
     </header>}
     {isAdmin && <div className={started ? 'draughts-practice-assist' : 'draughts-lobby-assist'}><DraughtsAdminAssist key={userId} state={state} started={started} onHint={onHint}/></div>}
     {!started ? <section className="draughts-lobby">
-      <aside className="draughts-lobby-left"><div className="kw-room-panel draughts-description"><h2 className="font-display">EX · {L('ROBOT EXPERT', 'РОБОТ ЭКСПЕРТ')}</h2><img src={cover.url} alt={L('Dame rusești', 'Русские шашки')} width={1254} height={1254}/><h3 className="font-semibold text-gold">{L('DIFICULTATE · FOARTE GREU', 'СЛОЖНОСТЬ · ОЧЕНЬ ТРУДНО')}</h3><p>{L('Albele încep. Captura este obligatorie, inclusiv înapoi. Continuă captura cu aceeași piesă. Damca merge pe diagonale libere. 10 minute pentru fiecare. DEMO gratuit, fără diamante sau premii.', 'Белые начинают. Взятие обязательно, в том числе назад. Продолжай взятие той же шашкой. Дамка ходит по свободным диагоналям. По 10 минут каждому. Бесплатное ДЕМО, без алмазов и призов.')}</p></div></aside>
-      <section className="draughts-lobby-right"><div className="kw-room-panel draughts-seats"><div className="draughts-roster-heading"><span className="flex items-center gap-2"><Bot/>1 VS 1</span><span className="truncate text-secondary">{L('DEMO · FĂRĂ PREMII', 'ДЕМО · БЕЗ ПРИЗОВ')}</span></div><div className="draughts-seat-grid"><div className="kw-room-slot kw-room-slot-filled min-w-0"><span className="truncate">{profile?.ff_nickname ?? 'EX'} ★</span></div><div className="kw-room-slot kw-room-slot-filled min-w-0 gap-2"><Bot className="shrink-0"/><span className="truncate">EX ROBOT</span><span>✓</span></div></div><div className="draughts-bot-badge"><Shield/><strong>{L('EXPERT', 'ЭКСПЕРТ')}</strong><span>{L('FOARTE GREU', 'ОЧЕНЬ ТРУДНО')}</span></div></div><div className="draughts-lobby-actions"><Button variant="ghost" className="kw-room-start draughts-start" onClick={() => setSession(current => ({ ...current, started: true }))}><Play/>START</Button></div></section>
+      <aside className="draughts-lobby-left"><div className="kw-room-panel draughts-description"><h2 className="font-display">EX · {L('ROBOT EXPERT', 'РОБОТ ЭКСПЕРТ')}</h2><img src={cover.url} alt={L('Dame rusești', 'Русские шашки')} width={1254} height={1254}/><h3 className="font-semibold text-gold">{level === 'easy' ? L('DIFICULTATE · UȘOR', 'СЛОЖНОСТЬ · ЛЕГКО') : L('DIFICULTATE · GREU', 'СЛОЖНОСТЬ · ТРУДНО')}</h3><p>{L('Albele încep. Captura este obligatorie, inclusiv înapoi. Continuă captura cu aceeași piesă. Damca merge pe diagonale libere. 10 minute pentru fiecare. DEMO gratuit, fără diamante sau premii.', 'Белые начинают. Взятие обязательно, в том числе назад. Продолжай взятие той же шашкой. Дамка ходит по свободным диагоналям. По 10 минут каждому. Бесплатное ДЕМО, без алмазов и призов.')}</p></div></aside>
+      <section className="draughts-lobby-right"><div className="kw-room-panel draughts-seats"><div className="draughts-roster-heading"><span className="flex items-center gap-2"><Bot/>1 VS 1</span><span className="truncate text-secondary">{L('DEMO · FĂRĂ PREMII', 'ДЕМО · БЕЗ ПРИЗОВ')}</span></div><div className="draughts-seat-grid"><div className="kw-room-slot kw-room-slot-filled min-w-0"><span className="truncate">{profile?.ff_nickname ?? 'EX'} ★</span></div><div className="kw-room-slot kw-room-slot-filled min-w-0 gap-2"><Bot className="shrink-0"/><span className="truncate">EX ROBOT</span><span>✓</span></div></div><DraughtsLevelChoice level={level} onChange={setLevel}/></div><div className="draughts-lobby-actions"><Button variant="ghost" className="kw-room-start draughts-start" onClick={() => setSession(current => ({ ...current, started: true }))}><Play/>START</Button></div></section>
     </section> : <>
       <section className="draughts-board-stage">
         <aside className={`checker-player ${myTurn ? 'active' : ''}`}><StoredAvatar bucket="avatars" path={profile?.avatar_url} fallback={profile?.ff_nickname ?? 'EX'} className="h-14 w-14 rounded-md"/><b>{profile?.ff_nickname ?? 'EX'}</b><span className="text-xs text-muted-foreground">{L('ALBE', 'БЕЛЫЕ')}</span><span className="checker-clock">{clock(session.whiteMs)}</span>{state.winner === 'white' && <Crown className="text-gold"/>}<p role="status" className="checker-match-status">{status}</p>{error && <Button variant="outline" size="icon" title={L('Reîncearcă', 'Повторить')} aria-label={L('Reîncearcă', 'Повторить')} onClick={() => { setError(false); setRetry(v => v + 1); }}><RotateCcw/></Button>}{state.winner && <Button variant="outline" size="icon" title={L('Din nou', 'Ещё раз')} aria-label={L('Din nou', 'Ещё раз')} onClick={reset}><RotateCcw/></Button>}</aside>
         <DraughtsMatchBoard state={state} moves={moves} selected={selected} enabled={myTurn} hint={hint} label={L('Tabla de dame', 'Шашечная доска')} onSelect={play}/>
-        <aside className={`checker-player ${thinking ? 'active' : ''}`}><div className="draughts-robot-avatar"><Bot/></div><b>EX ROBOT</b><span className="text-xs text-muted-foreground">{L('EXPERT · NEGRE', 'ЭКСПЕРТ · ЧЁРНЫЕ')}</span><span className="checker-clock">{clock(session.blackMs)}</span>{state.winner === 'black' && <Crown className="text-gold"/>}</aside>
+        <aside className={`checker-player ${thinking ? 'active' : ''}`}><div className="draughts-robot-avatar"><Bot/></div><b>EX ROBOT</b><span className="text-xs text-muted-foreground">{level === 'easy' ? L('UȘOR · NEGRE', 'ЛЕГКО · ЧЁРНЫЕ') : L('GREU · NEGRE', 'ТРУДНО · ЧЁРНЫЕ')}</span><span className="checker-clock">{clock(session.blackMs)}</span>{state.winner === 'black' && <Crown className="text-gold"/>}</aside>
       </section>
     </>}
     <DraughtsExitDialog open={exitOpen} onOpenChange={setExitOpen} opponent="robot" active={started && !state.winner} onConfirm={exit}/>
