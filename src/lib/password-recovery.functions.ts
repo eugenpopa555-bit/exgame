@@ -1,6 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 import { recoveryIdentity, telegramRecoveryMessage } from './password-recovery';
+import { allowAction, callerKey } from './rate-limit.server';
 
 const hash = (s: string) => createHash('sha256').update(s).digest('hex');
 
@@ -10,6 +11,7 @@ export const requestTelegramReset = createServerFn({ method: 'POST' })
     const key = process.env['TELEGRAM_API_KEY'];
     const appKey = process.env['LOVABLE_API_KEY'];
     if (!key || !appKey) return { ok: false as const, error: 'unavailable' };
+    if (!(await allowAction(`tgreset:${callerKey()}`, 5, 600)) || !(await allowAction(`tgreset-id:${data.uid}`, 3, 600))) return { ok: false as const, error: 'limit' };
     const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
     const secret = randomBytes(24).toString('hex');
     const code = String(randomInt(100000, 1000000));

@@ -8,7 +8,7 @@ export async function readCurrentRound() {
   return data;
 }
 export async function readRankedClans() {
-  const { data, error } = await supabase.from('clans').select('*').eq('status', 'approved').order('points', { ascending: false, nullsFirst: false }).order('created_at');
+  const { data, error } = await supabase.from('clans').select('*').eq('status', 'approved').order('points', { ascending: false, nullsFirst: false }).order('created_at').limit(200);
   if (error) throw error;
   return data ?? [];
 }
@@ -62,7 +62,8 @@ export function useSettings() {
   return useQuery({
     queryKey: ["settings"],
     queryFn: readSettings,
-    refetchInterval: 15_000,
+    // Live updates arrive through the site channel; this is only the fallback.
+    refetchInterval: 60_000,
     refetchOnWindowFocus: true,
   });
 }

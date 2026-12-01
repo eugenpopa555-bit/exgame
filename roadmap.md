@@ -1,3 +1,10 @@
+# Backend performance and monitoring
+- [ ] Measured indexes for hot filters/foreign keys; no data deleted, design unchanged.
+- [ ] Latency/error monitoring recorded from real calls; Admin → Performance shows database health, connected users, errors and response times.
+- [ ] Ad-hoc database rate limiting on sensitive actions (sign-in lookups, account scan, support, messages, reset codes) — confirmed by the user.
+- [ ] Reconnect: live channel resubscribe + refetch when back online; redundant settings polling reduced.
+- [ ] Real load test results reported; Redis/Upstash assessed.
+
 # Varied Telegram greetings
 - [x] One fresh shared JPEG for each morning/afternoon/evening greeting, using Inngest signed hourly dispatch at 09:00/14:00/21:00 Chisinau, private storage and database single-flight/idempotency. Telegram waits for ready images; failed/paused/late photos never trigger repeated inference. Circuit breaker and owner resume appear in Admin → Notifications. Three real AI photos generated/stored/read back and inspected; 20 tests pass, unsigned execution denied, stable dev workflow successfully registered. Admin active status checked with a temporary administrator, not the owner; no real Telegram greeting sent. Publish to use the new delivery code on exgame.app.
 - [x] Rotate 12 morning and 7 daytime/evening RO/RU Telegram wishes by queued Chisinau date, with 3 rotating app-owned morning photographs; schedules, authorization and other alerts remain unchanged. All 15 targeted tests pass and build OK; public photo download verified. No real Telegram message sent; published delivery requires publication.

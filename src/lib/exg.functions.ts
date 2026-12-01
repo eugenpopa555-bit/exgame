@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { allowAction, callerKey } from './rate-limit.server';
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { lookupAccount, lookupGuild, lookupProfile } from "./ff.server";
 import { canRegisterGameClan, verifiedClanRank } from "./clan-rules";
@@ -954,6 +955,7 @@ export const requestPasswordReset = createServerFn({ method: "POST" })
   .validator((d: { uid: string }) => ({ uid: clean(d.uid, 20).replace(/\D/g, "") }))
   .handler(async ({ data }) => {
     if (data.uid.length < 5) return { ok: false as const, error: "invalid" as const };
+    if (!(await allowAction(`reset:${callerKey()}`, 6, 600))) return { ok: false as const, error: "invalid" as const };
     const db = await admin();
     const { data: p } = await db.from("profiles").select("id, ff_nickname").eq("ff_uid", data.uid).maybeSingle();
     if (!p) return { ok: false as const, error: "not_found" as const };
@@ -997,6 +999,7 @@ export const completePasswordReset = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     if (data.password.length < 6) return { ok: false as const, error: "weak_password" as const };
     if (!/^[0-9a-f-]{36}$/i.test(data.requestId) || !/^\d{6}$/.test(data.code)) return { ok: false as const, error: 'bad_code' as const };
+    if (!(await allowAction(`reset-code:${data.requestId}`, 8, 600)) || !(await allowAction(`reset-code-ip:${callerKey()}`, 20, 600))) return { ok: false as const, error: 'bad_code' as const };
     const db = await admin();
     const consumed = await db.rpc('consume_password_reset', { _id: data.requestId, _secret: await sha256(data.secret), _code: data.code, _hash: await sha256(data.code) });
     if (consumed.error) throw new Error('Recovery unavailable');

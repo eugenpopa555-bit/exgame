@@ -45,6 +45,7 @@ import { winterEnabled } from '@/lib/season';
 import { NewYearGarland } from '@/components/exg/NewYearDecor';
 import { ActivityAdmin } from '@/components/exg/ActivityCalendar';
 import { GamePrizesAdmin } from '@/components/exg/GamePrizesAdmin';
+import { PerformanceAdmin } from "@/components/exg/PerformanceAdmin";
 import { FfKeysAdmin } from '@/components/exg/FfKeysAdmin';
 import { TelegramGreetingAdmin } from '@/components/exg/TelegramGreetingAdmin';
 
@@ -63,7 +64,7 @@ export const Route = createFileRoute("/admin")({
   component: Admin,
 });
 
-const TABS = ["admin_hero", "admin_notifications", "admin_apps", "admin_round", "admin_winners", "admin_users", "admin_resets", "admin_support", "admin_reports", "admin_rules", "admin_logs", "admin_sponsors", "admin_shop", "admin_transactions", "admin_games", "admin_prizes", "admin_activity", "admin_ffkeys"] as const;
+const TABS = ["admin_hero", "admin_notifications", "admin_apps", "admin_round", "admin_winners", "admin_users", "admin_resets", "admin_support", "admin_reports", "admin_rules", "admin_logs", "admin_sponsors", "admin_shop", "admin_transactions", "admin_games", "admin_prizes", "admin_activity", "admin_ffkeys", "admin_perf"] as const;
 
 function Admin() {
   const { t, lang } = useI18n();
@@ -91,7 +92,7 @@ function Admin() {
           <nav className="mb-4 flex gap-2 overflow-x-auto pb-1">
             {TABS.map((k) => (
               <button key={k} onClick={() => setTab(k)} className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${tab === k ? "bg-primary text-primary-foreground" : "border border-border"}`}>
-                {k === 'admin_support' ? (lang === 'ru' ? 'Поддержка' : 'Suport') : k === 'admin_ffkeys' ? (lang === 'ru' ? 'Ключи Free Fire' : 'Chei Free Fire') : k === 'admin_prizes' ? (lang === 'ru' ? 'Победители игр' : 'Câștigători jocuri') : k === 'admin_activity' ? (lang === 'ru' ? 'Календарь · Запросы' : 'Calendar · Revendicări') : k === 'admin_transactions' ? (lang === 'ru' ? 'Транзакции Xsolla' : 'Tranzacții Xsolla') : k === "admin_notifications" ? (lang === "ru" ? "Уведомления" : "Notificări") : k === "admin_sponsors" ? (lang === "ru" ? "Информация" : "Informații") : t(k as Key)}
+                {k === 'admin_support' ? (lang === 'ru' ? 'Поддержка' : 'Suport') : k === 'admin_perf' ? (lang === 'ru' ? 'Производительность' : 'Performanță') : k === 'admin_ffkeys' ? (lang === 'ru' ? 'Ключи Free Fire' : 'Chei Free Fire') : k === 'admin_prizes' ? (lang === 'ru' ? 'Победители игр' : 'Câștigători jocuri') : k === 'admin_activity' ? (lang === 'ru' ? 'Календарь · Запросы' : 'Calendar · Revendicări') : k === 'admin_transactions' ? (lang === 'ru' ? 'Транзакции Xsolla' : 'Tranzacții Xsolla') : k === "admin_notifications" ? (lang === "ru" ? "Уведомления" : "Notificări") : k === "admin_sponsors" ? (lang === "ru" ? "Информация" : "Informații") : t(k as Key)}
               </button>
             ))}
           </nav>
@@ -114,6 +115,7 @@ function Admin() {
           {tab === 'admin_activity' && <ActivityAdmin />}
           {tab === 'admin_prizes' && <GamePrizesAdmin />}
           {tab === 'admin_ffkeys' && <FfKeysAdmin />}
+          {tab === 'admin_perf' && <PerformanceAdmin />}
         </>
       )}
     </div>
@@ -161,7 +163,7 @@ function ClansTab() {
   const { t, lang } = useI18n();
   const setStatus = useServerFn(adminSetClanStatus);
   const sync = useServerFn(adminSyncClan);
-  const q = useQuery({ queryKey: ["admin-clans"], queryFn: async () => (await checkedRead(supabase.from("clans").select("*").order("created_at", { ascending: false }))) ?? [] });
+  const q = useQuery({ queryKey: ["admin-clans"], queryFn: async () => (await checkedRead(supabase.from("clans").select("*").order("created_at", { ascending: false }).limit(200))) ?? [] });
   const leaders = useQuery({
     queryKey: ["admin-leaders", q.data?.length],
     enabled: !!q.data,
@@ -322,8 +324,8 @@ function WinnersTab() {
   const confirm = useServerFn(adminConfirmWinner);
   const setStatus = useServerFn(adminSetWinnerStatus);
   const rounds = useQuery({ queryKey: ["admin-rounds"], queryFn: async () => (await checkedRead(supabase.from("rounds").select("*").order("starts_at", { ascending: false }).limit(10))) ?? [] });
-  const clans = useQuery({ queryKey: ["admin-approved"], queryFn: async () => (await checkedRead(supabase.from("clans").select("id, name, points, points_status").eq("status", "approved").order("points", { ascending: false, nullsFirst: false }))) ?? [] });
-  const winners = useQuery({ queryKey: ["admin-winners"], queryFn: async () => (await checkedRead(supabase.from("winners").select("*, clan:clans(name)").order("created_at", { ascending: false }))) ?? [] });
+  const clans = useQuery({ queryKey: ["admin-approved"], queryFn: async () => (await checkedRead(supabase.from("clans").select("id, name, points, points_status").eq("status", "approved").order("points", { ascending: false, nullsFirst: false }).limit(200))) ?? [] });
+  const winners = useQuery({ queryKey: ["admin-winners"], queryFn: async () => (await checkedRead(supabase.from("winners").select("*, clan:clans(name)").order("created_at", { ascending: false }).limit(200))) ?? [] });
   const [roundId, setRoundId] = useState("");
   const [clanId, setClanId] = useState("");
   return (
@@ -414,7 +416,7 @@ function ReportsTab() {
   const { t, lang } = useI18n();
   const q = useQuery({
     queryKey: ["admin-reports"],
-    queryFn: async () => (await checkedRead(supabase.from("message_reports").select("*, message:messages(id, body, deleted, clan_id, user_id)").eq("resolved", false).order("created_at", { ascending: false }))) ?? [],
+    queryFn: async () => (await checkedRead(supabase.from("message_reports").select("*, message:messages(id, body, deleted, clan_id, user_id)").eq("resolved", false).order("created_at", { ascending: false }).limit(100))) ?? [],
   });
   return (
     <div className="space-y-2">

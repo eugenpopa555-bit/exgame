@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Bell } from 'lucide-react';
 import { useWinter } from '@/lib/season-provider';
 import { useAppOnline } from '@/lib/app-online';
+import { usePerfReporter } from '@/lib/perf-reporter';
 import { SocialEntry } from './SocialEntry';
 import { CallPermissionSettings } from './CallPermissions';
 import { PurchaseHistory } from './PurchaseHistory';
@@ -100,6 +101,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
   const { userId } = useAuth();
   const path = useRouterState({ select: (s) => s.location.pathname });
   useAppOnline(userId);
+  usePerfReporter(userId);
   useActivityTracker();
   const lastTap = useRef<{time:number;x:number;y:number}|null>(null);
   const unread = useUnread(path.startsWith("/mesaje"));

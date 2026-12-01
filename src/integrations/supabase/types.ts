@@ -1725,6 +1725,24 @@ export type Database = {
           },
         ]
       }
+      online_minutes: {
+        Row: {
+          minute: string
+          sessions: number
+          users: number
+        }
+        Insert: {
+          minute: string
+          sessions: number
+          users: number
+        }
+        Update: {
+          minute?: string
+          sessions?: number
+          users?: number
+        }
+        Relationships: []
+      }
       password_reset_requests: {
         Row: {
           approved_at: string | null
@@ -1770,6 +1788,69 @@ export type Database = {
           secret_hash?: string
           status?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      perf_errors: {
+        Row: {
+          at: string
+          id: number
+          message: string
+          name: string
+        }
+        Insert: {
+          at?: string
+          id?: never
+          message: string
+          name: string
+        }
+        Update: {
+          at?: string
+          id?: never
+          message?: string
+          name?: string
+        }
+        Relationships: []
+      }
+      perf_minutes: {
+        Row: {
+          b0: number
+          b1: number
+          b2: number
+          b3: number
+          b4: number
+          calls: number
+          errors: number
+          max_ms: number
+          minute: string
+          name: string
+          total_ms: number
+        }
+        Insert: {
+          b0?: number
+          b1?: number
+          b2?: number
+          b3?: number
+          b4?: number
+          calls?: number
+          errors?: number
+          max_ms?: number
+          minute: string
+          name: string
+          total_ms?: number
+        }
+        Update: {
+          b0?: number
+          b1?: number
+          b2?: number
+          b3?: number
+          b4?: number
+          calls?: number
+          errors?: number
+          max_ms?: number
+          minute?: string
+          name?: string
+          total_ms?: number
         }
         Relationships: []
       }
@@ -2360,6 +2441,24 @@ export type Database = {
           last_started_at?: string
           real_prizes?: boolean
           user_id?: string
+        }
+        Relationships: []
+      }
+      rate_limit_hits: {
+        Row: {
+          bucket: string
+          hits: number
+          key: string
+        }
+        Insert: {
+          bucket: string
+          hits?: number
+          key: string
+        }
+        Update: {
+          bucket?: string
+          hits?: number
+          key?: string
         }
         Relationships: []
       }
@@ -3455,6 +3554,7 @@ export type Database = {
       activity_streak: { Args: { _user: string }; Returns: number }
       activity_tick: { Args: never; Returns: Json }
       activity_today: { Args: never; Returns: string }
+      admin_perf_overview: { Args: never; Returns: Json }
       begin_sandbox_reward_attempt: {
         Args: never
         Returns: {
@@ -3768,6 +3868,8 @@ export type Database = {
         }[]
       }
       nexus_take_request_slot: { Args: never; Returns: boolean }
+      perf_record: { Args: { _rows: Json }; Returns: undefined }
+      perf_sample_online: { Args: never; Returns: undefined }
       player_follow_state: {
         Args: { _uid?: string; _user?: string }
         Returns: {
@@ -3815,6 +3917,10 @@ export type Database = {
         }[]
       }
       racing_status: { Args: never; Returns: Json }
+      rate_limit_take: {
+        Args: { _key: string; _limit: number; _seconds: number }
+        Returns: boolean
+      }
       reconcile_game_memberships: {
         Args: { _user?: string }
         Returns: undefined

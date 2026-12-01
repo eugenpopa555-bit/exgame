@@ -6,6 +6,7 @@ import {
   SUPPORT_MAX_AI_REPLIES, SUPPORT_MAX_IMAGES, supportAdminId, supportAdminText, supportCodeSeconds, supportGreeting,
   supportImage, supportKey, supportOpen, supportRecovery, supportText, type SupportStatus,
 } from './support';
+import { allowAction, callerKey } from './rate-limit.server';
 import { addSupportMessage, loadSupportTicket, loadSupportTicketForAdmin, supportAiReply, supportDb, supportHash, supportMessages } from './support.server';
 
 async function requireAdmin(context: { supabase: { rpc: (name: 'has_role', args: { _user_id: string; _role: 'superadmin' }) => PromiseLike<{ data: unknown }> }; userId: string }) {
@@ -85,7 +86,7 @@ export const sendSupportImage = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => {
     const ticket = await loadSupportTicket(data.ticketId, data.secret);
     if (!ticket || ticket.status === 'closed') return { ok: false as const, error: 'closed' as const };
-    if (ticket.images >= SUPPORT_MAX_IMAGES) return { ok: false as const, error: 'limit' as const };
+    if (ticket.images >= SUPPORT_MAX_IMAGES || !(await allowAction(`support-image:${ticket.id}`, 4, 60))) return { ok: false as const, error: 'limit' as const };
     const bytes = Buffer.from(data.image.slice('data:image/jpeg;base64,'.length), 'base64');
     if (bytes.length < 100 || bytes.length > 700_000 || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) return { ok: false as const, error: 'invalid' as const };
     const db = await supportDb();
@@ -115,6 +116,7 @@ export const completeSupportRecovery = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => {
     if (data.password.length < 6) return { ok: false as const, error: 'weak_password' as const };
     if (!/^\d{6}$/.test(data.code)) return { ok: false as const, error: 'bad_code' as const };
+    if (!(await allowAction(`support-code:${data.ticketId}`, 8, 600)) || !(await allowAction(`support-code-ip:${callerKey()}`, 20, 600))) return { ok: false as const, error: 'limit' as const };
     const db = await supportDb();
     const consumed = await db.rpc('support_consume_code', { _ticket: data.ticketId, _secret: supportHash(data.secret), _code: data.code });
     if (consumed.error) throw new Error('Support unavailable');

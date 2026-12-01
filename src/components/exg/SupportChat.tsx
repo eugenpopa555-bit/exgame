@@ -180,7 +180,7 @@ export function SupportChat() {
     setBusy(true);
     try {
       const result = await recover({ data: { ticketId: saved.ticketId, secret: saved.secret, code, password: pw } });
-      if (!result.ok) { toast.error(result.error === 'bad_code' ? L.badCode : result.error === 'weak_password' ? L.weak : L.expired); return; }
+      if (!result.ok) { toast.error(result.error === 'limit' ? L.limit : result.error === 'bad_code' ? L.badCode : result.error === 'weak_password' ? L.weak : L.expired); return; }
       localStorage.removeItem(SUPPORT_STORE);
       toast.success(L.done);
       const signedIn = await signInWithId(result.uid, pw);
