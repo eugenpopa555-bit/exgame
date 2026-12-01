@@ -8,17 +8,22 @@ export const Route = createFileRoute('/api/public/jobs/clan-sync')({
     const { refreshAffiliationBatch, syncGameClan } = await import('@/lib/clan-sync.server');
     const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
     try {
-      let checked = 0;
-      let verified = 0;
-      for (let i = 0; i < 12; i++) {
-        const result = await refreshAffiliationBatch();
-        checked += result.checked;
-        verified += result.verified;
-        if (result.checked < 6) break;
-      }
-      const { data: clans, error: clansError } = await db.from('clans').select('id').in('status', ['approved', 'suspended']).order('api_checked_at', { ascending: true, nullsFirst: true }).limit(12);
+      // The scheduler hangs up after about five seconds and the unfinished work is dropped,
+      // so every run does one bounded slice: the two longest-unchecked clans plus four
+      // players at once (six lookups in flight), then more players only while time remains.
+      const started = Date.now();
+      const { data: clans, error: clansError } = await db.from('clans').select('id').in('status', ['approved', 'suspended']).order('api_checked_at', { ascending: true, nullsFirst: true }).limit(2);
       if (clansError) throw new Error('Clan queue unavailable');
-      for (let i = 0; i < (clans?.length ?? 0); i += 6) await Promise.all((clans ?? []).slice(i, i + 6).map(c => syncGameClan(c.id)));
+      const [first] = await Promise.all([refreshAffiliationBatch(4), Promise.all((clans ?? []).map(c => syncGameClan(c.id)))]);
+      let checked = first.checked;
+      let verified = first.verified;
+      let full = first.checked === 4;
+      while (full && Date.now() - started < 2000) {
+        const next = await refreshAffiliationBatch(6);
+        checked += next.checked;
+        verified += next.verified;
+        full = next.checked === 6;
+      }
       return Response.json({ checked, verified }, { headers: { 'Cache-Control': 'no-store' } });
     } catch {
       return Response.json({ error: 'EX GAMING: clan verification unavailable' }, { status: 503 });

@@ -1,3 +1,10 @@
+# Full technical audit (Dec 1)
+- [x] Hidden fault fixed: the hourly clan check was cut off by the scheduler after about 5 s on every run for at least 2 days (two clans unchecked since Nov 26/29); each run now does a bounded slice (2 oldest clans + 4 players, more players while under 2 s). Needs publishing; not yet observed on the live schedule.
+- [x] Load on Mini, read-only, 12 s stages, 0 failures in 128,162 requests: 100 users page 1,732 req/s p95 115 ms, data 860 req/s p95 153 ms; 250 users page 3,176 / 190 ms, data 901 / 325 ms; 500 users page 2,775 / 314 ms, data 869 / 768 ms. Data reads plateau near 870-900 req/s. 1,000+ not tested; writes, sign-in, live chat and calls not load tested.
+- [x] Signed-out probes: private tables return nothing, private functions refused, scheduled jobs refuse calls without their secret, storage lists nothing, wrong password refused. Approved clans' full rows (leader id, note, announcement) and clan/game counts are readable without an account.
+- [ ] Deep scan: 24 findings (1 high: signed-out account scan returns a registered player's private photo link for any ID). Needs the owner's decisions; nothing changed yet.
+- [ ] Not tested: Admin screens behind the owner's code, registration, real two-account chat and calls, phones. Database and sign-in logs only exist since the 07:10 resize.
+
 # Full infrastructure pass (Dec 1)
 - [x] Database: 80 access rules now evaluate the caller once per query (self-checked for identical meaning, 90 rules before and after), 37 remaining foreign keys indexed (0 left), internal trigger functions no longer callable from outside. No data changed.
 - [x] Background requests: idle call check 2.5 s -> live updates + 15 s visible-tab fallback (2.5 s only during a call); draughts invitation check 5 s -> 15 s outside games, refreshed by the notification signal. Estimated from code, not measured: about 47 -> 19 background requests per idle player per minute. Needs publishing; calls and invitations were not exercised between two real accounts.
