@@ -869,6 +869,13 @@
       "when": 1796230302862,
       "tag": "0123_scope_role_checks_to_caller_and_block_banned",
       "breakpoints": true
+    },
+    {
+      "idx": 124,
+      "version": "7",
+      "when": 1796234898998,
+      "tag": "0124_wheel_gift_prizes",
+      "breakpoints": true
     }
   ]
 }
