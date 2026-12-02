@@ -11,7 +11,8 @@
 - Leaving a game never waits on the network or on decoration: the games list is preloaded while a game is open, the robot match closes in the background and list snow starts after the page shows. Why: exits must feel instant on phones.
 
 ## Prize choices
-- Calendar/flame and real game prize surfaces share PrizeActions and one root-mounted PrizeWallet host; withdrawing first banks the caller-owned source and retains fixed-package/account confirmation, while low balances stay saved. Why: source readback must not unmount withdrawal, and shared choices cannot create a second delivery path or fabricated DEMO/voucher diamonds.
+- Real wins are never offered a save-or-withdraw choice: the root PrizeWallet host and every wallet read sweep the caller's eligible prizes into the wallet through the database, PrizeActions only reports that, and withdrawal keeps fixed packages and account confirmation. Why: the owner wants winnings credited at once, and the sweep reuses the single banking path so DEMO, vouchers and supplier-managed prizes stay excluded.
+- The win clip offered after a withdrawal is drawn and recorded on the device in the winner's language, published through the normal post upload and linked once per caller-owned, non-rejected withdrawal in the database. Why: no paid video generation, no second media path, and no repeated or forged win posts.
 
 ## Seasonal presentation
 - Shared winter selectors and a pointer-inert atmosphere decorate existing surfaces; why: seasonal visuals must not alter access, content, click targets or layout dimensions.

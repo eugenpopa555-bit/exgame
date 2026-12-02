@@ -855,6 +855,13 @@
       "when": 1796160693688,
       "tag": "0121_retakes_io_catalog_game_key",
       "breakpoints": true
+    },
+    {
+      "idx": 122,
+      "version": "7",
+      "when": 1796229633950,
+      "tag": "0122_wallet_auto_bank_and_win_posts",
+      "breakpoints": true
     }
   ]
 }

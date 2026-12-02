@@ -8,6 +8,7 @@ export type WalletOpenRequest = { reward?: WalletReward; withdrawTrigger: boolea
 export async function refreshPrizeQueries(client: QueryClient, userId: string | null) {
   await Promise.all([
     client.invalidateQueries({ queryKey: ['prize-wallet', userId] }),
+    client.invalidateQueries({ queryKey: ['prize-autobank', userId] }),
     client.invalidateQueries({ queryKey: ['activity', userId] }),
     client.invalidateQueries({ queryKey: ['wallet-players'] }),
     client.invalidateQueries({ queryKey: ['admin-activity'] }),

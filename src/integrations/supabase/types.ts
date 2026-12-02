@@ -2078,6 +2078,7 @@ export type Database = {
           request_key: string
           status: string
           user_id: string
+          win_post_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -2094,6 +2095,7 @@ export type Database = {
           request_key: string
           status?: string
           user_id: string
+          win_post_id?: string | null
         }
         Update: {
           amount?: number
@@ -2109,6 +2111,7 @@ export type Database = {
           request_key?: string
           status?: string
           user_id?: string
+          win_post_id?: string | null
         }
         Relationships: []
       }
@@ -4254,12 +4257,17 @@ export type Database = {
         Returns: Json
       }
       wallet_bank: { Args: { _prize: string }; Returns: boolean }
+      wallet_bank_all: { Args: Record<PropertyKey, never>; Returns: number }
       wallet_bank_reward: {
         Args: { _prize: string; _source: string }
         Returns: boolean
       }
       wallet_decide: {
         Args: { _action: string; _id: string; _reference?: string }
+        Returns: boolean
+      }
+      wallet_link_win_post: {
+        Args: { _item: string; _withdrawal: string }
         Returns: boolean
       }
       wallet_players: {
