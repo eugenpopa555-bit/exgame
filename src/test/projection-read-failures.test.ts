@@ -64,6 +64,6 @@ it('failed verified payment history cannot authorize a first-purchase price or c
   vi.stubEnv('XSOLLA_PROJECT_ID', '1'); vi.stubEnv('XSOLLA_MERCHANT_ID', '1'); vi.stubEnv('XSOLLA_API_KEY', 'test-only'); vi.stubEnv('XSOLLA_MODE', 'sandbox');
   mocks.rows.set('shop_products', { data: { id: 'product', active: true, price_usd: 1, diamonds: 110 }, error: null });
   mocks.rows.set('xsolla_orders', { data: null, count: null, error: new Error('history unavailable') });
-  await expect(createXsollaCheckout({ data: { productId: '11111111-1111-4111-8111-111111111111', recipientUid: '123456789', returnUrl: 'https://example.test/shop' } })).rejects.toThrow('Istoricul plăților');
+  await expect(createXsollaCheckout({ data: { productId: '11111111-1111-4111-8111-111111111111', recipientUid: '123456789', returnUrl: 'https://exgame.app/shop' } })).rejects.toThrow('Istoricul plăților');
   expect(mocks.insert).not.toHaveBeenCalled(); expect(mocks.fetch).not.toHaveBeenCalled();
 });

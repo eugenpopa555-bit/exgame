@@ -961,7 +961,7 @@ export const requestPasswordReset = createServerFn({ method: "POST" })
     if (!p) return { ok: false as const, error: "not_found" as const };
     const recent = await db.from('password_reset_requests').select('id').eq('user_id', p.id).gte('created_at', new Date(Date.now() - 60000).toISOString()).limit(1);
     if (recent.data?.length) return { ok: false as const, error: 'invalid' as const };
-    await db.from("password_reset_requests").update({ status: "rejected" }).eq("user_id", p.id).eq('mode', 'admin').eq("status", "pending");
+    // Earlier pending requests stay untouched: a stranger who knows the ID must not be able to cancel the owner's request.
     const secret = Array.from(crypto.getRandomValues(new Uint8Array(24)), (x) => x.toString(16).padStart(2, "0")).join("");
     const { data: row, error } = await db
       .from("password_reset_requests")

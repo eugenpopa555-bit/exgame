@@ -862,6 +862,13 @@
       "when": 1796229633950,
       "tag": "0122_wallet_auto_bank_and_win_posts",
       "breakpoints": true
+    },
+    {
+      "idx": 123,
+      "version": "7",
+      "when": 1796230302862,
+      "tag": "0123_scope_role_checks_to_caller_and_block_banned",
+      "breakpoints": true
     }
   ]
 }

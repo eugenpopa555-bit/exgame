@@ -1,10 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 // Signs display URLs for profile photos and clan logos. Storage itself is closed to direct reads;
-// only paths currently used by a profile or an approved clan can be signed.
+// only signed-in players can ask, and only paths currently used by a profile or an approved clan can be signed.
 const PATH_RE = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(webp|gif|png|jpe?g)$/i;
 
 export const signMedia = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .validator((d: { bucket: string; paths: string[] }) => {
     const bucket = d.bucket === "avatars" || d.bucket === "clan-logos" ? d.bucket : null;
     if (!bucket) throw new Error("invalid bucket");

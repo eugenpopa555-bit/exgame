@@ -23,7 +23,7 @@ export async function signedUrl(bucket: Bucket, path: string): Promise<string | 
     if (bucket === 'avatars' || bucket === 'clan-logos') {
       url = (await signMedia({ data: { bucket, paths: [path] } }))[path] ?? null;
     } else {
-      const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, 3600);
+      const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, 600); // short-lived: a link must not outlive lost chat access for long
       if (error) throw error;
       url = data?.signedUrl ?? null;
     }
