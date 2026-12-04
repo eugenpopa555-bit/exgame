@@ -3680,6 +3680,19 @@ export type Database = {
       activity_tick: { Args: Record<PropertyKey, never>; Returns: Json }
       activity_today: { Args: Record<PropertyKey, never>; Returns: string }
       admin_perf_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_wheel_gift: {
+        Args: { _admin: string; _diamonds: number; _target: string }
+        Returns: Json
+      }
+      admin_wheel_reset: {
+        Args: {
+          _admin: string
+          _event: string
+          _notify: boolean
+          _target: string
+        }
+        Returns: Json
+      }
       begin_sandbox_reward_attempt: {
         Args: Record<PropertyKey, never>
         Returns: {

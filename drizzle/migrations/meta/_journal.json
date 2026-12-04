@@ -876,6 +876,13 @@
       "when": 1796234898998,
       "tag": "0124_wheel_gift_prizes",
       "breakpoints": true
+    },
+    {
+      "idx": 125,
+      "version": "7",
+      "when": 1796428641744,
+      "tag": "0125_admin_wheel_reset_and_chosen_prizes",
+      "breakpoints": true
     }
   ]
 }
