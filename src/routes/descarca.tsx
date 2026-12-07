@@ -22,7 +22,10 @@ export const Route = createFileRoute('/descarca')({
     scripts: [{ type: 'application/ld+json', children: JSON.stringify({
       '@context': 'https://schema.org', '@type': 'SoftwareApplication',
       name: 'EX GAMING', alternateName: 'EX GAME',
-      url: 'https://exgame.app/descarca', applicationCategory: 'SocialNetworkingApplication',
+      url: 'https://exgame.app/descarca',
+      downloadUrl: 'https://exgame.app/Exgame.apk',
+      installUrl: 'https://exgame.app/descarca',
+      applicationCategory: 'SocialNetworkingApplication',
       operatingSystem: 'Android, iOS',
       description: 'Comunitatea Free Fire cu clanuri, turnee, jocuri și chat. APK pentru Android; instalare pe iPhone din Safari.',
     }) }],

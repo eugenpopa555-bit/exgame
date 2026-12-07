@@ -527,6 +527,8 @@
 # Download page discovery (Dec 7)
 - [x] Public download metadata and router-derived sitemap checked: Android APK downloaded in browser, RO/RU labels work, only /descarca included, 8 tests pass.
 - [x] exgame.app ownership verified and property added; verification and sitemap published, sitemap submitted and downloaded by Google with 0 errors. URL Inspection reports /descarca unknown to Google; indexing awaits Google crawling, not guaranteed.
+- [x] Owner reports Google still shows other apps for `exgame.app/descarca`: added a visible signed-out crawl path to /descarca and explicit APK download/install structured data. Browser navigation, canonical/noindex state, APK target, 8 sitemap tests, build and basic security checks pass. Search Console confirms the root is submitted/indexed, but /descarca is not yet returned by site search; ranking/indexing timing remains Google-controlled.
+- [ ] Publish requested; verify the new download link and structured data on exgame.app after deployment finishes.
 
 # Approved security repairs (Dec 7)
 - [x] Recovery requires pre-linked Telegram proof; legacy admin approval/support code consumption blocked in database and app, no account/password rows altered.

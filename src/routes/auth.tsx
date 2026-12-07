@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Headset } from "lucide-react";
+import { Download, Headset } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
@@ -260,6 +260,13 @@ function AuthPage() {
             <p className="text-center text-xs text-muted-foreground">{t("noGarena")}</p>
           </form>
         )}
+        <Link
+          to="/descarca"
+          className="mx-auto mt-5 inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-sm font-semibold text-secondary transition-colors hover:border-primary/60 hover:text-foreground"
+        >
+          <Download className="h-4 w-4" />
+          {ru ? "Скачать приложение EX GAMING" : "Descarcă aplicația EX GAMING"}
+        </Link>
       </main>
     </div>
   );
