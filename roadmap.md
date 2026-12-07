@@ -532,4 +532,4 @@
 - [x] Recovery requires pre-linked Telegram proof; legacy admin approval/support code consumption blocked in database and app, no account/password rows altered.
 - [x] Browser racing scores cannot create prizes; new attempts advertise practice even on real schedules, prior prizes/wallets untouched.
 - [x] 12 focused tests pass (admin-secret rejection, Telegram single-use/expiry/attempts, support block, forged racing scores, prior balances). Browser verified Telegram/support controls; basic scan reports no issues. Only the two approved findings marked fixed.
-- [ ] Full project test run is still running; inspect its completion notice and repair any failures before reporting all checks complete. Source/UI updates need publishing; database protections already active.
+- [x] Full project test run completed: 149 files / 801 tests passed. Source/UI updates need publishing; database protections already active. Real Telegram receipt/password reset and physical-phone race were not exercised.
