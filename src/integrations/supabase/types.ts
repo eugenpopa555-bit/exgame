@@ -3680,6 +3680,14 @@ export type Database = {
       activity_tick: { Args: Record<PropertyKey, never>; Returns: Json }
       activity_today: { Args: Record<PropertyKey, never>; Returns: string }
       admin_perf_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_wallet_audit: {
+        Args: { _admin: string; _uid: string }
+        Returns: Json
+      }
+      admin_wallet_repair: {
+        Args: { _admin: string; _target: string }
+        Returns: number
+      }
       admin_wheel_gift: {
         Args: { _admin: string; _diamonds: number; _target: string }
         Returns: Json
@@ -4308,6 +4316,7 @@ export type Database = {
         Args: { _prize: string; _source: string }
         Returns: boolean
       }
+      wallet_credit_pending: { Args: { _user: string }; Returns: number }
       wallet_decide: {
         Args: { _action: string; _id: string; _reference?: string }
         Returns: boolean

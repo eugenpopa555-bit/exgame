@@ -46,6 +46,7 @@ import { winterEnabled } from '@/lib/season';
 import { NewYearGarland } from '@/components/exg/NewYearDecor';
 import { ActivityAdmin } from '@/components/exg/ActivityCalendar';
 import { GamePrizesAdmin } from '@/components/exg/GamePrizesAdmin';
+import { WalletAuditAdmin } from '@/components/exg/WalletAuditAdmin';
 import { PerformanceAdmin } from "@/components/exg/PerformanceAdmin";
 import { FfKeysAdmin } from '@/components/exg/FfKeysAdmin';
 import { MediaServiceAdmin } from '@/components/exg/MediaServiceAdmin';
@@ -116,7 +117,7 @@ function Admin() {
           {tab === 'admin_transactions' && <PurchaseHistory admin />}
           {tab === "admin_games" && <><WheelAdmin /><GameRewardAdmin /><GameScheduleAdmin /></>}
           {tab === 'admin_activity' && <ActivityAdmin />}
-          {tab === 'admin_prizes' && <GamePrizesAdmin />}
+          {tab === 'admin_prizes' && <><WalletAuditAdmin /><GamePrizesAdmin /></>}
           {tab === 'admin_ffkeys' && <FfKeysAdmin />}
           {tab === 'admin_perf' && <><PerformanceAdmin /><MediaServiceAdmin /></>}
         </>
