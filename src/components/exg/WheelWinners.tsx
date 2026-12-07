@@ -72,9 +72,9 @@ export function WheelWinners({ guided = false }: { guided?: boolean }) {
     <span className={`relative shrink-0 ${promptOpen ? "gaming-guide-target" : ""}`}>
       <Button ref={trigger} variant="ghost" size="icon" aria-hidden={promptOpen && !!position ? true : undefined} tabIndex={promptOpen ? -1 : undefined} className="relative text-secondary" aria-label={L("Câștigători", "Победители")} onClick={openList}><Snowflake className="h-6 w-6" />{unseen > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[11px] font-bold leading-none text-destructive-foreground">{unseen > 9 ? "9+" : unseen}</span>}</Button>
     </span>
-    {promptOpen && createPortal(<><div className="gaming-guide-shade fixed inset-0 z-50" aria-hidden="true" onPointerDown={(e) => { e.preventDefault(); spotlight.current?.focus(); }} />{position && <span className="fixed z-[55]" style={position}>
+    {promptOpen && createPortal(<><div className="gaming-guide-shade fixed inset-0 z-50" aria-hidden="true" onPointerDown={(e) => { e.preventDefault(); spotlight.current?.focus(); }} onClick={openList} />{position && <span className="fixed z-[55]" style={position}>
       <Button ref={spotlight} variant="ghost" size="icon" className="gaming-guide-pulse bg-background text-secondary" aria-label={L("Câștigători", "Победители")} onClick={openList}><Snowflake className="h-6 w-6" />{unseen > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[11px] font-bold text-destructive-foreground">{unseen > 9 ? "9+" : unseen}</span>}</Button>
-    </span>}<div className="gaming-guide-center pointer-events-none fixed z-[55] text-center text-secondary" role="status"><b>{L("Apasă pe fulg pentru a vedea câștigătorii", "Нажми на снежинку, чтобы увидеть победителей")}</b></div></>, document.body)}
+    </span>}<div className="gaming-guide-center pointer-events-none fixed z-[55] text-center text-secondary" role="status"><b>{L("Apasă pe fulg sau oriunde pe ecran pentru a vedea câștigătorii", "Нажми на снежинку или в любом месте экрана, чтобы увидеть победителей")}</b></div></>, document.body)}
     <Dialog open={open} onOpenChange={(value) => { if (value) openList(); else if (!guideActive) closeList(); }}>
       <DialogPortal><DialogOverlay />
       <DialogPrimitive.Content aria-describedby={undefined} className="gaming-winners-screen fixed inset-0 z-50 flex flex-col bg-background text-foreground"
@@ -86,13 +86,13 @@ export function WheelWinners({ guided = false }: { guided?: boolean }) {
           <Button variant="ghost" size="icon" disabled={guideActive && guideStep === "preference"} aria-label={L("Închide câștigătorii", "Закрыть победителей")} onClick={closeList} className={guideActive && guideStep === "close" ? "gaming-guide-pulse relative z-[60] shrink-0 bg-background text-secondary" : "shrink-0"}><X /></Button>
         </header>
         {guideActive && <>
-          <div className="gaming-guide-shade fixed inset-0 z-[55]" aria-hidden="true" onPointerDown={(e) => e.preventDefault()} />
-          <div className="gaming-guide-center fixed z-[60] text-center text-secondary" role={guideStep === "close" ? "status" : undefined}>
+          <div className="gaming-guide-shade fixed inset-0 z-[55]" aria-hidden="true" onPointerDown={(e) => e.preventDefault()} onClick={guideStep === "close" ? closeList : undefined} />
+          <div className={`gaming-guide-center fixed z-[60] text-center text-secondary ${guideStep === "close" ? "pointer-events-none" : ""}`} role={guideStep === "close" ? "status" : undefined}>
             {guideStep === "preference" ? <div className="space-y-5">
               <p className="font-display text-lg">{L("Vrei să mai apară acest ghid data viitoare?", "Показывать этот гид в следующий раз?")}</p>
               <div className="flex items-center justify-center gap-3"><label htmlFor="gaming-repeat-guide" className="text-sm">{L("Arată ghidul data viitoare", "Показывать гид снова")}</label><Switch id="gaming-repeat-guide" checked={repeat} onCheckedChange={changeRepeat} /></div>
               <Button onClick={() => setGuideStep("close")}>{L("Continuă", "Продолжить")}</Button>
-            </div> : <b>{L("Apasă X pentru a închide și a intra în jocuri", "Нажми X, чтобы закрыть и перейти к играм")}</b>}
+            </div> : <b>{L("Apasă X sau oriunde pe ecran pentru a închide și a intra în jocuri", "Нажми X или в любом месте экрана, чтобы закрыть и перейти к играм")}</b>}
           </div>
         </>}
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5"><div className="mx-auto max-w-2xl">
