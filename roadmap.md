@@ -526,4 +526,4 @@
 
 # Download page discovery (Dec 7)
 - [x] Public download metadata and router-derived sitemap checked: Android APK downloaded in browser, RO/RU labels work, only /descarca included, 8 tests pass.
-- [ ] Verify exgame.app ownership in Google Search Console, publish verification and sitemap, then submit sitemap.
+- [x] exgame.app ownership verified and property added; verification and sitemap published, sitemap submitted and downloaded by Google with 0 errors. URL Inspection reports /descarca unknown to Google; indexing awaits Google crawling, not guaranteed.
