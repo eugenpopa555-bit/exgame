@@ -93,7 +93,7 @@ export function DownloadLanding({ lang }: { lang: DownloadLang }) {
           <source media="(min-width: 768px)" srcSet={heroWide.url} />
           <img
             src={heroPortrait.url}
-            alt={ru ? 'EX GAMING — боец и ледяной дракон' : 'EX GAMING — luptător și dragon de gheață'}
+            alt={ru ? 'EX GAMING — боец и огненный дракон' : 'EX GAMING — luptător și dragon de foc'}
             width={1008}
             height={1792}
             fetchPriority="high"
