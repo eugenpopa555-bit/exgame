@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Check, Compass, Copy, Download, ExternalLink, Globe, PlusSquare, Share, Smartphone } from 'lucide-react';
-import heroPortrait from '@/assets/download-hero-portrait.jpg.asset.json';
-import heroWide from '@/assets/download-hero-wide.jpg.asset.json';
+import poster from '@/assets/free-fire-poster.jpg.asset.json';
 import tournamentArt from '@/assets/tournament-arena.jpg';
 import clanArt from '@/assets/kw-room.jpg';
 import gamesArt from '@/assets/winter-gaming-entry.jpg';
 import { useI18n } from '@/lib/i18n';
 import { DOWNLOAD_PATHS, type DownloadLang } from '@/lib/download-seo';
+import { FREE_FIRE_SITE, freeFireStoreUrl } from '@/lib/free-fire-store';
 
 const SAFARI_URL = 'https://exgame.app';
 
@@ -23,6 +23,9 @@ export function DownloadLanding({ lang }: { lang: DownloadLang }) {
   const { lang: appLang, setLang } = useI18n();
   const ru = lang === 'ru';
   const [copied, setCopied] = useState(false);
+  // The drawn FREE TO PLAY button opens Free Fire in the store that matches the visitor's phone.
+  const [storeUrl, setStoreUrl] = useState(FREE_FIRE_SITE);
+  useEffect(() => { setStoreUrl(freeFireStoreUrl(navigator.userAgent, navigator.maxTouchPoints)); }, []);
 
   // The address decides the page language; keep the document language in step with it.
   useEffect(() => {
@@ -89,40 +92,27 @@ export function DownloadLanding({ lang }: { lang: DownloadLang }) {
       </header>
 
       <section className="dl-hero relative overflow-hidden">
-        <picture>
-          <source media="(min-width: 768px)" srcSet={heroWide.url} />
+        <h1 className="sr-only">
+          {ru ? 'Скачать приложение EX GAME (EX GAMING) на Android и iPhone' : 'Descarcă aplicația EX GAME (EX GAMING) pentru Android și iPhone'}
+        </h1>
+        <img src={poster.url} alt="" aria-hidden className="dl-hero-backdrop" />
+        <div className="dl-poster relative mx-auto">
           <img
-            src={heroPortrait.url}
-            alt={ru ? 'EX GAMING — боец и огненный дракон' : 'EX GAMING — luptător și dragon de foc'}
-            width={1008}
-            height={1792}
+            src={poster.url}
+            alt="Free Fire — Battle in Style"
+            width={941}
+            height={1672}
             fetchPriority="high"
             decoding="async"
-            className="absolute inset-0 h-full w-full object-cover object-top md:object-center"
+            className="block h-full w-full"
           />
-        </picture>
-        <div className="dl-hero-shade absolute inset-0" aria-hidden />
-        <div className="relative mx-auto flex h-full max-w-7xl flex-col items-center justify-end px-5 pb-24 text-center md:items-start md:justify-center md:px-10 md:pb-0 md:text-left">
-          <h1 className="flex flex-col items-center md:items-start">
-            <Wordmark className="text-[3.25rem] leading-none sm:text-7xl md:text-8xl" />
-            <span className="dl-tagline mt-3 text-xl sm:text-2xl md:text-3xl">
-              {ru ? 'ИГРАЙ В СВОЁМ СТИЛЕ' : 'JOACĂ ÎN STILUL TĂU'}
-            </span>
-          </h1>
-          <p className="sr-only">
-            {ru ? 'Скачать приложение EX GAME на Android и iPhone' : 'Descarcă aplicația EX GAME pentru Android și iPhone'}
-          </p>
-          <a href="#instalare" className="dl-cta mt-8 inline-flex h-14 items-center px-10 text-lg md:hidden">{cta}</a>
-          <div className="mt-8 hidden gap-4 md:flex">
-            <a href="/Exgame.apk" download="Exgame.apk" className="dl-store">
-              <Smartphone className="h-7 w-7" aria-hidden />
-              <span><small>{ru ? 'Скачать для' : 'Descarcă pentru'}</small>Android</span>
-            </a>
-            <a href="#iphone" className="dl-store">
-              <Compass className="h-7 w-7" aria-hidden />
-              <span><small>{ru ? 'Установить на' : 'Instalează pe'}</small>iPhone</span>
-            </a>
-          </div>
+          <a
+            href={storeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={ru ? 'FREE TO PLAY — открыть Free Fire в магазине приложений' : 'FREE TO PLAY — deschide Free Fire în magazinul de aplicații'}
+            className="dl-poster-play"
+          />
         </div>
         <div className="dl-hero-edge-line" aria-hidden />
         <div className="dl-hero-edge" aria-hidden />

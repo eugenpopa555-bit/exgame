@@ -1,4 +1,4 @@
-import shareImage from '@/assets/download-hero-share.jpg.asset.json';
+import shareImage from '@/assets/free-fire-poster-share.jpg.asset.json';
 
 export type DownloadLang = 'ro' | 'ru';
 
