@@ -58,4 +58,3 @@
 
 - All chat composers share a visual-viewport-aware input; offline chat alerts reserve service-only Telegram/Firebase deliveries and recheck account presence and conversation access without inbox rows, preventing duplicate foreground alerts and leaked messages.
 
-- Sitemap inventory is router-derived with required explicit per-route inclusion; only the public installation page is currently discoverable, without account/feed/API URLs or fabricated modification timestamps, so search discovery cannot expose private app content.
