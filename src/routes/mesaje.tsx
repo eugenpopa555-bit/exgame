@@ -31,6 +31,7 @@ type Msg = Database["public"]["Tables"]["messages"]["Row"];
 type Author = { id: string; ff_nickname: string | null; avatar_url: string | null };
 
 export const Route = createFileRoute("/mesaje")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Chatul clanului — EX GAMING" },

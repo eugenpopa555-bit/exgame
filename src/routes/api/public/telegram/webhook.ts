@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { telegramUpdate, telegramStartToken } from '@/lib/telegram-policy';
 
 export const Route = createFileRoute('/api/public/telegram/webhook')({
+  staticData: { sitemap: false },
   server: { handlers: { POST: async ({ request }) => {
     const key = process.env['TELEGRAM_API_KEY'];
     if (!key) return new Response('Unavailable', { status: 503 });

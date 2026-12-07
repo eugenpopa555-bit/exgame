@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 // Public winner card: only nickname/avatar/UID already shown on public profile links plus the prize amount.
 export const Route = createFileRoute("/api/public/prize-image/$id")({
+  staticData: { sitemap: false },
   server: { handlers: { GET: async ({ params }) => {
     if (!/^[0-9a-f-]{36}$/i.test(params.id)) return new Response("Not found", { status: 404 });
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");

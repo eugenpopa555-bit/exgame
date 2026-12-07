@@ -28,6 +28,7 @@ function AnnouncementPhoto({ path }: { path: string }) {
 }
 
 export const Route = createFileRoute("/notificari")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Notificări — EX GAMING" },

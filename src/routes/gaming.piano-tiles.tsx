@@ -26,6 +26,7 @@ import '@/game/piano-tiles/piano.css';
 import { readNextPianoSong, rememberPianoSong } from '@/game/piano-tiles/song-history';
 
 export const Route = createFileRoute('/gaming/piano-tiles')({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: 'EX Piano Tiles | EX GAMING' },

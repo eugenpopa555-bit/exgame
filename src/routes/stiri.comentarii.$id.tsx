@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SocialComments } from "@/components/exg/SocialFeed";
 export const Route = createFileRoute("/stiri/comentarii/$id")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Comentarii — EX GAMING" },

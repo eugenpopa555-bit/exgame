@@ -3,6 +3,7 @@ import { Toaster } from '@/components/ui/sonner';
 import { SupportChat } from '@/components/exg/SupportChat';
 
 export const Route = createFileRoute('/suport')({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: 'Suport EX GAMING · Recuperare cont' },

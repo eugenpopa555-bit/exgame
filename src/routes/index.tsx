@@ -12,6 +12,7 @@ import heroSide from "@/assets/hero-side.jpg";
 import { WinterGameEntry } from "@/components/exg/WinterGameEntry";
 
 export const Route = createFileRoute("/")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "EX GAMING — Comunitatea clanurilor Free Fire" },

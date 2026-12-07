@@ -17,6 +17,7 @@ function titleText(value: string) {
 }
 
 export const Route = createFileRoute('/muzica')({
+  staticData: { sitemap: false },
   validateSearch: musicShareSearch,
   head: () => ({ meta: [
     { title: 'EX GAMING — Muzică YouTube' }, { name: 'description', content: 'Ascultă playlistul comun EX GAMING, caută videoclipuri YouTube și păstrează piesele favorite.' },

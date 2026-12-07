@@ -8,6 +8,7 @@ import { RETAKES_COVER_URL, RETAKES_OFFICIAL_URL } from '@/lib/games';
 import { useI18n } from '@/lib/i18n';
 
 export const Route = createFileRoute('/gaming/retakes-io')({
+  staticData: { sitemap: false },
   head: () => ({ meta: [
     { title: 'Retakes.io | EX GAMING' },
     { name: 'description', content: 'Retakes.io: FPS multiplayer în browser. Se deschide pe pagina oficială Y8, cu serverele originale ale jocului.' },

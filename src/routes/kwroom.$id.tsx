@@ -18,6 +18,7 @@ import { readKwRoom, readKwRoomAccess, readKwSpectators } from '@/lib/kw-room-da
 import { ReadFailure } from '@/components/exg/ReadFailure';
 
 export const Route = createFileRoute("/kwroom/$id")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Camera KW — EX GAMING" },

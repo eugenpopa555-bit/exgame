@@ -6,6 +6,7 @@ const input = z.object({ call: z.string().uuid(), user: z.string().uuid(), sig: 
 
 // Native "Decline" button: only a server-signed call/recipient pair can decline, and only while ringing.
 export const Route = createFileRoute('/api/public/calls/decline')({
+  staticData: { sitemap: false },
   server: { handlers: { POST: async ({ request }) => {
     const parsed = input.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return Response.json({ error: 'Invalid' }, { status: 400 });

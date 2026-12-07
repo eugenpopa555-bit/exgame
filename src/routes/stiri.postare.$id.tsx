@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SocialFullPost } from "@/components/exg/SocialFeed";
 export const Route = createFileRoute("/stiri/postare/$id")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Postare — EX GAMING" },

@@ -22,6 +22,7 @@ import { WheelWinners } from '@/components/exg/WheelWinners';
 import { GamePrizeChoices } from '@/components/exg/GamePrizeChoices';
 
 export const Route = createFileRoute('/gaming/roata-norocului')({
+  staticData: { sitemap: false },
   head: () => ({ meta: [
     { title: 'Gaming — Roata norocului | EX GAMING' },
     { name: 'description', content: 'Roata EX GAMING: participare gratuită și urmărirea premiilor pentru conturile Free Fire eligibile.' },

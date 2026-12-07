@@ -17,6 +17,7 @@ import { AlertDialog, AlertDialogPortal, AlertDialogOverlay, AlertDialogTitle, A
 import { Content as AlertContent } from '@radix-ui/react-alert-dialog';
 
 export const Route = createFileRoute("/kwchat/$id")({
+  staticData: { sitemap: false },
   ssr: false,
   head: () => ({
     meta: [

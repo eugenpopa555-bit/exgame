@@ -16,6 +16,7 @@ import { btnGhost, btnSm } from "@/components/exg/ui";
 import kwBg from "@/assets/kw-bg.jpg";
 
 export const Route = createFileRoute("/kw/$id")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "KW clan vs clan — EX GAMING" },

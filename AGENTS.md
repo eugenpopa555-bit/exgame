@@ -57,3 +57,5 @@
 - Chat preferences are caller-owned and favorite changes lock the caller row; reasoned reports resolve only through a role-checked atomic decision with an inbox response, preventing concurrent favorite-limit bypass and forged bans.
 
 - All chat composers share a visual-viewport-aware input; offline chat alerts reserve service-only Telegram/Firebase deliveries and recheck account presence and conversation access without inbox rows, preventing duplicate foreground alerts and leaked messages.
+
+- Sitemap inventory is router-derived with required explicit per-route inclusion; only the public installation page is currently discoverable, without account/feed/API URLs or fabricated modification timestamps, so search discovery cannot expose private app content.

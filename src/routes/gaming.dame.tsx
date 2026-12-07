@@ -31,6 +31,7 @@ import '@/game/draughts/draughts.css';
 import '@/game/diamond-racing/racing.css';
 
 export const Route=createFileRoute('/gaming/dame')({
+  staticData: { sitemap: false },
   validateSearch:(s:Record<string,unknown>):{room:string|undefined;opponent?:'robot'|undefined}=>({room:typeof s['room']==='string'&&/^[0-9a-f-]{36}$/i.test(s['room'])?s['room']:undefined,...(s['opponent']==='robot'?{opponent:'robot' as const}:{})}),
   head:()=>({meta:[{title:'Dame rusești 1 VS 1 | EX GAMING'},{name:'description',content:'Joacă dame rusești gratuit cu un robot expert sau în lobby 1 VS 1, cu spectatori și chat privat.'},{property:'og:title',content:'Dame rusești 1 VS 1 | EX GAMING'},{property:'og:description',content:'Dame rusești pe tot ecranul: robot foarte greu sau adversar real, fără miză.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary_large_image'},{property:'og:image',content:cover.url},{name:'twitter:image',content:cover.url}]}),
   component:DraughtsPage,

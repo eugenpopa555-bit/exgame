@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { btnSm, field } from "@/components/exg/ui";
 
 export const Route = createFileRoute("/clan/$id")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Pagina clanului — EX GAMING" },

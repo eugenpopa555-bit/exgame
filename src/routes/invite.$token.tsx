@@ -12,6 +12,7 @@ import { btn } from "@/components/exg/ui";
 import { Button } from '@/components/ui/button';
 
 export const Route = createFileRoute("/invite/$token")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Invitație în clan — EX GAMING" },

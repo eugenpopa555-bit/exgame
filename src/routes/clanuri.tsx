@@ -22,6 +22,7 @@ import { ReadFailure } from '@/components/exg/ReadFailure';
 
 
 export const Route = createFileRoute("/clanuri")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Clanuri aprobate — EX GAMING" },

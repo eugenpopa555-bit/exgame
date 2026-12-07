@@ -26,6 +26,7 @@ import draughtsCover from '@/assets/draughts-cover.png.asset.json';
 import snowCap from '@/assets/winter-snow-cap.png';
 
 export const Route = createFileRoute('/gaming/')({
+  staticData: { sitemap: false },
   head: () => ({ meta: [
     { title: 'Jocuri de iarnă | EX GAMING' },
     { name: 'description', content: 'Jocuri EX GAMING cu participare gratuită, câștigători și premii Free Fire livrate manual.' },

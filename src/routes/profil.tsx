@@ -24,6 +24,7 @@ import { ProfileGuide, useProfileGuide } from "@/components/exg/ProfileGuide";
 const REGIONS = ["EU", "IND", "BR", "SG", "RU", "ID", "TW", "US", "VN", "TH", "ME", "PK", "CIS", "BD", "NA", "SAC"];
 
 export const Route = createFileRoute("/profil")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Profilul meu — EX GAMING" },

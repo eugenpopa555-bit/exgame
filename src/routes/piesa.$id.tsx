@@ -8,6 +8,7 @@ import { useI18n } from '@/lib/i18n';
 import { musicAndroidIntent } from '@/lib/music-app-link';
 
 export const Route = createFileRoute('/piesa/$id')({
+  staticData: { sitemap: false },
   validateSearch: musicShareSearch,
   beforeLoad: ({ params }) => { if (!/^[A-Za-z0-9_-]{11}$/.test(params.id)) throw notFound(); },
   head: ({ params, match }) => {

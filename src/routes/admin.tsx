@@ -52,6 +52,7 @@ import { MediaServiceAdmin } from '@/components/exg/MediaServiceAdmin';
 import { TelegramGreetingAdmin } from '@/components/exg/TelegramGreetingAdmin';
 
 export const Route = createFileRoute("/admin")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Panou administrator — EX GAMING" },

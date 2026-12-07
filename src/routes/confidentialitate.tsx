@@ -5,6 +5,7 @@ import { privacyContact, privacySections, privacyUpdated } from '@/lib/privacy-c
 import { LangSwitch } from '@/components/exg/AppFrame';
 
 export const Route = createFileRoute('/confidentialitate')({
+  staticData: { sitemap: false },
   head: () => ({ meta: [
     { title: 'Politica de confidențialitate — EX GAMING' },
     { name: 'description', content: 'Datele contului, mesajele, notificările Android și Telegram, analiza vizitelor și drepturile tale în EX GAMING.' },

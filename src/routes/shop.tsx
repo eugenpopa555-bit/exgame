@@ -22,8 +22,10 @@ import { NewYearGarland } from '@/components/exg/NewYearDecor';
 import { ShopTransactions } from '@/components/exg/ShopTransactions';
 
 export const Route = createFileRoute("/shop")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex" },
       { title: "Magazin diamante Free Fire — EX GAMING" },
       { name: "description", content: "Pachete de diamante Free Fire CIS cu verificarea contului destinatar, în EX GAMING." },
       { property: "og:title", content: "Magazin diamante Free Fire — EX GAMING" },

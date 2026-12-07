@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/player/$uid")({
+  staticData: { sitemap: false },
   loader: async ({ params }) => {
     if (!/^\d{5,15}$/.test(params.uid)) throw notFound();
     const p = await getSharedProfile({ data: { uid: params.uid } });

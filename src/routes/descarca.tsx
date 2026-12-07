@@ -7,15 +7,25 @@ import { useI18n } from '@/lib/i18n';
 const SAFARI_URL = 'https://exgame.app';
 
 export const Route = createFileRoute('/descarca')({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
-      { title: 'Descarcă EX GAMING · Android & iPhone' },
-      { name: 'description', content: 'Descarcă Exgame.apk pentru Android sau instalează EX GAMING pe iPhone din Safari.' },
-      { property: 'og:title', content: 'Descarcă EX GAMING · Android & iPhone' },
-      { property: 'og:description', content: 'Descarcă Exgame.apk pentru Android sau instalează EX GAMING pe iPhone din Safari.' },
+      { title: 'EX GAME — Descarcă aplicația EX GAMING pentru Android și iPhone' },
+      { name: 'description', content: 'Descarcă EX GAME (EX GAMING) de pe exgame.app: aplicația APK pentru Android și pașii de instalare pe iPhone din Safari. Comunitatea Free Fire cu clanuri, turnee, jocuri și chat.' },
+      { property: 'og:title', content: 'EX GAME — Descarcă aplicația EX GAMING pentru Android și iPhone' },
+      { property: 'og:description', content: 'Descarcă EX GAME (EX GAMING) de pe exgame.app: aplicația APK pentru Android și pașii de instalare pe iPhone din Safari. Comunitatea Free Fire cu clanuri, turnee, jocuri și chat.' },
       { property: 'og:type', content: 'website' },
+      { property: 'og:url', content: 'https://exgame.app/descarca' },
       { name: 'twitter:card', content: 'summary_large_image' },
     ],
+    links: [{ rel: 'canonical', href: 'https://exgame.app/descarca' }],
+    scripts: [{ type: 'application/ld+json', children: JSON.stringify({
+      '@context': 'https://schema.org', '@type': 'SoftwareApplication',
+      name: 'EX GAMING', alternateName: 'EX GAME',
+      url: 'https://exgame.app/descarca', applicationCategory: 'SocialNetworkingApplication',
+      operatingSystem: 'Android, iOS',
+      description: 'Comunitatea Free Fire cu clanuri, turnee, jocuri și chat. APK pentru Android; instalare pe iPhone din Safari.',
+    }) }],
   }),
   component: DownloadAppPage,
 });
@@ -56,7 +66,7 @@ function DownloadAppPage() {
           <div className="flex items-center gap-3">
             <img src="/icon-192.png" alt="EX GAMING" width={44} height={44} className="h-11 w-11 rounded-xl border border-border object-cover" />
             <div>
-              <h1 className="font-display text-2xl tracking-wide sm:text-3xl">EX GAMING</h1>
+              <h1 className="font-display text-2xl tracking-wide sm:text-3xl">{ru ? 'Скачай EX GAMING' : 'Descarcă EX GAMING'}</h1>
               <p className="text-xs text-muted-foreground sm:text-sm">
                 {ru ? 'Установка приложения на Android и iPhone' : 'Instalare aplicație pe Android și iPhone'}
               </p>
@@ -79,6 +89,12 @@ function DownloadAppPage() {
             </button>
           </div>
         </header>
+
+        <p className="mb-6 text-sm leading-relaxed text-muted-foreground">
+          {ru
+            ? 'EX GAME (EX GAMING) — сообщество Free Fire с кланами, турнирами, играми и чатом. Скачай APK для Android или добавь exgame.app на главный экран iPhone через Safari.'
+            : 'EX GAME (EX GAMING) este comunitatea Free Fire cu clanuri, turnee, jocuri și chat. Descarcă aplicația APK pentru Android sau adaugă exgame.app pe ecranul principal al iPhone-ului din Safari.'}
+        </p>
 
         <div className="grid gap-6 md:grid-cols-2">
           {/* Left: Android */}
@@ -122,7 +138,7 @@ function DownloadAppPage() {
               <Button asChild size="lg" className="h-12 w-full text-base font-semibold">
                 <a href="/Exgame.apk" download="Exgame.apk">
                   <Download className="h-5 w-5" />
-                  Exgame.apk
+                  {ru ? 'Скачать для Android (APK)' : 'Descarcă pentru Android (APK)'}
                 </a>
               </Button>
             </div>

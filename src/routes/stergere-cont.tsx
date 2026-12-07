@@ -6,6 +6,7 @@ import { useI18n } from '@/lib/i18n';
 import { privacyContact, privacySections } from '@/lib/privacy-content';
 
 export const Route = createFileRoute('/stergere-cont')({
+  staticData: { sitemap: false },
   head: () => ({ meta: [
     { title: 'Solicită ștergerea contului — EX GAMING' },
     { name: 'description', content: 'Solicită ștergerea contului EX GAMING și a datelor asociate prin contactul public al administratorului.' },

@@ -16,7 +16,8 @@ import {defaultSettings,loadSettings,saveSettings,type CombatSettings} from '@/g
 import type {CombatEngine,CombatSnapshot} from '@/game/combat/engine';
 import '@/game/combat/combat.css';
 
-export const Route=createFileRoute('/gaming/combat-3d')({ssr:false,head:()=>({meta:[{title:'EX COMBAT 3D | EX GAMING'},{name:'description',content:'EX COMBAT 3D: arenă de antrenament 1 contra 1, soldați animați, cameră third-person și comenzi tactile.'},{property:'og:title',content:'EX COMBAT 3D | EX GAMING'},{property:'og:description',content:'Antrenament 3D EX GAMING cu arme, protecții EX și runde contra robotului.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary_large_image'}]}),component:CombatPage});
+export const Route=createFileRoute('/gaming/combat-3d')({
+  staticData: { sitemap: false },ssr:false,head:()=>({meta:[{title:'EX COMBAT 3D | EX GAMING'},{name:'description',content:'EX COMBAT 3D: arenă de antrenament 1 contra 1, soldați animați, cameră third-person și comenzi tactile.'},{property:'og:title',content:'EX COMBAT 3D | EX GAMING'},{property:'og:description',content:'Antrenament 3D EX GAMING cu arme, protecții EX și runde contra robotului.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary_large_image'}]}),component:CombatPage});
 function CombatPage(){
   const {userId,profile,membership}=useAuth();const {lang}=useI18n();const L=(ro:string,ru:string)=>lang==='ru'?ru:ro;const schedules=useGameSchedules(true);
   const engine=useRef<CombatEngine|null>(null);const [snapshot,setSnapshot]=useState<CombatSnapshot|null>(null);const [settings,setSettings]=useState<CombatSettings>(defaultSettings);const [saved,setSaved]=useState<CombatSettings>(defaultSettings);const [panel,setPanel]=useState<'settings'|'friends'|'online'|'exit'|null>(null);const [landscape,setLandscape]=useState(true);

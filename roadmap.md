@@ -523,3 +523,7 @@
 - [x] Ten recovery/Telegram tests passed and build OK. Mobile unlinked-account path sends no code; browser admin-assisted request persisted, approved code changed the temporary account password and success appeared. Administrator alert recorded as sent. Temporary rows removed. Real linked-player Telegram code receipt/input remains unverified because no separate test Telegram account is linked; automatic ID login cannot be tested with the minted user's non-player email.
 - [x] Persistent music dock: one root-mounted YouTube player, full-width on /muzica and a visible circular bubble elsewhere; bubble tap returns to /muzica, same iframe survives navigation (no reload), hidden/covered or calls still pause. Playwright verified bubble on /stiri, identical iframe element, tap returns to /muzica, no page errors; 14 music tests passed, build OK. Not published; physical-phone audio unverified.
 - [x] Added user song "Я тону в твоих глазах" to EX Piano Tiles (CDN asset + backing track; verified the MP3 loads and plays during the round)
+
+# Download page discovery (Dec 7)
+- [x] Public download metadata and router-derived sitemap checked: Android APK downloaded in browser, RO/RU labels work, only /descarca included, 8 tests pass.
+- [ ] Verify exgame.app ownership in Google Search Console, publish verification and sitemap, then submit sitemap.

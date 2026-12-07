@@ -7,8 +7,10 @@ import { PageHeader } from "@/components/exg/AppFrame";
 import { btn, field } from "@/components/exg/ui";
 
 export const Route = createFileRoute("/reset-password")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex" },
       { title: "Resetare parolă — EX GAMING" },
       { name: "description", content: "Setează o parolă nouă pentru contul EX GAMING." },
       { property: "og:title", content: "Resetare parolă — EX GAMING" },

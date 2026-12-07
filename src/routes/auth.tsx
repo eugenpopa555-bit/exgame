@@ -17,9 +17,11 @@ import { takeRecoveryCodeIntent } from "@/lib/account-scan";
 const REGIONS = ["EU", "IND", "BR", "SG", "RU", "ID", "TW", "US", "VN", "TH", "ME", "PK", "CIS", "BD", "NA", "SAC"];
 
 export const Route = createFileRoute("/auth")({
+  staticData: { sitemap: false },
   validateSearch: (s: Record<string, unknown>) => ({ next: typeof s["next"] === "string" && s["next"].startsWith("/") ? s["next"] : undefined }),
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex" },
       { title: "Intră cu ID Free Fire — EX GAMING" },
       { name: "description", content: "Intră în EX GAMING cu ID-ul Free Fire și parola ta." },
       { property: "og:title", content: "Intră cu ID Free Fire — EX GAMING" },

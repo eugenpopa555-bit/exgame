@@ -11,6 +11,7 @@ const payload = z.object({
 }).passthrough();
 
 export const Route = createFileRoute('/api/public/xsolla/webhook')({
+  staticData: { sitemap: false },
   server: { handlers: { POST: async ({ request }) => {
     const secret = process.env['XSOLLA_WEBHOOK_SECRET'];
     if (!secret) return err('INVALID_SIGNATURE', 503);

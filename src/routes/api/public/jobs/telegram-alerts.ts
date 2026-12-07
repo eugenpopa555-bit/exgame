@@ -8,6 +8,7 @@ import { greetingPhotoPath } from '@/lib/telegram-greeting-jobs';
 const RUN_BUDGET_MS = 4000;
 
 export const Route = createFileRoute('/api/public/jobs/telegram-alerts')({
+  staticData: { sitemap: false },
   server: { handlers: { POST: async ({ request }) => {
     const denied = await authenticateCronRequest(request);
     if (denied) return denied;

@@ -38,6 +38,7 @@ import {
 import '@/game/last-zone/last-zone.css';
 
 export const Route = createFileRoute('/gaming/last-zone')({
+  staticData: { sitemap: false },
   ssr: false,
   head: () => ({
     meta: [

@@ -43,6 +43,7 @@ import {
 } from '@/game/diamond-racing/rules';
 
 export const Route = createFileRoute('/gaming/diamond-racing')({
+  staticData: { sitemap: false },
   ssr: false,
   head: () => ({ meta: [
     { title: 'EX Diamond Racing 3D | EX GAMING' },

@@ -45,6 +45,7 @@ import {
 } from '@/game/diamond-racing/rules';
 
 export const Route = createFileRoute('/gaming/race-room/$id')({
+  staticData: { sitemap: false },
   ssr: false,
   head: () => ({ meta: [
     { title: 'Cursă DEMO între prieteni | EX GAMING' },

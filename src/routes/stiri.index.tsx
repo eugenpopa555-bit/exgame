@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SocialFeed } from "@/components/exg/SocialFeed";
 export const Route = createFileRoute("/stiri/")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Știri — EX GAMING" },

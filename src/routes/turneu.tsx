@@ -17,6 +17,7 @@ import { NewYearGarland } from "@/components/exg/NewYearDecor";
 
 
 export const Route = createFileRoute("/turneu")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Turneu și clasament — EX GAMING" },
