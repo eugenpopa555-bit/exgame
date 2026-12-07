@@ -21,6 +21,8 @@ describe('private Telegram recovery', () => {
       CREATE FUNCTION has_role(uuid,text) RETURNS boolean LANGUAGE sql AS $$ SELECT false $$;`);
     await db.exec(readFileSync('drizzle/migrations/0005_password_reset_requests.sql','utf8'));
     await db.exec(readFileSync('drizzle/migrations/0085_telegram_password_recovery.sql','utf8'));
+    const security = readFileSync('drizzle/migrations/0126_secure_recovery_and_unverified_racing.sql','utf8');
+    await db.exec(security.slice(0, security.indexOf('CREATE OR REPLACE FUNCTION public.support_consume_code')));
     return db;
   }
   async function create(db: PGlite) {

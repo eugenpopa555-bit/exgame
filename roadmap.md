@@ -527,3 +527,9 @@
 # Download page discovery (Dec 7)
 - [x] Public download metadata and router-derived sitemap checked: Android APK downloaded in browser, RO/RU labels work, only /descarca included, 8 tests pass.
 - [x] exgame.app ownership verified and property added; verification and sitemap published, sitemap submitted and downloaded by Google with 0 errors. URL Inspection reports /descarca unknown to Google; indexing awaits Google crawling, not guaranteed.
+
+# Approved security repairs (Dec 7)
+- [x] Recovery requires pre-linked Telegram proof; legacy admin approval/support code consumption blocked in database and app, no account/password rows altered.
+- [x] Browser racing scores cannot create prizes; new attempts advertise practice even on real schedules, prior prizes/wallets untouched.
+- [x] 12 focused tests pass (admin-secret rejection, Telegram single-use/expiry/attempts, support block, forged racing scores, prior balances). Browser verified Telegram/support controls; basic scan reports no issues. Only the two approved findings marked fixed.
+- [ ] Full project test run is still running; inspect its completion notice and repair any failures before reporting all checks complete. Source/UI updates need publishing; database protections already active.

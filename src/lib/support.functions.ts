@@ -1,9 +1,9 @@
 import { createServerFn } from '@tanstack/react-start';
 import { getRequestIP } from '@tanstack/react-start/server';
-import { randomBytes, randomInt, randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import {
-  SUPPORT_MAX_AI_REPLIES, SUPPORT_MAX_IMAGES, supportAdminId, supportAdminText, supportCodeSeconds, supportGreeting,
+  SUPPORT_MAX_AI_REPLIES, SUPPORT_MAX_IMAGES, supportAdminId, supportAdminText, supportGreeting,
   supportImage, supportKey, supportOpen, supportRecovery, supportText, type SupportStatus,
 } from './support';
 import { allowAction, callerKey } from './rate-limit.server';
@@ -48,11 +48,10 @@ export const readSupportTicket = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => {
     const ticket = await loadSupportTicket(data.ticketId, data.secret);
     if (!ticket) return { status: 'gone' as const, messages: [], code: null };
-    const seconds = ticket.code ? supportCodeSeconds(ticket.code_expires_at) : 0;
     return {
       status: ticket.status as SupportStatus,
       messages: await supportMessages(ticket.id),
-      code: ticket.code && seconds > 0 ? { value: ticket.code, secondsLeft: seconds } : null,
+      code: null as { value: string; secondsLeft: number } | null,
     };
   });
 
@@ -110,28 +109,12 @@ export const requestSupportHuman = createServerFn({ method: 'POST' })
     return { ok: true as const };
   });
 
-/** Public: the code from the administrator, used once within its minute, sets a new password. */
+/** Legacy support recovery is disabled: only pre-linked Telegram proves ownership. */
 export const completeSupportRecovery = createServerFn({ method: 'POST' })
   .validator((input: unknown) => supportRecovery.parse(input))
   .handler(async ({ data }) => {
-    if (data.password.length < 6) return { ok: false as const, error: 'weak_password' as const };
-    if (!/^\d{6}$/.test(data.code)) return { ok: false as const, error: 'bad_code' as const };
-    if (!(await allowAction(`support-code:${data.ticketId}`, 8, 600)) || !(await allowAction(`support-code-ip:${callerKey()}`, 20, 600))) return { ok: false as const, error: 'limit' as const };
-    const db = await supportDb();
-    const consumed = await db.rpc('support_consume_code', { _ticket: data.ticketId, _secret: supportHash(data.secret), _code: data.code });
-    if (consumed.error) throw new Error('Support unavailable');
-    const result = consumed.data as { userId?: string; uid?: string; expiresAt?: string; error?: string } | null;
-    if (!result?.userId || !result.uid) return { ok: false as const, error: result?.error === 'bad_code' ? ('bad_code' as const) : ('expired' as const) };
-    const updated = await db.auth.admin.updateUserById(result.userId, { password: data.password });
-    if (updated.error) {
-      console.error('Support recovery password rejected', updated.error.code ?? updated.error.status);
-      // The code stays usable until the end of its own minute so the player can pick another password.
-      if (result.expiresAt) await db.from('support_tickets').update({ code: data.code }).eq('id', data.ticketId).is('code', null).eq('code_expires_at', result.expiresAt).neq('status', 'closed');
-      return { ok: false as const, error: 'weak_password' as const };
-    }
-    await db.from('support_tickets').update({ status: 'closed', code_expires_at: null, updated_at: new Date().toISOString() }).eq('id', data.ticketId);
-    await addSupportMessage(data.ticketId, 'system', 'event', 'recovered');
-    return { ok: true as const, uid: result.uid };
+    // A support ticket secret is not proof of ownership of its supplied Free Fire ID.
+    return { ok: false as const, error: 'expired' as const, uid: '' };
   });
 
 // ---------- Administrator ----------
@@ -157,7 +140,7 @@ export const adminReadSupport = createServerFn({ method: 'POST' })
     if (!ticket) return null;
     return {
       id: ticket.id, ffUid: ticket.ff_uid, nickname: ticket.nickname, hasAccount: !!ticket.user_id, status: ticket.status as SupportStatus,
-      codeSecondsLeft: ticket.code ? supportCodeSeconds(ticket.code_expires_at) : 0,
+      codeSecondsLeft: 0,
       messages: await supportMessages(ticket.id),
     };
   });
@@ -190,18 +173,13 @@ export const adminSendSupport = createServerFn({ method: 'POST' })
     return { ok: true as const };
   });
 
-/** Sends a 6-digit recovery code into the conversation; it stops working after 60 seconds. */
+/** Legacy chat code issuance cannot authorize a password reset. */
 export const adminSendSupportCode = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .validator((input: unknown) => supportAdminId.parse(input))
   .handler(async ({ data, context }) => {
     await requireAdmin(context);
-    const db = await supportDb();
-    const issued = await db.rpc('support_issue_code', { _ticket: data.id, _admin: context.userId, _code: String(randomInt(100000, 1000000)) });
-    if (issued.error) throw new Error('Support unavailable');
-    if (!issued.data) return { ok: false as const };
-    await db.from('audit_logs').insert({ admin_id: context.userId, action: 'support_code', target: data.id, details: null });
-    return { ok: true as const };
+    return { ok: false as const };
   });
 
 export const adminCloseSupport = createServerFn({ method: 'POST' })

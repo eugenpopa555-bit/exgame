@@ -631,12 +631,10 @@ function ResetsTab() {
           {r.mode === 'telegram' ? (
             <span className="text-xs text-secondary">{ru ? 'Telegram · 60 с' : 'Telegram · 60s'}</span>
           ) : r.status === "approved" ? (
-            <span className="text-xs text-secondary">{ru ? "Код отправлен" : "Cod trimis"}</span>
+            <span className="text-xs text-secondary">{ru ? "Старый код отключён" : "Codul vechi este dezactivat"}</span>
           ) : (
             <div className="flex gap-2">
-              <button className={btnSm} onClick={async () => { await decide({ data: { id: r.id, approve: true } }); toast.success(ru ? "Код отправлен игроку" : "Codul a fost trimis jucătorului"); q.refetch(); }}>
-                {ru ? "Одобрить" : "Aprobă"}
-              </button>
+              <span className="text-xs text-muted-foreground">{ru ? 'Нужен ранее привязанный Telegram' : 'Necesită Telegram legat anterior'}</span>
               <button className={btnGhost} onClick={async () => { await decide({ data: { id: r.id, approve: false } }); q.refetch(); }}>
                 {ru ? "Отклонить" : "Respinge"}
               </button>

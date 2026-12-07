@@ -94,7 +94,7 @@ function Conversation({ id, onBack }: { id: string; onBack: () => void }) {
 
   const bubble = (m: SupportMessage) => {
     if (m.kind === 'event') return <p key={m.id} className="mx-auto max-w-[85%] rounded-full bg-muted px-3 py-1.5 text-center text-xs text-muted-foreground">{supportEventText(m.body, ru)}</p>;
-    if (m.kind === 'code') return <p key={m.id} className="ml-auto max-w-[85%] rounded-2xl border border-secondary/50 px-3 py-2 text-sm text-secondary">🔑 {ru ? 'Код отправлен (60 с)' : 'Cod trimis (60s)'}</p>;
+    if (m.kind === 'code') return <p key={m.id} className="ml-auto max-w-[85%] rounded-2xl border border-secondary/50 px-3 py-2 text-sm text-secondary">🔑 {ru ? 'Старый код отключён' : 'Codul vechi este dezactivat'}</p>;
     const mine = m.sender === 'admin';
     let url = m.imageUrl;
     if (m.kind === 'image' && url) { const kept = images.current.get(m.id); if (kept) url = kept; else images.current.set(m.id, url); }
@@ -125,15 +125,11 @@ function Conversation({ id, onBack }: { id: string; onBack: () => void }) {
       {!closed && <>
         <div className="flex flex-wrap gap-2 border-t border-border p-3">
           {ticket.status === 'ai' && <Button size="sm" variant="outline" disabled={busy} onClick={() => run(() => join({ data: { id } }), failed)}><UserCheck />{ru ? 'Подключиться' : 'Conectează-te'}</Button>}
-          {ticket.status === 'human' && ticket.hasAccount && (
-            <Button size="sm" disabled={busy || ticket.codeSecondsLeft > 0} onClick={() => run(() => sendCode({ data: { id } }), failed)}>
-              <KeyRound />{ticket.codeSecondsLeft > 0 ? `${ru ? 'Код активен' : 'Cod activ'} · ${ticket.codeSecondsLeft}s` : ru ? 'Отправить код' : 'Trimite cod'}
-            </Button>
-          )}
+
           <Button size="sm" variant="ghost" disabled={busy} onClick={() => run(() => close({ data: { id } }), failed)}><X />{ru ? 'Закрыть чат' : 'Închide conversația'}</Button>
         </div>
         {!ticket.hasAccount && <p className="px-3 pb-2 text-xs text-destructive">{ru ? 'С этим ID нет аккаунта — код отправить нельзя.' : 'Nu există cont cu acest ID — nu se poate trimite cod.'}</p>}
-        {ticket.status === 'human' && ticket.hasAccount && <p className="px-3 pb-2 text-xs text-muted-foreground">{ru ? 'Проверьте, что это владелец аккаунта, прежде чем отправлять код.' : 'Verifică întâi că vorbești cu proprietarul contului, apoi trimite codul.'}</p>}
+        {ticket.status === 'human' && ticket.hasAccount && <p className="px-3 pb-2 text-xs text-muted-foreground">{ru ? 'Смена пароля через чат отключена. Нужен ранее привязанный Telegram.' : 'Schimbarea parolei prin chat este oprită. Este necesar Telegram legat anterior.'}</p>}
         <form onSubmit={submit} className="flex items-center gap-2 border-t border-border p-3">
           <input className={field} maxLength={1000} placeholder={ru ? 'Сообщение…' : 'Mesaj…'} aria-label={ru ? 'Сообщение' : 'Mesaj'} value={text} onChange={(e) => setText(e.target.value)} />
           <Button size="icon" className="shrink-0 rounded-full" disabled={busy || !text.trim()} aria-label={ru ? 'Отправить' : 'Trimite'}><Send /></Button>

@@ -24,7 +24,7 @@ const TXT = {
     intro: 'Scrie ID-ul tău Free Fire, îți găsim contul și vorbești cu asistentul nostru. Dacă nu te descurci, poți cere un om din echipă.',
     start: 'Începe conversația', limit: 'Prea multe încercări. Mai încearcă puțin mai târziu.', askHuman: 'Cere suport uman',
     youLabel: 'Tu', aiLabel: 'Asistent AI', adminLabel: 'Suport real', typing: 'Asistentul scrie…',
-    code: 'Codul tău de recuperare', copy: 'Copiază', copied: 'Copiat', valid: 'Valabil încă', expired: 'Codul a expirat. Cere suportului un cod nou.',
+    code: 'Codul tău de recuperare', copy: 'Copiază', copied: 'Copiat', valid: 'Valabil încă', expired: 'Codurile din suport sunt dezactivate. Folosește Telegram-ul legat anterior.',
     enter: 'Introdu codul', pw: 'Parola nouă (min. 6 caractere)', pw2: 'Confirmă parola nouă', recover: 'Recuperează contul',
     badCode: 'Cod greșit.', weak: 'Parola nu a fost acceptată. Alege una mai lungă și mai greu de ghicit.', mismatch: 'Parolele nu sunt la fel.', done: 'Parola a fost schimbată!',
     photoBad: 'Poza nu a putut fi trimisă.', photoLimit: 'Ai trimis deja numărul maxim de poze.', error: 'Nu s-a putut trimite. Încearcă din nou.',
@@ -35,7 +35,7 @@ const TXT = {
     intro: 'Введите свой ID Free Fire — найдём аккаунт, и можно писать ассистенту. Если не получится — позовите человека из команды.',
     start: 'Начать чат', limit: 'Слишком много попыток. Попробуйте позже.', askHuman: 'Позвать оператора',
     youLabel: 'Вы', aiLabel: 'ИИ-ассистент', adminLabel: 'Оператор', typing: 'Ассистент печатает…',
-    code: 'Ваш код восстановления', copy: 'Скопировать', copied: 'Скопировано', valid: 'Действует ещё', expired: 'Код истёк. Попросите у поддержки новый.',
+    code: 'Ваш код восстановления', copy: 'Скопировать', copied: 'Скопировано', valid: 'Действует ещё', expired: 'Коды в поддержке отключены. Используй ранее привязанный Telegram.',
     enter: 'Введите код', pw: 'Новый пароль (мин. 6 символов)', pw2: 'Подтвердите новый пароль', recover: 'Восстановить аккаунт',
     badCode: 'Неверный код.', weak: 'Пароль не принят. Выберите длиннее и сложнее.', mismatch: 'Пароли не совпадают.', done: 'Пароль изменён!',
     photoBad: 'Не удалось отправить фото.', photoLimit: 'Вы уже отправили максимум фото.', error: 'Не удалось отправить. Повторите.',
@@ -180,7 +180,7 @@ export function SupportChat() {
     setBusy(true);
     try {
       const result = await recover({ data: { ticketId: saved.ticketId, secret: saved.secret, code, password: pw } });
-      if (!result.ok) { toast.error(result.error === 'limit' ? L.limit : result.error === 'bad_code' ? L.badCode : result.error === 'weak_password' ? L.weak : L.expired); return; }
+      if (!result.ok) { toast.error(lang === 'ru' ? 'Смена пароля через чат отключена. Используй ранее привязанный Telegram.' : 'Schimbarea parolei prin chat este oprită. Folosește Telegram-ul legat anterior.'); return; }
       localStorage.removeItem(SUPPORT_STORE);
       toast.success(L.done);
       const signedIn = await signInWithId(result.uid, pw);

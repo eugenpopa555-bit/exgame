@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { useI18n } from "@/lib/i18n";
-import { checkPasswordReset, completePasswordReset, requestPasswordReset } from "@/lib/exg.functions";
+import { completePasswordReset } from "@/lib/exg.functions";
 import { signInWithId } from "@/lib/device-account";
 import { btn, field } from "./ui";
 import { Button } from '@/components/ui/button';
@@ -19,10 +19,10 @@ type Saved = { requestId: string; secret: string; uid: string; expiresAt?: strin
 const TXT = {
   ro: {
     title: "Ai uitat parola?",
-    hint: "Scrie ID-ul tău Free Fire și trimite cererea. Administratorul o aprobă, iar codul apare aici automat.",
+    hint: "Scrie ID-ul tău Free Fire și trimite cererea. Codul se trimite numai pe Telegram-ul legat anterior de cont.",
     send: "Trimite cererea",
     notFound: "Nu există cont cu acest ID.",
-    waiting: "Cererea a fost trimisă. Așteaptă aprobarea administratorului — nu închide pagina.",
+    waiting: "Recuperarea prin aprobarea administratorului este oprită. Folosește Telegram-ul legat anterior de cont.",
     rejected: "Cererea a fost respinsă. Poți trimite alta.",
     expired: "Cererea a expirat. Trimite alta.",
     code: "Cod de confirmare",
@@ -37,10 +37,10 @@ const TXT = {
   },
   ru: {
     title: "Забыли пароль?",
-    hint: "Введите свой ID Free Fire и отправьте запрос. Администратор одобрит его, и код появится здесь автоматически.",
+    hint: "Введите свой ID Free Fire и отправьте запрос. Код отправляется только в Telegram, ранее привязанный к аккаунту.",
     send: "Отправить запрос",
     notFound: "Аккаунта с таким ID нет.",
-    waiting: "Запрос отправлен. Ждите одобрения администратора — не закрывайте страницу.",
+    waiting: "Восстановление через одобрение администратора отключено. Используй ранее привязанный Telegram.",
     rejected: "Запрос отклонён. Можно отправить новый.",
     expired: "Запрос истёк. Отправьте новый.",
     code: "Код подтверждения",
@@ -58,8 +58,6 @@ const TXT = {
 export function ForgotPassword({ initialUid, onBack }: { initialUid: string; onBack: () => void }) {
   const { lang, t } = useI18n();
   const L = TXT[lang === "ru" ? "ru" : "ro"];
-  const request = useServerFn(requestPasswordReset);
-  const check = useServerFn(checkPasswordReset);
   const complete = useServerFn(completePasswordReset);
   const telegram = useServerFn(requestTelegramReset);
   const [mode, setMode] = useState<'telegram' | 'admin'>('telegram');
@@ -84,8 +82,8 @@ export function ForgotPassword({ initialUid, onBack }: { initialUid: string; onB
         const s = JSON.parse(raw) as Saved;
         setReq(s);
         setUid(s.uid);
-        setMode(s.mode ?? 'admin');
-        setStatus(s.mode === 'telegram' ? 'approved' : 'pending');
+        setMode('telegram');
+        setStatus(s.mode === 'telegram' ? 'approved' : 'expired');
       }
     } catch {}
   }, []);
@@ -102,32 +100,6 @@ export function ForgotPassword({ initialUid, onBack }: { initialUid: string; onB
     return () => clearInterval(timer);
   }, [req, status]);
 
-  // Poll until the admin decides; the code is auto-filled when approved.
-  useEffect(() => {
-    if (!req || status !== "pending") return;
-    let live = true;
-    const tick = async () => {
-      try {
-        const r = await check({ data: { requestId: req.requestId, secret: req.secret } });
-        if (!live) return;
-        if (r.status === "approved" && r.code) {
-          setCode(r.code);
-          setStatus("approved");
-          toast.success(L.codeReady);
-        } else if (r.status !== "pending") {
-          setStatus(r.status);
-          localStorage.removeItem(STORE);
-        }
-      } catch {}
-    };
-    tick();
-    const id = setInterval(tick, 4000);
-    return () => {
-      live = false;
-      clearInterval(id);
-    };
-  }, [req, status, check, L.codeReady]);
-
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
@@ -139,12 +111,7 @@ export function ForgotPassword({ initialUid, onBack }: { initialUid: string; onB
         localStorage.setItem(STORE, JSON.stringify(s)); setReq(s); setCode(''); setStatus('approved');
         return;
       }
-      const r = await request({ data: { uid } });
-      if (!r.ok) { toast.error(r.error === "not_found" ? L.notFound : t("invalid")); return; }
-      const s: Saved = { requestId: r.requestId, secret: r.secret, uid, mode: 'admin' };
-      localStorage.setItem(STORE, JSON.stringify(s));
-      setReq(s);
-      setStatus("pending");
+      toast.error(lang === 'ru' ? 'Используй ранее привязанный Telegram.' : 'Folosește Telegram-ul legat anterior.');
     } catch {
       toast.error(t("error"));
     } finally {
@@ -182,7 +149,7 @@ export function ForgotPassword({ initialUid, onBack }: { initialUid: string; onB
       {scanning && <AccountScanner uid={uid} onClose={() => setScanning(false)} onConfirm={(found) => { saveConfirmedAccount(found); setAccount(found); setUid(found.uid); setScanning(false); }} />}
       {status === 'idle' && account && <div className="grid grid-cols-2 gap-2">
         <Button type="button" variant={mode === 'telegram' ? 'default' : 'outline'} onClick={() => setMode('telegram')}>Telegram</Button>
-        <Button type="button" variant={mode === 'admin' ? 'default' : 'outline'} onClick={() => setMode('admin')}>{lang === 'ru' ? 'Администратор' : 'Administrator'}</Button>
+        <Button asChild type="button" variant="outline"><Link to="/suport">{lang === 'ru' ? 'Поддержка' : 'Suport'}</Link></Button>
       </div>}
       {status === "approved" ? (
         <form onSubmit={save} className="space-y-3">
@@ -226,7 +193,7 @@ export function ForgotPassword({ initialUid, onBack }: { initialUid: string; onB
       ) : (
         <form onSubmit={send} className="space-y-3">
           <ConfirmedAccount account={account} onChange={changeAccount} />
-          <p className="text-sm text-muted-foreground">{status === "rejected" ? L.rejected : status === "expired" ? L.expired : mode === 'telegram' ? (lang === 'ru' ? 'Код отправляется только в Telegram, подключённый заранее. Он действует 60 секунд. Без Telegram выберите администратора.' : 'Codul se trimite doar pe Telegram conectat anterior contului. Expiră după 60 de secunde. Fără Telegram, alege Administrator.') : L.hint}</p>
+          <p className="text-sm text-muted-foreground">{status === "rejected" ? L.rejected : status === "expired" ? L.expired : mode === 'telegram' ? (lang === 'ru' ? 'Код отправляется только в Telegram, подключённый заранее. Он действует 60 секунд. Без ранее привязанного Telegram автоматическое восстановление недоступно. Поддержка может объяснить варианты, но не изменить пароль.' : 'Codul se trimite doar pe Telegram conectat anterior contului. Expiră după 60 de secunde. Fără Telegram legat anterior, recuperarea automată nu este disponibilă. Suportul poate explica opțiunile, dar nu poate schimba parola.') : L.hint}</p>
           <Button className="w-full" disabled={busy}>{busy ? t("loading") : mode === 'telegram' ? (lang === 'ru' ? 'Отправить код в Telegram' : 'Trimite cod pe Telegram') : L.send}</Button>
           <Button asChild type="button" variant="outline" className="w-full"><Link to="/suport"><Headset className="h-4 w-4" />{lang === 'ru' ? 'Написать в поддержку' : 'Intră la suport'}</Link></Button>
           {status !== 'idle' && <Button type="button" variant="ghost" className="w-full" onClick={reset}>{L.again}</Button>}

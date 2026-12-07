@@ -943,50 +943,27 @@ export const moveKwSeat = createServerFn({ method: "POST" })
     return seat(db, ws, context.userId, clan.id, data.to);
   });
 
-// ---------- Password reset (admin-approved) ----------
+// ---------- Password reset (pre-linked Telegram proof required) ----------
 async function sha256(s: string) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
   return Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, "0")).join("");
 }
 const RESET_TTL_MS = 24 * 3600_000;
 
-/** Public: player who forgot the password asks the admin for a reset code. */
+/** Legacy public entry: administrator approval alone cannot prove account ownership. */
 export const requestPasswordReset = createServerFn({ method: "POST" })
   .validator((d: { uid: string }) => ({ uid: clean(d.uid, 20).replace(/\D/g, "") }))
   .handler(async ({ data }) => {
-    if (data.uid.length < 5) return { ok: false as const, error: "invalid" as const };
-    if (!(await allowAction(`reset:${callerKey()}`, 6, 600))) return { ok: false as const, error: "invalid" as const };
-    const db = await admin();
-    const { data: p } = await db.from("profiles").select("id, ff_nickname").eq("ff_uid", data.uid).maybeSingle();
-    if (!p) return { ok: false as const, error: "not_found" as const };
-    const recent = await db.from('password_reset_requests').select('id').eq('user_id', p.id).gte('created_at', new Date(Date.now() - 60000).toISOString()).limit(1);
-    if (recent.data?.length) return { ok: false as const, error: 'invalid' as const };
-    // Earlier pending requests stay untouched: a stranger who knows the ID must not be able to cancel the owner's request.
-    const secret = Array.from(crypto.getRandomValues(new Uint8Array(24)), (x) => x.toString(16).padStart(2, "0")).join("");
-    const { data: row, error } = await db
-      .from("password_reset_requests")
-      .insert({ user_id: p.id, ff_uid: data.uid, nickname: p.ff_nickname, secret_hash: await sha256(secret) })
-      .select("id")
-      .single();
-    if (error || !row) return { ok: false as const, error: "invalid" as const };
-    return { ok: true as const, requestId: row.id, secret };
+    // A public ID and a request secret prove only who opened a request, not account ownership.
+    return { ok: false as const, error: "identity_required" as const };
   });
 
-async function loadReset(requestId: string, secret: string) {
-  const db = await admin();
-  const { data: r } = await db.from("password_reset_requests").select("*").eq("id", requestId).maybeSingle();
-  if (!r || r.secret_hash !== (await sha256(secret))) return { db, r: null };
-  if (Date.now() - new Date(r.created_at).getTime() > RESET_TTL_MS) return { db, r: null };
-  return { db, r };
-}
-
-/** Public: the requesting device polls; once approved it receives the code (only with its secret). */
+/** Legacy polling never returns administrator-issued recovery codes. */
 export const checkPasswordReset = createServerFn({ method: "POST" })
   .validator((d: { requestId: string; secret: string }) => ({ requestId: clean(d.requestId, 40), secret: clean(d.secret, 80) }))
   .handler(async ({ data }) => {
-    const { r } = await loadReset(data.requestId, data.secret);
-    if (!r || r.mode !== 'admin') return { status: "expired" as const, code: null };
-    return { status: r.status as "pending" | "approved" | "rejected" | "used", code: r.status === "approved" ? r.code : null };
+    // Never expose legacy administrator-approved recovery codes to the requesting browser.
+    return { status: "expired" as const, code: null as string | null };
   });
 
 export const completePasswordReset = createServerFn({ method: "POST" })
@@ -1031,14 +1008,8 @@ export const adminDecideReset = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await requireAdmin(context);
     const db = await admin();
-    const { randomInt } = await import('node:crypto');
-    const code = String(randomInt(100000, 1000000));
-    await db
-      .from("password_reset_requests")
-      .update(data.approve ? { status: "approved", code, approved_at: new Date().toISOString(), attempts: 0 } : { status: "rejected" })
-      .eq("id", data.id)
-      .eq('mode', 'admin')
-      .eq("status", "pending");
-    await audit(context.userId, data.approve ? "reset_approve" : "reset_reject", data.id, null);
+    if (data.approve) return { ok: false as const, error: 'identity_required' as const };
+    await db.from('password_reset_requests').update({ status: 'rejected' }).eq('id', data.id).eq('mode', 'admin').eq('status', 'pending');
+    await audit(context.userId, 'reset_reject', data.id, null);
     return { ok: true as const };
   });
