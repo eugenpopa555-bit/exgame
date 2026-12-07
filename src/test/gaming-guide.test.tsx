@@ -64,3 +64,13 @@ it("guides every new visit without opt-out, but not the wheel detail page", () =
   expect(needsGamingGuide(false, false, false)).toBe(false);
   expect(needsGamingGuide(true, true, false)).toBe(false);
 });
+it("tapping anywhere on the dimmed screen opens the winners, then closes them on the last step", () => {
+  render(<WheelWinners guided />);
+  const shade = () => Array.from(document.querySelectorAll<HTMLElement>(".gaming-guide-shade")).at(-1)!;
+  fireEvent.click(shade());
+  expect(screen.getByRole("dialog")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Continuă" }));
+  fireEvent.click(shade());
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(localStorage.getItem(gamingGuideKey("player-a"))).toBe("1");
+});
