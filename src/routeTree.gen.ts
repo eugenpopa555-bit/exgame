@@ -22,6 +22,7 @@ import { Route as ProfilRouteImport } from './routes/profil'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ShopRouteImport } from './routes/shop'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as SkachatRouteImport } from './routes/skachat'
 import { Route as StergereContRouteImport } from './routes/stergere-cont'
 import { Route as StiriRouteImport } from './routes/stiri'
 import { Route as SuportRouteImport } from './routes/suport'
@@ -121,6 +122,11 @@ const ShopRoute = ShopRouteImport.update({
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SkachatRoute = SkachatRouteImport.update({
+  id: '/skachat',
+  path: '/skachat',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StergereContRoute = StergereContRouteImport.update({
@@ -319,6 +325,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/shop': typeof ShopRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/skachat': typeof SkachatRoute
   '/stergere-cont': typeof StergereContRoute
   '/stiri': typeof StiriRouteWithChildren
   '/suport': typeof SuportRoute
@@ -369,6 +376,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/shop': typeof ShopRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/skachat': typeof SkachatRoute
   '/stergere-cont': typeof StergereContRoute
   '/suport': typeof SuportRoute
   '/turneu': typeof TurneuRoute
@@ -419,6 +427,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/shop': typeof ShopRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/skachat': typeof SkachatRoute
   '/stergere-cont': typeof StergereContRoute
   '/stiri': typeof StiriRouteWithChildren
   '/suport': typeof SuportRoute
@@ -471,6 +480,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/shop'
     | '/sitemap.xml'
+    | '/skachat'
     | '/stergere-cont'
     | '/stiri'
     | '/suport'
@@ -521,6 +531,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/shop'
     | '/sitemap.xml'
+    | '/skachat'
     | '/stergere-cont'
     | '/suport'
     | '/turneu'
@@ -570,6 +581,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/shop'
     | '/sitemap.xml'
+    | '/skachat'
     | '/stergere-cont'
     | '/stiri'
     | '/suport'
@@ -621,6 +633,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   ShopRoute: typeof ShopRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  SkachatRoute: typeof SkachatRoute
   StergereContRoute: typeof StergereContRoute
   StiriRoute: typeof StiriRouteWithChildren
   SuportRoute: typeof SuportRoute
@@ -745,6 +758,13 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/skachat': {
+      id: '/skachat'
+      path: '/skachat'
+      fullPath: '/skachat'
+      preLoaderRoute: typeof SkachatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/stergere-cont': {
@@ -1025,6 +1045,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   ShopRoute: ShopRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  SkachatRoute: SkachatRoute,
   StergereContRoute: StergereContRoute,
   StiriRoute: StiriRouteWithChildren,
   SuportRoute: SuportRoute,
