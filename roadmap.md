@@ -1,3 +1,6 @@
+# Automatic FF SENSI phone detection (Dec 8)
+- [ ] Add a top detection button and RO/RU GO window that fills confirmed Android/browser hardware facts, keeps unknown values manual, tests the rules, and verifies the flow on a phone-sized browser; native Android source must compile, with physical-phone detection unverified without a device.
+
 # Games: visible robot moves and faster exits (Dec 1)
 - [x] Draughts: every move slides, captured pieces fade, last move is outlined; the robot pauses like a person and shows capture chains one jump at a time (practice and prize matches). Board animation checked in a browser on a temporary page (removed); the two robot screens were not opened signed in.
 - [x] Exits: games list preloaded while a game is open, robot match closes in the background, online draughts exit makes one fewer wait, list snow starts after the page shows. Not timed on a real phone.

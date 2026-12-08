@@ -49,6 +49,7 @@ public class MainActivity extends BridgeActivity {
             }
         });
         registerPlugin(app.exgame.android.calls.NativeCallsPlugin.class);
+        registerPlugin(app.exgame.android.sensi.PhoneInfoPlugin.class);
         super.onCreate(savedInstanceState);
         bridge.getWebView().setWebChromeClient(new BridgeWebChromeClient(bridge) {
             @Override

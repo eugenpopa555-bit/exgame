@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
 import { useI18n } from '@/lib/i18n';
+import { DeviceDetectionDialog } from '@/components/sensi/DeviceDetectionDialog';
 import skull from '@/assets/sensi-skull.png.asset.json';
 import {
   BRANDS, FIRE_MAX, FIRE_MIN, PHONES, SENS_KEYS, canGenerate, incompletePhoneFields, revealedPhoneFields, defaultData, generate, normalize, pickPhone,
@@ -214,6 +215,8 @@ export function SensiPage({ userId }: { userId: string }) {
     touch: L('Rată tactilă (Hz)', 'Частота сенсора (Гц)'),
   };
   const remainingLabels = [...(!current.name.trim() ? [L('Numele profilului', 'Название профиля')] : []), ...missing.map((key) => deviceLabels[key])];
+  const nextDeviceField = (['brand', 'model', 'os', 'hz', 'fps', 'screen', 'ram', 'dpi', 'cpu', 'resolution', 'touch'] as const).find((key) => missing.includes(key));
+  const nextLabel = !current.name.trim() ? L('Numele profilului', 'Название профиля') : nextDeviceField ? deviceLabels[nextDeviceField] : remainingLabels[0];
   const completedCount = 12 - remainingLabels.length;
   const models = PHONES[d.device.brand];
   const known = !!models?.some((m) => m[0] === d.device.model);
@@ -255,10 +258,11 @@ export function SensiPage({ userId }: { userId: string }) {
         </div>
 
         <Section title={L('Telefonul', 'Телефон')} icon={<Target />}>
-          <div className="sensi-completion mb-3" role="status">
+          <DeviceDetectionDialog labels={deviceLabels} onDetected={(result) => { if (Object.keys(result.device).length) setDevice(result.device); }} />
+          <div className="sensi-completion mb-3 mt-3" role="status">
             <div className="sensi-completion-heading"><span>{readyToGenerate ? L('Telefonul este pregătit', 'Телефон готов') : L('Completează un câmp · apare următorul', 'Заполни поле · появится следующее')}</span><strong>{completedCount}/12</strong></div>
             <div className="sensi-completion-track" aria-hidden="true"><span style={{ transform: `scaleX(${completedCount / 12})` }} /></div>
-            {!readyToGenerate && <p className="sensi-note">{L('Acum: ', 'Сейчас: ')}{remainingLabels[0]}</p>}
+            {!readyToGenerate && <p className="sensi-note">{L('Acum: ', 'Сейчас: ')}{nextLabel}</p>}
           </div>
           <div key={currentId} className="sensi-device-grid grid grid-cols-2 gap-3">
             <div className="col-span-2"><Field label={L('Numele profilului', 'Название профиля')} complete={!!current.name.trim()}>
@@ -269,7 +273,7 @@ export function SensiPage({ userId }: { userId: string }) {
                 onChange={(e) => setDevice({ brand: e.target.value === OTHER ? L('Altul', 'Другой') : e.target.value, model: '' })}>
                 <option value="">{L('Alege', 'Выбери')}</option>
                 {BRANDS.map((b) => <option key={b} value={b}>{b}</option>)}
-                <option value={OTHER}>{L('Alt telefon', 'Другой телефон')}</option>
+                <option value={OTHER}>{!models && d.device.brand && !['Altul', 'Другой'].includes(d.device.brand) ? d.device.brand : L('Alt telefon', 'Другой телефон')}</option>
               </select>
             </Field>
             <Field visible={revealed.includes('model')} label={deviceLabels.model} complete={!missing.includes('model')}>
