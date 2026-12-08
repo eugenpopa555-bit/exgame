@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { Check, Compass, Copy, Download, ExternalLink, Globe, PlusSquare, Share, Smartphone } from 'lucide-react';
+import { Check, Compass, Copy, Download, ExternalLink, Globe, PlusSquare, Share, ShieldCheck, Smartphone } from 'lucide-react';
 import poster from '@/assets/free-fire-poster.jpg.asset.json';
 import { useI18n } from '@/lib/i18n';
 import { DOWNLOAD_PATHS, type DownloadLang } from '@/lib/download-seo';
@@ -27,6 +27,7 @@ export function DownloadLanding({ lang }: { lang: DownloadLang }) {
   const { lang: appLang, setLang } = useI18n();
   const ru = lang === 'ru';
   const [copied, setCopied] = useState(false);
+  const [accepted, setAccepted] = useState(true);
   const pageRef = useRef<HTMLElement>(null);
   useLandingEffects(pageRef);
   // The drawn FREE TO PLAY button opens Free Fire in the store that matches the visitor's phone.
@@ -139,6 +140,36 @@ export function DownloadLanding({ lang }: { lang: DownloadLang }) {
               </div>
             </div>
             <span className="dl-slashes dl-intro-tag dl-intro-tag-end" aria-hidden><i /><i /><i /></span>
+          </div>
+
+          <div data-reveal className="dl-reveal dl-terms-wrap mt-8 md:mt-10">
+            <div className="dl-terms">
+              <div className="dl-terms-panel">
+                <span className="dl-terms-glint" aria-hidden />
+                <div className="dl-terms-top">
+                  <span className="dl-terms-shield" aria-hidden><ShieldCheck strokeWidth={2.2} /></span>
+                  <span className="dl-terms-rule" aria-hidden />
+                  <div className="min-w-0">
+                    <h2 className="dl-terms-title">{ru ? 'Условия безопасности и использования' : 'Termeni de securitate și utilizare'}</h2>
+                    <p className="dl-terms-text">
+                      {ru ? 'Продолжая, ты подтверждаешь, что прочитал и согласен с ' : 'Prin continuare, confirmi că ai citit și ești de acord cu '}
+                      <Link to="/termeni" className="dl-terms-link">{ru ? 'Условиями использования' : 'Termenii de utilizare'}</Link>
+                      {ru ? ' и ' : ' și '}
+                      <Link to="/confidentialitate" className="dl-terms-link">{ru ? 'Политикой конфиденциальности' : 'Politica de confidențialitate'}</Link>.
+                    </p>
+                  </div>
+                </div>
+                <label className="dl-terms-accept">
+                  <input type="checkbox" checked={accepted} onChange={(event) => setAccepted(event.target.checked)} className="dl-terms-input" />
+                  <span className="dl-terms-box" aria-hidden><Check strokeWidth={3.5} /></span>
+                  <span>
+                    {ru
+                      ? 'Принимаю условия безопасности, Условия использования и Политику конфиденциальности.'
+                      : 'Accept termenii de securitate, Termenii de utilizare și Politica de confidențialitate.'}
+                  </span>
+                </label>
+              </div>
+            </div>
           </div>
 
           <div className="dl-stage mt-10 grid gap-6 md:grid-cols-2">
