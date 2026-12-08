@@ -44,6 +44,9 @@
             android:launchMode="singleTask" android:theme="@style/AppTheme.NoActionBar" android:screenOrientation="portrait"
             android:configChanges="orientation|keyboardHidden|screenSize" />
         <receiver android:name=".calls.CallActionReceiver" android:exported="false" />
+        <service android:name=".booster.SensyOverlayService" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Shows the player's own position marker above other apps while it is switched on" />
+        </service>
         <service android:name=".calls.CallService" android:exported="false" android:foregroundServiceType="microphone|camera" />
         <service android:name="com.capacitorjs.plugins.pushnotifications.MessagingService" tools:node="remove" />
         <service android:name=".calls.CallMessagingService" android:exported="false">
@@ -74,6 +77,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />

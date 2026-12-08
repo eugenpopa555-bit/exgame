@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
 import { useI18n } from '@/lib/i18n';
 import { DeviceDetectionDialog } from '@/components/sensi/DeviceDetectionDialog';
+import { SensyBoosterButton } from '@/components/sensi/SensyBooster';
 import skull from '@/assets/sensi-skull.png.asset.json';
 import {
   BRANDS, FIRE_MAX, FIRE_MIN, PHONES, SENS_KEYS, canGenerate, incompletePhoneFields, revealedPhoneFields, defaultData, generate, normalize, pickPhone,
@@ -243,6 +244,7 @@ export function SensiPage({ userId }: { userId: string }) {
             <h1 className="font-display text-xl leading-none tracking-wide">FF <span className="sensi-accent">SENSI</span></h1>
             <p className="sensi-caption truncate">{L('Setări de sensibilitate pentru telefonul tău', 'Настройки чувствительности для твоего телефона')}</p>
           </div>
+          <SensyBoosterButton className="ml-auto" />
         </header>
 
         {previous && (

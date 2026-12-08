@@ -911,6 +911,13 @@
       "when": 1796708368235,
       "tag": "0129_sensi_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 130,
+      "version": "7",
+      "when": 1796754678252,
+      "tag": "0130_sensy_booster_settings",
+      "breakpoints": true
     }
   ]
 }

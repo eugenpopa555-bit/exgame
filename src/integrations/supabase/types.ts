@@ -2641,6 +2641,33 @@ export type Database = {
           },
         ]
       }
+      sensy_booster_settings: {
+        Row: {
+          data: NonNullable<Json>
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          data: NonNullable<Json>
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          data?: NonNullable<Json>
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sensy_booster_settings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       shop_products: {
         Row: {
           active: boolean

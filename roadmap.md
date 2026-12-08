@@ -1,3 +1,8 @@
+# EX SENSY BOOSTER PRO (Dec 8)
+- [x] Red-target round button at the top of Settings and in FF SENSI; black/neon-red panel with switch, movable/lockable floating button, size, transparency, Sensitivity X/Y, Drag Power, Max Drag Limit line, Drag Angle, Smoothness; autosaved per player. Seven rule tests pass; phone-sized check with a temporary player: move, lock, 150 px drag at 200% stops at limit 60, values restored after reload from Settings.
+- [x] Android: Kotlin plugin + overlay service (marker above other apps, lock/stop in notification), manifest permissions, version 1.5 (build 6). Display-only: no touch changes inside Free Fire.
+- [ ] Needs the owner: build and sign APK 1.5 on the computer holding the 1.4 signing key, test on a real phone, then publish it; until then the over-game button is absent from installed apps.
+
 # Automatic FF SENSI phone detection (Dec 8)
 - [x] Added the top detection button and RO/RU GO window; confirmed Android/browser hardware facts fill and autosave the current profile, while FPS/touch and unknown values stay manual. Twenty tests pass; phone-sized RO/RU flows, persistence, centered opening and web build checked. Native Android compilation succeeds; physical-phone detection and a new published APK remain unverified/not published.
 

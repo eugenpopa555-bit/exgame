@@ -27,6 +27,7 @@ import { PurchaseHistory } from './PurchaseHistory';
 import { ActivityEntry, HomeButtonSettings, useActivityTracker } from './ActivityCalendar';
 import { useRef } from 'react';
 import { AccountSettings, SettingsLogout } from './AccountSettings';
+import { SensyBoosterButton } from '@/components/sensi/SensyBooster';
 import { KwHistory } from './KwHistory';
 import { GameVisibilityGate } from './GameVisibilityGate';
 import { SensiEntry } from './SensiEntry';
@@ -242,6 +243,7 @@ export function SettingsMenu({ children }: { children?: ReactNode }) {
             <div className="flex items-center gap-3 border-b border-border px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
               <Button size="icon" variant="outline" className="shrink-0 rounded-full" aria-label={t("back")} onClick={() => setOpen(false)}><ArrowLeft /></Button>
               <h2 className="text-lg">{t("settings")}</h2>
+              <SensyBoosterButton className="ml-auto" />
             </div>
             <div className="mx-auto w-full max-w-xl flex-1 overflow-y-auto pb-[max(1rem,env(safe-area-inset-bottom))]">
             {showPurchases ? <PurchaseHistory onBack={() => setShowPurchases(false)} /> : <div>
