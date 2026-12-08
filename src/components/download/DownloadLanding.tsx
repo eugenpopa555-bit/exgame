@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Check, Compass, Copy, Download, ExternalLink, Globe, PlusSquare, Share, ShieldCheck, Smartphone } from 'lucide-react';
 import poster from '@/assets/free-fire-poster.jpg.asset.json';
+import posterWide from '@/assets/free-fire-poster-wide.jpg.asset.json';
 import { useI18n } from '@/lib/i18n';
 import { DOWNLOAD_PATHS, type DownloadLang } from '@/lib/download-seo';
 import { FREE_FIRE_SITE, freeFireStoreUrl } from '@/lib/free-fire-store';
@@ -92,7 +93,9 @@ export function DownloadLanding({ lang }: { lang: DownloadLang }) {
         </h1>
         <img src={poster.url} alt="" aria-hidden className="dl-hero-backdrop" />
         <div className="dl-poster-stage relative z-10">
-        <div className="dl-poster relative mx-auto" data-tilt="7">
+        <div className="dl-poster relative mx-auto" data-tilt="3">
+          <picture>
+          <source media="(min-width: 768px)" srcSet={posterWide.url} />
           <img
             src={poster.url}
             alt="Free Fire — Battle in Style"
@@ -102,6 +105,7 @@ export function DownloadLanding({ lang }: { lang: DownloadLang }) {
             decoding="async"
             className="block h-full w-full"
           />
+          </picture>
           <a
             href={storeUrl}
             target="_blank"
