@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { FIRE_MAX, FIRE_MIN, canGenerate, incompletePhoneFields, calibrate, defaultData, generate, normalize, pickPhone, emptyDevice, SENS_KEYS, type Device } from '@/lib/sensi';
+import { FIRE_MAX, FIRE_MIN, canGenerate, incompletePhoneFields, revealedPhoneFields, calibrate, defaultData, generate, normalize, pickPhone, emptyDevice, SENS_KEYS, type Device } from '@/lib/sensi';
 
 const start = { general: 100, redDot: 100, x2: 100, x4: 100, sniper: 100, freeLook: 100 };
 const base = { device: emptyDevice(), fingers: 3 as const, style: 'balanced' as const, speed: 'medium' as const, max: 200 as const };
@@ -79,4 +79,20 @@ it('fire button transparency is kept between 0 and 100 and starts fully visible'
   expect(defaultData().fireOpacity).toBe(100);
   expect(normalize({ fireOpacity: 40 }).fireOpacity).toBe(40);
   expect(normalize({ fireOpacity: 900 }).fireOpacity).toBe(100);
+});
+
+it('phone setup reveals only the next field after the valid prefix, through all twelve', () => {
+  const device = emptyDevice();
+  expect(revealedPhoneFields('', device)).toEqual([]);
+  const order = ['brand', 'model', 'os', 'hz', 'fps', 'screen', 'ram', 'dpi', 'cpu', 'resolution', 'touch'] as const;
+  for (const [index, key] of order.entries()) {
+    expect(revealedPhoneFields('Telefon', device)).toEqual(order.slice(0, index + 1));
+    Object.assign(device, { [key]: complete[key] });
+  }
+  expect(revealedPhoneFields('Telefon', device)).toEqual(order);
+  expect(canGenerate('Telefon', device)).toBe(true);
+});
+it('invalid earlier values stop further reveals and saved complete profiles reveal all fields', () => {
+  expect(revealedPhoneFields('Telefon', { ...complete, fps: '0' })).toEqual(['brand', 'model', 'os', 'hz', 'fps']);
+  expect(revealedPhoneFields('Telefon', complete)).toHaveLength(11);
 });

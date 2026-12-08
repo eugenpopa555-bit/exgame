@@ -77,6 +77,15 @@ export function incompletePhoneFields(device: Device): (keyof Device)[] {
   });
 }
 
+/** Reveal the completed prefix plus the next field, using the same validation as generation. */
+export function revealedPhoneFields(name: string, device: Device): (keyof Device)[] {
+  if (!name.trim()) return [];
+  const order: (keyof Device)[] = ['brand', 'model', 'os', 'hz', 'fps', 'screen', 'ram', 'dpi', 'cpu', 'resolution', 'touch'];
+  const missing = incompletePhoneFields(device);
+  const next = order.findIndex((key) => missing.includes(key));
+  return next < 0 ? order : order.slice(0, next + 1);
+}
+
 export function canGenerate(name: string, device: Device): boolean {
   return !!name.trim() && incompletePhoneFields(device).length === 0;
 }

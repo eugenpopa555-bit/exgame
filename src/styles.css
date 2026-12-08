@@ -1164,6 +1164,9 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 .sensi-input { width:100%; height:42px; padding:0 10px; border:1px solid var(--sensi-line); border-radius:2px; background:var(--sensi-night); color:var(--sensi-ink); font-size:14px; }
 .sensi-input:focus-visible { outline:2px solid var(--sensi-yellow); outline-offset:1px; }
 .sensi-field { min-width:0; }
+.sensi-step-field { animation:sensi-field-enter .45s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes sensi-field-enter { from { opacity:0; transform:translate3d(-12px,12px,0) scale(.97); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion: reduce) { .sensi-step-field { animation:none; } }
 .sensi-field-heading { display:flex; align-items:center; justify-content:space-between; gap:4px; min-height:28px; line-height:1.25; }
 .sensi-field-mark { flex-shrink:0; color:var(--sensi-yellow); font-size:13px; }
 .sensi-field[data-complete='true'] .sensi-input { border-color:color-mix(in oklab, var(--sensi-yellow) 45%, var(--sensi-line)); }
