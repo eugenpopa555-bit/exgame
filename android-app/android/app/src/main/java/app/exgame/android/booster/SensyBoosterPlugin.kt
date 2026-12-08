@@ -45,6 +45,8 @@ class SensyBoosterPlugin : Plugin() {
             return
         }
         save(call)
+        // Switching on from the app always shows the marker again, even if it was turned off from the on-screen button.
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("hidden", false).apply()
         ContextCompat.startForegroundService(context, Intent(context, SensyOverlayService::class.java).setAction(SensyOverlayService.ACTION_SHOW))
         call.resolve()
     }

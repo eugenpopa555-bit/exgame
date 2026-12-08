@@ -198,6 +198,12 @@ function BoosterPanel({ userId, onClose }: { userId: string; onClose: () => void
               : s.enabled ? L('Trage de pe buton: punctul roșu arată mișcarea amplificată, cel gri degetul tău. Linia este limita maximă.', 'Тяни от кнопки: красная точка — усиленное движение, серая — твой палец. Линия — максимальный предел.')
                 : L('Activează Sensy Booster din dreapta sus ca să testezi mișcarea.', 'Включи Sensy Booster справа вверху, чтобы проверить движение.')}
           </p>
+          {native && (
+            <p className="booster-note">
+              {L('Peste joc apare și un cerc cu craniu: apasă-l ca să blochezi, să deblochezi sau să oprești ținta direct de acolo, fără să intri în EX GAME.',
+                'Поверх игры появляется круг с черепом: нажми на него, чтобы закрепить, разблокировать или выключить цель прямо там, не открывая EX GAME.')}
+            </p>
+          )}
         </section>
 
         <section className="booster-card">

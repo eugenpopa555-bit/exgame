@@ -1,3 +1,7 @@
+# On-screen skull button for Sensy Booster (Dec 8)
+- [x] Android 1.6 (build 7): round bubble with the supplied skull picture stays above other apps; tap opens lock/unlock, target on/off, open settings, remove; draggable, position saved. Kotlin compiles against Android 14 classes; new project archive v9 delivered.
+- [ ] Owner builds the APK in Android Studio and tries it on a real phone; then publish it on the download page.
+
 # All won diamonds and vouchers in the wallet (Dec 8)
 - [x] Live data checked: all pending eligible game/activity diamonds already banked, robot voucher present in the caller-scoped wallet projection. Added an explicit automatic-saving explanation and voucher count in RO/RU; vouchers remain vouchers, DEMO and already delivered prizes do not create spendable diamonds. All 63 wallet regression tests pass, including simultaneous diamond/activity/voucher wins and repeat reads without duplicate credit. Physical-phone display not checked.
 
