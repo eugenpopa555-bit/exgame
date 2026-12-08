@@ -54,3 +54,8 @@ it('the fire button size stays small like players really use it, between 6 and 3
 it('an old saved fire size above the limit is brought down to 35', () => {
   expect(normalize({ fireSize: 62 }).fireSize).toBe(35);
 });
+it('fire button transparency is kept between 0 and 100 and starts fully visible', () => {
+  expect(defaultData().fireOpacity).toBe(100);
+  expect(normalize({ fireOpacity: 40 }).fireOpacity).toBe(40);
+  expect(normalize({ fireOpacity: 900 }).fireOpacity).toBe(100);
+});

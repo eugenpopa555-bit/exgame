@@ -8,7 +8,7 @@ import type { Json } from '@/integrations/supabase/types';
 import { useI18n } from '@/lib/i18n';
 import skull from '@/assets/sensi-skull.png.asset.json';
 import {
-  BRANDS, FIRE_MAX, FIRE_MIN, PHONES, SENS_KEYS, defaultData, firePosition, generate, normalize, pickPhone,
+  BRANDS, FIRE_MAX, FIRE_MIN, PHONES, SENS_KEYS, defaultData, generate, normalize, pickPhone,
   type Device, type SensKey, type SensiData, type Speed, type Style,
 } from '@/lib/sensi';
 
@@ -20,15 +20,61 @@ function FireButton({ style }: { style?: CSSProperties }) {
   return <img src={fireButtonAsset.url} alt="" aria-hidden="true" draggable={false} className="sensi-fire" style={style} />;
 }
 
-function Row({ label, value, max, min = 0, active, onFocus, onChange, minus }: { label: string; value: number; max: number; min?: number; active: boolean; onFocus: () => void; onChange: (v: number) => void; minus: string }) {
-  const pct = ((value - min) / (max - min)) * 100;
+/** After each generation the number climbs from zero to its value, so the bar visibly fills up. */
+function useCountUp(value: number, run: number, delay: number): [number, boolean] {
+  const [shown, setShown] = useState<number | null>(null);
+  const target = useRef(value);
+  target.current = value;
+  useEffect(() => {
+    if (!run || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let frame = 0;
+    const start = performance.now() + delay;
+    setShown(0);
+    const tick = (now: number) => {
+      const p = Math.min(1, Math.max(0, (now - start) / 900));
+      if (p >= 1) { setShown(null); return; }
+      setShown(Math.round(target.current * (1 - Math.pow(1 - p, 3))));
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => { cancelAnimationFrame(frame); setShown(null); };
+  }, [run, delay]);
+  return [shown ?? value, shown !== null];
+}
+
+function Row({ label, value, max, active, onFocus, onChange, minus, run, delay }: { label: string; value: number; max: number; active: boolean; onFocus: () => void; onChange: (v: number) => void; minus: string; run: number; delay: number }) {
+  const [shown, live] = useCountUp(value, run, delay);
   return (
-    <div className="sensi-row" data-active={active} onPointerDown={onFocus}>
+    <div className="sensi-row" data-active={active} data-live={live} onPointerDown={onFocus}>
       <span className="sensi-row-label">{label}</span>
-      <span className="sensi-row-value">{value}</span>
-      <button type="button" className="sensi-minus" aria-label={`${minus}: ${label}`} onClick={() => onChange(Math.max(min, value - 1))}><span aria-hidden="true" /></button>
-      <input type="range" className="sensi-range" aria-label={label} min={min} max={max} step={1} value={value} onFocus={onFocus}
-        onChange={(e) => onChange(Number(e.target.value))} style={{ '--p': `${pct}%` } as CSSProperties} />
+      <span className="sensi-row-value">{shown}</span>
+      <button type="button" className="sensi-minus" aria-label={`${minus}: ${label}`} onClick={() => onChange(Math.max(0, value - 1))}><span aria-hidden="true" /></button>
+      <input type="range" className="sensi-range" aria-label={label} min={0} max={max} step={1} value={shown} onFocus={onFocus}
+        onChange={(e) => onChange(Number(e.target.value))} style={{ '--p': `${(shown / max) * 100}%` } as CSSProperties} />
+    </div>
+  );
+}
+
+/** Fire button slider drawn like the game's own: name on the left, percent on the right, bar underneath. */
+function FireSlider({ label, value, min, max, onChange, run, delay }: { label: string; value: number; min: number; max: number; onChange: (v: number) => void; run: number; delay: number }) {
+  const [shown, live] = useCountUp(value, run, delay);
+  return (
+    <label className="sensi-fire-set" data-live={live}>
+      <span className="sensi-fire-name">{label}</span>
+      <span className="sensi-fire-value">{shown}%</span>
+      <input type="range" className="sensi-range sensi-range-big" aria-label={label} min={min} max={max} step={1} value={Math.max(min, shown)}
+        onChange={(e) => onChange(Number(e.target.value))} style={{ '--p': `${Math.max(0, ((shown - min) / (max - min)) * 100)}%` } as CSSProperties} />
+    </label>
+  );
+}
+
+const EMBERS = [6, 15, 24, 33, 41, 52, 60, 69, 77, 85, 92, 47];
+/** Decorative moving floor and rising sparks behind the page; transform and opacity only. */
+function PageEffects() {
+  return (
+    <div className="sensi-fx" aria-hidden="true">
+      <div className="sensi-floor"><div className="sensi-floor-grid" /></div>
+      {EMBERS.map((left, i) => <i key={left} className="sensi-ember" style={{ left: `${left}%`, width: 3 + (i % 3) * 2, height: 3 + (i % 3) * 2, animationDuration: `${7 + (i % 5) * 1.7}s`, animationDelay: `${-(i * 1.3)}s`, '--drift': `${(i % 2 ? 1 : -1) * (12 + i * 3)}px` } as CSSProperties} />)}
     </div>
   );
 }
@@ -49,7 +95,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function Section({ title, icon, children }: { title: string; icon: ReactNode; children: ReactNode }) {
-  return <section className="sensi-card"><h2 className="sensi-title">{icon}{title}</h2>{children}</section>;
+  return <section className="sensi-card sensi-reveal"><h2 className="sensi-title">{icon}{title}</h2>{children}</section>;
 }
 
 export function SensiPage({ userId }: { userId: string }) {
@@ -59,7 +105,10 @@ export function SensiPage({ userId }: { userId: string }) {
   const [currentId, setCurrentId] = useState('');
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [previous, setPrevious] = useState<string | null>(null);
-  const [activeRow, setActiveRow] = useState<SensKey | 'fire'>('general');
+  const [activeRow, setActiveRow] = useState<SensKey>('general');
+  const [run, setRun] = useState(0);
+  const [fx, setFx] = useState(false);
+  const frame = useRef<HTMLElement>(null);
   const dirty = useRef(new Set<string>());
   const latest = useRef<Profile[]>([]);
   const saving = useRef<Promise<unknown>>(Promise.resolve());
@@ -113,6 +162,17 @@ export function SensiPage({ userId }: { userId: string }) {
     return () => { document.removeEventListener('visibilitychange', hidden); flush(); };
   }, [persist]);
 
+  // Entrance effects start only after the page is ready and never for players who prefer reduced motion.
+  useEffect(() => {
+    if (state !== 'ready' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    setFx(true);
+    const seen = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) { e.target.setAttribute('data-shown', ''); seen.unobserve(e.target); }
+    }, { threshold: 0.05 });
+    const start = requestAnimationFrame(() => document.querySelectorAll('.sensi-reveal').forEach((el) => seen.observe(el)));
+    return () => { cancelAnimationFrame(start); seen.disconnect(); };
+  }, [state]);
+
   const current = profiles.find((p) => p.id === currentId);
   const edit = useCallback((change: (d: SensiData) => SensiData) => {
     dirty.current.add(currentId);
@@ -123,7 +183,8 @@ export function SensiPage({ userId }: { userId: string }) {
     general: L('General', 'Обзор'), redDot: L('Punct roșu', 'Коллиматор'), x2: L('Lunetă 2x', '2x Прицел'), x4: L('Lunetă 4x', '4x Прицел'),
     sniper: L('Lunetă de sniper', 'Снайперский Прицел'), freeLook: L('Buton cameră liberă', 'Кнопка Свободной Камеры'),
   }), [L]);
-  const fireLabel = L('Mărimea butonului de tragere', 'Размер кнопки огня');
+  const sizeLabel = L('Mărime', 'Размер'), opacityLabel = L('Transparență', 'Прозрачность');
+  const fireTitle = L('Butonul de tragere', 'Кнопка огня');
 
   if (state !== 'ready' || !current) {
     return (
@@ -138,11 +199,10 @@ export function SensiPage({ userId }: { userId: string }) {
   const models = PHONES[d.device.brand];
   const known = !!models?.some((m) => m[0] === d.device.model);
   const setDevice = (patch: Partial<Device>) => edit((x) => ({ ...x, device: { ...x.device, ...patch } }));
-  const fire = firePosition(d.fingers, d.style);
   const text = () => [
     `FF SENSI · ${current.name}`, [d.device.brand, d.device.model].filter(Boolean).join(' '),
     ...SENS_KEYS.map((k) => `${sensLabel[k]}: ${d.values[k]}`),
-    `${fireLabel}: ${d.fireSize}%`, `${L('Poziția butonului de tragere', 'Положение кнопки огня')}: X ${fire.x}% · Y ${fire.y}%`,
+    `${fireTitle} · ${sizeLabel}: ${d.fireSize}%`, `${fireTitle} · ${opacityLabel}: ${d.fireOpacity}%`,
   ].filter(Boolean).join('\n');
   const copy = async (value: string, done: string) => {
     try { await navigator.clipboard.writeText(value); toast.success(done); }
@@ -151,8 +211,9 @@ export function SensiPage({ userId }: { userId: string }) {
   const when = (iso: string) => new Date(iso).toLocaleString(lang === 'ru' ? 'ru-RU' : 'ro-RO', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 
   return (
-    <main className="sensi-page">
-      <div className="mx-auto max-w-2xl space-y-4 px-3 pb-10 pt-3">
+    <main className="sensi-page" data-fx={fx ? 'on' : undefined}>
+      <PageEffects />
+      <div className="relative mx-auto max-w-2xl space-y-4 px-3 pb-10 pt-3">
         <header className="flex items-center gap-3">
           <Link to="/" className="sensi-back" aria-label={L('Înapoi', 'Назад')}><ArrowLeft /></Link>
           <img src={skull.url} alt="" width={44} height={44} className="h-11 w-11 object-contain" />
@@ -205,7 +266,7 @@ export function SensiPage({ userId }: { userId: string }) {
             </Field>
             <Field label={L('Reîmprospătare ecran (Hz)', 'Частота экрана (Гц)')}>
               <select className="sensi-input" value={d.device.hz} onChange={(e) => setDevice({ hz: e.target.value })}>
-                <option value="">—</option>{[60, 90, 120, 144, 165].map((h) => <option key={h} value={h}>{h} Hz</option>)}
+                <option value="">—</option>{[60, 90, 120, 144, 165].map((h) => <option key={h} value={h}>{h} {L('Hz', 'Гц')}</option>)}
               </select>
             </Field>
             <Field label={L('FPS în joc', 'FPS в игре')}>
@@ -226,29 +287,33 @@ export function SensiPage({ userId }: { userId: string }) {
         <Section title={L('Stilul tău de joc', 'Твой стиль игры')} icon={<Crosshair />}>
           <div className="space-y-4">
             <Chips label={L('Degete', 'Пальцы')} value={d.fingers} onChange={(v) => edit((x) => ({ ...x, fingers: v }))} options={([2, 3, 4, 5] as const).map((v) => ({ v, l: `${v}` }))} />
-            <Chips<Style> label={L('Stil', 'Стиль')} value={d.style} onChange={(v) => edit((x) => ({ ...x, style: v }))} options={[{ v: 'oneTap', l: 'One Tap Headshot' }, { v: 'drag', l: 'Drag Headshot' }, { v: 'rush', l: 'Rush' }, { v: 'longRange', l: 'Long Range' }, { v: 'balanced', l: 'Balanced' }]} />
+            <Chips<Style> label={L('Stil', 'Стиль')} value={d.style} onChange={(v) => edit((x) => ({ ...x, style: v }))} options={[{ v: 'oneTap', l: L('One Tap în cap', 'Ван-тап в голову') }, { v: 'drag', l: L('Drag în cap', 'Драг в голову') }, { v: 'rush', l: L('Rush', 'Раш') }, { v: 'longRange', l: L('Distanță mare', 'Дальняя дистанция') }, { v: 'balanced', l: L('Echilibrat', 'Сбалансированный') }]} />
             <Chips<Speed> label={L('Sensibilitate', 'Чувствительность')} value={d.speed} onChange={(v) => edit((x) => ({ ...x, speed: v }))} options={[{ v: 'fast', l: L('Rapidă', 'Быстрая') }, { v: 'medium', l: L('Medie', 'Средняя') }, { v: 'slow', l: L('Lentă', 'Медленная') }]} />
             <Chips label={L('Interval în joc', 'Диапазон в игре')} value={d.max} onChange={(v) => edit((x) => ({ ...x, max: v, values: Object.fromEntries(SENS_KEYS.map((k) => [k, Math.round((x.values[k] * v) / x.max)])) as SensiData['values'] }))} options={[{ v: 200 as const, l: '0–200' }, { v: 100 as const, l: '0–100' }]} />
           </div>
-          <button type="button" className="sensi-cta mt-4" onClick={() => { edit((x) => ({ ...x, ...generate(x), generated: true })); toast.success(L('Sensibilitate calculată', 'Чувствительность рассчитана')); }}><Sparkles className="h-5 w-5" />GENERATE SENSITIVITY</button>
+          <button type="button" className="sensi-cta mt-4" onClick={() => { edit((x) => ({ ...x, ...generate(x), generated: true })); setRun((n) => n + 1); frame.current?.setAttribute('data-shown', ''); frame.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); toast.success(L('Sensibilitate calculată', 'Чувствительность рассчитана')); }}><Sparkles className="h-5 w-5" />{L('Generează sensibilitatea', 'Сгенерировать чувствительность')}</button>
         </Section>
 
-        <section aria-label={L('Sensibilitate', 'Чувствительность')} className="sensi-frame">
+        <section ref={frame} aria-label={L('Sensibilitate', 'Чувствительность')} className="sensi-frame sensi-reveal">
           <div className="sensi-frame-in">
+            {run > 0 && <i key={run} className="sensi-flash" aria-hidden="true" />}
             <h2 className="sensi-frame-head"><SlidersHorizontal />{L('Sensibilitate', 'Чувствительность')}<span>0–{d.max}</span></h2>
             <div className="sensi-rows">
-              {SENS_KEYS.map((k) => <Row key={k} label={sensLabel[k]} value={d.values[k]} max={d.max} active={activeRow === k} onFocus={() => setActiveRow(k)} minus={L('Scade', 'Уменьшить')} onChange={(v) => edit((x) => ({ ...x, values: { ...x.values, [k]: v } }))} />)}
-              <Row label={`${fireLabel} (%)`} value={d.fireSize} min={FIRE_MIN} max={FIRE_MAX} active={activeRow === 'fire'} onFocus={() => setActiveRow('fire')} minus={L('Scade', 'Уменьшить')} onChange={(v) => edit((x) => ({ ...x, fireSize: v }))} />
+              {SENS_KEYS.map((k, i) => <Row key={k} label={sensLabel[k]} value={d.values[k]} max={d.max} active={activeRow === k} onFocus={() => setActiveRow(k)} minus={L('Scade', 'Уменьшить')} run={run} delay={350 + i * 90} onChange={(v) => edit((x) => ({ ...x, values: { ...x.values, [k]: v } }))} />)}
             </div>
-            <div className="sensi-fire-line">
-              <span className="sensi-fire-slot"><FireButton style={{ width: `${30 + d.fireSize}px` }} /></span>
-              <p>{L('Poziția butonului de tragere', 'Положение кнопки огня')}: <strong className="sensi-accent">X {fire.x}% · Y {fire.y}%</strong><br /><span className="sensi-caption">{L('din colțul stânga-sus, ecran pe lat', 'от левого верхнего угла, экран горизонтально')}</span></p>
+            <div className="sensi-fire-line" role="group" aria-label={fireTitle}>
+              <span className="sensi-fire-slot"><FireButton style={{ width: `${34 + d.fireSize * 1.2}px`, opacity: Math.max(0.12, d.fireOpacity / 100) }} /></span>
+              <div className="sensi-fire-sets">
+                <p className="sensi-caption">{fireTitle}</p>
+                <FireSlider label={opacityLabel} value={d.fireOpacity} min={0} max={100} run={run} delay={900} onChange={(v) => edit((x) => ({ ...x, fireOpacity: v }))} />
+                <FireSlider label={sizeLabel} value={d.fireSize} min={0} max={100} run={run} delay={990} onChange={(v) => edit((x) => ({ ...x, fireSize: Math.max(FIRE_MIN, Math.min(FIRE_MAX, v)) }))} />
+              </div>
             </div>
           </div>
           <div className="sensi-actions">
-            <button type="button" className="sensi-btn" onClick={() => void copy(text(), L('Setări copiate', 'Настройки скопированы'))}><Copy className="h-4 w-4" />COPY SETTINGS</button>
-            <button type="button" className="sensi-btn sensi-btn-primary" onClick={async () => { const ok = await persist(currentId); if (ok) toast.success(L('Profil salvat', 'Профиль сохранён')); else toast.error(profiles.length >= 10 && !current.stored ? L('Poți avea cel mult 10 profiluri', 'Можно иметь не более 10 профилей') : L('Profilul nu a fost salvat. Încearcă din nou.', 'Профиль не сохранён. Попробуй снова.')); }}><Save className="h-4 w-4" />SAVE PROFILE</button>
-            <button type="button" className="sensi-btn" onClick={() => edit((x) => ({ ...x, ...generate(x) }))}><RotateCcw className="h-4 w-4" />RESET</button>
+            <button type="button" className="sensi-btn" onClick={() => void copy(text(), L('Setări copiate', 'Настройки скопированы'))}><Copy className="h-4 w-4" />{L('Copiază setările', 'Скопировать настройки')}</button>
+            <button type="button" className="sensi-btn sensi-btn-primary" onClick={async () => { const ok = await persist(currentId); if (ok) toast.success(L('Profil salvat', 'Профиль сохранён')); else toast.error(profiles.length >= 10 && !current.stored ? L('Poți avea cel mult 10 profiluri', 'Можно иметь не более 10 профилей') : L('Profilul nu a fost salvat. Încearcă din nou.', 'Профиль не сохранён. Попробуй снова.')); }}><Save className="h-4 w-4" />{L('Salvează profilul', 'Сохранить профиль')}</button>
+            <button type="button" className="sensi-btn" onClick={() => edit((x) => ({ ...x, ...generate(x) }))}><RotateCcw className="h-4 w-4" />{L('Resetează', 'Сбросить')}</button>
             <button type="button" className="sensi-btn" disabled={profiles.length < 2} onClick={async () => {
               if (!window.confirm(L('Ștergi acest profil?', 'Удалить этот профиль?'))) return;
               dirty.current.delete(currentId);

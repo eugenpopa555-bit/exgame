@@ -14,7 +14,7 @@ export type Device = {
 };
 export type SensiData = {
   device: Device; fingers: 2 | 3 | 4 | 5; style: Style; speed: Speed; max: 100 | 200;
-  values: SensValues; fireSize: number; generated: boolean;
+  values: SensValues; fireSize: number; fireOpacity: number; generated: boolean;
   history: { at: string; feedback: Feedback | 'fire'; values: SensValues; fireSize: number }[];
   hud: Record<HudKey, HudButton>;
 };
@@ -75,12 +75,6 @@ export function generate(d: Pick<SensiData, 'device' | 'fingers' | 'style' | 'sp
   return { values, fireSize: clamp(FIRE[d.style] + (FIRE_FINGERS[d.fingers] ?? 0) + screenFix, FIRE_MIN, FIRE_MAX) };
 }
 
-/** Where the fire button sits best, in percent of a landscape screen. */
-export function firePosition(fingers: number, style: Style): { x: number; y: number } {
-  const p = fingers === 2 ? { x: 84, y: 62 } : fingers === 3 ? { x: 86, y: 58 } : { x: 88, y: 50 };
-  return style === 'drag' ? { x: p.x, y: p.y + 4 } : p;
-}
-
 // Small progressive steps (2–5% of the current value). Crosshair too low raises, too high lowers.
 const STEP: Record<Feedback, { keys: readonly SensKey[]; factor: number }> = {
   chest: { keys: ['general', 'redDot'], factor: 1.05 },
@@ -109,7 +103,7 @@ export const defaultHud = (): Record<HudKey, HudButton> => ({
 export const emptyDevice = (): Device => ({ brand: '', model: '', os: '', ram: '', cpu: '', screen: '', resolution: '', dpi: '', hz: '', fps: '', touch: '' });
 export function defaultData(): SensiData {
   const seed = { device: emptyDevice(), fingers: 3 as const, style: 'balanced' as const, speed: 'medium' as const, max: 200 as const };
-  return { ...seed, ...generate(seed), generated: false, history: [], hud: defaultHud() };
+  return { ...seed, ...generate(seed), fireOpacity: 100, generated: false, history: [], hud: defaultHud() };
 }
 
 /** Rebuilds a saved profile defensively: anything missing or malformed falls back to the default. */
@@ -152,6 +146,8 @@ export function normalize(raw: unknown): SensiData {
     fingers: ([2, 3, 4, 5] as const).find((f) => f === r['fingers']) ?? 3,
     style: (['oneTap', 'drag', 'rush', 'longRange', 'balanced'] as const).find((s) => s === r['style']) ?? 'balanced',
     speed: (['fast', 'medium', 'slow'] as const).find((s) => s === r['speed']) ?? 'medium',
-    values: readValues(r['values'], base.values), fireSize: size(r['fireSize'], base.fireSize), generated: r['generated'] === true,
+    values: readValues(r['values'], base.values), fireSize: size(r['fireSize'], base.fireSize),
+    fireOpacity: typeof r['fireOpacity'] === 'number' && Number.isFinite(r['fireOpacity']) ? clamp(Math.round(r['fireOpacity']), 0, 100) : 100,
+    generated: r['generated'] === true,
   };
 }
