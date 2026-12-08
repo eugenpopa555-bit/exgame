@@ -54,7 +54,10 @@ const BASE: Record<Style, SensValues> = {
 };
 const SPEED: Record<Speed, number> = { fast: 1.06, medium: 1, slow: 0.88 };
 const FINGERS: Record<number, number> = { 2: 1.03, 3: 1, 4: 0.98, 5: 0.96 };
-const FIRE: Record<Style, number> = { oneTap: 48, drag: 62, rush: 55, longRange: 45, balanced: 52 };
+/** Fire button size as players really set it in the game: small, 6 to 35. */
+export const FIRE_MIN = 6, FIRE_MAX = 35;
+const FIRE: Record<Style, number> = { oneTap: 10, drag: 22, rush: 16, longRange: 8, balanced: 14 };
+const FIRE_FINGERS: Record<number, number> = { 2: 4, 3: 0, 4: -2, 5: -3 };
 const num = (v: string) => { const n = Number(v.replace(',', '.')); return v.trim() !== '' && Number.isFinite(n) ? n : null; };
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
@@ -67,7 +70,9 @@ export function generate(d: Pick<SensiData, 'device' | 'fingers' | 'style' | 'sp
   const base = BASE[d.style];
   const values = {} as SensValues;
   for (const key of SENS_KEYS) values[key] = Math.round((clamp(base[key] * k, 0, 200) * d.max) / 200);
-  return { values, fireSize: clamp(FIRE[d.style] + (d.fingers === 2 ? 4 : 0), 20, 100) };
+  // A bigger screen already makes the button physically bigger, so it needs fewer points; a small screen needs more.
+  const screenFix = screen === null ? 0 : screen >= 6.7 ? -1 : screen <= 6 ? 2 : 0;
+  return { values, fireSize: clamp(FIRE[d.style] + (FIRE_FINGERS[d.fingers] ?? 0) + screenFix, FIRE_MIN, FIRE_MAX) };
 }
 
 /** Where the fire button sits best, in percent of a landscape screen. */
@@ -126,7 +131,7 @@ export function normalize(raw: unknown): SensiData {
     for (const key of SENS_KEYS) { const n = src[key]; if (typeof n === 'number' && Number.isFinite(n)) out[key] = clamp(Math.round(n), 0, max); }
     return out;
   };
-  const size = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? clamp(Math.round(v), 20, 100) : fallback);
+  const size = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? clamp(Math.round(v), FIRE_MIN, FIRE_MAX) : fallback);
   const hud = defaultHud();
   const rawHud = (r['hud'] && typeof r['hud'] === 'object' ? r['hud'] : {}) as Record<string, unknown>;
   for (const key of HUD_KEYS) {

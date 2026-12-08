@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import fireButtonAsset from '@/assets/sensi-fire-button.webp.asset.json';
 import { Link } from '@tanstack/react-router';
 import { ArrowLeft, Copy, Crosshair, History, Plus, RotateCcw, Save, SlidersHorizontal, Sparkles, Target, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -7,29 +8,16 @@ import type { Json } from '@/integrations/supabase/types';
 import { useI18n } from '@/lib/i18n';
 import skull from '@/assets/sensi-skull.png.asset.json';
 import {
-  BRANDS, PHONES, SENS_KEYS, defaultData, firePosition, generate, normalize, pickPhone,
+  BRANDS, FIRE_MAX, FIRE_MIN, PHONES, SENS_KEYS, defaultData, firePosition, generate, normalize, pickPhone,
   type Device, type SensKey, type SensiData, type Speed, type Style,
 } from '@/lib/sensi';
 
 type Profile = { id: string; name: string; data: SensiData; updatedAt: string | null; stored: boolean };
 const OTHER = '__other';
 
-/** The round fire button drawn like the in-game one: dotted outer ring, yellow ring, ticked rim, bullet with muzzle sparks. */
+/** The fire button is the owner's supplied artwork, shown unchanged. */
 function FireButton({ style }: { style?: CSSProperties }) {
-  return (
-    <svg viewBox="-100 -100 200 200" aria-hidden="true" className="sensi-fire" style={style}>
-      <circle r="95" className="sensi-fire-dots" />
-      <circle r="80" className="sensi-fire-ring-shade" />
-      <circle r="80" className="sensi-fire-ring" />
-      <circle r="66" className="sensi-fire-core" />
-      <path d="M0-66v9M0 66v-9M-66 0h9M66 0h-9" className="sensi-fire-ticks" />
-      <path d="M33 14 40-4 42-30 49-8 46 4 58 0 42 21zM18 37-8 38 4 44-22 54 10 54 25 44z" className="sensi-fire-spark" />
-      <g transform="rotate(-45) translate(0 10) scale(1.3)" className="sensi-fire-bullet">
-        <path d="M0-37c5.5 6 8.5 12 8.5 19h-17c0-7 3-13 8.5-19z" />
-        <path d="M-8.5-15.5h17V20a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" />
-      </g>
-    </svg>
-  );
+  return <img src={fireButtonAsset.url} alt="" aria-hidden="true" draggable={false} className="sensi-fire" style={style} />;
 }
 
 function Row({ label, value, max, min = 0, active, onFocus, onChange, minus }: { label: string; value: number; max: number; min?: number; active: boolean; onFocus: () => void; onChange: (v: number) => void; minus: string }) {
@@ -250,10 +238,10 @@ export function SensiPage({ userId }: { userId: string }) {
             <h2 className="sensi-frame-head"><SlidersHorizontal />{L('Sensibilitate', 'Чувствительность')}<span>0–{d.max}</span></h2>
             <div className="sensi-rows">
               {SENS_KEYS.map((k) => <Row key={k} label={sensLabel[k]} value={d.values[k]} max={d.max} active={activeRow === k} onFocus={() => setActiveRow(k)} minus={L('Scade', 'Уменьшить')} onChange={(v) => edit((x) => ({ ...x, values: { ...x.values, [k]: v } }))} />)}
-              <Row label={`${fireLabel} (%)`} value={d.fireSize} min={20} max={100} active={activeRow === 'fire'} onFocus={() => setActiveRow('fire')} minus={L('Scade', 'Уменьшить')} onChange={(v) => edit((x) => ({ ...x, fireSize: v }))} />
+              <Row label={`${fireLabel} (%)`} value={d.fireSize} min={FIRE_MIN} max={FIRE_MAX} active={activeRow === 'fire'} onFocus={() => setActiveRow('fire')} minus={L('Scade', 'Уменьшить')} onChange={(v) => edit((x) => ({ ...x, fireSize: v }))} />
             </div>
             <div className="sensi-fire-line">
-              <span className="sensi-fire-slot"><FireButton style={{ width: `${34 + d.fireSize * 0.3}px` }} /></span>
+              <span className="sensi-fire-slot"><FireButton style={{ width: `${30 + d.fireSize}px` }} /></span>
               <p>{L('Poziția butonului de tragere', 'Положение кнопки огня')}: <strong className="sensi-accent">X {fire.x}% · Y {fire.y}%</strong><br /><span className="sensi-caption">{L('din colțul stânga-sus, ecran pe lat', 'от левого верхнего угла, экран горизонтально')}</span></p>
             </div>
           </div>

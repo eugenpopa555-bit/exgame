@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { calibrate, defaultData, generate, normalize, pickPhone, emptyDevice, SENS_KEYS } from '@/lib/sensi';
+import { FIRE_MAX, FIRE_MIN, calibrate, defaultData, generate, normalize, pickPhone, emptyDevice, SENS_KEYS } from '@/lib/sensi';
 
 const start = { general: 100, redDot: 100, x2: 100, x4: 100, sniper: 100, freeLook: 100 };
 const base = { device: emptyDevice(), fingers: 3 as const, style: 'balanced' as const, speed: 'medium' as const, max: 200 as const };
@@ -40,4 +40,17 @@ it('choosing a phone fills only known facts and leaves unknown ones as typed', (
 it('a damaged saved profile falls back to safe defaults', () => {
   expect(normalize({ values: { general: 9999 }, max: 100, fingers: 9 })).toMatchObject({ max: 100, fingers: 3, values: { general: 100 } });
   expect(normalize(null)).toEqual(defaultData());
+});
+it('the fire button size stays small like players really use it, between 6 and 35', () => {
+  expect([FIRE_MIN, FIRE_MAX]).toEqual([6, 35]);
+  for (const style of ['oneTap', 'drag', 'rush', 'longRange', 'balanced'] as const) for (const fingers of [2, 3, 4, 5] as const) for (const screen of ['', '5.5', '6.4', '6.9']) {
+    const size = generate({ ...base, style, fingers, device: { ...emptyDevice(), screen } }).fireSize;
+    expect(size).toBeGreaterThanOrEqual(6);
+    expect(size).toBeLessThanOrEqual(35);
+  }
+  expect(generate({ ...base, style: 'oneTap' }).fireSize).toBe(10);
+  expect(generate({ ...base, style: 'drag' }).fireSize).toBe(22);
+});
+it('an old saved fire size above the limit is brought down to 35', () => {
+  expect(normalize({ fireSize: 62 }).fireSize).toBe(35);
 });
