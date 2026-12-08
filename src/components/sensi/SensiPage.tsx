@@ -8,7 +8,7 @@ import type { Json } from '@/integrations/supabase/types';
 import { useI18n } from '@/lib/i18n';
 import skull from '@/assets/sensi-skull.png.asset.json';
 import {
-  BRANDS, FIRE_MAX, FIRE_MIN, PHONES, SENS_KEYS, defaultData, generate, normalize, pickPhone,
+  BRANDS, FIRE_MAX, FIRE_MIN, PHONES, SENS_KEYS, canGenerate, incompletePhoneFields, defaultData, generate, normalize, pickPhone,
   type Device, type SensKey, type SensiData, type Speed, type Style,
 } from '@/lib/sensi';
 
@@ -90,8 +90,8 @@ function Chips<T extends string | number>({ label, value, options, onChange }: {
   );
 }
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return <label className="block space-y-1"><span className="sensi-caption">{label}</span>{children}</label>;
+function Field({ label, complete, children }: { label: string; complete: boolean; children: ReactNode }) {
+  return <label className="sensi-field block space-y-1" data-complete={complete}><span className="sensi-field-heading sensi-caption">{label}<span className="sensi-field-mark" aria-hidden="true">{complete ? '✓' : '*'}</span></span>{children}</label>;
 }
 
 function Section({ title, icon, children }: { title: string; icon: ReactNode; children: ReactNode }) {
@@ -169,9 +169,9 @@ export function SensiPage({ userId }: { userId: string }) {
     const seen = new IntersectionObserver((entries) => {
       for (const e of entries) if (e.isIntersecting) { e.target.setAttribute('data-shown', ''); seen.unobserve(e.target); }
     }, { threshold: 0.05 });
-    const start = requestAnimationFrame(() => document.querySelectorAll('.sensi-reveal').forEach((el) => seen.observe(el)));
+    const start = requestAnimationFrame(() => document.querySelectorAll('.sensi-reveal, .sensi-field').forEach((el) => seen.observe(el)));
     return () => { cancelAnimationFrame(start); seen.disconnect(); };
-  }, [state]);
+  }, [state, currentId]);
 
   const current = profiles.find((p) => p.id === currentId);
   const edit = useCallback((change: (d: SensiData) => SensiData) => {
@@ -196,6 +196,23 @@ export function SensiPage({ userId }: { userId: string }) {
   }
 
   const d = current.data;
+  const missing = incompletePhoneFields(d.device);
+  const readyToGenerate = canGenerate(current.name, d.device);
+  const deviceLabels: Record<keyof Device, string> = {
+    brand: L('Producător', 'Производитель'),
+    model: L('Model', 'Модель'),
+    os: L('Sistem', 'Система'),
+    hz: L('Reîmprospătare ecran (Hz)', 'Частота экрана (Гц)'),
+    fps: L('FPS în joc', 'FPS в игре'),
+    screen: L('Ecran (inch)', 'Экран (дюймы)'),
+    ram: L('Memorie RAM (GB)', 'Память RAM (ГБ)'),
+    dpi: L('DPI actual', 'Текущий DPI'),
+    cpu: L('Procesor', 'Процессор'),
+    resolution: L('Rezoluție ecran', 'Разрешение экрана'),
+    touch: L('Rată tactilă (Hz)', 'Частота сенсора (Гц)'),
+  };
+  const remainingLabels = [...(!current.name.trim() ? [L('Numele profilului', 'Название профиля')] : []), ...missing.map((key) => deviceLabels[key])];
+  const completedCount = 12 - remainingLabels.length;
   const models = PHONES[d.device.brand];
   const known = !!models?.some((m) => m[0] === d.device.model);
   const setDevice = (patch: Partial<Device>) => edit((x) => ({ ...x, device: { ...x.device, ...patch } }));
@@ -236,11 +253,11 @@ export function SensiPage({ userId }: { userId: string }) {
         </div>
 
         <Section title={L('Telefonul', 'Телефон')} icon={<Target />}>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="col-span-2"><Field label={L('Numele profilului', 'Название профиля')}>
+          <div key={currentId} className="sensi-device-grid grid grid-cols-2 gap-3">
+            <div className="col-span-2"><Field label={L('Numele profilului', 'Название профиля')} complete={!!current.name.trim()}>
               <input className="sensi-input" maxLength={40} value={current.name} onChange={(e) => { dirty.current.add(currentId); setProfiles((l) => l.map((p) => (p.id === currentId ? { ...p, name: e.target.value } : p))); }} />
             </Field></div>
-            <Field label={L('Producător', 'Производитель')}>
+            <Field label={deviceLabels.brand} complete={!missing.includes('brand')}>
               <select className="sensi-input" value={d.device.brand === '' ? '' : models ? d.device.brand : OTHER}
                 onChange={(e) => setDevice({ brand: e.target.value === OTHER ? L('Altul', 'Другой') : e.target.value, model: '' })}>
                 <option value="">{L('Alege', 'Выбери')}</option>
@@ -248,7 +265,7 @@ export function SensiPage({ userId }: { userId: string }) {
                 <option value={OTHER}>{L('Alt telefon', 'Другой телефон')}</option>
               </select>
             </Field>
-            <Field label={L('Model', 'Модель')}>
+            <Field label={deviceLabels.model} complete={!missing.includes('model')}>
               {models ? (
                 <select className="sensi-input" value={known ? d.device.model : d.device.model ? OTHER : ''}
                   onChange={(e) => edit((x) => ({ ...x, device: e.target.value === OTHER ? { ...x.device, model: L('Alt model', 'Другая модель') } : pickPhone(x.device, x.device.brand, e.target.value) }))}>
@@ -258,28 +275,28 @@ export function SensiPage({ userId }: { userId: string }) {
                 </select>
               ) : <input className="sensi-input" maxLength={60} value={d.device.model} placeholder={L('Scrie modelul', 'Напиши модель')} onChange={(e) => setDevice({ model: e.target.value })} />}
             </Field>
-            {models && d.device.model !== '' && !known && <div className="col-span-2"><Field label={L('Modelul exact', 'Точная модель')}><input className="sensi-input" maxLength={60} value={d.device.model} onChange={(e) => setDevice({ model: e.target.value })} /></Field></div>}
-            <Field label={L('Sistem', 'Система')}>
+            {models && d.device.model !== '' && !known && <div className="col-span-2"><Field label={L('Modelul exact', 'Точная модель')} complete={!missing.includes('model')}><input className="sensi-input" maxLength={60} value={d.device.model} onChange={(e) => setDevice({ model: e.target.value })} /></Field></div>}
+            <Field label={deviceLabels.os} complete={!missing.includes('os')}>
               <select className="sensi-input" value={d.device.os} onChange={(e) => setDevice({ os: e.target.value as Device['os'] })}>
                 <option value="">—</option><option value="android">Android</option><option value="ios">iOS</option>
               </select>
             </Field>
-            <Field label={L('Reîmprospătare ecran (Hz)', 'Частота экрана (Гц)')}>
+            <Field label={deviceLabels.hz} complete={!missing.includes('hz')}>
               <select className="sensi-input" value={d.device.hz} onChange={(e) => setDevice({ hz: e.target.value })}>
                 <option value="">—</option>{[60, 90, 120, 144, 165].map((h) => <option key={h} value={h}>{h} {L('Hz', 'Гц')}</option>)}
               </select>
             </Field>
-            <Field label={L('FPS în joc', 'FPS в игре')}>
+            <Field label={deviceLabels.fps} complete={!missing.includes('fps')}>
               <select className="sensi-input" value={d.device.fps} onChange={(e) => setDevice({ fps: e.target.value })}>
                 <option value="">—</option>{[30, 45, 60, 90, 120].map((h) => <option key={h} value={h}>{h} FPS</option>)}
               </select>
             </Field>
-            <Field label={L('Ecran (inch)', 'Экран (дюймы)')}><input className="sensi-input" inputMode="decimal" maxLength={5} value={d.device.screen} onChange={(e) => setDevice({ screen: e.target.value })} /></Field>
-            <Field label={L('Memorie RAM (GB)', 'Память RAM (ГБ)')}><input className="sensi-input" inputMode="numeric" maxLength={3} value={d.device.ram} onChange={(e) => setDevice({ ram: e.target.value })} /></Field>
-            <Field label={L('DPI actual', 'Текущий DPI')}><input className="sensi-input" inputMode="numeric" maxLength={4} value={d.device.dpi} onChange={(e) => setDevice({ dpi: e.target.value })} /></Field>
-            <Field label={L('Procesor', 'Процессор')}><input className="sensi-input" maxLength={40} value={d.device.cpu} onChange={(e) => setDevice({ cpu: e.target.value })} /></Field>
-            <Field label={L('Rezoluție ecran', 'Разрешение экрана')}><input className="sensi-input" maxLength={12} placeholder="2400×1080" value={d.device.resolution} onChange={(e) => setDevice({ resolution: e.target.value })} /></Field>
-            <div className="col-span-2"><Field label={L('Rată tactilă (Hz), dacă o știi', 'Частота сенсора (Гц), если знаешь')}><input className="sensi-input" inputMode="numeric" maxLength={4} value={d.device.touch} onChange={(e) => setDevice({ touch: e.target.value })} /></Field></div>
+            <Field label={deviceLabels.screen} complete={!missing.includes('screen')}><input className="sensi-input" inputMode="decimal" maxLength={5} value={d.device.screen} onChange={(e) => setDevice({ screen: e.target.value })} /></Field>
+            <Field label={deviceLabels.ram} complete={!missing.includes('ram')}><input className="sensi-input" inputMode="numeric" maxLength={3} value={d.device.ram} onChange={(e) => setDevice({ ram: e.target.value })} /></Field>
+            <Field label={deviceLabels.dpi} complete={!missing.includes('dpi')}><input className="sensi-input" inputMode="numeric" maxLength={4} value={d.device.dpi} onChange={(e) => setDevice({ dpi: e.target.value })} /></Field>
+            <Field label={deviceLabels.cpu} complete={!missing.includes('cpu')}><input className="sensi-input" maxLength={40} value={d.device.cpu} onChange={(e) => setDevice({ cpu: e.target.value })} /></Field>
+            <Field label={deviceLabels.resolution} complete={!missing.includes('resolution')}><input className="sensi-input" maxLength={12} placeholder="2400×1080" value={d.device.resolution} onChange={(e) => setDevice({ resolution: e.target.value })} /></Field>
+            <div className="col-span-2"><Field label={deviceLabels.touch} complete={!missing.includes('touch')}><input className="sensi-input" inputMode="numeric" maxLength={4} value={d.device.touch} onChange={(e) => setDevice({ touch: e.target.value })} /></Field></div>
           </div>
           <p className="sensi-note">{L('La alegerea modelului se completează doar ce se știe sigur (sistem, Hz, ecran). Restul îl scrii tu. Mai mult RAM sau DPI mai mare nu cresc singure sensibilitatea.', 'При выборе модели заполняется только точно известное (система, Гц, экран). Остальное впиши сам. Больше RAM или выше DPI сами не повышают чувствительность.')}</p>
         </Section>
@@ -291,7 +308,12 @@ export function SensiPage({ userId }: { userId: string }) {
             <Chips<Speed> label={L('Sensibilitate', 'Чувствительность')} value={d.speed} onChange={(v) => edit((x) => ({ ...x, speed: v }))} options={[{ v: 'fast', l: L('Rapidă', 'Быстрая') }, { v: 'medium', l: L('Medie', 'Средняя') }, { v: 'slow', l: L('Lentă', 'Медленная') }]} />
             <Chips label={L('Interval în joc', 'Диапазон в игре')} value={d.max} onChange={(v) => edit((x) => ({ ...x, max: v, values: Object.fromEntries(SENS_KEYS.map((k) => [k, Math.round((x.values[k] * v) / x.max)])) as SensiData['values'] }))} options={[{ v: 200 as const, l: '0–200' }, { v: 100 as const, l: '0–100' }]} />
           </div>
-          <button type="button" className="sensi-cta mt-4" onClick={() => { edit((x) => ({ ...x, ...generate(x), generated: true })); setRun((n) => n + 1); frame.current?.setAttribute('data-shown', ''); frame.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); toast.success(L('Sensibilitate calculată', 'Чувствительность рассчитана')); }}><Sparkles className="h-5 w-5" />{L('Generează sensibilitatea', 'Сгенерировать чувствительность')}</button>
+          <div id="sensi-completion" className="sensi-completion mt-4" role="status">
+            <div className="sensi-completion-heading"><span>{readyToGenerate ? L('Totul este completat · poți genera', 'Всё заполнено · можно генерировать') : L('Completează toate câmpurile', 'Заполни все поля')}</span><strong>{completedCount}/12</strong></div>
+            <div className="sensi-completion-track" aria-hidden="true"><span style={{ transform: `scaleX(${completedCount / 12})` }} /></div>
+            {!readyToGenerate && <p className="sensi-note">{L('De completat sau corectat: ', 'Заполни или исправь: ')}{remainingLabels.join(' · ')}</p>}
+          </div>
+          <button type="button" className="sensi-cta mt-4" disabled={!readyToGenerate} aria-describedby="sensi-completion" onClick={() => { if (!canGenerate(current.name, d.device)) return; edit((x) => ({ ...x, ...generate(x), generated: true })); setRun((n) => n + 1); frame.current?.setAttribute('data-shown', ''); frame.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); toast.success(L('Sensibilitate calculată', 'Чувствительность рассчитана')); }}><Sparkles className="h-5 w-5" />{L('Generează sensibilitatea', 'Сгенерировать чувствительность')}</button>
         </Section>
 
         <section ref={frame} aria-label={L('Sensibilitate', 'Чувствительность')} className="sensi-frame sensi-reveal">
@@ -313,7 +335,7 @@ export function SensiPage({ userId }: { userId: string }) {
           <div className="sensi-actions">
             <button type="button" className="sensi-btn" onClick={() => void copy(text(), L('Setări copiate', 'Настройки скопированы'))}><Copy className="h-4 w-4" />{L('Copiază setările', 'Скопировать настройки')}</button>
             <button type="button" className="sensi-btn sensi-btn-primary" onClick={async () => { const ok = await persist(currentId); if (ok) toast.success(L('Profil salvat', 'Профиль сохранён')); else toast.error(profiles.length >= 10 && !current.stored ? L('Poți avea cel mult 10 profiluri', 'Можно иметь не более 10 профилей') : L('Profilul nu a fost salvat. Încearcă din nou.', 'Профиль не сохранён. Попробуй снова.')); }}><Save className="h-4 w-4" />{L('Salvează profilul', 'Сохранить профиль')}</button>
-            <button type="button" className="sensi-btn" onClick={() => edit((x) => ({ ...x, ...generate(x) }))}><RotateCcw className="h-4 w-4" />{L('Resetează', 'Сбросить')}</button>
+            <button type="button" className="sensi-btn" disabled={!readyToGenerate} onClick={() => { if (canGenerate(current.name, d.device)) edit((x) => ({ ...x, ...generate(x) })); }}><RotateCcw className="h-4 w-4" />{L('Resetează', 'Сбросить')}</button>
             <button type="button" className="sensi-btn" disabled={profiles.length < 2} onClick={async () => {
               if (!window.confirm(L('Ștergi acest profil?', 'Удалить этот профиль?'))) return;
               dirty.current.delete(currentId);

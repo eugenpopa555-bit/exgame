@@ -61,6 +61,26 @@ const FIRE_FINGERS: Record<number, number> = { 2: 4, 3: 0, 4: -2, 5: -3 };
 const num = (v: string) => { const n = Number(v.replace(',', '.')); return v.trim() !== '' && Number.isFinite(n) ? n : null; };
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
+/** All visible phone fields must be usable before an explicit generation or reset. */
+export function incompletePhoneFields(device: Device): (keyof Device)[] {
+  return (Object.keys(device) as (keyof Device)[]).filter((key) => {
+    const value = device[key].trim();
+    if (!value) return true;
+    if (key === 'os') return value !== 'android' && value !== 'ios';
+    if (key === 'model') return ['Alt model', 'Другая модель'].includes(value);
+    if (key === 'resolution') return !/^[1-9]\d{2,4}\s*[x×х]\s*[1-9]\d{2,4}$/i.test(value);
+    if (['ram', 'screen', 'dpi', 'hz', 'fps', 'touch'].includes(key)) {
+      const n = num(value);
+      return n === null || n <= 0;
+    }
+    return false;
+  });
+}
+
+export function canGenerate(name: string, device: Device): boolean {
+  return !!name.trim() && incompletePhoneFields(device).length === 0;
+}
+
 /** Recommendation from style, speed, fingers, frame rate and screen size. RAM and DPI are stored but never raise a value. */
 export function generate(d: Pick<SensiData, 'device' | 'fingers' | 'style' | 'speed' | 'max'>): { values: SensValues; fireSize: number } {
   const fps = num(d.device.fps), screen = num(d.device.screen);

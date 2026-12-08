@@ -1,8 +1,29 @@
 import { expect, it } from 'vitest';
-import { FIRE_MAX, FIRE_MIN, calibrate, defaultData, generate, normalize, pickPhone, emptyDevice, SENS_KEYS } from '@/lib/sensi';
+import { FIRE_MAX, FIRE_MIN, canGenerate, incompletePhoneFields, calibrate, defaultData, generate, normalize, pickPhone, emptyDevice, SENS_KEYS, type Device } from '@/lib/sensi';
 
 const start = { general: 100, redDot: 100, x2: 100, x4: 100, sniper: 100, freeLook: 100 };
 const base = { device: emptyDevice(), fingers: 3 as const, style: 'balanced' as const, speed: 'medium' as const, max: 200 as const };
+
+const complete: Device = { brand: 'Apple', model: 'iPhone 13 Pro', os: 'ios', ram: '6', cpu: 'A15', screen: '6.1', resolution: '2532×1170', dpi: '460', hz: '120', fps: '60', touch: '120' };
+it('generation requires the profile name and every phone field, including touch rate', () => {
+  expect(canGenerate('Telefon', complete)).toBe(true);
+  expect(canGenerate('   ', complete)).toBe(false);
+  for (const key of Object.keys(complete) as (keyof Device)[]) {
+    const partial = { ...complete, [key]: '   ' };
+    expect(incompletePhoneFields(partial)).toContain(key);
+    expect(canGenerate('Telefon', partial)).toBe(false);
+  }
+  expect(canGenerate('Telefon', emptyDevice())).toBe(false);
+});
+it('filled but unusable numeric values and model placeholders do not unlock generation', () => {
+  for (const key of ['ram', 'screen', 'dpi', 'hz', 'fps', 'touch'] as const) {
+    for (const value of ['0', '-1', 'abc', 'Infinity']) expect(canGenerate('Telefon', { ...complete, [key]: value })).toBe(false);
+  }
+  expect(canGenerate('Telefon', { ...complete, model: 'Alt model' })).toBe(false);
+  expect(canGenerate('Telefon', { ...complete, model: 'Другая модель' })).toBe(false);
+  expect(canGenerate('Telefon', { ...complete, resolution: 'abc' })).toBe(false);
+  expect(canGenerate('Telefon', { ...complete, screen: '6,1', resolution: '2532 x 1170' })).toBe(true);
+});
 
 it('crosshair above the head lowers sensitivity and crosshair left too low raises it', () => {
   expect(calibrate(start, 'over', 200).general).toBeLessThan(100);
