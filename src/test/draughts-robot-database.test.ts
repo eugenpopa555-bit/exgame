@@ -19,6 +19,7 @@ beforeAll(async () => {
   `);
   await db.exec(readFileSync('drizzle/migrations/0109_verified_free_robot_vouchers.sql','utf8'));
   await db.exec(readFileSync('drizzle/migrations/0110_allow_free_robot_reward_mode.sql','utf8'));
+  await db.exec(readFileSync('drizzle/migrations/0128_robot_levels_weekly_voucher.sql','utf8'));
 });
 beforeEach(async () => {
   await db.exec(`DELETE FROM draughts_robot_matches;DELETE FROM game_prizes;DELETE FROM prize_wallets;DELETE FROM prize_wallet_ledger;DELETE FROM profiles;DELETE FROM game_schedules;
@@ -131,4 +132,25 @@ it('settled vouchers and match records remain unchanged on close or replayed com
   await db.query('SELECT close_verified_robot($1,$2)',[player,old.id]); await settle(old,'black');
   expect((await db.query('SELECT * FROM game_prizes')).rows).toEqual(before);
   expect((await db.query<{state:RobotMatch['state']}>('SELECT state FROM draughts_robot_matches WHERE id=$1',[old.id])).rows[0]?.state).toEqual(won.state);
+});
+it('a verified win on the easy level also earns the weekly voucher', async () => {
+  const row = (await db.query<{match: RobotMatch}>('SELECT start_verified_robot($1,$2,$3) AS match',[player,JSON.stringify(initialDraughts()),'easy'])).rows[0];
+  if (!row) throw new Error('No match');
+  expect(row.match.level).toBe('easy');
+  const result = await settle(row.match,'white');
+  expect(result.prize_id).toBeTypeOf('string');
+  expect(await prizes()).toEqual([{user_id:player,game:'russian-draughts',diamonds:450,prize_label:'Voucher săptămânal',status:'pending'}]);
+});
+it('a second win within 7 days earns no second voucher, a win after 7 days does', async () => {
+  await settle(await start(),'white');
+  const again = await settle(await start(),'white');
+  expect(again.prize_id).toBeNull();
+  expect(await prizes()).toHaveLength(1);
+  await db.exec("UPDATE game_prizes SET created_at=now()-interval '8 days'");
+  const later = await settle(await start(),'white');
+  expect(later.prize_id).toBeTypeOf('string');
+  expect(await prizes()).toHaveLength(2);
+});
+it('an unknown level cannot start a match', async () => {
+  await expect(db.query('SELECT start_verified_robot($1,$2,$3)',[player,JSON.stringify(initialDraughts()),'godmode'])).rejects.toThrow('Invalid level');
 });

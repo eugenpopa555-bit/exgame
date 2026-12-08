@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { applyDraughtsMove, type DraughtsState } from './draughts-rules';
-import { applyBotTurn, searchDraughtsBot } from './draughts-bot';
+import { applyBotTurn, DRAUGHTS_LEVELS, searchDraughtsBot } from './draughts-bot';
 import { draughtsPracticeStateSchema } from './draughts-bot-session';
 
 export const ROBOT_VOUCHER_LABEL = 'Voucher săptămânal';
@@ -9,7 +9,7 @@ export const ROBOT_VOUCHER_DIAMONDS = 450;
 export const robotMatchSchema = z.object({
   id: z.string().uuid(), user_id: z.string().uuid(), state: draughtsPracticeStateSchema,
   version: z.number().int().nonnegative(), status: z.enum(['playing', 'finished', 'closed']),
-  reward_eligible: z.boolean(), white_ms: z.number().nonnegative(), black_ms: z.number().nonnegative(),
+  reward_eligible: z.boolean(), level: z.enum(['easy', 'hard']).default('hard'), white_ms: z.number().nonnegative(), black_ms: z.number().nonnegative(),
   turn_at: z.string(), created_at: z.string(), prize_id: z.string().uuid().nullable(),
 });
 export type RobotMatch = z.infer<typeof robotMatchSchema>;
@@ -25,7 +25,7 @@ export function robotPlayerMove(match: RobotMatch, from: number, to: number, now
   let blackMs = match.black_ms;
   if (!state.winner && state.turn === 'black') {
     const started = performance.now();
-    const result = search(state);
+    const result = search(state, DRAUGHTS_LEVELS[match.level]);
     if (!result.moves.length) throw new Error('Robot unavailable');
     state = applyBotTurn(state, result.moves);
     if (!state.winner && state.turn !== 'white') throw new Error('Incomplete robot turn');

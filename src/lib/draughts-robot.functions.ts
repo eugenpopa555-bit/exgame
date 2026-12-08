@@ -8,7 +8,7 @@ import { robotClockExpired, robotMatchSchema, robotPlayerMove, type RobotMatch, 
 const id = z.string().uuid();
 const input = z.discriminatedUnion('action', [
   z.object({ action: z.literal('read') }).strict(),
-  z.object({ action: z.literal('start') }).strict(),
+  z.object({ action: z.literal('start'), level: z.enum(['easy', 'hard']).default('hard') }).strict(),
   z.object({ action: z.literal('close'), id }).strict(),
   z.object({ action: z.literal('move'), id, version: z.number().int().nonnegative(), from: z.number().int().min(0).max(63), to: z.number().int().min(0).max(63) }).strict(),
 ]);
@@ -37,7 +37,7 @@ export const verifiedRobotAction = createServerFn({ method: 'POST' })
     let match: RobotMatch | null;
     if (data.action === 'start') {
       const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-      const result = await supabaseAdmin.rpc('start_verified_robot', { _caller: context.userId, _initial: initialDraughts() as unknown as Json });
+      const result = await supabaseAdmin.rpc('start_verified_robot', { _caller: context.userId, _initial: initialDraughts() as unknown as Json, _level: data.level });
       if (result.error) throw new Error(result.error.message === 'Daily limit' ? 'Ai jucat deja astăzi / Сегодня ты уже играл' : 'Jocul nu este disponibil / Игра недоступна');
       match = robotMatchSchema.parse(result.data);
     } else if (data.action === 'close') {

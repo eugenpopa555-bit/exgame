@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { initialDraughts, legalDraughtsMoves, type DraughtsState } from '@/lib/draughts-rules';
 import { robotClockExpired, robotPlayerMove, robotRewardEligible, ROBOT_VOUCHER_DAYS, type RobotMatch } from '@/lib/draughts-robot-match';
 
-const match = (state: DraughtsState = initialDraughts()): RobotMatch => ({ id: '11111111-1111-4111-8111-111111111111', user_id: '22222222-2222-4222-8222-222222222222', state, version: 0, status: 'playing', reward_eligible: true, white_ms: 600000, black_ms: 600000, turn_at: new Date(1000).toISOString(), created_at: new Date(1000).toISOString(), prize_id: null });
+const match = (state: DraughtsState = initialDraughts()): RobotMatch => ({ id: '11111111-1111-4111-8111-111111111111', user_id: '22222222-2222-4222-8222-222222222222', state, version: 0, status: 'playing', reward_eligible: true, level: 'hard', white_ms: 600000, black_ms: 600000, turn_at: new Date(1000).toISOString(), created_at: new Date(1000).toISOString(), prize_id: null });
 
 it('a human victory grants the seven-day voucher, not a debit or random prize', () => {
   const state = { ...initialDraughts(), pieces: [{ x: 2, y: 5, side: 'white' as const, king: false }, { x: 1, y: 6, side: 'black' as const, king: false }], repetitions: [] };

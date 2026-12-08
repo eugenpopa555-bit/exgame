@@ -807,6 +807,7 @@ export type Database = {
           black_ms: number
           created_at: string
           id: string
+          level: string
           prize_id: string | null
           reward_eligible: boolean
           state: NonNullable<Json>
@@ -821,6 +822,7 @@ export type Database = {
           black_ms?: number
           created_at?: string
           id?: string
+          level?: string
           prize_id?: string | null
           reward_eligible?: boolean
           state: NonNullable<Json>
@@ -834,6 +836,7 @@ export type Database = {
           black_ms?: number
           created_at?: string
           id?: string
+          level?: string
           prize_id?: string | null
           reward_eligible?: boolean
           state?: NonNullable<Json>
@@ -4250,7 +4253,7 @@ export type Database = {
       start_race_room: { Args: { _room: string }; Returns: string }
       start_racing_attempt: { Args: Record<PropertyKey, never>; Returns: Json }
       start_verified_robot: {
-        Args: { _caller: string; _initial: Json }
+        Args: { _caller: string; _initial: Json; _level?: string }
         Returns: Json
       }
       support_consume_code: {
