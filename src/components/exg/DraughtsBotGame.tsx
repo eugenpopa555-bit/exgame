@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bot, ChevronLeft, Crown, Home, Play, RotateCcw, Shield, X } from 'lucide-react';
+import { Bot, ChevronLeft, Crown, Home, Play, RotateCcw, Shield, Ticket, X } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
@@ -31,6 +32,7 @@ export function DraughtsBotGame({ onBack, onHome, startLevel }: { onBack: () => 
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
   const [exitOpen, setExitOpen] = useState(false);
+  const [resultOpen, setResultOpen] = useState(false);
   const { state, started } = session;
   const moves = useMemo(() => legalDraughtsMoves(state), [state]);
   const myTurn = started && !state.winner && state.turn === 'white';
@@ -54,6 +56,7 @@ export function DraughtsBotGame({ onBack, onHome, startLevel }: { onBack: () => 
     try { sessionStorage.setItem(botSessionKey(userId), JSON.stringify(session)); sessionStorage.setItem(`${botSessionKey(userId)}:level`, level); } catch { /* storage may be unavailable */ }
   }, [session, level, loaded, userId]);
   useEffect(() => { setSelected(null); }, [state]);
+  useEffect(() => { setResultOpen(!!state.winner); }, [state.winner]);
   useEffect(() => {
     if (!loaded || !started || state.winner || error) return;
     let previous = performance.now();
@@ -114,6 +117,8 @@ export function DraughtsBotGame({ onBack, onHome, startLevel }: { onBack: () => 
     else setSelected(moves.some(m => m.from === n) ? n : null);
   }, [myTurn, moves, selected]);
   const reset = () => { setError(false); setSelected(null); setSession(newBotSession()); };
+  // Rematch: a new practice game at the same level, without passing through the entry screen.
+  const rematch = () => { setError(false); setSelected(null); setResultOpen(false); setSession({ ...newBotSession(), started: true }); };
   const exit = () => {
     reset();
     if (userId) { try { sessionStorage.removeItem(botSessionKey(userId)); } catch { /* optional */ } }
@@ -138,11 +143,16 @@ export function DraughtsBotGame({ onBack, onHome, startLevel }: { onBack: () => 
       <section className="draughts-lobby-right"><div className="kw-room-panel draughts-seats"><div className="draughts-roster-heading"><span className="flex items-center gap-2"><Bot/>1 VS 1</span><span className="truncate text-secondary">{L('DEMO · FĂRĂ PREMII', 'ДЕМО · БЕЗ ПРИЗОВ')}</span></div><div className="draughts-seat-grid"><div className="kw-room-slot kw-room-slot-filled min-w-0"><span className="truncate">{profile?.ff_nickname ?? 'EX'} ★</span></div><div className="kw-room-slot kw-room-slot-filled min-w-0 gap-2"><Bot className="shrink-0"/><span className="truncate">EX ROBOT</span><span>✓</span></div></div><DraughtsLevelChoice level={level} onChange={setLevel}/></div><div className="draughts-lobby-actions"><Button variant="ghost" className="kw-room-start draughts-start" onClick={() => setSession(current => ({ ...current, started: true }))}><Play/>START</Button></div></section>
     </section> : <>
       <section className="draughts-board-stage">
-        <aside className={`checker-player ${myTurn ? 'active' : ''}`}><StoredAvatar bucket="avatars" path={profile?.avatar_url} fallback={profile?.ff_nickname ?? 'EX'} className="h-14 w-14 rounded-md"/><b>{profile?.ff_nickname ?? 'EX'}</b><span className="text-xs text-muted-foreground">{L('ALBE', 'БЕЛЫЕ')}</span><span className="checker-clock">{clock(session.whiteMs)}</span>{state.winner === 'white' && <Crown className="text-gold"/>}<p role="status" className="checker-match-status">{status}</p>{error && <Button variant="outline" size="icon" title={L('Reîncearcă', 'Повторить')} aria-label={L('Reîncearcă', 'Повторить')} onClick={() => { setError(false); setRetry(v => v + 1); }}><RotateCcw/></Button>}{state.winner && <Button variant="outline" size="icon" title={L('Din nou', 'Ещё раз')} aria-label={L('Din nou', 'Ещё раз')} onClick={reset}><RotateCcw/></Button>}</aside>
+        <aside className={`checker-player ${myTurn ? 'active' : ''}`}><StoredAvatar bucket="avatars" path={profile?.avatar_url} fallback={profile?.ff_nickname ?? 'EX'} className="h-14 w-14 rounded-md"/><b>{profile?.ff_nickname ?? 'EX'}</b><span className="text-xs text-muted-foreground">{L('ALBE', 'БЕЛЫЕ')}</span><span className="checker-clock">{clock(session.whiteMs)}</span>{state.winner === 'white' && <Crown className="text-gold"/>}<p role="status" className="checker-match-status">{status}</p>{error && <Button variant="outline" size="icon" title={L('Reîncearcă', 'Повторить')} aria-label={L('Reîncearcă', 'Повторить')} onClick={() => { setError(false); setRetry(v => v + 1); }}><RotateCcw/></Button>}{state.winner && <Button variant="outline" size="icon" title={L('Revanșă', 'Реванш')} aria-label={L('Revanșă', 'Реванш')} onClick={rematch}><RotateCcw/></Button>}</aside>
         <DraughtsMatchBoard state={state} moves={moves} selected={selected} enabled={myTurn} hint={hint} label={L('Tabla de dame', 'Шашечная доска')} onSelect={play}/>
         <aside className={`checker-player ${thinking ? 'active' : ''}`}><div className="draughts-robot-avatar"><Bot/></div><b>EX ROBOT</b><span className="text-xs text-muted-foreground">{level === 'easy' ? L('UȘOR · NEGRE', 'ЛЕГКО · ЧЁРНЫЕ') : L('GREU · NEGRE', 'ТРУДНО · ЧЁРНЫЕ')}</span><span className="checker-clock">{clock(session.blackMs)}</span>{state.winner === 'black' && <Crown className="text-gold"/>}</aside>
       </section>
     </>}
     <DraughtsExitDialog open={exitOpen} onOpenChange={setExitOpen} opponent="robot" active={started && !state.winner} onConfirm={exit}/>
+    <Dialog open={resultOpen && started && !!state.winner} onOpenChange={setResultOpen}><DialogContent className="z-[150] max-h-[calc(100dvh-24px)] w-[min(340px,calc(100vw-24px))] overflow-y-auto rounded-lg border-secondary">
+      <div className="flex items-center gap-3 text-gold">{state.winner === 'white' ? <Crown className="h-8 w-8"/> : <Bot className="h-8 w-8"/>}<DialogTitle>{state.winner === 'white' ? L('Ai învins robotul!', 'Ты победил робота!') : state.winner === 'draw' ? L('Remiză', 'Ничья') : L('Robotul a câștigat', 'Робот победил')}</DialogTitle></div>
+      <DialogDescription>{state.winner === 'white' ? L('Aceasta a fost o partidă de antrenament, fără premii. Voucherul săptămânal (7 zile) se câștigă doar învingând robotul pe GREU, pornit din START.', 'Это была тренировка без призов. Недельный ваучер (7 дней) можно выиграть, только победив робота на ТРУДНОМ уровне, запущенном через START.') : L('Partidă de antrenament. Nu ai pierdut nimic — cere revanșa!', 'Тренировочная партия. Ты ничего не потерял — требуй реванш!')}</DialogDescription>
+      <div className="flex flex-wrap gap-2"><Button onClick={rematch}><RotateCcw/>{L('Revanșă', 'Реванш')}</Button>{state.winner === 'white' && <Button variant="outline" onClick={exit}><Ticket/>{L('Joacă pentru voucher', 'Играть за ваучер')}</Button>}<Button variant="outline" onClick={exit}><ChevronLeft/>{L('Înapoi', 'Назад')}</Button></div>
+    </DialogContent></Dialog>
   </main>;
 }
