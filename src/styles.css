@@ -1021,9 +1021,9 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 /* Computers: the wide picture (the phone poster, unchanged, with completed sides) fills the screen edge to edge; the play hot spot is remapped onto it. */
 @media (min-width: 768px) {
   .dl-poster-stage { --dl-hero-h: max(36rem, calc(100svh - 4.5rem)); display: flex; justify-content: center; height: var(--dl-hero-h); overflow: hidden; }
-  .dl-poster { flex-shrink: 0; aspect-ratio: 3168 / 1344; width: max(100%, calc(var(--dl-hero-h) * 2.3572)); margin: 0; align-self: center; }
+  .dl-poster { flex-shrink: 0; aspect-ratio: 3168 / 1358; width: max(100%, calc(var(--dl-hero-h) * 2.3329)); margin: 0; align-self: center; }
   .dl-poster img { position: absolute; inset: 0; height: 100%; width: 100%; max-width: none; object-fit: cover; }
-  .dl-poster > .dl-poster-play { left: 45.61%; width: 9.164%; top: 64.12%; height: 6.46%; }
+  .dl-poster > .dl-poster-play { left: 45.9%; width: 9.4%; top: 64.2%; height: 6.4%; }
 }
 .dl-poster-play { position: absolute; left: 31%; top: 63.8%; width: 38%; height: 6.4%; border-radius: 8px; }
 .dl-poster-play:focus-visible { outline: 3px solid var(--foreground); outline-offset: 3px; }
