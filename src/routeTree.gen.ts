@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ExgameDotapkRouteImport } from './routes/Exgame[.]apk'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ClanuriRouteImport } from './routes/clanuri'
@@ -65,6 +66,11 @@ import { Route as ApiPublicXsollaWebhookRouteImport } from './routes/api/public/
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExgameDotapkRoute = ExgameDotapkRouteImport.update({
+  id: '/Exgame.apk',
+  path: '/Exgame.apk',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminRoute = AdminRouteImport.update({
@@ -332,6 +338,7 @@ const ApiPublicXsollaWebhookRoute = ApiPublicXsollaWebhookRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/Exgame.apk': typeof ExgameDotapkRoute
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/clanuri': typeof ClanuriRoute
@@ -386,6 +393,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/Exgame.apk': typeof ExgameDotapkRoute
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/clanuri': typeof ClanuriRoute
@@ -440,6 +448,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/Exgame.apk': typeof ExgameDotapkRoute
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/clanuri': typeof ClanuriRoute
@@ -496,6 +505,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/Exgame.apk'
     | '/admin'
     | '/auth'
     | '/clanuri'
@@ -550,6 +560,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/Exgame.apk'
     | '/admin'
     | '/auth'
     | '/clanuri'
@@ -603,6 +614,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/Exgame.apk'
     | '/admin'
     | '/auth'
     | '/clanuri'
@@ -658,6 +670,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ExgameDotapkRoute: typeof ExgameDotapkRoute
   AdminRoute: typeof AdminRoute
   AuthRoute: typeof AuthRoute
   ClanuriRoute: typeof ClanuriRoute
@@ -714,6 +727,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/Exgame.apk': {
+      id: '/Exgame.apk'
+      path: '/Exgame.apk'
+      fullPath: '/Exgame.apk'
+      preLoaderRoute: typeof ExgameDotapkRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin': {
@@ -1094,6 +1114,7 @@ const StiriRouteWithChildren = StiriRoute._addFileChildren(StiriRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ExgameDotapkRoute: ExgameDotapkRoute,
   AdminRoute: AdminRoute,
   AuthRoute: AuthRoute,
   ClanuriRoute: ClanuriRoute,

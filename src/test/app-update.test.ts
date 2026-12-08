@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isNewerVersion, parseUpdateFeed, UPDATE_FEED_URL } from '@/lib/app-update';
+import { isNewerVersion, needsReinstall, parseUpdateFeed, UPDATE_FEED_URL } from '@/lib/app-update';
 
 describe('app update feed', () => {
   it('points at the public releases repository over HTTPS', () => {
@@ -42,5 +42,13 @@ describe('app update feed', () => {
     expect(isNewerVersion(2, feed)).toBe(false);
     expect(isNewerVersion(3, feed)).toBe(false);
     expect(isNewerVersion(Number.NaN, feed)).toBe(false);
+  });
+
+  it('asks builds older than 1.4 (code 5) to reinstall, and no one else', () => {
+    expect(needsReinstall(4)).toBe(true);
+    expect(needsReinstall(1)).toBe(true);
+    expect(needsReinstall(5)).toBe(false);
+    expect(needsReinstall(6)).toBe(false);
+    expect(needsReinstall(Number.NaN)).toBe(false);
   });
 });

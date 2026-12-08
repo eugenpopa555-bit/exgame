@@ -4,7 +4,8 @@ import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { Download } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
-import { fetchUpdateFeed, isNewerVersion, type UpdateFeed } from '@/lib/app-update';
+import { fetchUpdateFeed, isNewerVersion, needsReinstall, type UpdateFeed } from '@/lib/app-update';
+import { DOWNLOAD_PATHS } from '@/lib/download-seo';
 
 /**
  * Checks once per app launch whether a newer Android build exists in the public
@@ -13,20 +14,57 @@ import { fetchUpdateFeed, isNewerVersion, type UpdateFeed } from '@/lib/app-upda
 export function AppUpdate() {
   const { lang } = useI18n();
   const [update, setUpdate] = useState<UpdateFeed | null>(null);
+  const [reinstall, setReinstall] = useState(false);
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
     let live = true;
     (async () => {
       const [info, feed] = await Promise.all([App.getInfo().catch(() => null), fetchUpdateFeed()]);
-      if (!live || !info || !feed) return;
+      if (!live || !info) return;
       const installedCode = Number(info.build);
-      if (isNewerVersion(installedCode, feed)) setUpdate(feed);
+      if (needsReinstall(installedCode)) setReinstall(true);
+      else if (feed && isNewerVersion(installedCode, feed)) setUpdate(feed);
     })();
     return () => {
       live = false;
     };
   }, []);
+
+  if (reinstall) {
+    const ru = lang === 'ru';
+    const steps = ru
+      ? ['Нажми «Скачать» и загрузи новую версию.', 'Удали старое приложение EX GAMING с телефона.', 'Открой скачанный файл и установи. Войди со своим ID и паролем — аккаунт сохраняется.']
+      : ['Apasă „Descarcă” și ia versiunea nouă.', 'Dezinstalează aplicația veche EX GAMING de pe telefon.', 'Deschide fișierul descărcat și instalează. Intră cu ID-ul și parola ta — contul rămâne.'];
+    return (
+      <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 px-6">
+        <div className="w-full max-w-[340px] rounded-2xl border border-border bg-card p-5 shadow-2xl">
+          <h2 className="text-lg font-bold text-foreground">{ru ? 'Новая версия приложения' : 'Versiune nouă a aplicației'}</h2>
+          <p className="mt-1 text-sm font-semibold text-primary">
+            {ru ? 'Звонки, микрофон и камера работают только в новой версии.' : 'Apelurile, microfonul și camera merg doar în versiunea nouă.'}
+          </p>
+          <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+            {steps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+          <div className="mt-5 flex flex-col gap-2">
+            <button
+              type="button"
+              className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+              onClick={() => void Browser.open({ url: encodeURI(`https://exgame.app${DOWNLOAD_PATHS[ru ? 'ru' : 'ro']}`) })}
+            >
+              <Download className="h-4 w-4" />
+              {ru ? 'Скачать' : 'Descarcă'}
+            </button>
+            <button type="button" className="rounded-md px-4 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground" onClick={() => setReinstall(false)}>
+              {ru ? 'Позже' : 'Mai târziu'}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (!update) return null;
 

@@ -1,3 +1,4 @@
+import androidApk from '@/assets/exgame-android.apk.asset.json';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Check, Compass, Copy, Download, ExternalLink, Globe, PlusSquare, Share, ShieldCheck, Smartphone } from 'lucide-react';
@@ -201,7 +202,7 @@ export function DownloadLanding({ lang }: { lang: DownloadLang }) {
                   ))}
                 </ol>
               </div>
-              <a href="/Exgame.apk" download="Exgame.apk" className="dl-cta dl-shine mt-8 flex h-13 w-full items-center justify-center gap-2 py-3.5 text-base">
+              <a href={androidApk.url} download="Exgame.apk" className="dl-cta dl-shine mt-8 flex h-13 w-full items-center justify-center gap-2 py-3.5 text-base">
                 <Download className="h-5 w-5" />
                 {ru ? 'Скачать для Android (APK)' : 'Descarcă pentru Android (APK)'}
               </a>

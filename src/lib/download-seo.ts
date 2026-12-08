@@ -1,3 +1,4 @@
+import androidApk from '@/assets/exgame-android.apk.asset.json';
 import shareImage from '@/assets/free-fire-poster-share.jpg.asset.json';
 
 export type DownloadLang = 'ro' | 'ru';
@@ -50,7 +51,7 @@ export function downloadHead(lang: DownloadLang) {
       name: 'EX GAMING', alternateName: 'EX GAME',
       url,
       inLanguage: lang,
-      downloadUrl: `${ORIGIN}/Exgame.apk`,
+      downloadUrl: `${ORIGIN}${androidApk.url}`,
       installUrl: url,
       applicationCategory: 'SocialNetworkingApplication',
       operatingSystem: 'Android, iOS',

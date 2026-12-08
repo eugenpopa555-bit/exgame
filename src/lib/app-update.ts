@@ -51,3 +51,11 @@ export async function fetchUpdateFeed(url: string = UPDATE_FEED_URL): Promise<Up
     return null;
   }
 }
+
+/** Oldest Android build with calls, microphone and camera; earlier builds were signed with a retired key and cannot be updated in place. */
+export const MIN_ANDROID_BUILD = 5;
+
+/** True when the installed build must be removed and installed again from the download page. */
+export function needsReinstall(installedVersionCode: number): boolean {
+  return Number.isInteger(installedVersionCode) && installedVersionCode > 0 && installedVersionCode < MIN_ANDROID_BUILD;
+}
