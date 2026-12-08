@@ -997,11 +997,11 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 .dl-lang { background: color-mix(in oklch, var(--foreground) 10%, transparent); }
 .dl-lang-item { border-radius: 999px; padding: 0.25rem 0.65rem; font-size: 0.75rem; font-weight: 700; color: color-mix(in oklch, var(--foreground) 70%, transparent); }
 .dl-lang-item[aria-current="page"] { background: var(--dl-yellow); color: var(--dl-ink); }
-.dl-cta { background: var(--dl-yellow); color: var(--dl-ink); border-radius: 6px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; transition: filter 0.15s, transform 0.15s; }
+.dl-cta { position: relative; overflow: hidden; isolation: isolate; background: var(--dl-yellow); color: var(--dl-ink); border-radius: 6px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; transition: filter 0.15s, transform 0.15s; }
 .dl-cta:hover { filter: brightness(1.08); }
 .dl-cta:active { transform: scale(0.98); }
 .dl-ghost { border: 1px solid color-mix(in oklch, var(--dl-ink) 25%, transparent); border-radius: 6px; font-weight: 600; }
-.dl-hero-edge, .dl-hero-edge-line { position: absolute; left: 0; right: 0; bottom: -1px; height: 2.75rem; }
+.dl-hero-edge, .dl-hero-edge-line { position: absolute; left: 0; right: 0; bottom: -1px; height: 2.75rem; z-index: 15; }
 .dl-hero-edge { background: var(--dl-paper); clip-path: polygon(0 0, 36% 0, 42% 100%, 0 100%); }
 .dl-hero-edge-line { background: var(--dl-yellow); bottom: 3px; clip-path: polygon(0 0, 36.6% 0, 42.6% 100%, 100% 100%, 100% calc(100% - 4px), 43.4% calc(100% - 4px), 37.4% 0, 0 0); height: calc(2.75rem + 2px); }
 .dl-light { background: var(--dl-paper); color: var(--dl-ink); }
@@ -1014,11 +1014,63 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 .dl-step-num { margin-top: 0.125rem; display: flex; height: 1.25rem; width: 1.25rem; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 999px; background: var(--dl-ink); color: var(--dl-paper); font-size: 0.75rem; font-weight: 600; }
 .dl-step { border: 1px solid color-mix(in oklch, var(--dl-ink) 10%, transparent); border-radius: 12px; background: var(--dl-paper); }
 .dl-step-icon { margin-top: 0.125rem; display: flex; height: 2rem; width: 2rem; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 8px; background: color-mix(in oklch, var(--primary) 14%, transparent); color: var(--primary); }
-.dl-feature { border: 1px solid var(--border); border-radius: 14px; background: var(--card); }
-.dl-feature-title { color: var(--dl-yellow); }
 .dl-hero { background: var(--dl-bar); }
-.dl-hero-backdrop { position: absolute; inset: 0; height: 100%; width: 100%; object-fit: cover; filter: blur(28px) brightness(0.55); transform: scale(1.15); }
+.dl-hero-backdrop { position: absolute; inset: 0; height: 100%; width: 100%; object-fit: cover; filter: blur(28px) brightness(0.55); transform: scale(1.15); display: none; }
+@media (min-width: 768px) { .dl-hero-backdrop { display: block; } }
 .dl-poster { aspect-ratio: 941 / 1672; width: 100%; }
 @media (min-width: 768px) { .dl-poster { width: auto; height: calc(100svh - 4.5rem); min-height: 36rem; } }
 .dl-poster-play { position: absolute; left: 31%; top: 63.8%; width: 38%; height: 6.4%; border-radius: 8px; }
 .dl-poster-play:focus-visible { outline: 3px solid var(--foreground); outline-offset: 3px; }
+
+/* Download landing effects: transform/opacity only, enabled after hydration (data-fx) */
+.dl-ffmark { letter-spacing: 0.04em; font-weight: 400; }
+.dl-ffmark-i { display: inline-block; color: var(--dl-yellow); transform: skewX(-14deg) scaleY(1.08); text-shadow: 0 0 14px color-mix(in oklch, var(--dl-yellow) 70%, transparent); }
+.dl-poster-stage { perspective: 1200px; }
+.dl-poster { transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transform-style: preserve-3d; transition: transform 0.5s cubic-bezier(.2,.8,.2,1); }
+.dl-poster[data-tilting] { transition: transform 0.08s linear; }
+.dl-glare { pointer-events: none; position: absolute; inset: 0; border-radius: inherit; opacity: 0; transition: opacity 0.3s; background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklch, var(--foreground) 22%, transparent), transparent 55%); mix-blend-mode: overlay; }
+[data-tilting] > .dl-glare { opacity: 1; }
+.dl-tilt { position: relative; overflow: hidden; transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 0.5s cubic-bezier(.2,.8,.2,1), box-shadow 0.3s; }
+.dl-tilt[data-tilting] { transition: transform 0.08s linear, box-shadow 0.3s; box-shadow: 0 30px 60px -28px color-mix(in oklch, var(--dl-ink) 60%, transparent); }
+.dl-light .dl-tilt > .dl-glare { mix-blend-mode: normal; background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklch, var(--primary) 10%, transparent), transparent 60%); }
+
+.dl-embers { pointer-events: none; position: absolute; inset: 0; z-index: 20; overflow: hidden; }
+.dl-ember { position: absolute; bottom: -12px; border-radius: 999px; background: radial-gradient(circle, var(--dl-yellow), color-mix(in oklch, var(--dl-yellow) 40%, oklch(0.65 0.2 40)) 60%, transparent 70%); box-shadow: 0 0 10px color-mix(in oklch, var(--dl-yellow) 80%, transparent); opacity: 0; animation: dl-ember-rise linear infinite; will-change: transform, opacity; }
+.dl-hero[data-paused="true"] .dl-ember { animation-play-state: paused; }
+@keyframes dl-ember-rise {
+  0% { transform: translate3d(0, 0, 0) scale(1); opacity: 0; }
+  12% { opacity: 0.9; }
+  70% { opacity: 0.7; }
+  100% { transform: translate3d(var(--drift), -92svh, 0) scale(0.4); opacity: 0; }
+}
+
+.dl-shine::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(105deg, transparent 35%, color-mix(in oklch, var(--foreground) 55%, transparent) 50%, transparent 65%); transform: translateX(-120%); animation: dl-shine 3.6s ease-in-out infinite; }
+@keyframes dl-shine { 0%, 55% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
+
+.dl-floor { pointer-events: none; position: absolute; left: 0; right: 0; top: 0; height: 22rem; perspective: 520px; overflow: hidden; mask-image: linear-gradient(to bottom, transparent, black 30%, black 55%, transparent); }
+.dl-floor-grid { position: absolute; left: -50%; right: -50%; top: -40%; height: 180%; transform-origin: 50% 0; transform: rotateX(62deg); background-image: linear-gradient(color-mix(in oklch, var(--primary) 18%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in oklch, var(--primary) 18%, transparent) 1px, transparent 1px); background-size: 48px 48px; }
+[data-fx="on"] .dl-floor-grid { animation: dl-floor 2.4s linear infinite; }
+@keyframes dl-floor { from { translate: 0 0; } to { translate: 0 48px; } }
+
+.dl-type-word { display: inline-block; white-space: nowrap; }
+.dl-type-char { position: relative; display: inline-block; }
+[data-fx="on"] .dl-type .dl-type-char { opacity: 0; transform: translateY(0.25em) scale(0.6); }
+[data-fx="on"] .dl-type[data-shown] .dl-type-char { animation: dl-type-in 0.18s cubic-bezier(.2,1.6,.4,1) forwards; animation-delay: calc(var(--i) * var(--step) + 150ms); }
+[data-fx="on"] .dl-type[data-shown] .dl-type-char::after { content: ""; position: absolute; right: -0.08em; top: 0.12em; bottom: 0.08em; width: 0.07em; background: var(--dl-yellow); opacity: 0; animation: dl-caret-step var(--step) steps(1, end) 1; animation-delay: calc(var(--i) * var(--step) + 150ms); }
+[data-fx="on"] .dl-type[data-shown] .dl-type-last::after { animation: dl-caret-blink 0.9s steps(1, end) infinite; animation-delay: calc(var(--i) * var(--step) + 150ms); }
+@keyframes dl-type-in { to { opacity: 1; transform: none; } }
+@keyframes dl-caret-step { 0% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes dl-caret-blink { 0% { opacity: 1; } 50% { opacity: 0; } }
+
+[data-fx="on"] .dl-reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.7s ease, transform 0.8s cubic-bezier(.2,.8,.2,1); }
+[data-fx="on"] .dl-reveal[data-shown] { opacity: 1; transform: none; }
+.dl-stage { perspective: 1400px; }
+[data-fx="on"] .dl-reveal-3d { transform: translateY(60px) rotateX(24deg) scale(0.94); transform-origin: 50% 100%; }
+[data-fx="on"] .dl-reveal-late { transition-delay: 0.15s; }
+[data-fx="on"] .dl-after-type[data-shown] { transition-delay: 0.6s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dl-ember, .dl-shine::after, .dl-floor-grid { animation: none !important; }
+  .dl-embers { display: none; }
+  .dl-poster, .dl-tilt { transition: none; }
+}

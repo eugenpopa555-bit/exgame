@@ -1,13 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Check, Compass, Copy, Download, ExternalLink, Globe, PlusSquare, Share, Smartphone } from 'lucide-react';
 import poster from '@/assets/free-fire-poster.jpg.asset.json';
-import tournamentArt from '@/assets/tournament-arena.jpg';
-import clanArt from '@/assets/kw-room.jpg';
-import gamesArt from '@/assets/winter-gaming-entry.jpg';
 import { useI18n } from '@/lib/i18n';
 import { DOWNLOAD_PATHS, type DownloadLang } from '@/lib/download-seo';
 import { FREE_FIRE_SITE, freeFireStoreUrl } from '@/lib/free-fire-store';
+import { Embers, TypeHeading, useLandingEffects } from './landing-effects';
 
 const SAFARI_URL = 'https://exgame.app';
 
@@ -19,10 +17,21 @@ function Wordmark({ className = '' }: { className?: string }) {
   );
 }
 
+/** Top-bar lettering requested by the owner: FREE FIRE with a yellow I. */
+function FreeFireMark({ className = '' }: { className?: string }) {
+  return (
+    <span className={`dl-wordmark dl-ffmark ${className}`} aria-label="FREE FIRE">
+      FREE F<span className="dl-ffmark-i">I</span>RE
+    </span>
+  );
+}
+
 export function DownloadLanding({ lang }: { lang: DownloadLang }) {
   const { lang: appLang, setLang } = useI18n();
   const ru = lang === 'ru';
   const [copied, setCopied] = useState(false);
+  const pageRef = useRef<HTMLElement>(null);
+  useLandingEffects(pageRef);
   // The drawn FREE TO PLAY button opens Free Fire in the store that matches the visitor's phone.
   const [storeUrl, setStoreUrl] = useState(FREE_FIRE_SITE);
   useEffect(() => { setStoreUrl(freeFireStoreUrl(navigator.userAgent, navigator.maxTouchPoints)); }, []);
@@ -61,32 +70,20 @@ export function DownloadLanding({ lang }: { lang: DownloadLang }) {
         { icon: Check, title: '4. Apasă „Adaugă”', text: 'Iconița EX GAMING va apărea pe ecranul iPhone ca o aplicație normală.' },
       ];
 
-  const features = ru
-    ? [
-        { art: clanArt, title: 'Кланы', text: 'Твой клан Free Fire, клановые войны и общий чат.' },
-        { art: tournamentArt, title: 'Турниры', text: 'Рейтинги кланов и призы для лучших.' },
-        { art: gamesArt, title: 'Игры', text: 'Колесо удачи, гонки, шашки и другие игры.' },
-      ]
-    : [
-        { art: clanArt, title: 'Clanuri', text: 'Clanul tău Free Fire, războaie între clanuri și chat comun.' },
-        { art: tournamentArt, title: 'Turnee', text: 'Clasamentele clanurilor și premii pentru cei mai buni.' },
-        { art: gamesArt, title: 'Jocuri', text: 'Roata norocului, curse, dame și alte jocuri.' },
-      ];
-
   const cta = ru ? 'СКАЧАТЬ БЕСПЛАТНО' : 'DESCARCĂ GRATUIT';
 
   return (
-    <main className="dl-page min-h-dvh">
+    <main ref={pageRef} className="dl-page min-h-dvh">
       <header className="dl-bar sticky top-0 z-30">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-5 md:h-[4.5rem] md:px-10">
-          <Wordmark className="text-2xl md:text-3xl" />
+          <FreeFireMark className="text-2xl md:text-3xl" />
           <div className="flex items-center gap-3">
             <nav aria-label={ru ? 'Язык' : 'Limbă'} className="dl-lang flex items-center gap-1 rounded-full p-1">
               <Globe className="ml-1.5 h-4 w-4 opacity-70" aria-hidden />
               <Link to={DOWNLOAD_PATHS.ro} onClick={() => setLang('ro')} hrefLang="ro" aria-current={!ru ? 'page' : undefined} className="dl-lang-item">RO</Link>
               <Link to={DOWNLOAD_PATHS.ru} onClick={() => setLang('ru')} hrefLang="ru" aria-current={ru ? 'page' : undefined} className="dl-lang-item">RU</Link>
             </nav>
-            <a href="#instalare" className="dl-cta hidden h-10 items-center px-6 text-sm md:inline-flex">{cta}</a>
+            <a href="#instalare" className="dl-cta dl-shine hidden h-10 items-center px-6 text-sm md:inline-flex">{cta}</a>
           </div>
         </div>
       </header>
@@ -96,7 +93,8 @@ export function DownloadLanding({ lang }: { lang: DownloadLang }) {
           {ru ? 'Скачать приложение EX GAME (EX GAMING) на Android и iPhone' : 'Descarcă aplicația EX GAME (EX GAMING) pentru Android și iPhone'}
         </h1>
         <img src={poster.url} alt="" aria-hidden className="dl-hero-backdrop" />
-        <div className="dl-poster relative mx-auto">
+        <div className="dl-poster-stage relative z-10">
+        <div className="dl-poster relative mx-auto" data-tilt="7">
           <img
             src={poster.url}
             alt="Free Fire — Battle in Style"
@@ -113,24 +111,30 @@ export function DownloadLanding({ lang }: { lang: DownloadLang }) {
             aria-label={ru ? 'FREE TO PLAY — открыть Free Fire в магазине приложений' : 'FREE TO PLAY — deschide Free Fire în magazinul de aplicații'}
             className="dl-poster-play"
           />
+          <span className="dl-glare" aria-hidden />
         </div>
+        </div>
+        <Embers />
         <div className="dl-hero-edge-line" aria-hidden />
         <div className="dl-hero-edge" aria-hidden />
       </section>
 
-      <section id="instalare" className="dl-light scroll-mt-16 px-5 py-12 md:px-10 md:py-20">
-        <div className="mx-auto max-w-5xl">
-          <h2 className="dl-heading text-center text-3xl md:text-5xl">
-            {ru ? 'ВЫБЕРИ' : 'ALEGE'} <span className="dl-heading-accent">{ru ? 'УСТРОЙСТВО' : 'TELEFONUL'}</span>
-          </h2>
-          <p className="mx-auto mt-4 max-w-2xl text-center text-sm leading-relaxed opacity-75 md:text-base">
+      <section id="instalare" className="dl-light relative scroll-mt-16 overflow-hidden px-5 py-12 md:px-10 md:py-20">
+        <div className="dl-floor" aria-hidden><div className="dl-floor-grid" /></div>
+        <div className="relative mx-auto max-w-5xl">
+          <TypeHeading
+            className="dl-heading text-center text-3xl md:text-5xl"
+            parts={[{ text: ru ? 'ВЫБЕРИ' : 'ALEGE' }, { text: ru ? 'УСТРОЙСТВО' : 'TELEFONUL', accent: true }]}
+          />
+          <p data-reveal className="dl-reveal dl-after-type mx-auto mt-4 max-w-2xl text-center text-sm leading-relaxed opacity-75 md:text-base">
             {ru
               ? 'EX GAME (EX GAMING) — сообщество Free Fire с кланами, турнирами, играми и чатом. Скачай APK для Android или добавь exgame.app на главный экран iPhone через Safari.'
               : 'EX GAME (EX GAMING) este comunitatea Free Fire cu clanuri, turnee, jocuri și chat. Descarcă aplicația APK pentru Android sau adaugă exgame.app pe ecranul principal al iPhone-ului din Safari.'}
           </p>
 
-          <div className="mt-10 grid gap-6 md:grid-cols-2">
-            <article className="dl-card flex flex-col justify-between p-6">
+          <div className="dl-stage mt-10 grid gap-6 md:grid-cols-2">
+            <div data-reveal className="dl-reveal dl-reveal-3d">
+            <article data-tilt="6" className="dl-card dl-tilt flex h-full flex-col justify-between p-6">
               <div>
                 <div className="flex items-center gap-3">
                   <div className="dl-card-icon"><Smartphone className="h-6 w-6" /></div>
@@ -153,13 +157,16 @@ export function DownloadLanding({ lang }: { lang: DownloadLang }) {
                   ))}
                 </ol>
               </div>
-              <a href="/Exgame.apk" download="Exgame.apk" className="dl-cta mt-8 flex h-13 w-full items-center justify-center gap-2 py-3.5 text-base">
+              <a href="/Exgame.apk" download="Exgame.apk" className="dl-cta dl-shine mt-8 flex h-13 w-full items-center justify-center gap-2 py-3.5 text-base">
                 <Download className="h-5 w-5" />
                 {ru ? 'Скачать для Android (APK)' : 'Descarcă pentru Android (APK)'}
               </a>
+              <span className="dl-glare" aria-hidden />
             </article>
+            </div>
 
-            <article id="iphone" className="dl-card flex scroll-mt-20 flex-col justify-between p-6">
+            <div data-reveal className="dl-reveal dl-reveal-3d dl-reveal-late">
+            <article id="iphone" data-tilt="6" className="dl-card dl-tilt flex h-full scroll-mt-20 flex-col justify-between p-6">
               <div>
                 <div className="flex items-center gap-3">
                   <div className="dl-card-icon"><Compass className="h-6 w-6" /></div>
@@ -202,26 +209,9 @@ export function DownloadLanding({ lang }: { lang: DownloadLang }) {
                     : 'După adăugare, aplicația se deschide pe tot ecranul direct de pe ecranul principal al iPhone-ului.'}
                 </p>
               </div>
+              <span className="dl-glare" aria-hidden />
             </article>
-          </div>
-        </div>
-      </section>
-
-      <section className="dl-dark px-5 py-12 md:px-10 md:py-20">
-        <div className="mx-auto max-w-5xl">
-          <h2 className="dl-heading text-3xl md:text-5xl">
-            {ru ? 'ЧТО ВНУТРИ' : 'CE GĂSEȘTI'} <span className="dl-heading-accent">EX GAMING</span>
-          </h2>
-          <div className="mt-8 grid gap-5 md:grid-cols-3">
-            {features.map((feature) => (
-              <article key={feature.title} className="dl-feature overflow-hidden">
-                <img src={feature.art} alt="" width={640} height={360} loading="lazy" decoding="async" className="aspect-video w-full object-cover" />
-                <div className="p-4">
-                  <h3 className="dl-feature-title font-display text-xl">{feature.title}</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">{feature.text}</p>
-                </div>
-              </article>
-            ))}
+            </div>
           </div>
         </div>
       </section>
