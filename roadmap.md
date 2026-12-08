@@ -1,3 +1,6 @@
+# All won diamonds and vouchers in the wallet (Dec 8)
+- [x] Live data checked: all pending eligible game/activity diamonds already banked, robot voucher present in the caller-scoped wallet projection. Added an explicit automatic-saving explanation and voucher count in RO/RU; vouchers remain vouchers, DEMO and already delivered prizes do not create spendable diamonds. All 63 wallet regression tests pass, including simultaneous diamond/activity/voucher wins and repeat reads without duplicate credit. Physical-phone display not checked.
+
 # New menu artwork and Android installer (Dec 8)
 - [x] Use the two supplied neon pictures unchanged for Magazin and Gaming in the Home semicircular menu.
 - [x] Verified uploaded APK 1.5 (build 6), its different Android Debug signature, native features and intact CDN download; both RO/RU routes and `/Exgame.apk` use it. Builds below 6 now receive the reinstall prompt. Publishing requested for exgame.app; deployment may still be running.

@@ -45,13 +45,30 @@ it('puts every game win and the activity prize into the wallet the moment it is 
   expect(await balance()).toBe(792);
   expect((await db.query<{ n: number }>('SELECT count(*)::int AS n FROM prize_wallet_ledger WHERE user_id=$1', [player])).rows[0]?.n).toBe(3);
 });
-it('keeps vouchers, supplier-managed prizes and blocked accounts out of the wallet', async () => {
+it('keeps vouchers, supplier-managed prizes and blocked accounts out of the spendable diamond balance', async () => {
   await db.exec(`INSERT INTO game_prizes(user_id,game,diamonds,prize_label) VALUES('${player}','russian-draughts',450,'Voucher săptămânal');
     BEGIN; INSERT INTO game_prizes(user_id,game,diamonds,source_key) VALUES('${player}','lucky-wheel',1166,'w4');
     INSERT INTO game_reward_orders(user_id,source_id,diamonds) VALUES('${player}','w4',1166); COMMIT;
     INSERT INTO game_prizes(user_id,game,diamonds,source_key) VALUES('${blocked}','lucky-wheel',110,'w5');`);
   expect(await balance()).toBe(0);
   expect(await balance(blocked)).toBe(0);
+});
+it('automatically shows all won vouchers alongside banked diamonds without converting or duplicating them', async () => {
+  await db.exec(`INSERT INTO game_prizes(user_id,game,diamonds,source_key) VALUES('${player}','lucky-wheel',572,'wheel');
+    INSERT INTO game_prizes(user_id,game,diamonds,prize_label) VALUES('${player}','russian-draughts',450,'Voucher săptămânal'),('${player}','piano-tiles',6000,'Voucher');
+    INSERT INTO activity_claims(user_id,ff_uid,status) VALUES('${player}','10001','pending');`);
+  await db.query("SELECT set_config('app.user',$1,false)", [player]);
+  for (let read = 0; read < 2; read++) {
+    await db.query('SELECT wallet_bank_all()');
+    const summary = (await db.query<{ s: { balance: number; totalWon: number; vouchers: { game: string; prize_label: string }[] } }>('SELECT wallet_summary() AS s')).rows[0]?.s;
+    expect(summary).toMatchObject({ balance: 682, totalWon: 682 });
+    expect(summary?.vouchers).toHaveLength(2);
+    expect(summary?.vouchers).toEqual(expect.arrayContaining([
+      expect.objectContaining({ game: 'russian-draughts', prize_label: 'Voucher săptămânal' }),
+      expect.objectContaining({ game: 'piano-tiles', prize_label: 'Voucher' }),
+    ]));
+  }
+  expect((await db.query<{ n: number }>('SELECT count(*)::int AS n FROM prize_wallet_ledger WHERE user_id=$1', [player])).rows[0]?.n).toBe(2);
 });
 it('shows the administrator a clean player: balance, total won and what is still to send', async () => {
   await db.exec(`INSERT INTO game_prizes(user_id,game,diamonds,source_key) VALUES('${player}','lucky-wheel',572,'w1');`);
