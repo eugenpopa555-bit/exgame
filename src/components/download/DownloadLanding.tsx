@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Check, Compass, Copy, Download, ExternalLink, Globe, PlusSquare, Share, ShieldCheck, Smartphone } from 'lucide-react';
 import poster from '@/assets/free-fire-poster.jpg.asset.json';
-import posterWide from '@/assets/free-fire-poster-panorama.jpg.asset.json';
+import posterWide from '@/assets/free-fire-poster-panorama-v2.jpg.asset.json';
 import { useI18n } from '@/lib/i18n';
 import { DOWNLOAD_PATHS, type DownloadLang } from '@/lib/download-seo';
 import { FREE_FIRE_SITE, freeFireStoreUrl } from '@/lib/free-fire-store';
