@@ -57,4 +57,3 @@
 - Chat preferences are caller-owned and favorite changes lock the caller row; reasoned reports resolve only through a role-checked atomic decision with an inbox response, preventing concurrent favorite-limit bypass and forged bans.
 
 - All chat composers share a visual-viewport-aware input; offline chat alerts reserve service-only Telegram/Firebase deliveries and recheck account presence and conversation access without inbox rows, preventing duplicate foreground alerts and leaked messages.
-- FF SENSI keeps recommendation, calibration and saved-profile repair as pure functions in `src/lib/sensi.ts`; profiles are caller-owned RLS rows written from the browser with separate insert/update (never upsert) and debounced autosave; why: the per-player profile cap triggers on insert only, and settings hold no privileged data needing a server function.
