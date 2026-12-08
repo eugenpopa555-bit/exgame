@@ -30,7 +30,6 @@ import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
-import app.exgame.android.R
 import androidx.core.app.NotificationCompat
 import kotlin.math.abs
 import kotlin.math.cos
@@ -314,7 +313,11 @@ class SensyOverlayService : Service() {
         private var dragging = false
         private val slop = ViewConfiguration.get(context).scaledTouchSlop
         private val density = resources.displayMetrics.density
-        private val picture: Bitmap? = runCatching { BitmapFactory.decodeResource(resources, R.drawable.sensy_bubble) }.getOrNull()
+        private val picture: Bitmap? = runCatching {
+            // Looked up by name so a missing picture file can never stop the build.
+            val id = resources.getIdentifier("sensy_bubble", "drawable", context.packageName)
+            if (id != 0) BitmapFactory.decodeResource(resources, id) else null
+        }.getOrNull() ?: SensyBubbleArt.decode()
         private val image = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2f * density }
         private val badge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = 0xFFFF2B2B.toInt() }
