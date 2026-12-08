@@ -989,7 +989,7 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 .chat-viewer-reply input::placeholder { color:var(--muted-foreground); }
 .chat-viewer-reply button { display:grid; place-items:center; width:40px; height:40px; color:var(--primary); }
 
-/* Public download landing (/descarca, /skachat) */
+/* Public download landing (/descarca, /скачать) */
 .dl-page { --dl-ink: oklch(0.17 0.03 280); --dl-paper: oklch(0.97 0.006 280); --dl-bar: oklch(0.1 0.01 280); --dl-yellow: var(--ff-id-gold); background: var(--dl-bar); color: var(--foreground); }
 .dl-bar { background: var(--dl-bar); }
 .dl-wordmark { display: inline-block; font-family: var(--font-display); font-style: italic; letter-spacing: 0.02em; color: var(--foreground); transform: skewX(-8deg); text-shadow: 0 4px 18px color-mix(in oklch, var(--dl-bar) 70%, transparent); white-space: nowrap; }

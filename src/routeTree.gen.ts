@@ -28,6 +28,7 @@ import { Route as StiriRouteImport } from './routes/stiri'
 import { Route as SuportRouteImport } from './routes/suport'
 import { Route as TermeniRouteImport } from './routes/termeni'
 import { Route as TurneuRouteImport } from './routes/turneu'
+import { Route as Char1057Char1082Char1072Char1095Char1072Char1090Char1100RouteImport } from './routes/скачать'
 import { Route as ClanIdRouteImport } from './routes/clan.$id'
 import { Route as GamingIndexRouteImport } from './routes/gaming.index'
 import { Route as GamingCombat3dRouteImport } from './routes/gaming.combat-3d'
@@ -155,6 +156,12 @@ const TurneuRoute = TurneuRouteImport.update({
   path: '/turneu',
   getParentRoute: () => rootRouteImport,
 } as any)
+const Char1057Char1082Char1072Char1095Char1072Char1090Char1100Route =
+  Char1057Char1082Char1072Char1095Char1072Char1090Char1100RouteImport.update({
+    id: '/скачать',
+    path: '/скачать',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ClanIdRoute = ClanIdRouteImport.update({
   id: '/clan/$id',
   path: '/clan/$id',
@@ -337,6 +344,7 @@ export interface FileRoutesByFullPath {
   '/suport': typeof SuportRoute
   '/termeni': typeof TermeniRoute
   '/turneu': typeof TurneuRoute
+  '/скачать': typeof Char1057Char1082Char1072Char1095Char1072Char1090Char1100Route
   '/clan/$id': typeof ClanIdRoute
   '/gaming/combat-3d': typeof GamingCombat3dRoute
   '/gaming/dame': typeof GamingDameRoute
@@ -388,6 +396,7 @@ export interface FileRoutesByTo {
   '/suport': typeof SuportRoute
   '/termeni': typeof TermeniRoute
   '/turneu': typeof TurneuRoute
+  '/скачать': typeof Char1057Char1082Char1072Char1095Char1072Char1090Char1100Route
   '/clan/$id': typeof ClanIdRoute
   '/gaming/combat-3d': typeof GamingCombat3dRoute
   '/gaming/dame': typeof GamingDameRoute
@@ -441,6 +450,7 @@ export interface FileRoutesById {
   '/suport': typeof SuportRoute
   '/termeni': typeof TermeniRoute
   '/turneu': typeof TurneuRoute
+  '/скачать': typeof Char1057Char1082Char1072Char1095Char1072Char1090Char1100Route
   '/clan/$id': typeof ClanIdRoute
   '/gaming/combat-3d': typeof GamingCombat3dRoute
   '/gaming/dame': typeof GamingDameRoute
@@ -495,6 +505,7 @@ export interface FileRouteTypes {
     | '/suport'
     | '/termeni'
     | '/turneu'
+    | '/скачать'
     | '/clan/$id'
     | '/gaming/combat-3d'
     | '/gaming/dame'
@@ -546,6 +557,7 @@ export interface FileRouteTypes {
     | '/suport'
     | '/termeni'
     | '/turneu'
+    | '/скачать'
     | '/clan/$id'
     | '/gaming/combat-3d'
     | '/gaming/dame'
@@ -598,6 +610,7 @@ export interface FileRouteTypes {
     | '/suport'
     | '/termeni'
     | '/turneu'
+    | '/скачать'
     | '/clan/$id'
     | '/gaming/combat-3d'
     | '/gaming/dame'
@@ -651,6 +664,7 @@ export interface RootRouteChildren {
   SuportRoute: typeof SuportRoute
   TermeniRoute: typeof TermeniRoute
   TurneuRoute: typeof TurneuRoute
+  Char1057Char1082Char1072Char1095Char1072Char1090Char1100Route: typeof Char1057Char1082Char1072Char1095Char1072Char1090Char1100Route
   ClanIdRoute: typeof ClanIdRoute
   GamingCombat3dRoute: typeof GamingCombat3dRoute
   GamingDameRoute: typeof GamingDameRoute
@@ -813,6 +827,13 @@ declare module '@tanstack/react-router' {
       path: '/turneu'
       fullPath: '/turneu'
       preLoaderRoute: typeof TurneuRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/скачать': {
+      id: '/скачать'
+      path: '/скачать'
+      fullPath: '/скачать'
+      preLoaderRoute: typeof Char1057Char1082Char1072Char1095Char1072Char1090Char1100RouteImport
       parentRoute: typeof rootRouteImport
     }
     '/clan/$id': {
@@ -1071,6 +1092,8 @@ const rootRouteChildren: RootRouteChildren = {
   SuportRoute: SuportRoute,
   TermeniRoute: TermeniRoute,
   TurneuRoute: TurneuRoute,
+  Char1057Char1082Char1072Char1095Char1072Char1090Char1100Route:
+    Char1057Char1082Char1072Char1095Char1072Char1090Char1100Route,
   ClanIdRoute: ClanIdRoute,
   GamingCombat3dRoute: GamingCombat3dRoute,
   GamingDameRoute: GamingDameRoute,

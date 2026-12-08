@@ -3,7 +3,7 @@ import shareImage from '@/assets/free-fire-poster-share.jpg.asset.json';
 export type DownloadLang = 'ro' | 'ru';
 
 const ORIGIN = 'https://exgame.app';
-export const DOWNLOAD_PATHS: Record<DownloadLang, '/descarca' | '/skachat'> = { ro: '/descarca', ru: '/skachat' };
+export const DOWNLOAD_PATHS: Record<DownloadLang, '/descarca' | '/скачать'> = { ro: '/descarca', ru: '/скачать' };
 
 const COPY: Record<DownloadLang, { title: string; description: string; short: string; locale: string }> = {
   ro: {
@@ -13,7 +13,7 @@ const COPY: Record<DownloadLang, { title: string; description: string; short: st
     locale: 'ro_RO',
   },
   ru: {
-    title: 'EX GAME — скачать приложение EX GAMING на Android и iPhone',
+    title: 'Скачать EX GAME — приложение EX GAMING на Android и iPhone',
     description: 'Скачай EX GAME (EX GAMING) с exgame.app: приложение APK для Android и установка на iPhone через Safari. Сообщество Free Fire с кланами, турнирами, играми и чатом.',
     short: 'Сообщество Free Fire с кланами, турнирами, играми и чатом. APK для Android; установка на iPhone через Safari.',
     locale: 'ru_RU',
@@ -23,7 +23,7 @@ const COPY: Record<DownloadLang, { title: string; description: string; short: st
 /** One head per language URL, so Google shows each searcher the description in their own language. */
 export function downloadHead(lang: DownloadLang) {
   const copy = COPY[lang];
-  const url = `${ORIGIN}${DOWNLOAD_PATHS[lang]}`;
+  const url = encodeURI(`${ORIGIN}${DOWNLOAD_PATHS[lang]}`);
   const other: DownloadLang = lang === 'ro' ? 'ru' : 'ro';
   return {
     meta: [
@@ -42,7 +42,7 @@ export function downloadHead(lang: DownloadLang) {
     links: [
       { rel: 'canonical', href: url },
       { rel: 'alternate', hrefLang: 'ro', href: `${ORIGIN}${DOWNLOAD_PATHS.ro}` },
-      { rel: 'alternate', hrefLang: 'ru', href: `${ORIGIN}${DOWNLOAD_PATHS.ru}` },
+      { rel: 'alternate', hrefLang: 'ru', href: encodeURI(`${ORIGIN}${DOWNLOAD_PATHS.ru}`) },
       { rel: 'alternate', hrefLang: 'x-default', href: `${ORIGIN}${DOWNLOAD_PATHS.ro}` },
     ],
     scripts: [{ type: 'application/ld+json', children: JSON.stringify({

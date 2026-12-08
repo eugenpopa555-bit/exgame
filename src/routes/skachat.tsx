@@ -1,10 +1,9 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { DownloadLanding } from '@/components/download/DownloadLanding';
-import { downloadHead } from '@/lib/download-seo';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
-// Russian address of the public download page, so Google can show a Russian result.
+// Old Latin-letter address: links already shared keep working and land on the Cyrillic one.
 export const Route = createFileRoute('/skachat')({
-  staticData: { sitemap: true },
-  head: () => downloadHead('ru'),
-  component: () => <DownloadLanding lang="ru" />,
+  staticData: { sitemap: false },
+  beforeLoad: () => {
+    throw redirect({ to: '/скачать', statusCode: 301 });
+  },
 });
