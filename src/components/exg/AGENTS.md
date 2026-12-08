@@ -34,3 +34,7 @@
 ## Chat media
 - Chat photos and videos share the private chat bucket and one database media check (owner, type, 5 MB photos / 100 MB videos) used by both the private-message send function and the clan message trigger; videos upload in resumable chunks and play from signed links; why: Cloudinary uploads are not permitted yet and large files must never bypass access or size rules.
 - Private and clan threads share ChatMedia (stamps, long-press menu anchor, media tile, viewer); the viewer keeps one media element mounted across framed and full-screen states; why: toggling full screen must not restart playback.
+
+## Home menu and guides
+- Home mounts one launcher (HomeRadialMenu) whose overlay only navigates or fires the existing open events (prize wallet host, activity calendar host); geometry and gesture rules are pure in `src/lib/radial-menu.ts`, drawing writes transforms directly per frame, and timers, listeners and the audio context exist only while the menu is open. Why: no duplicated shop, wallet, calendar or music logic, and no idle work on Home.
+- First-time guides read and save acknowledgement through `src/lib/guide-seen.ts` under their existing per-guide keys, saving on the acknowledge press itself. Why: a guide must never reappear because an optional checkbox was left unticked, and earlier confirmations stay valid.

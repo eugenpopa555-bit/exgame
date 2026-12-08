@@ -21,16 +21,14 @@ import { Bell } from 'lucide-react';
 import { useWinter } from '@/lib/season-provider';
 import { useAppOnline } from '@/lib/app-online';
 import { usePerfReporter } from '@/lib/perf-reporter';
-import { SocialEntry } from './SocialEntry';
 import { CallPermissionSettings } from './CallPermissions';
 import { PurchaseHistory } from './PurchaseHistory';
-import { ActivityEntry, HomeButtonSettings, useActivityTracker } from './ActivityCalendar';
-import { useRef } from 'react';
+import { ActivityEntry, useActivityTracker } from './ActivityCalendar';
 import { AccountSettings, SettingsLogout } from './AccountSettings';
 import { SensyBoosterButton } from '@/components/sensi/SensyBooster';
 import { KwHistory } from './KwHistory';
 import { GameVisibilityGate } from './GameVisibilityGate';
-import { SensiEntry } from './SensiEntry';
+import { HomeRadialMenu, MenuSoundSetting } from './HomeRadialMenu';
 
 const tabs: { to: "/" | "/turneu" | "/mesaje" | "/clanuri" | "/profil"; key: Key }[] = [
   { to: "/", key: "home" },
@@ -105,7 +103,6 @@ export function AppFrame({ children }: { children: ReactNode }) {
   useAppOnline(userId);
   usePerfReporter(userId);
   useActivityTracker();
-  const lastTap = useRef<{time:number;x:number;y:number}|null>(null);
   const unread = useUnread(path.startsWith("/mesaje"));
   useLiveSiteData();
   if (path === "/auth" || (path === "/" && !userId)) return <div className="mx-auto min-h-dvh max-w-md pb-6">{children}</div>;
@@ -118,18 +115,11 @@ export function AppFrame({ children }: { children: ReactNode }) {
   if (path === '/sensi') return <>{children}</>;
   if (path === '/muzica') return <div className="mx-auto min-h-dvh max-w-md">{children}</div>;
   return (
-    <div className="mx-auto min-h-dvh max-w-md pb-[calc(5.5rem+env(safe-area-inset-bottom))]" onPointerUp={(e) => {
-      if(path !== '/' || (e.target as HTMLElement).closest('button,a,input,label,[role="dialog"]')) return;
-      const now = performance.now(); const previous = lastTap.current;
-      if(previous && now-previous.time<350 && Math.hypot(e.clientX-previous.x,e.clientY-previous.y)<30) {
-        window.dispatchEvent(new Event('ex-home-doubletap')); lastTap.current=null;
-      } else lastTap.current={time:now,x:e.clientX,y:e.clientY};
-    }}>
+    <div className="mx-auto min-h-dvh max-w-md pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
       <TelegramConnect />
       {children}
-      <SocialEntry />
       {path === '/' && <ActivityEntry />}
-      {path === '/' && <SensiEntry />}
+      {path === '/' && <HomeRadialMenu />}
       <nav className="fixed inset-x-0 bottom-0 z-40 px-2.5 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         <ul className="nav-bar mx-auto grid max-w-sm grid-cols-5 rounded-2xl px-0.5 py-1">
           {tabs.map(({ to, key }) => {
@@ -252,7 +242,7 @@ export function SettingsMenu({ children }: { children?: ReactNode }) {
                 {t("language")} <LangSwitch plain />
               </div>
               <TelegramConnect settings />
-              <HomeButtonSettings />
+              <MenuSoundSetting />
               </SettingsGroup>
               <SettingsGroup title={lang === 'ru' ? 'История и награды' : 'Istoric și premii'}>
               <Button variant="ghost" className="h-auto w-full justify-between rounded-none px-5 py-3.5 text-sm" onClick={() => setShowPurchases(true)}>{lang === 'ru' ? 'История покупок' : 'Istoric cumpărături'}<span aria-hidden>›</span></Button>

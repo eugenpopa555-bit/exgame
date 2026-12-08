@@ -9,7 +9,6 @@ import { HOME_PRIZE_PLACES } from "@/lib/prize-display";
 import { useAuth } from "@/lib/auth";
 import { appEntryState } from "@/lib/app-entry";
 import heroSide from "@/assets/hero-side.jpg";
-import { WinterGameEntry } from "@/components/exg/WinterGameEntry";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: false },
@@ -85,8 +84,6 @@ function Home() {
             </div>
           </div>
         </section>
-
-        <WinterGameEntry />
 
         <KwSection />
 

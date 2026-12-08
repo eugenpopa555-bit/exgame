@@ -7,14 +7,12 @@ import { addMonths, eachDayOfInterval, endOfMonth, format, startOfMonth, getISOD
 import { ro, ru } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { Checkbox } from '@/components/ui/checkbox';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { activityStatus, activityTick, claimActivity, adminActivity, decideActivity } from '@/lib/activity.functions';
-import { useHomeButtons } from '@/lib/home-buttons';
+import { guideDone, markGuideDone } from '@/lib/guide-seen';
+import { ACTIVITY_OPEN } from './HomeRadialMenu';
 import artwork from '@/assets/activity-calendar.asset.json';
-import socialArtwork from '@/assets/social-entry.png.asset.json';
-import sensiArtwork from '@/assets/sensi-skull.png.asset.json';
 import { toast } from 'sonner';
 import { ActivityJourney } from './ActivityJourney';
 import { PrizeActions } from './PrizeActions';
@@ -34,22 +32,16 @@ export function useActivityTracker() {
   return()=>{stopped=true;clearInterval(timer);document.removeEventListener('visibilitychange',run);};
  },[userId,profile?.ff_uid,tick,client]);
 }
-export function HomeButtonSettings() {
- const {lang}=useI18n();const {hidden,save}=useHomeButtons();const L=(a:string,b:string)=>lang==='ru'?b:a;
- return <section className="space-y-4 px-5 py-4"><h3 className="text-sm">{L('Butoane pe Acasă','Кнопки на главной')}</h3>{(['social','calendar','sensi'] as const).map((kind)=><label key={kind} className="flex items-center gap-3 text-sm"><img src={kind==='calendar'?artwork.url:kind==='sensi'?sensiArtwork.url:socialArtwork.url} alt="" className="h-10 w-10 shrink-0 object-contain"/><span className="flex-1">{L('Ascunde','Скрыть')} {kind==='calendar'?L('calendarul','календарь'):kind==='sensi'?L('sensibilitatea','чувствительность'):L('Știri','Новости')}</span><Switch aria-label={kind==='calendar'?L('Ascunde calendarul','Скрыть календарь'):kind==='sensi'?L('Ascunde sensibilitatea','Скрыть чувствительность'):L('Ascunde Știri','Скрыть Новости')} checked={hidden[kind]} onCheckedChange={v=>save({...hidden,[kind]:v})}/></label>)}<p className="text-sm text-destructive">{L('La activare, apasă de două ori repede pe Acasă pentru a afișa butoanele ascunse. Repetă pentru a le ascunde.','После включения дважды быстро нажми на главной, чтобы показать скрытые кнопки. Повтори, чтобы скрыть.')}</p></section>;
-}
+/** Calendar host on Home: opened from the semicircular menu; its first-time guide is remembered once acknowledged. */
 export function ActivityEntry() {
- const {userId,profile}=useAuth(); const {lang}=useI18n(); const {hidden,revealed}=useHomeButtons();
- const [open,setOpen]=useState(false);const [guide,setGuide]=useState(false);const [skip,setSkip]=useState(false);
- const [pos,setPos]=useState<{x:number;y:number}|null>(null); const button=useRef<HTMLButtonElement>(null);
- const drag=useRef<{x:number;y:number;ox:number;oy:number;moved:boolean}|null>(null);
+ const {userId,profile}=useAuth(); const {lang}=useI18n();
+ const [open,setOpen]=useState(false);const [guide,setGuide]=useState(false);
  const key=`ex-activity-guide:${userId}`; const L=(a:string,b:string)=>lang==='ru'?b:a;
- useEffect(()=>{if(!userId||!profile?.ff_uid)return;try{setGuide(localStorage.getItem(key)!=='done');const p=JSON.parse(localStorage.getItem('ex-activity-position')??'null');if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y))setPos({x:Math.max(0,Math.min(innerWidth-64,p.x)),y:Math.max(0,Math.min(innerHeight-100,p.y))});}catch{}},[userId,profile?.ff_uid,key]);
- useEffect(()=>{const resize=()=>setPos(p=>p?{x:Math.max(0,Math.min(innerWidth-64,p.x)),y:Math.max(0,Math.min(innerHeight-100,p.y))}:null);window.addEventListener('resize',resize);return()=>window.removeEventListener('resize',resize);},[]);
+ useEffect(()=>{if(!userId)return;const show=()=>{if(profile?.ff_uid&&!guideDone(key))setGuide(true);else setOpen(true);};window.addEventListener(ACTIVITY_OPEN,show);return()=>window.removeEventListener(ACTIVITY_OPEN,show);},[userId,profile?.ff_uid,key]);
  if(!userId)return null;
- const visible=!hidden.calendar||revealed||guide;
- return <>{visible&&<Button ref={button} variant="ghost" size="icon" aria-label={L('Calendar de activitate','Календарь активности')} className={`social-floating activity-floating ${guide?'activity-guide-button':''}`} style={pos?{left:pos.x,top:pos.y,right:'auto',bottom:'auto'}:{right:94}} onClick={()=>{if(drag.current?.moved)return;if(guide){if(skip){try{localStorage.setItem(key,'done');}catch{}}setGuide(false);}setOpen(true);}} onPointerDown={e=>{const r=e.currentTarget.getBoundingClientRect();drag.current={x:e.clientX,y:e.clientY,ox:r.x,oy:r.y,moved:false};e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={e=>{const g=drag.current;if(!g||guide)return;const dx=e.clientX-g.x,dy=e.clientY-g.y;if(Math.abs(dx)+Math.abs(dy)>8)g.moved=true;if(g.moved)setPos({x:Math.max(0,Math.min(innerWidth-64,g.ox+dx)),y:Math.max(0,Math.min(innerHeight-100,g.oy+dy))});}} onPointerUp={()=>{if(drag.current?.moved&&pos){try{localStorage.setItem('ex-activity-position',JSON.stringify(pos));}catch{}}}} onPointerCancel={()=>{drag.current=null;}}><img src={artwork.url} alt="" draggable={false}/></Button>}
- {guide&&createPortal(<div className="fixed inset-0 z-[60]" role="dialog" aria-label={L('Ghid calendar','Подсказка календаря')}><div className="gaming-guide-shade absolute inset-0" aria-hidden="true" onClick={()=>{if(skip){try{localStorage.setItem(key,'done');}catch{}}setGuide(false);setOpen(true);}}/><div className="activity-guide-panel mx-auto max-w-sm space-y-5 rounded-lg border border-border bg-background p-5 text-center"><h2 className="text-lg text-gold">{L('Fii activ în aplicație pentru a revendica 💎','Будь активен в приложении, чтобы получить 💎')}</h2><label className="flex items-center justify-center gap-2 text-sm"><Checkbox checked={skip} onCheckedChange={v=>setSkip(v===true)}/>{L('Nu-mi mai arăta acest ghid','Больше не показывать')}</label><p className="text-xs text-muted-foreground">{L('Apasă oriunde pe ecran pentru a deschide calendarul','Нажми в любом месте экрана, чтобы открыть календарь')}</p><Button onClick={()=>{if(skip){try{localStorage.setItem(key,'done');}catch{}}setGuide(false);setOpen(true);}}>{L('Am înțeles','Понятно')}</Button></div></div>,document.body)}
+ const understood=()=>{markGuideDone(key);setGuide(false);setOpen(true);};
+ return <>
+ {guide&&createPortal(<div className="fixed inset-0 z-[60]" role="dialog" aria-label={L('Ghid calendar','Подсказка календаря')}><div className="gaming-guide-shade absolute inset-0" aria-hidden="true" onClick={understood}/><div className="activity-guide-panel mx-auto max-w-sm space-y-5 rounded-lg border border-border bg-background p-5 text-center"><img src={artwork.url} alt="" className="mx-auto h-16 w-16 object-contain"/><h2 className="text-lg text-gold">{L('Fii activ în aplicație pentru a revendica 💎','Будь активен в приложении, чтобы получить 💎')}</h2><Button onClick={understood}>{L('Am înțeles','Понятно')}</Button></div></div>,document.body)}
  {open&&createPortal(<ActivityCalendar onBack={()=>setOpen(false)}/>,document.body)}</>;
 }
 export function ActivityCalendar({onBack}:{onBack:()=>void}) {

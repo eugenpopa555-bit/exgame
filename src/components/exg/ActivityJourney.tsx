@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, CalendarDays, Flame, MoveHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
+import { guideDone, markGuideDone } from '@/lib/guide-seen';
 import { useI18n } from '@/lib/i18n';
 import { ACTIVITY_FLAME_DELAY, activityJourneyGuideKey, activitySwipePage } from '@/lib/activity-journey';
 import { FlameMascot } from './FlameMascot';
@@ -13,7 +13,6 @@ export function ActivityJourney({ children, userId, streak, loaded, onBack, rewa
   const L = (ro: string, ru: string) => lang === 'ru' ? ru : ro;
   const [page, setPage] = useState(0);
   const [guide, setGuide] = useState(false);
-  const [skip, setSkip] = useState(false);
   const interacted = useRef(false);
   const pointer = useRef<{ x: number; y: number } | null>(null);
   const key = activityJourneyGuideKey(userId ?? '');
@@ -21,7 +20,7 @@ export function ActivityJourney({ children, userId, streak, loaded, onBack, rewa
     const timer = window.setTimeout(() => {
       if (interacted.current) return;
       setPage(1);
-      try { setGuide(localStorage.getItem(key) !== 'done'); } catch { setGuide(true); }
+      setGuide(!guideDone(key));
     }, ACTIVITY_FLAME_DELAY);
     return () => window.clearTimeout(timer);
   }, [key]);
@@ -55,8 +54,7 @@ export function ActivityJourney({ children, userId, streak, loaded, onBack, rewa
       <MoveHorizontal className="social-swipe-hand mx-auto h-10 w-10 text-gold" />
       <h2 className="text-lg">{L('Calendar ↔ Flacăra ta', 'Календарь ↔ Твоё пламя')}</h2>
       <p className="text-sm text-muted-foreground">{L('Trage spre stânga pentru flacără și spre dreapta pentru calendar. Poți schimba pagina și apăsând punctele de jos.', 'Проведи влево к пламени, вправо — к календарю. Можно также нажать на точки внизу.')}</p>
-      <label className="flex items-center justify-center gap-2 text-sm"><Checkbox checked={skip} onCheckedChange={v => setSkip(v === true)} />{L('Nu-mi mai arăta acest ghid', 'Больше не показывать')}</label>
-      <Button className="w-full gap-2" onClick={() => { if (skip) { try { localStorage.setItem(key, 'done'); } catch {} } setGuide(false); }}>{L('Am înțeles', 'Понятно')}<ArrowRight className="h-4 w-4" /></Button>
+      <Button className="w-full gap-2" onClick={() => { markGuideDone(key); setGuide(false); }}>{L('Am înțeles', 'Понятно')}<ArrowRight className="h-4 w-4" /></Button>
     </div></div>}
   </div>;
 }

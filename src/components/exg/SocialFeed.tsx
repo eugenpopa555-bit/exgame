@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { guideDone, markGuideDone } from "@/lib/guide-seen";
 import { createPortal } from "react-dom";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -21,7 +22,6 @@ import {
   Pencil,
   MoreVertical,
   Eye,
-  Music2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -86,7 +86,6 @@ const words = {
     liked: "Postări apreciate",
     noLiked: "Nu ai apreciat încă nicio postare",
     swipeGuide: "Trage în dreapta pentru a răspunde la comentariu",
-    dontRemind: "Nu-mi mai aminti",
     ok: "Am înțeles",
     reply: "Răspunde",
     edit: "Editează",
@@ -126,7 +125,6 @@ const words = {
     liked: "Понравившиеся публикации",
     noLiked: "Вы ещё не отметили ни одной публикации",
     swipeGuide: "Проведите вправо, чтобы ответить на комментарий",
-    dontRemind: "Больше не напоминать",
     ok: "Понятно",
     reply: "Ответить",
     edit: "Изменить",
@@ -538,12 +536,11 @@ export function SocialComposer() {
   const [uploaded, setUploaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [intro, setIntro] = useState(false);
-  const [hideIntro, setHideIntro] = useState(false);
   useEffect(() => {
-    if (localStorage.getItem("exg-post-guide-off") !== "1") setIntro(true);
+    if (!guideDone("exg-post-guide-off", "1")) setIntro(true);
   }, []);
   function closeIntro() {
-    if (hideIntro) localStorage.setItem("exg-post-guide-off", "1");
+    markGuideDone("exg-post-guide-off", "1");
     setIntro(false);
   }
   const input = useRef<HTMLInputElement>(null);
@@ -604,15 +601,6 @@ export function SocialComposer() {
             <b className="text-primary">1 VOUCHER</b> pe o săptămână 🙂
           </p>
           <p className="text-sm text-muted-foreground">Apasă pe ➕ de sus ca să pui story sau postare.</p>
-          <label className="mt-1 flex items-center gap-2 text-sm text-foreground">
-            <input
-              type="checkbox"
-              className="h-5 w-5 accent-primary"
-              checked={hideIntro}
-              onChange={(e) => setHideIntro(e.target.checked)}
-            />
-            Nu-mi mai arăta
-          </label>
           <Button className="mt-2 w-48 rounded-full" onClick={closeIntro}>
             Am înțeles
           </Button>
@@ -779,7 +767,6 @@ export function SocialFeed() {
               <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-destructive" />
             )}
           </Link>
-          <Button variant="ghost" size="icon" asChild><Link to="/muzica" aria-label="YouTube Music"><Music2 /></Link></Button>
         </div>
       </header>
       <div className="social-story-strip">
@@ -1221,13 +1208,12 @@ export function SocialComments({ id, onClose }: { id: string; onClose?: () => vo
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [guide, setGuide] = useState(false);
-  const [remember, setRemember] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
-    setGuide(localStorage.getItem("exg-swipe-guide-off") !== "1");
+    setGuide(!guideDone("exg-swipe-guide-off", "1"));
   }, []);
   function closeGuide() {
-    if (remember) localStorage.setItem("exg-swipe-guide-off", "1");
+    markGuideDone("exg-swipe-guide-off", "1");
     setGuide(false);
   }
   function replyTo(nick: string | null) {
@@ -1500,15 +1486,6 @@ export function SocialComments({ id, onClose }: { id: string; onClose?: () => vo
           <div className="social-swipe-guide-card">
             <div className="social-swipe-hand" aria-hidden>👉</div>
             <p className="text-center text-lg font-bold">{text.swipeGuide}</p>
-            <label className="flex items-center justify-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={remember}
-                onChange={(e) => setRemember(e.target.checked)}
-                className="h-5 w-5 accent-primary"
-              />
-              {text.dontRemind}
-            </label>
             <Button className="w-full" onClick={closeGuide}>
               {text.ok}
             </Button>

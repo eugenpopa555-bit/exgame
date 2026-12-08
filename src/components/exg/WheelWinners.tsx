@@ -91,7 +91,7 @@ export function WheelWinners({ guided = false }: { guided?: boolean }) {
             {guideStep === "preference" ? <div className="space-y-5">
               <p className="font-display text-lg">{L("Vrei să mai apară acest ghid data viitoare?", "Показывать этот гид в следующий раз?")}</p>
               <div className="flex items-center justify-center gap-3"><label htmlFor="gaming-repeat-guide" className="text-sm">{L("Arată ghidul data viitoare", "Показывать гид снова")}</label><Switch id="gaming-repeat-guide" checked={repeat} onCheckedChange={changeRepeat} /></div>
-              <Button onClick={() => setGuideStep("close")}>{L("Continuă", "Продолжить")}</Button>
+              <Button onClick={() => { savePreference(repeat); setGuideStep("close"); }}>{L("Continuă", "Продолжить")}</Button>
             </div> : <b>{L("Apasă X sau oriunde pe ecran pentru a închide și a intra în jocuri", "Нажми X или в любом месте экрана, чтобы закрыть и перейти к играм")}</b>}
           </div>
         </>}

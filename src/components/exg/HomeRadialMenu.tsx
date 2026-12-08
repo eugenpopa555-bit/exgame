@@ -1,0 +1,260 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { createPortal } from 'react-dom';
+import { useNavigate } from '@tanstack/react-router';
+import { ChevronDown, ChevronUp, Hand, Music2, Wallet, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
+import { useAuth } from '@/lib/auth';
+import { useI18n } from '@/lib/i18n';
+import { useWheelWinners } from '@/hooks/use-wheel-winners';
+import { guideDone, markGuideDone } from '@/lib/guide-seen';
+import { menuSounds, menuSoundsEnabled, setMenuSounds, suspendMenuSounds, MENU_SOUNDS_EVENT } from '@/lib/menu-sounds';
+import { PRIZE_WALLET_OPEN, type WalletOpenRequest } from '@/lib/prize-rewards';
+import { AUTO_ROTATE_MS, IDLE_RESUME_MS, RADIAL_GUIDE_KEY, RADIAL_IDS, arcGeometry, centerIndex, isTap, releaseTarget, slotLook, slotOffset, type RadialId } from '@/lib/radial-menu';
+import launcher from '@/assets/menu-launcher.webp.asset.json';
+import shopIcon from '@/assets/menu-shop.webp.asset.json';
+import gamingIcon from '@/assets/menu-gaming.webp.asset.json';
+import sensiIcon from '@/assets/sensi-skull.png.asset.json';
+import calendarIcon from '@/assets/activity-calendar.asset.json';
+import postsIcon from '@/assets/social-entry.png.asset.json';
+
+export const ACTIVITY_OPEN = 'exg:open-activity-calendar';
+
+const NAMES: Record<RadialId, [string, string]> = {
+  shop: ['Magazin', 'Магазин'],
+  gaming: ['Gaming', 'Игры'],
+  sensi: ['FF Sensitivity', 'FF Sensitivity'],
+  calendar: ['Calendar', 'Календарь'],
+  posts: ['Postări', 'Посты'],
+  wallet: ['Portofel', 'Кошелёк'],
+  music: ['YouTube Music', 'YouTube Music'],
+};
+const COUNT = RADIAL_IDS.length;
+const ICON = 68;
+
+function ItemArt({ id }: { id: RadialId }) {
+  if (id === 'wallet') return <span className="radial-glass radial-glass-gold"><Wallet /></span>;
+  if (id === 'music') return <span className="radial-glass radial-glass-red"><Music2 /></span>;
+  const src = id === 'shop' ? shopIcon.url : id === 'gaming' ? gamingIcon.url : id === 'sensi' ? sensiIcon.url : id === 'calendar' ? calendarIcon.url : postsIcon.url;
+  return <img src={src} alt="" draggable={false} width={ICON} height={ICON} className={id === 'posts' ? 'radial-art-round' : ''} />;
+}
+
+/** The single Home floating button, its rotating hint and the semicircular menu. Mounted on Home only. */
+export function HomeRadialMenu() {
+  const { userId } = useAuth();
+  const { lang } = useI18n();
+  const ru = lang === 'ru';
+  const go = useNavigate();
+  const { unseen } = useWheelWinners();
+  const [open, setOpen] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const [guide, setGuide] = useState(false);
+  const [center, setCenter] = useState(0);
+  const [hint, setHint] = useState(0);
+
+  const stage = useRef<HTMLDivElement>(null);
+  const items = useRef<(HTMLButtonElement | null)[]>([]);
+  const arc = useRef<SVGPathElement>(null);
+  const arcGlow = useRef<SVGPathElement>(null);
+  const light = useRef<SVGCircleElement>(null);
+  const halo = useRef<SVGCircleElement>(null);
+  const pos = useRef(0);
+  const speed = useRef(0);
+  const manual = useRef(false);
+  const lastTouch = useRef(0);
+  const frame = useRef(0);
+  const tween = useRef<{ from: number; to: number; start: number; ms: number } | null>(null);
+  const drag = useRef<{ x: number; y: number; pos: number; lastY: number; lastT: number; moved: boolean; item: RadialId | null; backdrop: boolean } | null>(null);
+  const marks = useRef({ quarter: 0, center: 0 });
+  const guideRef = useRef(false);
+  guideRef.current = guide;
+
+  const draw = useCallback(() => {
+    const el = stage.current; if (!el) return;
+    const g = arcGeometry(el.clientWidth, el.clientHeight);
+    arc.current?.setAttribute('d', g.path);
+    arcGlow.current?.setAttribute('d', g.path);
+    const p = pos.current;
+    RADIAL_IDS.forEach((_, i) => {
+      const node = items.current[i]; if (!node) return;
+      const o = slotOffset(i, p, COUNT), look = slotLook(o), at = g.point(o * g.step);
+      node.style.transform = `translate3d(${at.x - ICON / 2}px, ${at.y - ICON / 2}px, 0) scale(${look.scale})`;
+      node.style.opacity = String(look.opacity);
+      node.style.zIndex = String(10 - Math.round(Math.abs(o) * 2));
+      node.style.pointerEvents = look.opacity > 0.4 ? 'auto' : 'none';
+      node.tabIndex = look.opacity > 0.4 ? 0 : -1;
+      node.classList.toggle('is-center', Math.abs(o) < 0.35);
+    });
+    // The travelling light follows rotation direction and brightens with speed.
+    const span = g.maxAngle * 0.92;
+    const phase = ((((-p * g.step * 1.6) + span) % (2 * span)) + 2 * span) % (2 * span) - span;
+    const at = g.point(phase), mid = g.point(0);
+    const energy = Math.min(1, Math.abs(speed.current) / 4);
+    if (light.current) { light.current.setAttribute('cx', String(at.x)); light.current.setAttribute('cy', String(at.y)); light.current.style.opacity = String(0.3 + energy * 0.7); light.current.setAttribute('r', String(7 + energy * 9)); }
+    if (halo.current) { halo.current.setAttribute('cx', String(mid.x)); halo.current.setAttribute('cy', String(mid.y)); }
+    const c = centerIndex(p, COUNT);
+    setCenter((old) => (old === c ? old : c));
+    if (manual.current) {
+      const quarter = Math.floor(p * 4), mark = Math.round(p);
+      if (mark !== marks.current.center) menuSounds.click();
+      else if (quarter !== marks.current.quarter) menuSounds.ratchet(speed.current);
+      marks.current = { quarter, center: mark };
+    } else marks.current = { quarter: Math.floor(p * 4), center: Math.round(p) };
+  }, []);
+
+  const run = useCallback(() => {
+    cancelAnimationFrame(frame.current);
+    const tick = (now: number) => {
+      const t = tween.current; if (!t) { speed.current = 0; draw(); return; }
+      const k = Math.min(1, (now - t.start) / t.ms), eased = 1 - Math.pow(1 - k, 3);
+      const next = t.from + (t.to - t.from) * eased;
+      speed.current = (next - pos.current) * 60;
+      pos.current = next;
+      draw();
+      if (k < 1) frame.current = requestAnimationFrame(tick);
+      else { tween.current = null; speed.current = 0; manual.current = false; draw(); }
+    };
+    frame.current = requestAnimationFrame(tick);
+  }, [draw]);
+
+  const glide = useCallback((to: number, ms: number) => { tween.current = { from: pos.current, to, start: performance.now(), ms }; run(); }, [run]);
+
+  const close = useCallback((silent = false) => {
+    if (!silent) menuSounds.close();
+    setClosing(true);
+    window.setTimeout(() => { setOpen(false); setClosing(false); setGuide(false); suspendMenuSounds(); }, 220);
+  }, []);
+
+  const act = useCallback((id: RadialId) => {
+    menuSounds.select();
+    close(true);
+    if (id === 'shop') void go({ to: '/shop' });
+    else if (id === 'gaming') void go({ to: '/gaming' });
+    else if (id === 'sensi') void go({ to: '/sensi' });
+    else if (id === 'posts') void go({ to: '/stiri' });
+    else if (id === 'music') void go({ to: '/muzica' });
+    else if (id === 'calendar') window.dispatchEvent(new Event(ACTIVITY_OPEN));
+    else window.dispatchEvent(new CustomEvent<WalletOpenRequest>(PRIZE_WALLET_OPEN, { detail: { guided: true, withdrawTrigger: false } }));
+  }, [close, go]);
+
+  // Hint beside the button: one name at a time, paused while the menu is open.
+  useEffect(() => {
+    if (open) return;
+    const id = window.setInterval(() => { if (!document.hidden) setHint((v) => (v + 1) % COUNT); }, 2600);
+    return () => window.clearInterval(id);
+  }, [open]);
+
+  // Menu lifetime: timers, resize and keyboard exist only while it is open.
+  useEffect(() => {
+    if (!open) return;
+    pos.current = Math.round(pos.current); manual.current = false; lastTouch.current = 0;
+    draw();
+    let flip = 1;
+    const auto = window.setInterval(() => {
+      if (document.hidden || drag.current || tween.current) return;
+      if (guideRef.current) { flip = -flip; glide(Math.round(pos.current) + flip, 900); return; }
+      if (performance.now() - lastTouch.current < IDLE_RESUME_MS) return;
+      glide(Math.round(pos.current) + 1, 750);
+    }, guide ? 1500 : AUTO_ROTATE_MS);
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close();
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); lastTouch.current = performance.now(); manual.current = true; glide(Math.round(pos.current) + (e.key === 'ArrowDown' ? 1 : -1), 320); }
+    };
+    window.addEventListener('resize', draw);
+    window.addEventListener('keydown', key);
+    return () => { window.clearInterval(auto); window.removeEventListener('resize', draw); window.removeEventListener('keydown', key); cancelAnimationFrame(frame.current); tween.current = null; drag.current = null; };
+  }, [open, guide, draw, glide, close]);
+
+  useEffect(() => () => suspendMenuSounds(), []);
+
+  const names = useMemo(() => RADIAL_IDS.map((id) => NAMES[id][ru ? 1 : 0]), [ru]);
+  if (!userId) return null;
+
+  const openMenu = () => {
+    setGuide(!guideDone(RADIAL_GUIDE_KEY));
+    setOpen(true);
+    menuSounds.open();
+  };
+
+  const down = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement;
+    if (guide || target.closest('[data-radial-ui]')) return;
+    const item = target.closest<HTMLElement>('[data-radial]')?.dataset['radial'] as RadialId | undefined;
+    cancelAnimationFrame(frame.current); tween.current = null;
+    lastTouch.current = performance.now();
+    drag.current = { x: e.clientX, y: e.clientY, pos: pos.current, lastY: e.clientY, lastT: performance.now(), moved: false, item: item ?? null, backdrop: !item };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const move = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current, el = stage.current; if (!d || !el) return;
+    if (!d.moved && isTap(e.clientX - d.x, e.clientY - d.y)) return;
+    d.moved = true; manual.current = true;
+    const slot = el.clientHeight * 0.29, now = performance.now();
+    const next = d.pos - (e.clientY - d.y) / slot;
+    const dt = Math.max(8, now - d.lastT);
+    speed.current = speed.current * 0.6 + (((d.lastY - e.clientY) / slot) / dt) * 1000 * 0.4;
+    d.lastY = e.clientY; d.lastT = now; pos.current = next; lastTouch.current = now;
+    draw();
+  };
+  const up = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current; drag.current = null; if (!d) return;
+    lastTouch.current = performance.now();
+    if (!d.moved) { if (d.item) act(d.item); else if (e.type === 'pointerup') close(); return; }
+    const stale = performance.now() - d.lastT > 90;
+    const to = releaseTarget(pos.current, stale ? 0 : speed.current);
+    glide(to, 320 + 170 * Math.abs(to - pos.current));
+  };
+
+  return <>
+    <div className={`radial-launcher ${open ? 'is-open' : ''}`}>
+      {!open && <span key={hint} className="radial-hint" aria-hidden="true">{names[hint]}</span>}
+      <button type="button" className="radial-launcher-button" aria-label={ru ? 'Меню функций' : 'Meniul funcțiilor'} aria-expanded={open} onClick={openMenu}>
+        <img src={launcher.url} alt="" width={52} height={52} draggable={false} />
+        {unseen > 0 && <span className="radial-dot" aria-label={ru ? 'Новые победители' : 'Câștigători noi'} />}
+      </button>
+    </div>
+    {open && createPortal(<div className={`radial-overlay ${closing ? 'is-closing' : ''}`} role="dialog" aria-modal="true" aria-label={ru ? 'Меню функций' : 'Meniul funcțiilor'}>
+      <div ref={stage} className="radial-stage" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+        <svg className="radial-arc" aria-hidden="true">
+          <defs>
+            <linearGradient id="radial-line" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--radial-blue)" /><stop offset=".5" stopColor="var(--radial-violet)" /><stop offset="1" stopColor="var(--radial-blue)" /></linearGradient>
+            <radialGradient id="radial-spot"><stop offset="0" stopColor="var(--radial-white)" /><stop offset=".35" stopColor="var(--radial-blue)" /><stop offset="1" stopColor="transparent" /></radialGradient>
+            <radialGradient id="radial-halo"><stop offset="0" stopColor="var(--radial-violet)" stopOpacity=".55" /><stop offset="1" stopColor="transparent" /></radialGradient>
+          </defs>
+          <circle ref={halo} r="78" fill="url(#radial-halo)" />
+          <path ref={arcGlow} className="radial-arc-glow" fill="none" stroke="url(#radial-line)" />
+          <path ref={arc} className="radial-arc-line" fill="none" stroke="url(#radial-line)" />
+          <circle ref={light} r="8" fill="url(#radial-spot)" />
+        </svg>
+        {RADIAL_IDS.map((id, i) => <button key={id} type="button" data-radial={id} ref={(node) => { items.current[i] = node; }} className="radial-item" aria-label={names[i]}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(id); } }}>
+          <ItemArt id={id} />
+          {id === 'gaming' && unseen > 0 && <span className="radial-dot" />}
+        </button>)}
+        <p key={center} className="radial-label" aria-live="polite">{names[center]}</p>
+        <Button data-radial-ui variant="ghost" size="icon" className="radial-close" aria-label={ru ? 'Закрыть' : 'Închide'} onClick={() => close()}><X /></Button>
+        {guide && <div data-radial-ui className="radial-guide">
+          <div className="radial-guide-hand" aria-hidden="true"><ChevronUp className="radial-guide-arrow" /><Hand /><ChevronDown className="radial-guide-arrow radial-guide-arrow-down" /></div>
+          <div className="radial-guide-card">
+            <h2>{ru ? 'Открой все функции!' : 'Descoperă toate funcțiile!'}</h2>
+            <p>{ru ? 'Проведи вверх или вниз, чтобы вращать меню. Нажми на нужный значок, чтобы открыть функцию.' : 'Glisează în sus sau în jos pentru a roti meniul. Apasă pe iconița dorită pentru a deschide funcția.'}</p>
+            <Button className="w-full" onClick={() => { markGuideDone(RADIAL_GUIDE_KEY); setGuide(false); lastTouch.current = performance.now(); }}>{ru ? 'Понятно' : 'Am înțeles'}</Button>
+          </div>
+        </div>}
+      </div>
+    </div>, document.body)}
+  </>;
+}
+
+/** Settings switch for the menu's sound effects. */
+export function MenuSoundSetting() {
+  const { lang } = useI18n();
+  const [on, setOn] = useState(true);
+  useEffect(() => {
+    const sync = () => setOn(menuSoundsEnabled());
+    sync(); window.addEventListener(MENU_SOUNDS_EVENT, sync);
+    return () => window.removeEventListener(MENU_SOUNDS_EVENT, sync);
+  }, []);
+  const label = lang === 'ru' ? 'Звуки меню на главной' : 'Sunetele meniului de pe Acasă';
+  return <label className="flex items-center justify-between gap-3 px-5 py-3.5 text-sm"><span>{label}</span><Switch aria-label={label} checked={on} onCheckedChange={setMenuSounds} /></label>;
+}

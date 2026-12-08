@@ -1,0 +1,84 @@
+/** Original procedural sounds for the Home menu: quiet, short, and only on the player's own gestures. */
+const KEY = 'exg-menu-sounds';
+export const MENU_SOUNDS_EVENT = 'exg-menu-sounds';
+
+export function menuSoundsEnabled(): boolean {
+  try { return localStorage.getItem(KEY) !== 'off'; } catch { return true; }
+}
+export function setMenuSounds(on: boolean): void {
+  try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch { /* applies to this visit */ }
+  if (!on) suspendMenuSounds();
+  window.dispatchEvent(new Event(MENU_SOUNDS_EVENT));
+}
+
+let context: AudioContext | null = null;
+let output: GainNode | null = null;
+let noise: AudioBuffer | null = null;
+let lastTick = 0;
+
+function audio(): { c: AudioContext; out: GainNode } | null {
+  if (typeof window === 'undefined' || !menuSoundsEnabled() || !window.AudioContext) return null;
+  if (!context) {
+    context = new window.AudioContext({ latencyHint: 'interactive' });
+    output = context.createGain();
+    output.gain.value = 0.16;
+    const limiter = context.createDynamicsCompressor();
+    limiter.threshold.value = -14;
+    output.connect(limiter);
+    limiter.connect(context.destination);
+    noise = context.createBuffer(1, Math.floor(context.sampleRate * 0.5), context.sampleRate);
+    const data = noise.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
+  if (context.state === 'suspended') void context.resume();
+  return { c: context, out: output! };
+}
+
+function tone(from: number, to: number, seconds: number, type: OscillatorType, level: number, delay = 0) {
+  const a = audio(); if (!a) return;
+  const t = a.c.currentTime + delay;
+  const osc = a.c.createOscillator(), gain = a.c.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(from, t);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(30, to), t + seconds);
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(level, t + 0.006);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+  osc.connect(gain); gain.connect(a.out);
+  osc.start(t); osc.stop(t + seconds + 0.02);
+}
+
+function sweep(from: number, to: number, seconds: number, level: number) {
+  const a = audio(); if (!a || !noise) return;
+  const t = a.c.currentTime;
+  const src = a.c.createBufferSource(), band = a.c.createBiquadFilter(), gain = a.c.createGain();
+  src.buffer = noise; band.type = 'bandpass'; band.Q.value = 1.4;
+  band.frequency.setValueAtTime(from, t);
+  band.frequency.exponentialRampToValueAtTime(to, t + seconds);
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(level, t + seconds * 0.35);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+  src.connect(band); band.connect(gain); gain.connect(a.out);
+  src.start(t); src.stop(t + seconds + 0.02);
+}
+
+export const menuSounds = {
+  open() { sweep(320, 3600, 0.34, 0.9); tone(220, 660, 0.3, 'sine', 0.25); },
+  close() { sweep(2800, 300, 0.26, 0.6); tone(620, 240, 0.24, 'sine', 0.22); },
+  /** Digital ratchet while the player turns the ring; pitch follows finger speed. */
+  ratchet(speed: number) {
+    const now = performance.now();
+    if (now - lastTick < 30) return;
+    lastTick = now;
+    const pitch = 900 + Math.min(1, Math.abs(speed) / 6) * 1500;
+    tone(pitch, pitch * 0.7, 0.028, 'square', 0.1);
+  },
+  /** An icon passes through the centre. */
+  click() { tone(1750, 1150, 0.05, 'triangle', 0.5); tone(3400, 2600, 0.03, 'sine', 0.18); },
+  select() { tone(660, 990, 0.09, 'triangle', 0.5); tone(990, 1480, 0.14, 'sine', 0.4, 0.07); },
+};
+
+/** Stop spending battery once the menu is closed or Home is left. */
+export function suspendMenuSounds(): void {
+  if (context && context.state === 'running') void context.suspend();
+}

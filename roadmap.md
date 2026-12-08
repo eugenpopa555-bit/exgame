@@ -1,3 +1,7 @@
+# Home semicircular menu (Dec 8)
+- [x] One four-squares floating button with cycling hint; overlay semicircle with Magazin, Gaming, FF Sensitivity, Calendar, Postări, Portofel, YouTube Music; auto-turn 3 s, swipe with inertia, neon light, original sounds with a Settings switch, first-open guide. Shop/Gaming banners, old floating buttons, wallet button in Jocuri and music button in Postări removed. Phone-sized check with a simulated signed-in player: all seven open their targets, guide stays dismissed after reload, outside tap and X close, scroll unchanged. Sounds not heard (no audio in the check); not tried on a real phone.
+- [x] Guides: calendar, calendar↔flame, post intro and feed swipe now save on Am înțeles; winners/shop walkthroughs save on Continuă.
+
 # EX SENSY BOOSTER PRO (Dec 8)
 - [x] Red-target round button at the top of Settings and in FF SENSI; black/neon-red panel with switch, movable/lockable floating button, size, transparency, Sensitivity X/Y, Drag Power, Max Drag Limit line, Drag Angle, Smoothness; autosaved per player. Seven rule tests pass; phone-sized check with a temporary player: move, lock, 150 px drag at 200% stops at limit 60, values restored after reload from Settings.
 - [x] Android: Kotlin plugin + overlay service (marker above other apps, lock/stop in notification), manifest permissions, version 1.5 (build 6). Display-only: no touch changes inside Free Fire.

@@ -21,7 +21,6 @@ import { getGamePlayCounts } from '@/lib/game-plays.functions';
 import { isGameVisible, useGameSchedules } from '@/lib/game-schedule';
 import { useAuth } from '@/lib/auth';
 import { WheelWinners } from '@/components/exg/WheelWinners';
-import { PrizeWallet } from '@/components/exg/PrizeWallet';
 import draughtsCover from '@/assets/draughts-cover.png.asset.json';
 import snowCap from '@/assets/winter-snow-cap.png';
 
@@ -55,7 +54,7 @@ function GamingCatalog() {
         <NewYearGarland />
         <BackButton />
         <h1 className="winter-heading flex-1 text-center text-2xl italic">{L('GAMING', 'ИГРЫ')}</h1>
-        {userId ? <div className="flex shrink-0 items-center gap-1"><PrizeWallet guided /><WheelWinners guided /></div> : winter ? <Snowflake className="text-secondary" aria-hidden="true" /> : <Gamepad2 className="text-primary" aria-hidden="true" />}
+        {userId ? <WheelWinners guided /> : winter ? <Snowflake className="text-secondary" aria-hidden="true" /> : <Gamepad2 className="text-primary" aria-hidden="true" />}
       </header>
       <div className="mb-6 mt-5 text-center">
         <p className="text-xs text-secondary">{winter ? 'EX GAMING · WINTERLANDS' : 'EX GAMING'}</p>
