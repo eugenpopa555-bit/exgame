@@ -904,6 +904,13 @@
       "when": 1796698873988,
       "tag": "0128_robot_levels_weekly_voucher",
       "breakpoints": true
+    },
+    {
+      "idx": 129,
+      "version": "7",
+      "when": 1796708368235,
+      "tag": "0129_sensi_profiles",
+      "breakpoints": true
     }
   ]
 }

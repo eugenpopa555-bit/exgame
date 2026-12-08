@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-export type HomeButtons = {social:boolean; calendar:boolean};
+export type HomeButtons = {social:boolean; calendar:boolean; sensi:boolean};
 const key='ex-home-buttons';
 export function readHomeButtons():HomeButtons {
-  try { const v=JSON.parse(localStorage.getItem(key) ?? '{}'); return {social:v.social===true,calendar:v.calendar===true}; } catch {return {social:false,calendar:false};}
+  try { const v=JSON.parse(localStorage.getItem(key) ?? '{}'); return {social:v.social===true,calendar:v.calendar===true,sensi:v.sensi===true}; } catch {return {social:false,calendar:false,sensi:false};}
 }
 export function useHomeButtons() {
-  const [hidden,setHidden]=useState<HomeButtons>({social:false,calendar:false});
+  const [hidden,setHidden]=useState<HomeButtons>({social:false,calendar:false,sensi:false});
   const [revealed,setRevealed]=useState(false);
   useEffect(()=>{
     const load=()=>{setHidden(readHomeButtons());setRevealed(false);};

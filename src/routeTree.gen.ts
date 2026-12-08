@@ -20,6 +20,7 @@ import { Route as MuzicaRouteImport } from './routes/muzica'
 import { Route as NotificariRouteImport } from './routes/notificari'
 import { Route as ProfilRouteImport } from './routes/profil'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as SensiRouteImport } from './routes/sensi'
 import { Route as ShopRouteImport } from './routes/shop'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SkachatRouteImport } from './routes/skachat'
@@ -114,6 +115,11 @@ const ProfilRoute = ProfilRouteImport.update({
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SensiRoute = SensiRouteImport.update({
+  id: '/sensi',
+  path: '/sensi',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ShopRoute = ShopRouteImport.update({
@@ -336,6 +342,7 @@ export interface FileRoutesByFullPath {
   '/notificari': typeof NotificariRoute
   '/profil': typeof ProfilRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/sensi': typeof SensiRoute
   '/shop': typeof ShopRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/skachat': typeof SkachatRoute
@@ -389,6 +396,7 @@ export interface FileRoutesByTo {
   '/notificari': typeof NotificariRoute
   '/profil': typeof ProfilRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/sensi': typeof SensiRoute
   '/shop': typeof ShopRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/skachat': typeof SkachatRoute
@@ -442,6 +450,7 @@ export interface FileRoutesById {
   '/notificari': typeof NotificariRoute
   '/profil': typeof ProfilRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/sensi': typeof SensiRoute
   '/shop': typeof ShopRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/skachat': typeof SkachatRoute
@@ -497,6 +506,7 @@ export interface FileRouteTypes {
     | '/notificari'
     | '/profil'
     | '/reset-password'
+    | '/sensi'
     | '/shop'
     | '/sitemap.xml'
     | '/skachat'
@@ -550,6 +560,7 @@ export interface FileRouteTypes {
     | '/notificari'
     | '/profil'
     | '/reset-password'
+    | '/sensi'
     | '/shop'
     | '/sitemap.xml'
     | '/skachat'
@@ -602,6 +613,7 @@ export interface FileRouteTypes {
     | '/notificari'
     | '/profil'
     | '/reset-password'
+    | '/sensi'
     | '/shop'
     | '/sitemap.xml'
     | '/skachat'
@@ -656,6 +668,7 @@ export interface RootRouteChildren {
   NotificariRoute: typeof NotificariRoute
   ProfilRoute: typeof ProfilRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  SensiRoute: typeof SensiRoute
   ShopRoute: typeof ShopRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SkachatRoute: typeof SkachatRoute
@@ -771,6 +784,13 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sensi': {
+      id: '/sensi'
+      path: '/sensi'
+      fullPath: '/sensi'
+      preLoaderRoute: typeof SensiRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/shop': {
@@ -1084,6 +1104,7 @@ const rootRouteChildren: RootRouteChildren = {
   NotificariRoute: NotificariRoute,
   ProfilRoute: ProfilRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  SensiRoute: SensiRoute,
   ShopRoute: ShopRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SkachatRoute: SkachatRoute,

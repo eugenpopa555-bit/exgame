@@ -14,6 +14,7 @@ import { activityStatus, activityTick, claimActivity, adminActivity, decideActiv
 import { useHomeButtons } from '@/lib/home-buttons';
 import artwork from '@/assets/activity-calendar.asset.json';
 import socialArtwork from '@/assets/social-entry.png.asset.json';
+import sensiArtwork from '@/assets/sensi-skull.png.asset.json';
 import { toast } from 'sonner';
 import { ActivityJourney } from './ActivityJourney';
 import { PrizeActions } from './PrizeActions';
@@ -35,7 +36,7 @@ export function useActivityTracker() {
 }
 export function HomeButtonSettings() {
  const {lang}=useI18n();const {hidden,save}=useHomeButtons();const L=(a:string,b:string)=>lang==='ru'?b:a;
- return <section className="space-y-4 px-5 py-4"><h3 className="text-sm">{L('Butoane pe Acasă','Кнопки на главной')}</h3>{(['social','calendar'] as const).map((kind)=><label key={kind} className="flex items-center gap-3 text-sm"><img src={kind==='calendar'?artwork.url:socialArtwork.url} alt="" className="h-10 w-10 shrink-0 object-contain"/><span className="flex-1">{L('Ascunde','Скрыть')} {kind==='calendar'?L('calendarul','календарь'):L('Știri','Новости')}</span><Switch aria-label={kind==='calendar'?L('Ascunde calendarul','Скрыть календарь'):L('Ascunde Știri','Скрыть Новости')} checked={hidden[kind]} onCheckedChange={v=>save({...hidden,[kind]:v})}/></label>)}<p className="text-sm text-destructive">{L('La activare, apasă de două ori repede pe Acasă pentru a afișa butoanele ascunse. Repetă pentru a le ascunde.','После включения дважды быстро нажми на главной, чтобы показать скрытые кнопки. Повтори, чтобы скрыть.')}</p></section>;
+ return <section className="space-y-4 px-5 py-4"><h3 className="text-sm">{L('Butoane pe Acasă','Кнопки на главной')}</h3>{(['social','calendar','sensi'] as const).map((kind)=><label key={kind} className="flex items-center gap-3 text-sm"><img src={kind==='calendar'?artwork.url:kind==='sensi'?sensiArtwork.url:socialArtwork.url} alt="" className="h-10 w-10 shrink-0 object-contain"/><span className="flex-1">{L('Ascunde','Скрыть')} {kind==='calendar'?L('calendarul','календарь'):kind==='sensi'?L('sensibilitatea','чувствительность'):L('Știri','Новости')}</span><Switch aria-label={kind==='calendar'?L('Ascunde calendarul','Скрыть календарь'):kind==='sensi'?L('Ascunde sensibilitatea','Скрыть чувствительность'):L('Ascunde Știri','Скрыть Новости')} checked={hidden[kind]} onCheckedChange={v=>save({...hidden,[kind]:v})}/></label>)}<p className="text-sm text-destructive">{L('La activare, apasă de două ori repede pe Acasă pentru a afișa butoanele ascunse. Repetă pentru a le ascunde.','После включения дважды быстро нажми на главной, чтобы показать скрытые кнопки. Повтори, чтобы скрыть.')}</p></section>;
 }
 export function ActivityEntry() {
  const {userId,profile}=useAuth(); const {lang}=useI18n(); const {hidden,revealed}=useHomeButtons();

@@ -29,6 +29,7 @@ import { useRef } from 'react';
 import { AccountSettings, SettingsLogout } from './AccountSettings';
 import { KwHistory } from './KwHistory';
 import { GameVisibilityGate } from './GameVisibilityGate';
+import { SensiEntry } from './SensiEntry';
 
 const tabs: { to: "/" | "/turneu" | "/mesaje" | "/clanuri" | "/profil"; key: Key }[] = [
   { to: "/", key: "home" },
@@ -113,6 +114,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
   if (path.startsWith("/mesaje") || path.startsWith("/kwchat/")) return <div className="chat-screen fixed inset-0 overflow-hidden">{children}</div>;
   if (path.startsWith("/turneu")) return <div className="mx-auto min-h-dvh max-w-md overflow-x-clip">{children}</div>;
   if (/^\/stiri\/(story|postare|comentarii)\//.test(path)) return <>{children}</>;
+  if (path === '/sensi') return <>{children}</>;
   if (path === '/muzica') return <div className="mx-auto min-h-dvh max-w-md">{children}</div>;
   return (
     <div className="mx-auto min-h-dvh max-w-md pb-[calc(5.5rem+env(safe-area-inset-bottom))]" onPointerUp={(e) => {
@@ -126,6 +128,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
       {children}
       <SocialEntry />
       {path === '/' && <ActivityEntry />}
+      {path === '/' && <SensiEntry />}
       <nav className="fixed inset-x-0 bottom-0 z-40 px-2.5 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         <ul className="nav-bar mx-auto grid max-w-sm grid-cols-5 rounded-2xl px-0.5 py-1">
           {tabs.map(({ to, key }) => {
