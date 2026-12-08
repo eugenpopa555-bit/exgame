@@ -1023,8 +1023,6 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 .dl-poster-play:focus-visible { outline: 3px solid var(--foreground); outline-offset: 3px; }
 
 /* Download landing effects: transform/opacity only, enabled after hydration (data-fx) */
-.dl-ffmark { letter-spacing: 0.04em; font-weight: 400; }
-.dl-ffmark-i { display: inline-block; color: var(--dl-yellow); transform: skewX(-14deg) scaleY(1.08); text-shadow: 0 0 14px color-mix(in oklch, var(--dl-yellow) 70%, transparent); }
 .dl-poster-stage { perspective: 1200px; }
 .dl-poster { transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transform-style: preserve-3d; transition: transform 0.5s cubic-bezier(.2,.8,.2,1); }
 .dl-poster[data-tilting] { transition: transform 0.08s linear; }

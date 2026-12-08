@@ -5,6 +5,7 @@ import poster from '@/assets/free-fire-poster.jpg.asset.json';
 import { useI18n } from '@/lib/i18n';
 import { DOWNLOAD_PATHS, type DownloadLang } from '@/lib/download-seo';
 import { FREE_FIRE_SITE, freeFireStoreUrl } from '@/lib/free-fire-store';
+import freeFireWordmark from '@/assets/free-fire-wordmark.png.asset.json';
 import { Embers, TypeHeading, useLandingEffects } from './landing-effects';
 
 const SAFARI_URL = 'https://exgame.app';
@@ -17,13 +18,9 @@ function Wordmark({ className = '' }: { className?: string }) {
   );
 }
 
-/** Top-bar lettering requested by the owner: FREE FIRE with a yellow I. */
+/** Top-bar wordmark: the owner's own uploaded picture, shown unchanged. */
 function FreeFireMark({ className = '' }: { className?: string }) {
-  return (
-    <span className={`dl-wordmark dl-ffmark ${className}`} aria-label="FREE FIRE">
-      FREE F<span className="dl-ffmark-i">I</span>RE
-    </span>
-  );
+  return <img src={freeFireWordmark.url} alt="FREE FIRE" width={900} height={151} decoding="async" className={`block w-auto ${className}`} />;
 }
 
 export function DownloadLanding({ lang }: { lang: DownloadLang }) {
@@ -76,7 +73,7 @@ export function DownloadLanding({ lang }: { lang: DownloadLang }) {
     <main ref={pageRef} className="dl-page min-h-dvh">
       <header className="dl-bar sticky top-0 z-30">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-5 md:h-[4.5rem] md:px-10">
-          <FreeFireMark className="text-2xl md:text-3xl" />
+          <FreeFireMark className="h-7 md:h-9" />
           <div className="flex items-center gap-3">
             <nav aria-label={ru ? 'Язык' : 'Limbă'} className="dl-lang flex items-center gap-1 rounded-full p-1">
               <Globe className="ml-1.5 h-4 w-4 opacity-70" aria-hidden />
