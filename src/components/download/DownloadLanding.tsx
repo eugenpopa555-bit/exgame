@@ -6,7 +6,7 @@ import { useI18n } from '@/lib/i18n';
 import { DOWNLOAD_PATHS, type DownloadLang } from '@/lib/download-seo';
 import { FREE_FIRE_SITE, freeFireStoreUrl } from '@/lib/free-fire-store';
 import freeFireWordmark from '@/assets/free-fire-wordmark.png.asset.json';
-import { Embers, TypeHeading, useLandingEffects } from './landing-effects';
+import { Embers, useLandingEffects } from './landing-effects';
 
 const SAFARI_URL = 'https://exgame.app';
 
@@ -119,15 +119,27 @@ export function DownloadLanding({ lang }: { lang: DownloadLang }) {
       <section id="instalare" className="dl-light relative scroll-mt-16 overflow-hidden px-5 py-12 md:px-10 md:py-20">
         <div className="dl-floor" aria-hidden><div className="dl-floor-grid" /></div>
         <div className="relative mx-auto max-w-5xl">
-          <TypeHeading
-            className="dl-heading text-center text-3xl md:text-5xl"
-            parts={[{ text: ru ? 'ВЫБЕРИ' : 'ALEGE' }, { text: ru ? 'УСТРОЙСТВО' : 'TELEFONUL', accent: true }]}
-          />
-          <p data-reveal className="dl-reveal dl-after-type mx-auto mt-4 max-w-2xl text-center text-sm leading-relaxed opacity-75 md:text-base">
-            {ru
-              ? 'EX GAME (EX GAMING) — сообщество Free Fire с кланами, турнирами, играми и чатом. Скачай APK для Android или добавь exgame.app на главный экран iPhone через Safari.'
-              : 'EX GAME (EX GAMING) este comunitatea Free Fire cu clanuri, turnee, jocuri și chat. Descarcă aplicația APK pentru Android sau adaugă exgame.app pe ecranul principal al iPhone-ului din Safari.'}
-          </p>
+          <div data-reveal className="dl-reveal dl-intro-wrap">
+            <span className="dl-slashes dl-intro-tag" aria-hidden><i /><i /><i /></span>
+            <div className="dl-intro">
+              <div className="dl-intro-panel">
+                <span className="dl-intro-glint" aria-hidden />
+                <h2 className="dl-heading relative text-3xl md:text-5xl">
+                  {ru ? 'ВЫБЕРИ' : 'ALEGE'} <span className="dl-heading-accent">{ru ? 'УСТРОЙСТВО' : 'TELEFONUL'}</span>
+                </h2>
+                <div className="dl-sweep" aria-hidden>
+                  <span className="dl-slashes"><i /><i /><i /></span>
+                  <span className="dl-sweep-bar" />
+                </div>
+                <p className="relative mx-auto mt-5 max-w-3xl text-center text-base leading-relaxed md:mt-7 md:text-xl">
+                  {ru
+                    ? 'EX GAME — сообщество Free Fire с кланами, турнирами, играми и чатом. Скачай приложение для Android или добавь его на главный экран iPhone через Safari.'
+                    : 'EX GAME este comunitatea Free Fire cu clanuri, turnee, jocuri și chat. Descarcă aplicația pentru Android sau adaug-o pe ecranul principal al iPhone-ului din Safari.'}
+                </p>
+              </div>
+            </div>
+            <span className="dl-slashes dl-intro-tag dl-intro-tag-end" aria-hidden><i /><i /><i /></span>
+          </div>
 
           <div className="dl-stage mt-10 grid gap-6 md:grid-cols-2">
             <div data-reveal className="dl-reveal dl-reveal-3d">

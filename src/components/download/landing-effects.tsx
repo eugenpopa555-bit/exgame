@@ -1,7 +1,7 @@
-import { useEffect, type ReactNode, type RefObject } from 'react';
+import { useEffect, type RefObject } from 'react';
 
 /**
- * Lightweight page effects for the public download page: scroll reveals, a typing heading,
+ * Lightweight page effects for the public download page: scroll reveals,
  * 3D pointer tilt and drifting embers. Everything animates transform/opacity only, is set up
  * after hydration and stays off for visitors who prefer reduced motion.
  */
@@ -69,39 +69,6 @@ export function useLandingEffects(rootRef: RefObject<HTMLElement | null>) {
       delete root.dataset['fx'];
     };
   }, [rootRef]);
-}
-
-type TypePart = { text: string; accent?: boolean };
-
-/** Heading whose letters type in one by one, with a moving caret, once it scrolls into view. */
-export function TypeHeading({ parts, className = '', step = 75 }: { parts: TypePart[]; className?: string; step?: number }) {
-  const full = parts.map((p) => p.text).join(' ');
-  let index = 0;
-  const total = full.replace(/ /g, '').length;
-  const nodes: ReactNode[] = [];
-  parts.forEach((part, partIndex) => {
-    if (partIndex > 0) { nodes.push(' '); index += 1; }
-    part.text.split(' ').forEach((word, wordIndex) => {
-      if (wordIndex > 0) { nodes.push(' '); index += 1; }
-      nodes.push(
-        <span key={`${partIndex}-${wordIndex}`} className={`dl-type-word${part.accent ? ' dl-heading-accent' : ''}`}>
-          {Array.from(word).map((char, charIndex) => {
-            const i = index++;
-            return (
-              <span key={charIndex} className={`dl-type-char${i === full.length - 1 ? ' dl-type-last' : ''}`} style={{ ['--i' as string]: i }}>
-                {char}
-              </span>
-            );
-          })}
-        </span>,
-      );
-    });
-  });
-  return (
-    <h2 data-reveal className={`dl-type ${className}`} style={{ ['--step' as string]: `${step}ms`, ['--total' as string]: `${(full.length) * step}ms` }} aria-label={full} data-letters={total}>
-      <span aria-hidden>{nodes}</span>
-    </h2>
-  );
 }
 
 const EMBERS = Array.from({ length: 18 }, (_, n) => ({
