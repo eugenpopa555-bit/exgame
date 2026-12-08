@@ -12,8 +12,8 @@ import { menuSounds, menuSoundsEnabled, setMenuSounds, suspendMenuSounds, MENU_S
 import { PRIZE_WALLET_OPEN, type WalletOpenRequest } from '@/lib/prize-rewards';
 import { AUTO_ROTATE_MS, IDLE_RESUME_MS, RADIAL_GUIDE_KEY, RADIAL_IDS, arcGeometry, centerIndex, isTap, releaseTarget, slotLook, slotOffset, type RadialId } from '@/lib/radial-menu';
 import launcher from '@/assets/menu-launcher.webp.asset.json';
-import shopIcon from '@/assets/menu-shop.webp.asset.json';
-import gamingIcon from '@/assets/menu-gaming.webp.asset.json';
+import shopIcon from '@/assets/menu-shop-neon.png.asset.json';
+import gamingIcon from '@/assets/menu-gaming-neon.png.asset.json';
 import sensiIcon from '@/assets/sensi-skull.png.asset.json';
 import calendarIcon from '@/assets/activity-calendar.asset.json';
 import postsIcon from '@/assets/social-entry.png.asset.json';

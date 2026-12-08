@@ -1,3 +1,7 @@
+# New menu artwork and Android installer (Dec 8)
+- [x] Use the two supplied neon pictures unchanged for Magazin and Gaming in the Home semicircular menu.
+- [x] Verified uploaded APK 1.5 (build 6), its different Android Debug signature, native features and intact CDN download; both RO/RU routes and `/Exgame.apk` use it. Builds below 6 now receive the reinstall prompt. Publishing requested for exgame.app; deployment may still be running.
+
 # Home semicircular menu (Dec 8)
 - [x] One four-squares floating button with cycling hint; overlay semicircle with Magazin, Gaming, FF Sensitivity, Calendar, Postări, Portofel, YouTube Music; auto-turn 3 s, swipe with inertia, neon light, original sounds with a Settings switch, first-open guide. Shop/Gaming banners, old floating buttons, wallet button in Jocuri and music button in Postări removed. Phone-sized check with a simulated signed-in player: all seven open their targets, guide stays dismissed after reload, outside tap and X close, scroll unchanged. Sounds not heard (no audio in the check); not tried on a real phone.
 - [x] Guides: calendar, calendar↔flame, post intro and feed swipe now save on Am înțeles; winners/shop walkthroughs save on Continuă.
@@ -5,10 +9,10 @@
 # EX SENSY BOOSTER PRO (Dec 8)
 - [x] Red-target round button at the top of Settings and in FF SENSI; black/neon-red panel with switch, movable/lockable floating button, size, transparency, Sensitivity X/Y, Drag Power, Max Drag Limit line, Drag Angle, Smoothness; autosaved per player. Seven rule tests pass; phone-sized check with a temporary player: move, lock, 150 px drag at 200% stops at limit 60, values restored after reload from Settings.
 - [x] Android: Kotlin plugin + overlay service (marker above other apps, lock/stop in notification), manifest permissions, version 1.5 (build 6). Display-only: no touch changes inside Free Fire.
-- [ ] Needs the owner: build and sign APK 1.5 on the computer holding the 1.4 signing key, test on a real phone, then publish it; until then the over-game button is absent from installed apps.
+- [ ] Needs a real-phone test of installer 1.5. It is Android-Debug-signed, so 1.4 must be uninstalled first; future in-place updates must use the same debug key.
 
 # Automatic FF SENSI phone detection (Dec 8)
-- [x] Added the top detection button and RO/RU GO window; confirmed Android/browser hardware facts fill and autosave the current profile, while FPS/touch and unknown values stay manual. Twenty tests pass; phone-sized RO/RU flows, persistence, centered opening and web build checked. Native Android compilation succeeds; physical-phone detection and a new published APK remain unverified/not published.
+- [x] Added the top detection button and RO/RU GO window; confirmed Android/browser hardware facts fill and autosave the current profile, while FPS/touch and unknown values stay manual. Twenty tests pass; phone-sized RO/RU flows, persistence, centered opening and web build checked. Native Android compilation succeeds and installer 1.5 contains PhoneInfo; physical-phone detection remains unverified.
 
 # Games: visible robot moves and faster exits (Dec 1)
 - [x] Draughts: every move slides, captured pieces fade, last move is outlined; the robot pauses like a person and shows capture chains one jump at a time (practice and prize matches). Board animation checked in a browser on a temporary page (removed); the two robot screens were not opened signed in.

@@ -52,8 +52,8 @@ export async function fetchUpdateFeed(url: string = UPDATE_FEED_URL): Promise<Up
   }
 }
 
-/** Oldest Android build with calls, microphone and camera; earlier builds were signed with a retired key and cannot be updated in place. */
-export const MIN_ANDROID_BUILD = 5;
+/** Oldest Android build signed like the current public installer; earlier builds cannot be updated in place. */
+export const MIN_ANDROID_BUILD = 6;
 
 /** True when the installed build must be removed and installed again from the download page. */
 export function needsReinstall(installedVersionCode: number): boolean {

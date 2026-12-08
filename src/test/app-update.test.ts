@@ -44,10 +44,10 @@ describe('app update feed', () => {
     expect(isNewerVersion(Number.NaN, feed)).toBe(false);
   });
 
-  it('asks builds older than 1.4 (code 5) to reinstall, and no one else', () => {
+  it('asks builds older than 1.5 (code 6) to reinstall, and no one else', () => {
     expect(needsReinstall(4)).toBe(true);
     expect(needsReinstall(1)).toBe(true);
-    expect(needsReinstall(5)).toBe(false);
+    expect(needsReinstall(5)).toBe(true);
     expect(needsReinstall(6)).toBe(false);
     expect(needsReinstall(Number.NaN)).toBe(false);
   });
