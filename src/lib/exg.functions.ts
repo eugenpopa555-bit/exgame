@@ -1002,6 +1002,43 @@ export const adminListResets = createServerFn({ method: "POST" })
     return data ?? [];
   });
 
+/** Superadmin-only: replaces a player's password with a random temporary one, shown once to the administrator. */
+export const adminTempPassword = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: { uid: string }) => ({ uid: digits(d.uid) }))
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context);
+    if (data.uid.length < 5) return { ok: false as const, error: 'not_found' as const };
+    if (!(await allowAction(`temp-password:${context.userId}`, 10, 3600))) return { ok: false as const, error: 'too_many' as const };
+    const db = await admin();
+    const { data: rows } = await db.from('profiles').select('id, ff_nickname').eq('ff_uid', data.uid).limit(2);
+    const target = rows?.length === 1 ? rows[0] : null;
+    if (!target) return { ok: false as const, error: 'not_found' as const };
+    const { data: roles } = await db.from('user_roles').select('role').eq('user_id', target.id).eq('role', 'superadmin').limit(1);
+    if (roles?.length) return { ok: false as const, error: 'protected' as const };
+    const current = await db.auth.admin.getUserById(target.id);
+    if (current.error || !current.data.user) return { ok: false as const, error: 'not_found' as const };
+    const { temporaryPassword } = await import('./password-recovery');
+    const password = temporaryPassword(crypto.getRandomValues(new Uint8Array(8)));
+    const { error } = await db.auth.admin.updateUserById(target.id, { password, app_metadata: { ...current.data.user.app_metadata, temp_password: true } });
+    if (error) return { ok: false as const, error: 'failed' as const };
+    await audit(context.userId, 'temp_password', data.uid, null);
+    return { ok: true as const, password, nickname: target.ff_nickname as string | null, uid: data.uid };
+  });
+
+/** Called by the player after choosing an own password; only clears the caller's temporary-password mark. */
+export const finishTempPassword = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const db = await admin();
+    const current = await db.auth.admin.getUserById(context.userId);
+    if (current.error || !current.data.user) throw new Error('Account unavailable');
+    if (current.data.user.app_metadata?.['temp_password'] !== true) return { ok: true as const };
+    const { error } = await db.auth.admin.updateUserById(context.userId, { app_metadata: { ...current.data.user.app_metadata, temp_password: false } });
+    if (error) throw new Error('Account unavailable');
+    return { ok: true as const };
+  });
+
 export const adminDecideReset = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((d: { id: string; approve: boolean }) => ({ id: clean(d.id, 40), approve: !!d.approve }))

@@ -28,6 +28,7 @@ import { Brand, LangSwitch } from "@/components/exg/AppFrame";
 import { btnGhost, btnSm, field } from "@/components/exg/ui";
 import { SponsorsAdmin } from "@/components/exg/SponsorsAdmin";
 import { SupportAdmin } from "@/components/exg/SupportAdmin";
+import { TempPasswordAdmin } from "@/components/exg/TempPasswordAdmin";
 import { ShopAdmin } from "@/components/exg/ShopAdmin";
 import { PurchaseHistory } from '@/components/exg/PurchaseHistory';
 import { GameScheduleAdmin } from "@/components/exg/GameScheduleAdmin";
@@ -107,7 +108,7 @@ function Admin() {
           {tab === "admin_round" && <RoundTab />}
           {tab === "admin_winners" && <WinnersTab />}
           {tab === "admin_users" && <UsersTab />}
-          {tab === "admin_resets" && <ResetsTab />}
+          {tab === "admin_resets" && <><TempPasswordAdmin /><ResetsTab /></>}
           {tab === 'admin_support' && <SupportAdmin />}
           {tab === "admin_reports" && <><ChatReportsAdmin /><SocialModeration /><ReportsTab /></>}
           {tab === "admin_rules" && <RulesTab />}

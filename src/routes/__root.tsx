@@ -1,3 +1,4 @@
+import { TempPasswordGate } from "@/components/exg/TempPasswordGate";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -160,6 +161,7 @@ function RootComponent() {
         <AuthProvider>
           <VoiceCallsProvider>
           <MusicProvider>
+          <TempPasswordGate>
           <AppStartup />
           <AppFrame>
             <Outlet />
@@ -176,6 +178,7 @@ function RootComponent() {
             <AppUpdate />
           </>}
           <UploadProgressBanner />
+          </TempPasswordGate>
           <Toaster position="top-center" />
           </MusicProvider>
           </VoiceCallsProvider>

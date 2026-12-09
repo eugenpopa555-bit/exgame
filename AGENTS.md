@@ -43,7 +43,7 @@
 - Players register and sign in with Free Fire ID + their own password (hidden synthetic email per ID; device remembers only the last ID, never the password); why: no email is collected, the ID must be unique, and accounts work on any phone.
 - Signup verifies the game identity; registered guild members synchronize automatically, captains alone register new clans; why: no typed game data or manual acceptance.
 - Clan membership comes only from service-verified game affiliation, including transfers; why: automatic membership cannot grant access from a client claim.
-- Forgotten-password recovery requires the pre-linked Telegram code; admin approval and support-ticket secrets cannot authorize password changes. Why: public IDs and screenshots do not prove ownership.
+- Self-service recovery needs the pre-linked Telegram code. Only the superadmin-checked, audited temporary-password function bypasses it, marking service-written app metadata so the root gate blocks the app until an own password is set; why: IDs and tickets do not prove ownership.
 - Global player search and friendships go through `src/lib/players.functions.ts`, returning only a public projection; friendship writes are server-only; why: no private profile data or forged requests.
 - KW (clan wars): any active member may create a request, but member requests start as `awaiting_leader` until their leader approves from Notifications; only leaders accept (+) or close; the active KW chat lives in Mesaje (`?kw=`) and is open to active members of both clans; why: leaders keep control while both clans can talk.
 - First-visit language follows the phone (`navigator.languages`: ru → RU, else RO) until the player picks one; why: no manual setup for Russian speakers.

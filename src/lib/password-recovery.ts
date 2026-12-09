@@ -22,3 +22,21 @@ export function telegramRecoveryMessage(code: string, lang: string) {
     reply_markup: { inline_keyboard: [[{ text: ru ? '📋 Скопировать код' : '📋 Copiază codul', copy_text: { text: code } }]] },
   };
 }
+
+/** Characters that cannot be confused when read aloud or typed (no 0/O, 1/I/L). */
+const TEMP_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+export const TEMP_PASSWORD_LENGTH = 8;
+export const NEW_PASSWORD_MIN = 6;
+
+/** Builds the administrator-issued temporary password from caller-supplied random bytes. */
+export function temporaryPassword(bytes: Uint8Array): string {
+  if (bytes.length < TEMP_PASSWORD_LENGTH) throw new Error('Not enough randomness');
+  let out = '';
+  for (let i = 0; i < TEMP_PASSWORD_LENGTH; i++) out += TEMP_ALPHABET[(bytes[i] ?? 0) % TEMP_ALPHABET.length];
+  return out;
+}
+
+/** True while the signed-in account still uses a password chosen by the administrator. */
+export function needsOwnPassword(appMetadata: Record<string, unknown> | null | undefined): boolean {
+  return appMetadata?.['temp_password'] === true;
+}
