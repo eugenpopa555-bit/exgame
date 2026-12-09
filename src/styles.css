@@ -814,7 +814,7 @@ body:has(.social-fullscreen) .ff-player-overlay { z-index:150; }
 body:has(.chat-screen) .winter-atmosphere { display: none; }
 .chat-screen .dm-bubble { overflow-wrap: anywhere; }
 .chat-message-menu { background: var(--card); color: var(--card-foreground); }
-.dm-unread { margin-right:.75rem; min-width:1.5rem; height:1.5rem; display:grid; place-items:center; border-radius:999px; background:var(--primary); color:var(--primary-foreground); font-size:.75rem; font-weight:700; padding:0 .4rem; }
+.dm-unread { margin-right:.25rem; min-width:1.5rem; height:1.5rem; display:grid; place-items:center; border-radius:999px; background:var(--destructive); color:var(--destructive-foreground); font-size:.75rem; font-weight:700; padding:0 .3rem; box-shadow:0 0 0 2px var(--background); }
 .dm-menu-btn { display:flex; align-items:center; gap:.75rem; width:100%; padding:.85rem 1rem; border-radius:.75rem; border:1px solid var(--border); background:var(--background); font-weight:600; text-align:left; }
 
 /* Native keyboard stays below the shared composer on Safari and Android. */

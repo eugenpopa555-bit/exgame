@@ -10,6 +10,7 @@ import { useCallHistory, CallRow } from './CallHistory';
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { checkedRead } from '@/lib/checked-read';
+import { compareInbox } from '@/lib/dm-inbox-order';
 import { ReadFailure } from './ReadFailure';
 import { useI18n } from "@/lib/i18n";
 import { StoredAvatar } from "./Img";
@@ -87,7 +88,8 @@ export function DmInbox({ archived = false }: { archived?: boolean }) {
   if (q.isPending || prefs.isPending) return <p className="p-6 text-center text-muted-foreground">…</p>;
   if ((q.isError && !q.data) || (prefs.isError && !prefs.data)) return <ReadFailure onRetry={() => Promise.all([q.refetch(), prefs.refetch()])}/>;
   if (!q.data?.length) return <p className="p-6 text-center text-sm text-muted-foreground">{w.empty}</p>;
-  const list = q.data.filter(r => { const p = prefs.data?.find(p => p.peer_id === r.peer_id); return archived ? !!p?.archived : !p?.archived && !p?.hidden; }).sort((a,b) => Number(!!prefs.data?.find(p => p.peer_id === b.peer_id)?.favorite) - Number(!!prefs.data?.find(p => p.peer_id === a.peer_id)?.favorite));
+  const favorites = new Set(prefs.data?.filter(p => p.favorite).map(p => p.peer_id));
+  const list = q.data.filter(r => { const p = prefs.data?.find(p => p.peer_id === r.peer_id); return archived ? !!p?.archived : !p?.archived && !p?.hidden; }).sort((a,b) => compareInbox(a, b, favorites));
   const ru = lang === 'ru';
   return (<>
     {(q.isError || prefs.isError) && <ReadFailure onRetry={() => Promise.all([q.refetch(), prefs.refetch()])}/>}
@@ -107,7 +109,7 @@ export function DmInbox({ archived = false }: { archived?: boolean }) {
               }
               right={<div className="flex shrink-0 items-center gap-1">
                 {prefs.data?.find(p => p.peer_id === r.peer_id)?.favorite && <Star size={16} className="fill-gold text-gold" />}
-                {!!Number(r.unread) && <span className="dm-unread">{Number(r.unread)}</span>}
+                {!!Number(r.unread) && <span className="dm-unread" role="status" aria-label={ru ? `${r.unread} непрочитанных сообщений` : `${r.unread} mesaje necitite`}>{Number(r.unread) > 99 ? "99+" : Number(r.unread)}</span>}
                 <DropdownMenu modal={false}><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={ru?'Действия чата':'Opțiuni chat'}><MoreVertical /></Button></DropdownMenuTrigger><DropdownMenuContent side="bottom" align="end">
                   <DropdownMenuItem onSelect={() => void change(r.peer_id, archived ? 'restore' : 'archive')}><Archive />{archived ? (ru?'Разархивировать':'Dezarhivează') : (ru?'Архивировать':'Arhivează')}</DropdownMenuItem>
                   {!archived && <DropdownMenuItem onSelect={() => void change(r.peer_id,'favorite')}><Star />{prefs.data?.find(p => p.peer_id === r.peer_id)?.favorite ? (ru?'Убрать ★':'Scoate ★') : (ru?'В избранное ★':'Favorit ★')}</DropdownMenuItem>}
