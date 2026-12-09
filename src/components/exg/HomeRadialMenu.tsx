@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from '@tanstack/react-router';
 import { ChevronDown, ChevronUp, Hand, Music2, Wallet, X } from 'lucide-react';
@@ -31,11 +31,18 @@ const NAMES: Record<RadialId, [string, string]> = {
 };
 const COUNT = RADIAL_IDS.length;
 const ICON = 68;
+// The name that rides the rail, repeated so it never runs out while it travels.
+const TRAIN_UNITS = 40;
+const TRAIN = Array.from({ length: TRAIN_UNITS }, () => 'EX\u00A0GAME\u00A0\u00A0✦\u00A0\u00A0').join('');
+const TRAIN_SPEED = 0.032;
+const ART: Partial<Record<RadialId, string>> = { shop: shopIcon.url, gaming: gamingIcon.url, sensi: sensiIcon.url, calendar: calendarIcon.url, posts: postsIcon.url };
+/** The crystal glint follows the artwork's own outline; glass tiles and the round photo use their shape instead. */
+const shineStyle = (id: RadialId, i: number): CSSProperties => ({ '--radial-shine-delay': `${-i * 0.55}s`, ...(ART[id] && id !== 'posts' ? { '--radial-mask': `url(${ART[id]})` } : {}) } as CSSProperties);
 
 function ItemArt({ id }: { id: RadialId }) {
   if (id === 'wallet') return <span className="radial-glass radial-glass-gold"><Wallet /></span>;
   if (id === 'music') return <span className="radial-glass radial-glass-red"><Music2 /></span>;
-  const src = id === 'shop' ? shopIcon.url : id === 'gaming' ? gamingIcon.url : id === 'sensi' ? sensiIcon.url : id === 'calendar' ? calendarIcon.url : postsIcon.url;
+  const src = ART[id] ?? postsIcon.url;
   return <img src={src} alt="" draggable={false} width={ICON} height={ICON} className={id === 'posts' ? 'radial-art-round' : ''} />;
 }
 
@@ -56,6 +63,8 @@ export function HomeRadialMenu() {
   const items = useRef<(HTMLButtonElement | null)[]>([]);
   const arc = useRef<SVGPathElement>(null);
   const arcGlow = useRef<SVGPathElement>(null);
+  const arcRail = useRef<SVGPathElement>(null);
+  const train = useRef<SVGTextPathElement>(null);
   const light = useRef<SVGCircleElement>(null);
   const halo = useRef<SVGCircleElement>(null);
   const pos = useRef(0);
@@ -90,6 +99,7 @@ export function HomeRadialMenu() {
     const g = arcGeometry(el.clientWidth, el.clientHeight);
     arc.current?.setAttribute('d', g.path);
     arcGlow.current?.setAttribute('d', g.path);
+    arcRail.current?.setAttribute('d', g.path);
     const p = pos.current;
     RADIAL_IDS.forEach((_, i) => {
       const node = items.current[i]; if (!node) return;
@@ -181,6 +191,24 @@ export function HomeRadialMenu() {
     return () => { window.clearInterval(auto); window.removeEventListener('resize', draw); window.removeEventListener('keydown', key); cancelAnimationFrame(frame.current); tween.current = null; drag.current = null; };
   }, [open, guide, draw, glide, close]);
 
+  // The name travels along the rail like a train for as long as the menu is open.
+  useEffect(() => {
+    if (!open) return;
+    const node = train.current; if (!node) return;
+    let period = 0, raf = 0, alive = true;
+    const measure = () => { if (alive) period = node.getComputedTextLength() / TRAIN_UNITS; };
+    measure();
+    void document.fonts.ready.then(measure);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return () => { alive = false; };
+    const start = performance.now();
+    const tick = (now: number) => {
+      if (period > 0) node.setAttribute('startOffset', String(-(((now - start) * TRAIN_SPEED) % period)));
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => { alive = false; cancelAnimationFrame(raf); };
+  }, [open]);
+
   useEffect(() => () => suspendMenuSounds(), []);
 
   const names = useMemo(() => RADIAL_IDS.map((id) => NAMES[id][ru ? 1 : 0]), [ru]);
@@ -235,7 +263,7 @@ export function HomeRadialMenu() {
   return <>
     {at && view && <div ref={holder} className={`radial-launcher ${open ? 'is-open' : ''} ${dragging ? 'is-dragging' : ''} ${at.x + size / 2 < view.w / 2 ? 'is-left' : ''}`} style={{ transform: `translate3d(${at.x}px, ${at.y}px, 0)` }}>
       {!open && !dragging && <span key={`hint-${hint}`} className="radial-hint" aria-hidden="true">{names[hint]}</span>}
-      <button key={`drop-${dropped}`} type="button" className={`radial-launcher-button ${dropped ? 'is-dropped' : ''}`} style={{ width: size, height: size }} aria-label={ru ? 'Меню функций' : 'Meniul funcțiilor'} aria-expanded={open}
+      <button key={`drop-${dropped}`} type="button" className={`radial-launcher-button radial-shine ${dropped ? 'is-dropped' : ''}`} style={{ width: size, height: size, '--radial-mask': `url(${launcher.url})` } as CSSProperties} aria-label={ru ? 'Меню функций' : 'Meniul funcțiilor'} aria-expanded={open}
         onClick={() => { if (skipClick.current) { skipClick.current = false; return; } openMenu(); }}
         onPointerDown={(e) => {
           if (e.button !== 0 || !e.isPrimary) return;
@@ -268,9 +296,11 @@ export function HomeRadialMenu() {
           <circle ref={halo} r="78" fill="url(#radial-halo)" />
           <path ref={arcGlow} className="radial-arc-glow" fill="none" stroke="url(#radial-line)" />
           <path ref={arc} className="radial-arc-line" fill="none" stroke="url(#radial-line)" />
+          <path ref={arcRail} id="radial-rail" className="radial-arc-rail" fill="none" />
+          <text className="radial-arc-text" dy="0.36em"><textPath ref={train} href="#radial-rail" startOffset="0">{TRAIN}</textPath></text>
           <circle ref={light} r="8" fill="url(#radial-spot)" />
         </svg>
-        {RADIAL_IDS.map((id, i) => <button key={id} type="button" data-radial={id} ref={(node) => { items.current[i] = node; }} className="radial-item" aria-label={names[i]}
+        {RADIAL_IDS.map((id, i) => <button key={id} type="button" data-radial={id} ref={(node) => { items.current[i] = node; }} className={`radial-item radial-shine ${id === 'posts' ? 'radial-shine-round' : ART[id] ? '' : 'radial-shine-tile'}`} style={shineStyle(id, i)} aria-label={names[i]}
           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(id); } }}>
           <ItemArt id={id} />
           {id === 'gaming' && unseen > 0 && <span className="radial-dot" />}
