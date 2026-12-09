@@ -19,8 +19,8 @@ export function AppUpdateGate({ children }: { children: ReactNode }) {
   const version = status.feed?.versionName ?? '';
   const url = status.feed?.apkUrl ?? encodeURI(`https://exgame.app${DOWNLOAD_PATHS[ru ? 'ru' : 'ro']}`);
   const steps = ru
-    ? ['Нажми «Скачать обновление» и дождись загрузки файла.', 'Удали старое приложение EX GAMING с телефона.', 'Открой скачанный файл Exgame.apk и установи его.', 'Войди со своим ID и паролем — аккаунт и выигрыши сохраняются.']
-    : ['Apasă „Descarcă update” și așteaptă să se descarce fișierul.', 'Șterge aplicația veche EX GAMING de pe telefon.', 'Deschide fișierul descărcat Exgame.apk și instalează-l.', 'Intră cu ID-ul și parola ta — contul și câștigurile rămân.'];
+    ? ['Нажми «Скачать обновление» и дождись загрузки файла.', 'Открой скачанный файл Exgame.apk и нажми «Обновить» — новая версия ставится поверх старой.', 'Если телефон пишет «Приложение не установлено», удали старое приложение EX GAMING и установи файл ещё раз.', 'Открой EX GAMING — аккаунт и выигрыши сохраняются.']
+    : ['Apasă „Descarcă update” și așteaptă să se descarce fișierul.', 'Deschide fișierul descărcat Exgame.apk și apasă „Actualizează” — versiunea nouă se pune peste cea veche.', 'Dacă telefonul scrie „Aplicația nu a fost instalată”, șterge aplicația veche EX GAMING și instalează fișierul din nou.', 'Deschide EX GAMING — contul și câștigurile rămân.'];
 
   return (
     <div className="update-gate fixed inset-0 z-[200] flex items-center justify-center overflow-y-auto bg-background px-5 py-8" role="alertdialog" aria-modal="true" aria-labelledby="update-gate-title">
