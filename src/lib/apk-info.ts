@@ -108,3 +108,8 @@ export const APK_BUCKET = 'app-releases';
 export const APK_PATH = /^android\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.apk$/;
 export const APK_MIME = 'application/vnd.android.package-archive';
 export const APK_MAX_BYTES = 300 * 1024 * 1024;
+
+/** An APK is a zip archive; phones often rename the file or hide its type, so the content decides, not the name. */
+export function looksLikeApk(head: Uint8Array, size: number): boolean {
+  return size >= 1_000_000 && size <= APK_MAX_BYTES && head.length >= 4 && head[0] === 0x50 && head[1] === 0x4b && head[2] === 0x03 && head[3] === 0x04;
+}

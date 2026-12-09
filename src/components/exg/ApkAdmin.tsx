@@ -5,7 +5,7 @@ import { useServerFn } from '@tanstack/react-start';
 import { Download, Smartphone, Trash2, UploadCloud } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { fmtDate } from '@/lib/data';
-import { APK_BUCKET, APK_MAX_BYTES, APK_MIME, readApkInfo, validRelease } from '@/lib/apk-info';
+import { APK_BUCKET, APK_MAX_BYTES, APK_MIME, looksLikeApk, readApkInfo, validRelease } from '@/lib/apk-info';
 import { apkReleasePublish, apkReleaseRemove, apkReleaseStatus } from '@/lib/apk-release.functions';
 import { resumableUpload } from '@/lib/resumable-upload';
 import { btn, btnGhost, btnSm, field } from '@/components/exg/ui';
@@ -34,8 +34,12 @@ export function ApkAdmin() {
   async function pick(next: File | null) {
     setFile(null); setDetected(false); setName(''); setCode('');
     if (!next) return;
-    if (!/\.apk( \d+)?$/i.test(next.name) || next.size > APK_MAX_BYTES || next.size < 1_000_000) {
-      toast.error(ru ? 'Выбери файл APK до 300 МБ.' : 'Alege un fișier APK de cel mult 300 MB.'); return;
+    // Phones rename APKs or hide their type, so the file is recognised by its content, not its name.
+    const head = new Uint8Array(await next.slice(0, 4).arrayBuffer().catch(() => new ArrayBuffer(0)));
+    if (!looksLikeApk(head, next.size)) {
+      toast.error(next.size > APK_MAX_BYTES ? (ru ? 'Файл больше 300 МБ.' : 'Fișierul are peste 300 MB.') : (ru ? 'Этот файл не APK. Выбери APK из Android Studio.' : 'Fișierul acesta nu este un APK. Alege APK-ul făcut în Android Studio.'));
+      if (input.current) input.current.value = '';
+      return;
     }
     const info = await readApkInfo(next);
     if (info?.packageName && info.packageName !== APP_PACKAGE) { toast.error(ru ? 'Это APK другого приложения, не EX GAMING.' : 'Acesta este APK-ul altei aplicații, nu EX GAMING.'); return; }
@@ -101,7 +105,7 @@ export function ApkAdmin() {
       </div>
 
       <div className="space-y-3">
-        <input ref={input} type="file" accept=".apk,application/vnd.android.package-archive" className="sr-only" id="apk-file" disabled={busy} onChange={(e) => void pick(e.target.files?.[0] ?? null)} />
+        <input ref={input} type="file" className="sr-only" id="apk-file" disabled={busy} onChange={(e) => void pick(e.target.files?.[0] ?? null)} />
         <label htmlFor="apk-file" className={`flex cursor-pointer flex-col items-center gap-1 rounded-xl border border-dashed px-4 py-5 text-center text-sm ${file ? 'border-primary bg-primary/10' : 'border-border'} ${busy ? 'pointer-events-none opacity-60' : ''}`}>
           <UploadCloud className="h-6 w-6 text-primary" />
           <span className="max-w-full truncate font-semibold">{file ? file.name : ru ? 'Выбрать файл APK' : 'Alege fișierul APK'}</span>

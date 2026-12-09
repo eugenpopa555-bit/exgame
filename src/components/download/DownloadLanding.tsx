@@ -8,6 +8,7 @@ import { DOWNLOAD_PATHS, type DownloadLang } from '@/lib/download-seo';
 import { FREE_FIRE_SITE, freeFireStoreUrl } from '@/lib/free-fire-store';
 import freeFireWordmark from '@/assets/free-fire-wordmark.png.asset.json';
 import { Embers, useLandingEffects } from './landing-effects';
+import { chromeIntentUrl, inAppBrowser } from '@/lib/in-app-browser';
 
 const SAFARI_URL = 'https://exgame.app';
 
@@ -40,6 +41,16 @@ export function DownloadLanding({ lang }: { lang: DownloadLang }) {
     const frame = requestAnimationFrame(() => { document.documentElement.lang = lang; });
     return () => cancelAnimationFrame(frame);
   }, [lang, appLang]);
+
+  // Instagram, TikTok and similar apps open links in their own browser, which cannot save an APK.
+  const [hostApp, setHostApp] = useState<string | null>(null);
+  const [android, setAndroid] = useState(false);
+  const [pageCopied, setPageCopied] = useState(false);
+  useEffect(() => { setHostApp(inAppBrowser(navigator.userAgent)); setAndroid(/Android/i.test(navigator.userAgent)); }, []);
+  const pageUrl = `https://exgame.app${DOWNLOAD_PATHS[lang]}`;
+  const copyPage = async () => {
+    try { await navigator.clipboard.writeText(pageUrl); setPageCopied(true); setTimeout(() => setPageCopied(false), 2000); } catch { setPageCopied(false); }
+  };
 
   const copyLink = async () => {
     try {
@@ -201,7 +212,17 @@ export function DownloadLanding({ lang }: { lang: DownloadLang }) {
                   ))}
                 </ol>
               </div>
-              <a href="/Exgame.apk" download="Exgame.apk" className="dl-cta dl-shine mt-8 flex h-13 w-full items-center justify-center gap-2 py-3.5 text-base">
+              {hostApp && <div role="note" className="mt-6 rounded-xl border border-amber-400/50 bg-amber-400/10 p-3 text-sm">
+                <p className="font-semibold">{ru ? `Ты открыл страницу внутри ${hostApp}` : `Ai deschis pagina în ${hostApp}`}</p>
+                <p className="mt-1 opacity-80">{ru ? 'Здесь файл не скачивается. Открой страницу в Chrome и нажми кнопку ещё раз.' : 'Aici fișierul nu se descarcă. Deschide pagina în Chrome și apasă din nou butonul.'}</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {android && <a href={chromeIntentUrl(pageUrl)} className="dl-cta flex h-10 flex-1 items-center justify-center gap-2 px-3 text-sm"><Globe className="h-4 w-4" />{ru ? 'Открыть в Chrome' : 'Deschide în Chrome'}</a>}
+                  <button type="button" onClick={() => void copyPage()} className="flex h-10 flex-1 items-center justify-center gap-2 rounded-lg border border-white/25 px-3 text-sm">
+                    {pageCopied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}{pageCopied ? (ru ? 'Скопировано' : 'Copiat') : (ru ? 'Скопировать ссылку' : 'Copiază linkul')}
+                  </button>
+                </div>
+              </div>}
+              <a href="/Exgame.apk" download="Exgame.apk" className="dl-cta dl-shine mt-4 flex h-13 w-full items-center justify-center gap-2 py-3.5 text-base">
                 <Download className="h-5 w-5" />
                 {ru ? 'Скачать для Android (APK)' : 'Descarcă pentru Android (APK)'}
               </a>
