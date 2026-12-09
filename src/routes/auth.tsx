@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Download, Headset } from "lucide-react";
+import { Headset } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
@@ -13,7 +13,6 @@ import { btn, field } from "@/components/exg/ui";
 import { Button } from "@/components/ui/button";
 import { defaultAvatarUrl, type AvatarChoice } from "@/lib/default-avatars";
 import { takeRecoveryCodeIntent } from "@/lib/account-scan";
-import { useAppUpdate } from "@/lib/use-app-update";
 
 const REGIONS = ["EU", "IND", "BR", "SG", "RU", "ID", "TW", "US", "VN", "TH", "ME", "PK", "CIS", "BD", "NA", "SAC"];
 
@@ -36,7 +35,6 @@ export const Route = createFileRoute("/auth")({
 
 function AuthPage() {
   const { t, lang } = useI18n();
-  const appUpdate = useAppUpdate();
   const { userId } = useAuth();
   const { next } = Route.useSearch();
   const navigate = useNavigate();
@@ -262,13 +260,6 @@ function AuthPage() {
             <p className="text-center text-xs text-muted-foreground">{t("noGarena")}</p>
           </form>
         )}
-        {appUpdate.data && !appUpdate.data.native && <Link
-          to="/descarca"
-          className="mx-auto mt-5 inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-sm font-semibold text-secondary transition-colors hover:border-primary/60 hover:text-foreground"
-        >
-          <Download className="h-4 w-4" />
-          {ru ? "Скачать приложение EX GAMING" : "Descarcă aplicația EX GAMING"}{appUpdate.data.feed ? ` · ${appUpdate.data.feed.versionName}` : ""}
-        </Link>}
       </main>
     </div>
   );
