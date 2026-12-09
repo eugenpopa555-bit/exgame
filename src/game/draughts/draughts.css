@@ -110,11 +110,10 @@
 .draughts-mode-option.diamonds-option { color:var(--gold); border-color:var(--gold); opacity:.65; }
 .draughts-history-invites { position:absolute; bottom:8px; left:12px; z-index:2; }
 .draughts-match { overscroll-behavior:none; }
-.draughts-match .draughts-board-stage { height:calc(100% - var(--draughts-controls-height)); flex:none; gap:8px; padding:max(4px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left)); }
-.draughts-match .draughts-board { width:min(calc(100dvh - env(safe-area-inset-top) - var(--draughts-controls-height) - 8px),calc(100vw - 116px - env(safe-area-inset-left) - env(safe-area-inset-right))); border-width:4px; contain:layout paint; }
-.draughts-match-close { position:absolute; right:max(12px,env(safe-area-inset-right)); bottom:calc(6px + env(safe-area-inset-bottom)); z-index:5; min-width:112px; height:44px; gap:8px; padding:0 14px; border:1px solid var(--secondary); border-radius:10px; background:var(--background); color:var(--foreground); }
+.draughts-match .draughts-board-stage { height:100%; flex:none; gap:8px; padding:max(4px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left)); }
+.draughts-match .draughts-board { width:min(calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 12px),calc(100vw - 116px - env(safe-area-inset-left) - env(safe-area-inset-right))); border-width:4px; contain:layout paint; }
+.draughts-match-close { position:absolute; right:max(12px,env(safe-area-inset-right)); bottom:calc(6px + env(safe-area-inset-bottom)); z-index:5; width:auto; min-width:46px; height:44px; gap:6px; padding:0 12px; border:1px solid var(--secondary); border-radius:10px; background:var(--background); color:var(--foreground); }
 .draughts-match-close svg { width:20px; height:20px; }
-.draughts-match::after { content:""; position:absolute; inset:auto 0 0; height:var(--draughts-controls-height); background:var(--background); border-top:1px solid var(--border); pointer-events:none; }
 .draughts-result-dialog { animation:none; padding-bottom:72px; max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px); }
 .draughts-result-dialog > button:last-child { top:auto; bottom:12px; right:16px; width:44px; height:44px; display:grid; place-items:center; border:1px solid var(--border); border-radius:10px; background:var(--muted); opacity:1; }
 .draughts-result-dialog > button:last-child svg { width:20px; height:20px; }
@@ -176,3 +175,28 @@
 .draughts-match-close:focus-visible { outline:2px solid var(--secondary); outline-offset:3px; }
 .draughts-screen.winter-app .draughts-header-tools .kw-room-iconbtn,
 .draughts-screen.winter-app .draughts-match-close { border-top:2px solid color-mix(in oklab,var(--foreground) 80%,var(--secondary)); }
+
+/* The board uses the whole height; Exit floats alone in the corner beside it. Only screens too square for that keep a bottom strip. */
+@media(max-aspect-ratio:16/9),(max-width:600px) { .draughts-match-close { width:46px; padding:0; } .draughts-match-close span { display:none; } }
+@media(max-aspect-ratio:3/2) {
+  .draughts-match .draughts-board-stage { height:calc(100% - var(--draughts-controls-height)); }
+  .draughts-match .draughts-board { width:min(calc(100dvh - env(safe-area-inset-top) - var(--draughts-controls-height) - 8px),calc(100vw - 116px - env(safe-area-inset-left) - env(safe-area-inset-right))); }
+  .draughts-match-close { width:auto; padding:0 12px; } .draughts-match-close span { display:inline; }
+}
+
+/* Move control setting (swipe / tap), top corner beside the board. */
+.draughts-control { position:absolute; top:calc(6px + env(safe-area-inset-top)); right:max(12px,env(safe-area-inset-right)); z-index:5; display:flex; gap:2px; padding:2px; border:1px solid color-mix(in oklab,var(--secondary) 65%,var(--border)); border-radius:12px; background:linear-gradient(145deg,color-mix(in oklab,var(--secondary) 24%,var(--card)),var(--background) 70%); box-shadow:inset 0 1px 0 color-mix(in oklab,var(--foreground) 35%,transparent),0 3px 10px color-mix(in oklab,var(--background) 75%,transparent); touch-action:manipulation; }
+.draughts-control button { display:flex; align-items:center; justify-content:center; gap:5px; min-width:40px; height:36px; padding:0 9px; border-radius:9px; color:var(--muted-foreground); font-size:11px; font-weight:600; }
+.draughts-control button svg { width:18px; height:18px; flex-shrink:0; }
+.draughts-control button[aria-checked=true] { background:var(--secondary); color:var(--secondary-foreground); }
+.draughts-control button:focus-visible { outline:2px solid var(--secondary); outline-offset:2px; }
+@media(max-width:760px) { .draughts-control button[aria-checked=false] span { display:none; } .draughts-control button { font-size:10px; padding:0 7px; } }
+@media(max-aspect-ratio:3/2) { .draughts-control button span { display:none; } }
+
+/* Pieces that can move are ringed; a dragged piece lifts under the finger. */
+.draughts-board .checker-cell.movable:not(.selected) .checker-piece { box-shadow:var(--checker-piece-shadow),0 0 0 2px color-mix(in oklab,var(--gold) 70%,transparent); }
+.draughts-board .checker-cell.selected .checker-piece { transform:scale(1.08); }
+.draughts-board.swipe-control .checker-cell.movable { cursor:grab; }
+.draughts-board .checker-cell.target::after { box-shadow:0 0 0 4px color-mix(in oklab,var(--gold) 30%,transparent); animation:checker-target 1s ease-in-out infinite alternate; }
+@keyframes checker-target { from { transform:scale(.8); opacity:.75; } to { transform:scale(1.1); opacity:1; } }
+@media(prefers-reduced-motion:reduce) { .draughts-board .checker-cell.target::after { animation:none; } }

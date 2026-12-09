@@ -16,6 +16,7 @@ import cover from '@/assets/draughts-cover.png.asset.json';
 import { DraughtsAdminAssist } from './DraughtsAdminAssist';
 import { DraughtsMatchBoard } from './DraughtsMatchBoard';
 import { DraughtsExitDialog } from './DraughtsExitDialog';
+import { DraughtsControlToggle } from './DraughtsControlToggle';
 import { draughtsExitPolicy } from '@/lib/draughts-exit';
 
 const clock = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
@@ -46,7 +47,9 @@ export function DraughtsBotGame({ onBack, onHome, startLevel }: { onBack: () => 
     // A level picked on the entry screen starts a new practice game at once.
     if (startLevel) setSession({ ...newBotSession(), started: true });
     else try {
-      setSession(parseBotSession(sessionStorage.getItem(botSessionKey(userId))) ?? newBotSession());
+      // A game that already ended is not reopened: entering shows the level choice.
+      const saved = parseBotSession(sessionStorage.getItem(botSessionKey(userId)));
+      setSession(saved && !saved.state.winner ? saved : newBotSession());
       setLevel(parseDraughtsLevel(sessionStorage.getItem(`${botSessionKey(userId)}:level`)));
     } catch { setSession(newBotSession()); }
     setLoaded(true);
@@ -116,6 +119,9 @@ export function DraughtsBotGame({ onBack, onHome, startLevel }: { onBack: () => 
     if (move) setSession(current => ({ ...current, state: applyDraughtsMove(current.state, move.from, move.to) }));
     else setSelected(moves.some(m => m.from === n) ? n : null);
   }, [myTurn, moves, selected]);
+  const swipe = useCallback((move: CheckerMove) => {
+    if (myTurn) setSession(current => current.state === state ? { ...current, state: applyDraughtsMove(current.state, move.from, move.to) } : current);
+  }, [myTurn, state]);
   const reset = () => { setError(false); setSelected(null); setSession(newBotSession()); };
   // Rematch: a new practice game at the same level, without passing through the entry screen.
   const rematch = () => { setError(false); setSelected(null); setResultOpen(false); setSession({ ...newBotSession(), started: true }); };
@@ -138,18 +144,19 @@ export function DraughtsBotGame({ onBack, onHome, startLevel }: { onBack: () => 
       </div>
     </header>}
     {isAdmin && <div className={started ? 'draughts-practice-assist' : 'draughts-lobby-assist'}><DraughtsAdminAssist key={userId} state={state} started={started} onHint={onHint}/></div>}
+    {started && <DraughtsControlToggle/>}
     {!started ? <section className="draughts-lobby">
       <aside className="draughts-lobby-left"><div className="kw-room-panel draughts-description"><h2 className="font-display">EX · {L('ROBOT EXPERT', 'РОБОТ ЭКСПЕРТ')}</h2><img src={cover.url} alt={L('Dame rusești', 'Русские шашки')} width={1254} height={1254}/><h3 className="font-semibold text-gold">{level === 'easy' ? L('DIFICULTATE · UȘOR', 'СЛОЖНОСТЬ · ЛЕГКО') : L('DIFICULTATE · GREU', 'СЛОЖНОСТЬ · ТРУДНО')}</h3><p>{L('Albele încep. Captura este obligatorie, inclusiv înapoi. Continuă captura cu aceeași piesă. Damca merge pe diagonale libere. 10 minute pentru fiecare. DEMO gratuit, fără diamante sau premii.', 'Белые начинают. Взятие обязательно, в том числе назад. Продолжай взятие той же шашкой. Дамка ходит по свободным диагоналям. По 10 минут каждому. Бесплатное ДЕМО, без алмазов и призов.')}</p></div></aside>
       <section className="draughts-lobby-right"><div className="kw-room-panel draughts-seats"><div className="draughts-roster-heading"><span className="flex items-center gap-2"><Bot/>1 VS 1</span><span className="truncate text-secondary">{L('DEMO · FĂRĂ PREMII', 'ДЕМО · БЕЗ ПРИЗОВ')}</span></div><div className="draughts-seat-grid"><div className="kw-room-slot kw-room-slot-filled min-w-0"><span className="truncate">{profile?.ff_nickname ?? 'EX'} ★</span></div><div className="kw-room-slot kw-room-slot-filled min-w-0 gap-2"><Bot className="shrink-0"/><span className="truncate">EX ROBOT</span><span>✓</span></div></div><DraughtsLevelChoice level={level} onChange={setLevel}/></div><div className="draughts-lobby-actions"><Button variant="ghost" className="kw-room-start draughts-start" onClick={() => setSession(current => ({ ...current, started: true }))}><Play/>START</Button></div></section>
     </section> : <>
       <section className="draughts-board-stage">
         <aside className={`checker-player ${myTurn ? 'active' : ''}`}><StoredAvatar bucket="avatars" path={profile?.avatar_url} fallback={profile?.ff_nickname ?? 'EX'} className="h-14 w-14 rounded-md"/><b>{profile?.ff_nickname ?? 'EX'}</b><span className="text-xs text-muted-foreground">{L('ALBE', 'БЕЛЫЕ')}</span><span className="checker-clock">{clock(session.whiteMs)}</span>{state.winner === 'white' && <Crown className="text-gold"/>}<p role="status" className="checker-match-status">{status}</p>{error && <Button variant="outline" size="icon" title={L('Reîncearcă', 'Повторить')} aria-label={L('Reîncearcă', 'Повторить')} onClick={() => { setError(false); setRetry(v => v + 1); }}><RotateCcw/></Button>}{state.winner && <Button variant="outline" size="icon" title={L('Revanșă', 'Реванш')} aria-label={L('Revanșă', 'Реванш')} onClick={rematch}><RotateCcw/></Button>}</aside>
-        <DraughtsMatchBoard state={state} moves={moves} selected={selected} enabled={myTurn} hint={hint} label={L('Tabla de dame', 'Шашечная доска')} onSelect={play}/>
+        <DraughtsMatchBoard state={state} moves={moves} selected={selected} enabled={myTurn} hint={hint} label={L('Tabla de dame', 'Шашечная доска')} onSelect={play} onMove={swipe}/>
         <aside className={`checker-player ${thinking ? 'active' : ''}`}><div className="draughts-robot-avatar"><Bot/></div><b>EX ROBOT</b><span className="text-xs text-muted-foreground">{level === 'easy' ? L('UȘOR · NEGRE', 'ЛЕГКО · ЧЁРНЫЕ') : L('GREU · NEGRE', 'ТРУДНО · ЧЁРНЫЕ')}</span><span className="checker-clock">{clock(session.blackMs)}</span>{state.winner === 'black' && <Crown className="text-gold"/>}</aside>
       </section>
     </>}
     <DraughtsExitDialog open={exitOpen} onOpenChange={setExitOpen} opponent="robot" active={started && !state.winner} onConfirm={exit}/>
-    <Dialog open={resultOpen && started && !!state.winner} onOpenChange={setResultOpen}><DialogContent className="draughts-result-dialog z-[150] max-h-[calc(100dvh-24px)] w-[min(340px,calc(100vw-24px))] overflow-y-auto rounded-lg border-secondary">
+    <Dialog open={resultOpen && started && !!state.winner} onOpenChange={open => { setResultOpen(open); if (!open) reset(); }}><DialogContent className="draughts-result-dialog z-[150] max-h-[calc(100dvh-24px)] w-[min(340px,calc(100vw-24px))] overflow-y-auto rounded-lg border-secondary">
       <div className="flex items-center gap-3 text-gold">{state.winner === 'white' ? <Crown className="h-8 w-8"/> : <Bot className="h-8 w-8"/>}<DialogTitle>{state.winner === 'white' ? L('Ai învins robotul!', 'Ты победил робота!') : state.winner === 'draw' ? L('Remiză', 'Ничья') : L('Robotul a câștigat', 'Робот победил')}</DialogTitle></div>
       <DialogDescription>{state.winner === 'white' ? L('Aceasta a fost o partidă de antrenament, fără premii. Voucherul săptămânal (7 zile) se câștigă învingând robotul într-o partidă pornită din START.', 'Это была тренировка без призов. Недельный ваучер (7 дней) можно выиграть, победив робота в партии, запущенной через START.') : L('Partidă de antrenament. Nu ai pierdut nimic — cere revanșa!', 'Тренировочная партия. Ты ничего не потерял — требуй реванш!')}</DialogDescription>
       <div className="flex flex-wrap gap-2"><Button onClick={rematch}><RotateCcw/>{L('Revanșă', 'Реванш')}</Button>{state.winner === 'white' && <Button variant="outline" onClick={exit}><Ticket/>{L('Joacă pentru voucher', 'Играть за ваучер')}</Button>}<Button variant="outline" onClick={exit}><Undo2/>{L('Înapoi', 'Назад')}</Button></div>

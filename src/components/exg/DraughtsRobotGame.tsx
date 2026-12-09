@@ -18,6 +18,8 @@ import { DraughtsMatchBoard } from './DraughtsMatchBoard';
 import { DraughtsExitDialog } from './DraughtsExitDialog';
 import { DraughtsBotGame } from './DraughtsBotGame';
 import { DraughtsLevelChoice } from './DraughtsLevelChoice';
+import { DraughtsControlToggle } from './DraughtsControlToggle';
+import { robotMatchView } from '@/lib/draughts-control';
 import type { DraughtsLevel } from '@/lib/draughts-bot';
 import { PrizeWallet } from './PrizeWallet';
 import cover from '@/assets/draughts-cover.png.asset.json';
@@ -53,13 +55,16 @@ function VerifiedRobot({ onBack, onHome, onPractice }: { onBack: () => void; onH
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const state = shown ?? match?.state ?? initialDraughts();
   const moves = useMemo(() => legalDraughtsMoves(state), [state]);
-  const started = !!match && match.status !== 'closed', playing = match?.status === 'playing';
-  const finished = match?.status === 'finished', won = finished && state.winner === 'white';
+  // Entering never reopens an old result: only a game played now shows its result, and closing it returns to the level choice.
+  const played = useRef<string | null>(null), [dismissed, setDismissed] = useState<string | null>(null);
+  if (match?.status === 'playing') played.current = match.id;
+  const started = robotMatchView(match?.status, match?.id, played.current, dismissed) === 'board', playing = match?.status === 'playing';
+  const finished = started && match?.status === 'finished', won = finished && state.winner === 'white';
   const voucher = !!match?.prize_id;
   const offset = (q.data?.serverNow ?? now) - (q.dataUpdatedAt || now);
   const whiteMs = match ? Math.max(0, match.white_ms - (playing ? Math.max(0, now + offset - Date.parse(match.turn_at)) : 0)) : 600000;
   const myTurn = playing && state.turn === 'white' && !busy && whiteMs > 0;
-  const rewardMode = match ? match.reward_eligible : schedule?.reward_mode === 'real';
+  const rewardMode = started && match ? match.reward_eligible : schedule?.reward_mode === 'real';
   const canStart = !busy && !q.isPending && !q.isError && !schedules.isPending && !open.isPending && open.data === true && schedule?.visible === true && schedule.enabled;
   useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(timer); }, []);
   useEffect(() => { setSelected(null); }, [match?.version, match?.id]);
@@ -110,6 +115,7 @@ function VerifiedRobot({ onBack, onHome, onPractice }: { onBack: () => void; onH
     if (move) void answer(move);
     else setSelected(moves.some(m => m.from === square) ? square : null);
   }, [myTurn, match, moves, selected, answer]);
+  const swipe = useCallback((move: CheckerMove) => { if (myTurn && match) void answer(move); }, [myTurn, match, answer]);
   // Leaving never waits for the network: the screen closes at once and the match is closed in the background.
   const leave = () => {
     if (locked.current) return;
@@ -125,6 +131,7 @@ function VerifiedRobot({ onBack, onHome, onPractice }: { onBack: () => void; onH
       <div className="kw-room-me flex min-w-0 items-center gap-2"><StoredAvatar bucket="avatars" path={profile?.avatar_url} fallback={profile?.ff_nickname ?? 'EX'} className="h-9 w-9 shrink-0 rounded-sm"/><b className="min-w-0 truncate text-xs">{profile?.ff_nickname ?? 'EX'}</b></div>
       <div className="draughts-header-tools"><h1 className="font-display">{L('DAME', 'ШАШКИ')} <sup className="text-secondary">{L('ROBOT', 'РОБОТ')}</sup></h1><Button variant="ghost" className="kw-room-iconbtn" aria-label={L('Înapoi la moduri', 'Назад к режимам')} onClick={onBack}><Undo2/></Button><Button variant="ghost" className="kw-room-iconbtn" aria-label={L('Acasă', 'Главная')} onClick={onHome}><House/></Button></div>
     </header>}
+    {started && <DraughtsControlToggle/>}
     {!started ? <section className="draughts-lobby">
       <aside className="draughts-lobby-left"><div className="kw-room-panel draughts-description"><h2 className="font-display">EX · {L('ROBOT EXPERT', 'РОБОТ ЭКСПЕРТ')}</h2><img src={cover.url} alt={L('Dame rusești', 'Русские шашки')} width={1254} height={1254}/><h3 className="font-semibold text-gold">{easy ? L('DIFICULTATE · UȘOR', 'СЛОЖНОСТЬ · ЛЕГКО') : L('DIFICULTATE · GREU', 'СЛОЖНОСТЬ · ТРУДНО')}</h3><p>{L('Albele încep. Captura este obligatorie, inclusiv înapoi. 10 minute/jucător. Participare gratuită: dacă pierzi, soldul rămâne neatins.', 'Белые начинают. Взятие обязательно, в том числе назад. 10 минут на игрока. Участие бесплатно: проигрыш не уменьшает баланс.')}</p></div></aside>
       <section className="draughts-lobby-right"><div className="kw-room-panel draughts-seats"><div className="draughts-roster-heading"><span className="flex shrink-0 items-center gap-2"><Bot/>1 VS 1</span><span className="min-w-0 text-right text-secondary">{rewardMode ? L('VOUCHER · 7 ZILE', 'ВАУЧЕР · 7 ДНЕЙ') : L('PROBĂ · FĂRĂ PREMII', 'ПРОБА · БЕЗ ПРИЗОВ')}</span></div><div className="draughts-seat-grid"><div className="kw-room-slot kw-room-slot-filled min-w-0"><span className="truncate">{profile?.ff_nickname ?? 'EX'} ★</span></div><div className="kw-room-slot kw-room-slot-filled min-w-0 gap-2"><Bot className="shrink-0"/><span className="truncate">EX ROBOT</span><span>✓</span></div></div><DraughtsLevelChoice level={level} onChange={setLevel} disabled={busy}/></div>
@@ -133,11 +140,11 @@ function VerifiedRobot({ onBack, onHome, onPractice }: { onBack: () => void; onH
       </section>
     </section> : <section className="draughts-board-stage">
       <aside className={`checker-player ${myTurn ? 'active' : ''}`}><StoredAvatar bucket="avatars" path={profile?.avatar_url} fallback={profile?.ff_nickname ?? 'EX'} className="h-14 w-14 rounded-md"/><b>{profile?.ff_nickname ?? 'EX'}</b><span className="text-xs text-muted-foreground">{L('ALBE', 'БЕЛЫЕ')}</span><span className="checker-clock">{clock(whiteMs)}</span>{won && <Crown className="text-gold"/>}<p role="status" className="checker-match-status">{status}</p>{(error || q.isError) && <Button variant="outline" size="icon" title={L('Verifică partida', 'Проверить матч')} aria-label={L('Verifică partida', 'Проверить матч')} onClick={() => { setError(null); void q.refetch(); }}><RotateCcw/></Button>}{finished && <Button variant="outline" size="icon" title={L('Rezultatul partidei', 'Результат матча')} aria-label={L('Rezultatul partidei', 'Результат матча')} onClick={() => setResultOpen(true)}><Ticket/></Button>}{finished && <Button variant="outline" size="icon" disabled={busy} title={L('Revanșă', 'Реванш')} aria-label={L('Revanșă', 'Реванш')} onClick={() => { setResultOpen(false); void run({ action: 'start', level: match?.level ?? level }); }}><RotateCcw/></Button>}</aside>
-      <DraughtsMatchBoard state={state} moves={moves} selected={selected} enabled={!!myTurn && !q.isError} label={L('Tabla de dame', 'Шашечная доска')} onSelect={play}/>
+      <DraughtsMatchBoard state={state} moves={moves} selected={selected} enabled={!!myTurn && !q.isError} label={L('Tabla de dame', 'Шашечная доска')} onSelect={play} onMove={swipe}/>
       <aside className={`checker-player ${busy ? 'active' : ''}`}><div className="draughts-robot-avatar"><Bot/></div><b>EX ROBOT</b><span className="text-xs text-muted-foreground">{match?.level === 'easy' ? L('UȘOR · NEGRE', 'ЛЕГКО · ЧЁРНЫЕ') : L('GREU · NEGRE', 'ТРУДНО · ЧЁРНЫЕ')}</span><span className="checker-clock">{clock(match?.black_ms ?? 600000)}</span>{finished && state.winner === 'black' && <Crown className="text-gold"/>}</aside>
     </section>}
     <DraughtsExitDialog open={exitOpen} onOpenChange={setExitOpen} opponent="robot" active={!!playing} prizeMatch busy={busy} onConfirm={leave}/>
-    <Dialog open={resultOpen && !!finished} onOpenChange={setResultOpen}><DialogContent className="draughts-result-dialog z-[150] max-h-[calc(100dvh-24px)] w-[min(340px,calc(100vw-24px))] overflow-y-auto rounded-lg border-secondary">
+    <Dialog open={resultOpen && !!finished} onOpenChange={open => { setResultOpen(open); if (!open && match) setDismissed(match.id); }}><DialogContent className="draughts-result-dialog z-[150] max-h-[calc(100dvh-24px)] w-[min(340px,calc(100vw-24px))] overflow-y-auto rounded-lg border-secondary">
       <div className="flex items-center gap-3 text-gold">{won ? <Crown className="h-8 w-8"/> : <Bot className="h-8 w-8"/>}<DialogTitle>{won ? L('Ai învins robotul!', 'Ты победил робота!') : state.winner === 'draw' ? L('Remiză', 'Ничья') : L('Robotul a câștigat', 'Робот победил')}</DialogTitle></div>
       <DialogDescription>{voucher ? L('Voucher săptămânal câștigat · 7 zile. Premiul este înregistrat pentru livrare manuală de către EX GAMING.', 'Выигран недельный ваучер · 7 дней. Приз записан для ручной доставки EX GAMING.') : won && match?.reward_eligible ? L('Victorie înregistrată. Ai câștigat deja un voucher în ultimele 7 zile; următorul se poate câștiga după ce trec 7 zile de la el.', 'Победа записана. Ты уже выиграл ваучер за последние 7 дней; следующий можно выиграть через 7 дней после него.') : won ? L('Victorie înregistrată. Această partidă nu era eligibilă pentru premii.', 'Победа записана. Этот матч не участвовал в выдаче призов.') : L('Nu ai pierdut diamante. Mai încearcă!', 'Алмазы не потеряны. Попробуй ещё!')}</DialogDescription>
       {voucher && <div className="flex items-center gap-3 border-y border-border py-4 text-gold"><Ticket className="h-8 w-8 shrink-0"/><div><b>{L('Voucher săptămânal', 'Недельный ваучер')}</b><p className="text-xs text-muted-foreground">{L('În așteptarea livrării', 'Ожидает доставки')}</p></div></div>}
