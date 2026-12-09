@@ -1,108 +1,64 @@
-import { useEffect, useState } from 'react';
-import { Capacitor } from '@capacitor/core';
-import { App } from '@capacitor/app';
+import type { ReactNode } from 'react';
 import { Browser } from '@capacitor/browser';
-import { Download } from 'lucide-react';
+import { Download, RefreshCw } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
-import { SITE_FEED_URL, fetchUpdateFeed, isNewerVersion, needsReinstall, newestFeed, type UpdateFeed } from '@/lib/app-update';
+import { useAppUpdate } from '@/lib/use-app-update';
 import { DOWNLOAD_PATHS } from '@/lib/download-seo';
 
 /**
- * Checks once per app launch whether a newer Android build exists in the public
- * releases repository. Runs only inside the native APK; silent on any failure.
+ * Inside the installed Android app: when a newer build is published, the whole app is
+ * replaced by the update screen until the new build is installed. Browsers are never blocked.
  */
-export function AppUpdate() {
+export function AppUpdateGate({ children }: { children: ReactNode }) {
   const { lang } = useI18n();
-  const [update, setUpdate] = useState<UpdateFeed | null>(null);
-  const [reinstall, setReinstall] = useState(false);
+  const check = useAppUpdate();
+  const status = check.data;
+  if (!status?.required) return <>{children}</>;
 
-  useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return;
-    let live = true;
-    (async () => {
-      const [info, released, uploaded] = await Promise.all([App.getInfo().catch(() => null), fetchUpdateFeed(), fetchUpdateFeed(SITE_FEED_URL)]);
-      const feed = newestFeed([released, uploaded]);
-      if (!live || !info) return;
-      const installedCode = Number(info.build);
-      if (needsReinstall(installedCode)) setReinstall(true);
-      else if (feed && isNewerVersion(installedCode, feed)) setUpdate(feed);
-    })();
-    return () => {
-      live = false;
-    };
-  }, []);
-
-  if (reinstall) {
-    const ru = lang === 'ru';
-    const steps = ru
-      ? ['Нажми «Скачать» и загрузи новую версию.', 'Удали старое приложение EX GAMING с телефона.', 'Открой скачанный файл и установи. Войди со своим ID и паролем — аккаунт сохраняется.']
-      : ['Apasă „Descarcă” și ia versiunea nouă.', 'Dezinstalează aplicația veche EX GAMING de pe telefon.', 'Deschide fișierul descărcat și instalează. Intră cu ID-ul și parola ta — contul rămâne.'];
-    return (
-      <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 px-6">
-        <div className="w-full max-w-[340px] rounded-2xl border border-border bg-card p-5 shadow-2xl">
-          <h2 className="text-lg font-bold text-foreground">{ru ? 'Новая версия приложения' : 'Versiune nouă a aplicației'}</h2>
-          <p className="mt-1 text-sm font-semibold text-primary">
-            {ru ? 'Звонки, микрофон и камера работают только в новой версии.' : 'Apelurile, microfonul și camera merg doar în versiunea nouă.'}
-          </p>
-          <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
-            {steps.map((step) => (
-              <li key={step}>{step}</li>
-            ))}
-          </ol>
-          <div className="mt-5 flex flex-col gap-2">
-            <button
-              type="button"
-              className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-              onClick={() => void Browser.open({ url: encodeURI(`https://exgame.app${DOWNLOAD_PATHS[ru ? 'ru' : 'ro']}`) })}
-            >
-              <Download className="h-4 w-4" />
-              {ru ? 'Скачать' : 'Descarcă'}
-            </button>
-            <button type="button" className="rounded-md px-4 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground" onClick={() => setReinstall(false)}>
-              {ru ? 'Позже' : 'Mai târziu'}
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (!update) return null;
-
-  const title = lang === 'ru' ? 'Доступно обновление' : 'Actualizare disponibilă';
-  const versionLabel = lang === 'ru' ? `Версия ${update.versionName}` : `Versiunea ${update.versionName}`;
-  const updateLabel = lang === 'ru' ? 'Обновить' : 'Actualizează';
-  const laterLabel = lang === 'ru' ? 'Позже' : 'Mai târziu';
+  const ru = lang === 'ru';
+  const version = status.feed?.versionName ?? '';
+  const url = status.feed?.apkUrl ?? encodeURI(`https://exgame.app${DOWNLOAD_PATHS[ru ? 'ru' : 'ro']}`);
+  const steps = ru
+    ? ['Нажми «Скачать обновление» и дождись загрузки файла.', 'Удали старое приложение EX GAMING с телефона.', 'Открой скачанный файл Exgame.apk и установи его.', 'Войди со своим ID и паролем — аккаунт и выигрыши сохраняются.']
+    : ['Apasă „Descarcă update” și așteaptă să se descarce fișierul.', 'Șterge aplicația veche EX GAMING de pe telefon.', 'Deschide fișierul descărcat Exgame.apk și instalează-l.', 'Intră cu ID-ul și parola ta — contul și câștigurile rămân.'];
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 px-6">
-      <div className="w-full max-w-[340px] rounded-2xl border border-border bg-card p-5 shadow-2xl">
-        <h2 className="text-lg font-bold text-foreground">{title}</h2>
-        <p className="mt-1 text-sm font-semibold text-primary">{versionLabel}</p>
-        {update.changes.length > 0 && (
-          <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-            {update.changes.map((change, index) => (
-              <li key={index}>{change}</li>
-            ))}
-          </ul>
-        )}
-        <div className="mt-5 flex flex-col gap-2">
-          <button
-            type="button"
-            className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-            onClick={() => void Browser.open({ url: update.apkUrl })}
-          >
-            <Download className="h-4 w-4" />
-            {updateLabel}
-          </button>
-          <button
-            type="button"
-            className="rounded-md px-4 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
-            onClick={() => setUpdate(null)}
-          >
-            {laterLabel}
-          </button>
+    <div className="update-gate fixed inset-0 z-[200] flex items-center justify-center overflow-y-auto bg-background px-5 py-8" role="alertdialog" aria-modal="true" aria-labelledby="update-gate-title">
+      <div className="update-gate-card relative w-full max-w-[360px] rounded-3xl border border-primary/40 bg-card p-6 text-center">
+        <div className="update-gate-badge mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
+          <Download className="h-8 w-8" />
         </div>
+        <p className="mt-4 font-display text-xs tracking-[0.3em] text-secondary">EX GAMING</p>
+        <h1 id="update-gate-title" className="mt-1 font-display text-2xl text-foreground">{ru ? 'Вышло обновление' : 'A apărut un update'}</h1>
+        {version && <p className="mt-2 inline-flex rounded-full border border-primary/50 bg-primary/15 px-3 py-1 text-sm font-bold text-primary">{ru ? `Версия ${version}` : `Versiunea ${version}`}</p>}
+        <p className="mt-3 text-sm text-muted-foreground">
+          {ru ? 'Эта версия приложения устарела. Чтобы войти, установи новую.' : 'Versiunea ta de aplicație este veche. Ca să intri, instalează-o pe cea nouă.'}
+        </p>
+        <ol className="mt-4 space-y-2 text-left text-sm text-foreground">
+          {steps.map((step, index) => (
+            <li key={step} className="flex gap-3 rounded-xl border border-border bg-background/60 px-3 py-2">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/20 text-xs font-bold text-primary">{index + 1}</span>
+              <span className="min-w-0">{step}</span>
+            </li>
+          ))}
+        </ol>
+        <button
+          type="button"
+          className="update-gate-cta mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-base font-bold text-primary-foreground transition-colors hover:bg-primary/90"
+          onClick={() => void Browser.open({ url })}
+        >
+          <Download className="h-5 w-5" />
+          {ru ? 'Скачать обновление' : 'Descarcă update'}{version ? ` ${version}` : ''}
+        </button>
+        <button
+          type="button"
+          disabled={check.isFetching}
+          className="mt-3 inline-flex items-center justify-center gap-2 text-xs text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
+          onClick={() => void check.refetch()}
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${check.isFetching ? 'animate-spin' : ''}`} />
+          {ru ? 'Проверить ещё раз' : 'Verifică din nou'}
+        </button>
       </div>
     </div>
   );

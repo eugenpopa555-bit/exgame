@@ -1395,3 +1395,11 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 @keyframes radial-hand { from { transform: translateY(-110px); } to { transform: translateY(40px); } }
 @keyframes radial-arrow { from { opacity: .25; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .radial-launcher-button, .radial-launcher-button.is-dropped, .radial-launcher.is-dragging .radial-launcher-button::after, .radial-hint, .radial-guide-hand, .radial-guide-arrow, .radial-arc { animation: none; } .radial-shine::before, .radial-item.radial-shine::after { animation: none; background: none; } .radial-arc-flow { animation: none; opacity: 0; } }
+
+/* Required-update screen inside the installed Android app */
+.update-gate { background-image: radial-gradient(120% 70% at 50% 0%, color-mix(in oklab, var(--primary) 28%, transparent), transparent 70%); }
+.update-gate-card { box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 25%, transparent), 0 24px 70px -20px color-mix(in oklab, var(--primary) 70%, transparent); }
+.update-gate-badge { animation: update-gate-bob 2.4s ease-in-out infinite; box-shadow: 0 10px 30px -8px var(--primary); }
+.update-gate-cta { box-shadow: 0 10px 30px -10px var(--primary); }
+@keyframes update-gate-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) { .update-gate-badge { animation: none; } }

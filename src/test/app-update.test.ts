@@ -74,3 +74,21 @@ describe('installer published from Admin', () => {
     expect(APK_PATH.test('android/../avatars/x.apk')).toBe(false);
   });
 });
+
+describe('required update inside the installed app', () => {
+  const feed = { versionCode: 9, versionName: '1.8', changes: [], apkUrl: 'https://exgame.app/Exgame.apk' };
+  it('keeps an older installed build out until the new version is installed', async () => {
+    const { updateStatus } = await import('@/lib/app-update');
+    expect(updateStatus(true, 7, feed).required).toBe(true);
+    expect(updateStatus(true, 5, null).required).toBe(true);
+  });
+  it('lets the current build, browsers and unknown builds in', async () => {
+    const { updateStatus } = await import('@/lib/app-update');
+    expect(updateStatus(true, 9, feed).required).toBe(false);
+    expect(updateStatus(true, 10, feed).required).toBe(false);
+    expect(updateStatus(true, 7, null).required).toBe(false);
+    expect(updateStatus(true, null, feed).required).toBe(false);
+    expect(updateStatus(false, 7, feed).required).toBe(false);
+    expect(updateStatus(false, null, feed).feed).toBe(feed);
+  });
+});

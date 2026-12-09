@@ -22,7 +22,7 @@ import { UploadProgressBanner } from "../components/exg/UploadProgress";
 import { KwInvitePopup } from "../components/exg/KwInvitePopup";
 import { RaceInvitePopup } from "../components/exg/RaceInvitePopup";
 import { PhonePush } from "../components/exg/PhonePush";
-import { AppUpdate } from "../components/exg/AppUpdate";
+import { AppUpdateGate } from "../components/exg/AppUpdate";
 import { SeasonProvider } from '../lib/season-provider';
 import { isModuleLoadError, recoverModuleLoad } from '../lib/module-recovery';
 import { AppStartup } from '../components/exg/AppLoading';
@@ -157,6 +157,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <I18nProvider>
+        <AppUpdateGate>
         <SeasonProvider>
         <AuthProvider>
           <VoiceCallsProvider>
@@ -175,7 +176,6 @@ function RootComponent() {
             <KwInvitePopup />
             <RaceInvitePopup />
             <PhonePush />
-            <AppUpdate />
           </>}
           <UploadProgressBanner />
           </TempPasswordGate>
@@ -184,6 +184,7 @@ function RootComponent() {
           </VoiceCallsProvider>
         </AuthProvider>
         </SeasonProvider>
+        </AppUpdateGate>
       </I18nProvider>
     </QueryClientProvider>
   );

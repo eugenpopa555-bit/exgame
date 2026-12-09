@@ -66,3 +66,19 @@ export const MIN_ANDROID_BUILD = 6;
 export function needsReinstall(installedVersionCode: number): boolean {
   return Number.isInteger(installedVersionCode) && installedVersionCode > 0 && installedVersionCode < MIN_ANDROID_BUILD;
 }
+
+export interface UpdateStatus {
+  /** Running inside the installed Android app (never true in a browser). */
+  native: boolean;
+  /** Newest published build, when one is known. */
+  feed: UpdateFeed | null;
+  /** The installed build is older than the published one: the app stays closed until it is replaced. */
+  required: boolean;
+}
+
+/** Decides whether the installed app may open. Browsers and unknown builds are never blocked. */
+export function updateStatus(native: boolean, installedVersionCode: number | null, feed: UpdateFeed | null): UpdateStatus {
+  const installed = installedVersionCode ?? Number.NaN;
+  const required = native && Number.isInteger(installed) && installed > 0 && (needsReinstall(installed) || (feed !== null && isNewerVersion(installed, feed)));
+  return { native, feed, required };
+}
