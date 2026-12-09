@@ -1,5 +1,8 @@
+# Global wheel reset and Telegram announcement (Dec 9)
+- [x] Cleared waiting time for 16 wheel players; verified none still waiting immediately afterward. All 14 Telegram announcements confirmed sent by the existing delivery worker. Results and pending gifts preserved; player 2980299428 still has the unclaimed 572-diamond gift and can now spin.
+
 # Wheel gift for player 2980299428 (Dec 9)
-- [x] Scheduled and read back the owner's selected 572-diamond gift for player 2980299428; unclaimed, next eligible spin Dec 9 at 22:25 UTC. Existing winnings and cooldown unchanged; did not spin on the player's behalf.
+- [x] Scheduled and read back the owner's selected 572-diamond gift for player 2980299428; still unclaimed after the owner's global reset, which makes the player eligible now. Existing winnings unchanged; did not spin on the player's behalf.
 
 # On-screen skull button for Sensy Booster (Dec 8)
 - [x] Android 1.6 (build 7): round bubble with the supplied skull picture stays above other apps; tap opens lock/unlock, target on/off, open settings, remove; draggable, position saved. Kotlin compiles against Android 14 classes; new project archive v9 delivered.
