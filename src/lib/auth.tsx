@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { useI18n } from "./i18n";
 import { disconnectPhone } from "./native-push";
+import { rememberUid } from "./device-account";
 import { Button } from '@/components/ui/button';
 
 export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
@@ -118,6 +119,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const uid = session?.user.id;
     if (!uid || !profile?.ff_uid || syncedFor.current === uid) return;
     syncedFor.current = uid;
+    void rememberUid(profile.ff_uid);
     let running = false;
     const sync = () => {
       if (running || document.visibilityState !== 'visible') return;

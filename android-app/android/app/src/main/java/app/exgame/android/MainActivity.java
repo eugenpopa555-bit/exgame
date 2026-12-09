@@ -51,6 +51,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(app.exgame.android.calls.NativeCallsPlugin.class);
         registerPlugin(app.exgame.android.sensi.PhoneInfoPlugin.class);
         registerPlugin(app.exgame.android.booster.SensyBoosterPlugin.class);
+        registerPlugin(app.exgame.android.account.DeviceAccountPlugin.class);
         super.onCreate(savedInstanceState);
         bridge.getWebView().setWebChromeClient(new BridgeWebChromeClient(bridge) {
             @Override

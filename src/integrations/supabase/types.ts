@@ -662,6 +662,36 @@ export type Database = {
         }
         Relationships: []
       }
+      device_login_hints: {
+        Row: {
+          device_key: string
+          ff_uid: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          device_key: string
+          ff_uid: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          device_key?: string
+          ff_uid?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "device_login_hints_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       direct_message_likes: {
         Row: {
           message_id: string
@@ -4045,6 +4075,10 @@ export type Database = {
         Args: { _date: string; _kind: string; _path?: string; _reason?: string }
         Returns: undefined
       }
+      forget_device_login_hint: {
+        Args: { _device_key: string }
+        Returns: undefined
+      }
       game_has_real_prizes: { Args: { _game: string }; Returns: boolean }
       game_is_open: { Args: { _game: string }; Returns: boolean }
       game_is_unlimited: { Args: { _game: string }; Returns: boolean }
@@ -4177,6 +4211,7 @@ export type Database = {
         Args: { _key: string; _limit: number; _seconds: number }
         Returns: boolean
       }
+      read_device_login_hint: { Args: { _device_key: string }; Returns: string }
       reconcile_game_memberships: {
         Args: { _user?: string }
         Returns: undefined
@@ -4193,6 +4228,10 @@ export type Database = {
       }
       register_push_device: { Args: { _token: string }; Returns: undefined }
       release_telegram_alerts: { Args: { _leases: string[] }; Returns: number }
+      remember_device_login: {
+        Args: { _device_key: string }
+        Returns: undefined
+      }
       report_piano_voucher: {
         Args: { _crowns: number; _score: number; _song_id: string }
         Returns: Json

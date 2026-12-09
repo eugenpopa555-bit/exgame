@@ -6,7 +6,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { lookupForSignup, registerPlayer } from "@/lib/exg.functions";
-import { forgetUid, getSavedUid, signInFromDevice, signInWithId } from "@/lib/device-account";
+import { forgetUid, restoreSavedUid, signInFromDevice, signInWithId } from "@/lib/device-account";
 import { PageHeader } from "@/components/exg/AppFrame";
 import { ForgotPassword } from "@/components/exg/ForgotPassword";
 import { btn, field } from "@/components/exg/ui";
@@ -80,14 +80,16 @@ function AuthPage() {
   }, [userId, next, navigate]);
 
   useEffect(() => {
-    const s = getSavedUid();
-    if (s) {
+    let active = true;
+    void restoreSavedUid().then((s) => {
+      if (!active || !s) return;
       setSavedUid(s);
       setUid(s);
       setTab("login");
-    }
+    });
     if (takeRecoveryCodeIntent()) setTab("forgot");
-    signInFromDevice();
+    void signInFromDevice();
+    return () => { active = false; };
   }, []);
 
   const login = async (e: React.FormEvent) => {
@@ -141,7 +143,7 @@ function AuthPage() {
             {savedUid ? (
               <div className="winter-auth-bar flex items-center justify-between rounded-xl border border-border bg-card px-4 py-3 text-sm">
                 <span>ID {savedUid}</span>
-                <button type="button" className="text-xs text-secondary" onClick={() => { forgetUid(); setSavedUid(null); setUid(""); }}>
+                <button type="button" className="text-xs text-secondary" onClick={() => { void forgetUid(); setSavedUid(null); setUid(""); }}>
                   {t("otherId")}
                 </button>
               </div>
