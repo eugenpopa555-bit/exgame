@@ -43,3 +43,40 @@ export function arcGeometry(w: number, h: number) {
   const point = (angle: number) => ({ x: cx - radius * Math.cos(angle), y: cy + radius * Math.sin(angle) });
   return { radius, cx, cy, step, maxAngle, point, path: `M ${w} 0 A ${radius} ${radius} 0 0 0 ${w} ${h}` };
 }
+
+/** Where the Home launcher sits, as a share of the area it may occupy (0..1 on each axis). */
+export type LauncherSpot = { x: number; y: number };
+export const LAUNCHER_SPOT_DEFAULT: LauncherSpot = { x: 1, y: 0.5 };
+const APP_COLUMN = 448, LAUNCHER_EDGE = 8, LAUNCHER_TOP = 64, LAUNCHER_BOTTOM = 96;
+const unit = (v: number) => Math.min(1, Math.max(0, v));
+
+/** The launcher stays inside the app column, below the header and above the bottom navigation. */
+function launcherBounds(w: number, h: number, size: number) {
+  const left = Math.max(0, (w - APP_COLUMN) / 2) + LAUNCHER_EDGE;
+  const right = Math.max(left, Math.min(w, (w + APP_COLUMN) / 2) - LAUNCHER_EDGE - size);
+  const top = LAUNCHER_TOP;
+  const bottom = Math.max(top, h - LAUNCHER_BOTTOM - size);
+  return { left, right, top, bottom };
+}
+
+export function launcherPixels(spot: LauncherSpot, w: number, h: number, size: number) {
+  const b = launcherBounds(w, h, size);
+  return { x: b.left + (b.right - b.left) * unit(spot.x), y: b.top + (b.bottom - b.top) * unit(spot.y) };
+}
+
+export function launcherSpot(x: number, y: number, w: number, h: number, size: number): LauncherSpot {
+  const b = launcherBounds(w, h, size);
+  return {
+    x: b.right > b.left ? unit((x - b.left) / (b.right - b.left)) : LAUNCHER_SPOT_DEFAULT.x,
+    y: b.bottom > b.top ? unit((y - b.top) / (b.bottom - b.top)) : LAUNCHER_SPOT_DEFAULT.y,
+  };
+}
+
+export function parseLauncherSpot(value: string | null): LauncherSpot | null {
+  if (!value) return null;
+  try {
+    const v = JSON.parse(value) as { x?: unknown; y?: unknown } | null;
+    if (!v || typeof v.x !== 'number' || typeof v.y !== 'number' || !Number.isFinite(v.x) || !Number.isFinite(v.y)) return null;
+    return { x: unit(v.x), y: unit(v.y) };
+  } catch { return null; }
+}

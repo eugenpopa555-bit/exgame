@@ -71,3 +71,26 @@ describe('menu sound setting', () => {
     setMenuSounds(true); expect(menuSoundsEnabled()).toBe(true);
   });
 });
+
+describe('movable Home launcher', () => {
+  it('starts at the middle of the right edge and keeps the place it was dropped at', async () => {
+    const { LAUNCHER_SPOT_DEFAULT, launcherPixels, launcherSpot } = await import('@/lib/radial-menu');
+    const start = launcherPixels(LAUNCHER_SPOT_DEFAULT, 430, 900, 52);
+    expect(start.x).toBe(430 - 8 - 52);
+    const dropped = launcherSpot(120, 300, 430, 900, 52);
+    expect(launcherPixels(dropped, 430, 900, 52)).toEqual({ x: 120, y: 300 });
+  });
+  it('never leaves the screen, the header or the bottom navigation area', async () => {
+    const { launcherPixels, launcherSpot } = await import('@/lib/radial-menu');
+    const far = launcherPixels(launcherSpot(-500, 5000, 430, 900, 52), 430, 900, 52);
+    expect(far).toEqual({ x: 8, y: 900 - 96 - 52 });
+    const top = launcherPixels(launcherSpot(9999, -40, 430, 900, 52), 430, 900, 52);
+    expect(top).toEqual({ x: 430 - 8 - 52, y: 64 });
+  });
+  it('ignores a damaged saved place', async () => {
+    const { parseLauncherSpot } = await import('@/lib/radial-menu');
+    expect(parseLauncherSpot('{"x":"a"}')).toBeNull();
+    expect(parseLauncherSpot('nope')).toBeNull();
+    expect(parseLauncherSpot('{"x":4,"y":-2}')).toEqual({ x: 1, y: 0 });
+  });
+});

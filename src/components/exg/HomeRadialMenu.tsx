@@ -10,7 +10,7 @@ import { useWheelWinners } from '@/hooks/use-wheel-winners';
 import { guideDone, markGuideDone } from '@/lib/guide-seen';
 import { menuSounds, menuSoundsEnabled, setMenuSounds, suspendMenuSounds, MENU_SOUNDS_EVENT } from '@/lib/menu-sounds';
 import { PRIZE_WALLET_OPEN, type WalletOpenRequest } from '@/lib/prize-rewards';
-import { AUTO_ROTATE_MS, IDLE_RESUME_MS, RADIAL_GUIDE_KEY, RADIAL_IDS, arcGeometry, centerIndex, isTap, releaseTarget, slotLook, slotOffset, type RadialId } from '@/lib/radial-menu';
+import { AUTO_ROTATE_MS, IDLE_RESUME_MS, RADIAL_GUIDE_KEY, RADIAL_IDS, LAUNCHER_SPOT_DEFAULT, arcGeometry, centerIndex, isTap, launcherPixels, launcherSpot, parseLauncherSpot, releaseTarget, slotLook, slotOffset, type LauncherSpot, type RadialId } from '@/lib/radial-menu';
 import launcher from '@/assets/menu-launcher.webp.asset.json';
 import shopIcon from '@/assets/menu-shop-neon.png.asset.json';
 import gamingIcon from '@/assets/menu-gaming-neon.png.asset.json';
@@ -66,6 +66,22 @@ export function HomeRadialMenu() {
   const tween = useRef<{ from: number; to: number; start: number; ms: number } | null>(null);
   const drag = useRef<{ x: number; y: number; pos: number; lastY: number; lastT: number; moved: boolean; item: RadialId | null; backdrop: boolean } | null>(null);
   const marks = useRef({ quarter: 0, center: 0 });
+  // The launcher can be dragged anywhere; only its place on this device is remembered.
+  const spotKey = `ex-radial-launcher-spot:${userId ?? ''}`;
+  const [spot, setSpot] = useState<LauncherSpot>(LAUNCHER_SPOT_DEFAULT);
+  const [view, setView] = useState<{ w: number; h: number } | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const [dropped, setDropped] = useState(0);
+  const holder = useRef<HTMLDivElement>(null);
+  const carry = useRef<{ pointer: number; x: number; y: number; ox: number; oy: number; size: number; moved: boolean; spot: LauncherSpot } | null>(null);
+  const skipClick = useRef(false);
+  useEffect(() => {
+    try { setSpot(parseLauncherSpot(localStorage.getItem(spotKey)) ?? LAUNCHER_SPOT_DEFAULT); } catch { setSpot(LAUNCHER_SPOT_DEFAULT); }
+    const resize = () => setView({ w: window.innerWidth, h: window.innerHeight });
+    resize();
+    window.addEventListener('resize', resize);
+    return () => window.removeEventListener('resize', resize);
+  }, [spotKey]);
   const guideRef = useRef(false);
   guideRef.current = guide;
 
@@ -205,14 +221,42 @@ export function HomeRadialMenu() {
     glide(to, 320 + 170 * Math.abs(to - pos.current));
   };
 
+  const size = view ? Math.min(55, Math.max(45, view.w * 0.13)) : 52;
+  const at = view ? launcherPixels(spot, view.w, view.h, size) : null;
+  const endCarry = (e: ReactPointerEvent<HTMLButtonElement>, save: boolean) => {
+    const c = carry.current; if (!c || c.pointer !== e.pointerId) return;
+    carry.current = null;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+    if (!c.moved) return;
+    setDragging(false); setDropped((v) => v + 1); setSpot(c.spot);
+    if (save) { try { localStorage.setItem(spotKey, JSON.stringify(c.spot)); } catch { /* Storage is optional. */ } }
+  };
+
   return <>
-    <div className={`radial-launcher ${open ? 'is-open' : ''}`}>
-      {!open && <span key={hint} className="radial-hint" aria-hidden="true">{names[hint]}</span>}
-      <button type="button" className="radial-launcher-button" aria-label={ru ? 'Меню функций' : 'Meniul funcțiilor'} aria-expanded={open} onClick={openMenu}>
+    {at && view && <div ref={holder} className={`radial-launcher ${open ? 'is-open' : ''} ${dragging ? 'is-dragging' : ''} ${at.x + size / 2 < view.w / 2 ? 'is-left' : ''}`} style={{ transform: `translate3d(${at.x}px, ${at.y}px, 0)` }}>
+      {!open && !dragging && <span key={`hint-${hint}`} className="radial-hint" aria-hidden="true">{names[hint]}</span>}
+      <button key={`drop-${dropped}`} type="button" className={`radial-launcher-button ${dropped ? 'is-dropped' : ''}`} style={{ width: size, height: size }} aria-label={ru ? 'Меню функций' : 'Meniul funcțiilor'} aria-expanded={open}
+        onClick={() => { if (skipClick.current) { skipClick.current = false; return; } openMenu(); }}
+        onPointerDown={(e) => {
+          if (e.button !== 0 || !e.isPrimary) return;
+          skipClick.current = false;
+          carry.current = { pointer: e.pointerId, x: e.clientX, y: e.clientY, ox: at.x, oy: at.y, size, moved: false, spot };
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }}
+        onPointerMove={(e) => {
+          const c = carry.current; if (!c || c.pointer !== e.pointerId) return;
+          const dx = e.clientX - c.x, dy = e.clientY - c.y;
+          if (!c.moved) { if (isTap(dx, dy)) return; c.moved = true; skipClick.current = true; setDragging(true); }
+          c.spot = launcherSpot(c.ox + dx, c.oy + dy, window.innerWidth, window.innerHeight, c.size);
+          const next = launcherPixels(c.spot, window.innerWidth, window.innerHeight, c.size);
+          if (holder.current) holder.current.style.transform = `translate3d(${next.x}px, ${next.y}px, 0)`;
+        }}
+        onPointerUp={(e) => endCarry(e, true)}
+        onPointerCancel={(e) => endCarry(e, true)}>
         <img src={launcher.url} alt="" width={52} height={52} draggable={false} />
         {unseen > 0 && <span className="radial-dot" aria-label={ru ? 'Новые победители' : 'Câștigători noi'} />}
       </button>
-    </div>
+    </div>}
     {open && createPortal(<div className={`radial-overlay ${closing ? 'is-closing' : ''}`} role="dialog" aria-modal="true" aria-label={ru ? 'Меню функций' : 'Meniul funcțiilor'}>
       <div ref={stage} className="radial-stage" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
         <svg className="radial-arc" aria-hidden="true">

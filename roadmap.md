@@ -559,3 +559,4 @@
 - [x] Browser racing scores cannot create prizes; new attempts advertise practice even on real schedules, prior prizes/wallets untouched.
 - [x] 12 focused tests pass (admin-secret rejection, Telegram single-use/expiry/attempts, support block, forged racing scores, prior balances). Browser verified Telegram/support controls; basic scan reports no issues. Only the two approved findings marked fixed.
 - [x] Full project test run completed: 149 files / 801 tests passed. Source/UI updates need publishing; database protections already active. Real Telegram receipt/password reset and physical-phone race were not exercised.
+- Android 1.8 (build 9) sent by the owner on Dec 9 is NOT published: it adds an accessibility service that sends automatic swipes into the game (not in this project, against the booster rule). Page stays on 1.6 until the owner decides or sends a build without it.

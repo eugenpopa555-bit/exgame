@@ -1334,14 +1334,21 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 
 /* Home semicircular menu: one floating launcher, a fixed overlay above the banners, nothing in the page moves. */
 :root { --radial-blue: oklch(0.78 0.16 230); --radial-violet: oklch(0.66 0.26 305); --radial-white: oklch(0.98 0.02 250); --radial-gold: oklch(0.82 0.15 85); --radial-red: oklch(0.62 0.24 25); }
-.radial-launcher { position: fixed; z-index: 44; top: 50%; right: max(8px, calc(50vw - 14rem + 8px)); transform: translateY(-50%); display: flex; align-items: center; pointer-events: none; }
-.radial-launcher-button { pointer-events: auto; position: relative; width: clamp(45px, 13vw, 55px); height: clamp(45px, 13vw, 55px); padding: 0; border: 0; background: none; touch-action: manipulation; transition: transform .22s cubic-bezier(.3,1.6,.5,1), filter .2s; filter: drop-shadow(0 6px 10px color-mix(in oklab, var(--radial-violet) 55%, transparent)); animation: radial-float 3.6s ease-in-out infinite; }
+.radial-launcher { position: fixed; z-index: 44; top: 0; left: 0; display: flex; align-items: center; pointer-events: none; will-change: transform; }
+.radial-launcher-button { pointer-events: auto; position: relative; width: clamp(45px, 13vw, 55px); height: clamp(45px, 13vw, 55px); padding: 0; border: 0; background: none; touch-action: none; user-select: none; -webkit-touch-callout: none; transition: transform .22s cubic-bezier(.3,1.6,.5,1), filter .2s; filter: drop-shadow(0 6px 10px color-mix(in oklab, var(--radial-violet) 55%, transparent)); animation: radial-float 3.6s ease-in-out infinite; }
 .radial-launcher-button img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
 .radial-launcher-button:active { transform: scale(.86) rotate(-8deg); }
 .radial-launcher.is-open .radial-launcher-button { transform: scale(.7) rotate(90deg); opacity: 0; animation: none; }
 .radial-hint { position: absolute; right: calc(100% + 6px); white-space: nowrap; font-family: var(--font-display); font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; color: var(--radial-white); text-shadow: 0 0 10px var(--radial-blue), 0 0 22px var(--radial-violet); padding: .3rem .65rem; border-radius: 999px; background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--background) 82%, transparent) 30%); animation: radial-hint 2.6s ease both; }
+.radial-launcher.is-left .radial-hint { right: auto; left: calc(100% + 6px); background: linear-gradient(270deg, transparent, color-mix(in oklab, var(--background) 82%, transparent) 30%); animation-name: radial-hint-left; }
+.radial-launcher.is-dragging .radial-launcher-button, .radial-launcher.is-dragging .radial-launcher-button:active { transform: scale(1.22) rotate(-6deg); animation: none; filter: drop-shadow(0 0 14px var(--radial-blue)) drop-shadow(0 12px 18px color-mix(in oklab, var(--radial-violet) 80%, transparent)); }
+.radial-launcher.is-dragging .radial-launcher-button::after { content: ""; position: absolute; inset: -9px; border-radius: 30%; border: 2px dashed color-mix(in oklab, var(--radial-blue) 80%, transparent); animation: radial-carry 2.4s linear infinite; pointer-events: none; }
+.radial-launcher-button.is-dropped { animation: radial-drop .45s cubic-bezier(.3,1.6,.5,1), radial-float 3.6s ease-in-out .45s infinite; }
 .radial-dot { position: absolute; top: 0; right: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--destructive); border: 2px solid var(--background); }
 @keyframes radial-float { 0%,100% { translate: 0 0; } 50% { translate: 0 -3px; } }
+@keyframes radial-hint-left { 0% { opacity: 0; transform: translateX(-26px); } 18%,72% { opacity: 1; transform: translateX(0); } 100% { opacity: 0; transform: translateX(10px); } }
+@keyframes radial-carry { to { rotate: 360deg; } }
+@keyframes radial-drop { 0% { scale: 1.22; } 55% { scale: .9; } 100% { scale: 1; } }
 @keyframes radial-hint { 0% { opacity: 0; transform: translateX(26px); } 18%,72% { opacity: 1; transform: translateX(0); } 100% { opacity: 0; transform: translateX(-10px); } }
 
 .radial-overlay { position: fixed; inset: 0; z-index: 70; background: color-mix(in oklab, var(--background) 58%, transparent); backdrop-filter: blur(5px); animation: radial-fade .24s ease both; overscroll-behavior: contain; }
@@ -1375,4 +1382,4 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 @keyframes radial-label { from { opacity: 0; transform: translate(14px, -50%); } to { opacity: 1; transform: translate(0, -50%); } }
 @keyframes radial-hand { from { transform: translateY(-110px); } to { transform: translateY(40px); } }
 @keyframes radial-arrow { from { opacity: .25; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .radial-launcher-button, .radial-hint, .radial-guide-hand, .radial-guide-arrow, .radial-arc { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .radial-launcher-button, .radial-launcher-button.is-dropped, .radial-launcher.is-dragging .radial-launcher-button::after, .radial-hint, .radial-guide-hand, .radial-guide-arrow, .radial-arc { animation: none; } }
