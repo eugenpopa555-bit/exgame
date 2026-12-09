@@ -198,6 +198,37 @@ export type Database = {
           },
         ]
       }
+      app_releases: {
+        Row: {
+          created_at: string
+          id: string
+          path: string
+          size_bytes: number
+          uploaded_by: string
+          version_code: number
+          version_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          path: string
+          size_bytes: number
+          uploaded_by: string
+          version_code: number
+          version_name: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          path?: string
+          size_bytes?: number
+          uploaded_by?: string
+          version_code?: number
+          version_name?: string
+        }
+        Relationships: []
+      }
       audit_logs: {
         Row: {
           action: string

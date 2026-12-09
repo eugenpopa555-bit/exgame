@@ -52,3 +52,25 @@ describe('app update feed', () => {
     expect(needsReinstall(Number.NaN)).toBe(false);
   });
 });
+
+describe('installer published from Admin', () => {
+  it('offers the newest build, whichever place published it', async () => {
+    const { newestFeed } = await import('@/lib/app-update');
+    const github = { versionCode: 7, versionName: '1.6', changes: [], apkUrl: 'https://example.com/a.apk' };
+    const uploaded = { versionCode: 9, versionName: '1.8', changes: [], apkUrl: 'https://exgame.app/Exgame.apk' };
+    expect(newestFeed([github, uploaded])).toBe(uploaded);
+    expect(newestFeed([uploaded, github])).toBe(uploaded);
+    expect(newestFeed([null, github])).toBe(github);
+    expect(newestFeed([null, null])).toBeNull();
+  });
+  it('accepts only a readable version with a positive whole build number', async () => {
+    const { validRelease, APK_PATH } = await import('@/lib/apk-info');
+    expect(validRelease('1.8', 9)).toBe(true);
+    expect(validRelease('', 9)).toBe(false);
+    expect(validRelease('1.8', 0)).toBe(false);
+    expect(validRelease('1.8', 1.5)).toBe(false);
+    expect(validRelease('<b>', 3)).toBe(false);
+    expect(APK_PATH.test('android/0b0e7c1a-1111-4222-8333-444455556666.apk')).toBe(true);
+    expect(APK_PATH.test('android/../avatars/x.apk')).toBe(false);
+  });
+});

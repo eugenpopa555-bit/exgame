@@ -52,6 +52,13 @@ export async function fetchUpdateFeed(url: string = UPDATE_FEED_URL): Promise<Up
   }
 }
 
+export const SITE_FEED_URL = '/api/public/android-version';
+
+/** Of the builds on offer, the newest one wins, wherever it was published from. */
+export function newestFeed(feeds: readonly (UpdateFeed | null)[]): UpdateFeed | null {
+  return feeds.reduce<UpdateFeed | null>((best, feed) => (feed && (!best || feed.versionCode > best.versionCode) ? feed : best), null);
+}
+
 /** Oldest Android build signed like the current public installer; earlier builds cannot be updated in place. */
 export const MIN_ANDROID_BUILD = 6;
 

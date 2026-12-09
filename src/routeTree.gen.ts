@@ -47,6 +47,7 @@ import { Route as KwroomIdRouteImport } from './routes/kwroom.$id'
 import { Route as PiesaIdRouteImport } from './routes/piesa.$id'
 import { Route as PlayerUidRouteImport } from './routes/player.$uid'
 import { Route as StiriIndexRouteImport } from './routes/stiri.index'
+import { Route as ApiPublicAndroidVersionRouteImport } from './routes/api/public/android-version'
 import { Route as ApiPublicTelegramGreetingsRouteImport } from './routes/api/public/telegram-greetings'
 import { Route as GamingRaceRoomIdRouteImport } from './routes/gaming.race-room.$id'
 import { Route as StiriComentariiIdRouteImport } from './routes/stiri.comentarii.$id'
@@ -254,6 +255,11 @@ const StiriIndexRoute = StiriIndexRouteImport.update({
   path: '/',
   getParentRoute: () => StiriRoute,
 } as any)
+const ApiPublicAndroidVersionRoute = ApiPublicAndroidVersionRouteImport.update({
+  id: '/api/public/android-version',
+  path: '/api/public/android-version',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicTelegramGreetingsRoute =
   ApiPublicTelegramGreetingsRouteImport.update({
     id: '/api/public/telegram-greetings',
@@ -375,6 +381,7 @@ export interface FileRoutesByFullPath {
   '/player/$uid': typeof PlayerUidRoute
   '/gaming/': typeof GamingIndexRoute
   '/stiri/': typeof StiriIndexRoute
+  '/api/public/android-version': typeof ApiPublicAndroidVersionRoute
   '/api/public/telegram-greetings': typeof ApiPublicTelegramGreetingsRoute
   '/gaming/race-room/$id': typeof GamingRaceRoomIdRoute
   '/stiri/comentarii/$id': typeof StiriComentariiIdRoute
@@ -429,6 +436,7 @@ export interface FileRoutesByTo {
   '/player/$uid': typeof PlayerUidRoute
   '/gaming': typeof GamingIndexRoute
   '/stiri': typeof StiriIndexRoute
+  '/api/public/android-version': typeof ApiPublicAndroidVersionRoute
   '/api/public/telegram-greetings': typeof ApiPublicTelegramGreetingsRoute
   '/gaming/race-room/$id': typeof GamingRaceRoomIdRoute
   '/stiri/comentarii/$id': typeof StiriComentariiIdRoute
@@ -485,6 +493,7 @@ export interface FileRoutesById {
   '/player/$uid': typeof PlayerUidRoute
   '/gaming/': typeof GamingIndexRoute
   '/stiri/': typeof StiriIndexRoute
+  '/api/public/android-version': typeof ApiPublicAndroidVersionRoute
   '/api/public/telegram-greetings': typeof ApiPublicTelegramGreetingsRoute
   '/gaming/race-room/$id': typeof GamingRaceRoomIdRoute
   '/stiri/comentarii/$id': typeof StiriComentariiIdRoute
@@ -542,6 +551,7 @@ export interface FileRouteTypes {
     | '/player/$uid'
     | '/gaming/'
     | '/stiri/'
+    | '/api/public/android-version'
     | '/api/public/telegram-greetings'
     | '/gaming/race-room/$id'
     | '/stiri/comentarii/$id'
@@ -596,6 +606,7 @@ export interface FileRouteTypes {
     | '/player/$uid'
     | '/gaming'
     | '/stiri'
+    | '/api/public/android-version'
     | '/api/public/telegram-greetings'
     | '/gaming/race-room/$id'
     | '/stiri/comentarii/$id'
@@ -651,6 +662,7 @@ export interface FileRouteTypes {
     | '/player/$uid'
     | '/gaming/'
     | '/stiri/'
+    | '/api/public/android-version'
     | '/api/public/telegram-greetings'
     | '/gaming/race-room/$id'
     | '/stiri/comentarii/$id'
@@ -706,6 +718,7 @@ export interface RootRouteChildren {
   PiesaIdRoute: typeof PiesaIdRoute
   PlayerUidRoute: typeof PlayerUidRoute
   GamingIndexRoute: typeof GamingIndexRoute
+  ApiPublicAndroidVersionRoute: typeof ApiPublicAndroidVersionRoute
   ApiPublicTelegramGreetingsRoute: typeof ApiPublicTelegramGreetingsRoute
   GamingRaceRoomIdRoute: typeof GamingRaceRoomIdRoute
   ApiPublicCallsDeclineRoute: typeof ApiPublicCallsDeclineRoute
@@ -988,6 +1001,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StiriIndexRouteImport
       parentRoute: typeof StiriRoute
     }
+    '/api/public/android-version': {
+      id: '/api/public/android-version'
+      path: '/api/public/android-version'
+      fullPath: '/api/public/android-version'
+      preLoaderRoute: typeof ApiPublicAndroidVersionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/telegram-greetings': {
       id: '/api/public/telegram-greetings'
       path: '/api/public/telegram-greetings'
@@ -1151,6 +1171,7 @@ const rootRouteChildren: RootRouteChildren = {
   PiesaIdRoute: PiesaIdRoute,
   PlayerUidRoute: PlayerUidRoute,
   GamingIndexRoute: GamingIndexRoute,
+  ApiPublicAndroidVersionRoute: ApiPublicAndroidVersionRoute,
   ApiPublicTelegramGreetingsRoute: ApiPublicTelegramGreetingsRoute,
   GamingRaceRoomIdRoute: GamingRaceRoomIdRoute,
   ApiPublicCallsDeclineRoute: ApiPublicCallsDeclineRoute,

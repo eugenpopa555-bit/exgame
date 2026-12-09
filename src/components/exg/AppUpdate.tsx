@@ -4,7 +4,7 @@ import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { Download } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
-import { fetchUpdateFeed, isNewerVersion, needsReinstall, type UpdateFeed } from '@/lib/app-update';
+import { SITE_FEED_URL, fetchUpdateFeed, isNewerVersion, needsReinstall, newestFeed, type UpdateFeed } from '@/lib/app-update';
 import { DOWNLOAD_PATHS } from '@/lib/download-seo';
 
 /**
@@ -20,7 +20,8 @@ export function AppUpdate() {
     if (!Capacitor.isNativePlatform()) return;
     let live = true;
     (async () => {
-      const [info, feed] = await Promise.all([App.getInfo().catch(() => null), fetchUpdateFeed()]);
+      const [info, released, uploaded] = await Promise.all([App.getInfo().catch(() => null), fetchUpdateFeed(), fetchUpdateFeed(SITE_FEED_URL)]);
+      const feed = newestFeed([released, uploaded]);
       if (!live || !info) return;
       const installedCode = Number(info.build);
       if (needsReinstall(installedCode)) setReinstall(true);

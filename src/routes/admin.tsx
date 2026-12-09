@@ -7,6 +7,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { useI18n, type Key } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
+import { ApkAdmin } from '@/components/exg/ApkAdmin';
 import { fmtDate, readSettings } from "@/lib/data";
 import { checkedRead } from '@/lib/checked-read';
 import { ReadFailure } from '@/components/exg/ReadFailure';
@@ -69,7 +70,7 @@ export const Route = createFileRoute("/admin")({
   component: Admin,
 });
 
-const TABS = ["admin_hero", "admin_notifications", "admin_apps", "admin_round", "admin_winners", "admin_users", "admin_resets", "admin_support", "admin_reports", "admin_rules", "admin_logs", "admin_sponsors", "admin_shop", "admin_transactions", "admin_games", "admin_prizes", "admin_activity", "admin_ffkeys", "admin_perf"] as const;
+const TABS = ["admin_hero", "admin_notifications", "admin_apps", "admin_round", "admin_winners", "admin_users", "admin_resets", "admin_support", "admin_reports", "admin_rules", "admin_logs", "admin_sponsors", "admin_shop", "admin_transactions", "admin_games", "admin_prizes", "admin_activity", "admin_ffkeys", "admin_perf", "admin_apk"] as const;
 
 function Admin() {
   const { t, lang } = useI18n();
@@ -97,7 +98,7 @@ function Admin() {
           <nav className="mb-4 flex gap-2 overflow-x-auto pb-1">
             {TABS.map((k) => (
               <button key={k} onClick={() => setTab(k)} className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${tab === k ? "bg-primary text-primary-foreground" : "border border-border"}`}>
-                {k === 'admin_support' ? (lang === 'ru' ? 'Поддержка' : 'Suport') : k === 'admin_perf' ? (lang === 'ru' ? 'Производительность' : 'Performanță') : k === 'admin_ffkeys' ? (lang === 'ru' ? 'Ключи Free Fire' : 'Chei Free Fire') : k === 'admin_prizes' ? (lang === 'ru' ? 'Победители игр' : 'Câștigători jocuri') : k === 'admin_activity' ? (lang === 'ru' ? 'Календарь · Запросы' : 'Calendar · Revendicări') : k === 'admin_transactions' ? (lang === 'ru' ? 'Транзакции Xsolla' : 'Tranzacții Xsolla') : k === "admin_notifications" ? (lang === "ru" ? "Уведомления" : "Notificări") : k === "admin_sponsors" ? (lang === "ru" ? "Информация" : "Informații") : t(k as Key)}
+                {k === 'admin_apk' ? (lang === 'ru' ? 'Приложение APK' : 'Aplicația APK') : k === 'admin_support' ? (lang === 'ru' ? 'Поддержка' : 'Suport') : k === 'admin_perf' ? (lang === 'ru' ? 'Производительность' : 'Performanță') : k === 'admin_ffkeys' ? (lang === 'ru' ? 'Ключи Free Fire' : 'Chei Free Fire') : k === 'admin_prizes' ? (lang === 'ru' ? 'Победители игр' : 'Câștigători jocuri') : k === 'admin_activity' ? (lang === 'ru' ? 'Календарь · Запросы' : 'Calendar · Revendicări') : k === 'admin_transactions' ? (lang === 'ru' ? 'Транзакции Xsolla' : 'Tranzacții Xsolla') : k === "admin_notifications" ? (lang === "ru" ? "Уведомления" : "Notificări") : k === "admin_sponsors" ? (lang === "ru" ? "Информация" : "Informații") : t(k as Key)}
               </button>
             ))}
           </nav>
@@ -110,6 +111,7 @@ function Admin() {
           {tab === "admin_users" && <UsersTab />}
           {tab === "admin_resets" && <><TempPasswordAdmin /><ResetsTab /></>}
           {tab === 'admin_support' && <SupportAdmin />}
+          {tab === 'admin_apk' && <ApkAdmin />}
           {tab === "admin_reports" && <><ChatReportsAdmin /><SocialModeration /><ReportsTab /></>}
           {tab === "admin_rules" && <RulesTab />}
           {tab === "admin_logs" && <LogsTab />}
