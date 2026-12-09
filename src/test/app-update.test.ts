@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { isNewerVersion, needsReinstall, parseUpdateFeed, UPDATE_FEED_URL } from '@/lib/app-update';
+import { isNewerVersion, needsReinstall, parseUpdateFeed, SITE_FEED_URL } from '@/lib/app-update';
 
 describe('app update feed', () => {
-  it('points at the public releases repository over HTTPS', () => {
-    expect(UPDATE_FEED_URL).toBe(
-      'https://raw.githubusercontent.com/eugenpopa555-bit/exgame-releases/main/version.json',
-    );
+  it('uses only the public Admin release feed', () => {
+    expect(SITE_FEED_URL).toBe('/api/public/android-version');
   });
 
   it('parses a valid feed with a changes list', () => {
@@ -13,13 +11,13 @@ describe('app update feed', () => {
       versionCode: 2,
       versionName: '1.1',
       changes: ['Notificări îmbunătățite', 'Corecturi KW'],
-      apkUrl: 'https://github.com/eugenpopa555-bit/exgame-releases/releases/download/v1.1/EX-GAMING-v1.1.apk',
+      apkUrl: 'https://exgame.app/Exgame.apk',
     });
     expect(feed).toEqual({
       versionCode: 2,
       versionName: '1.1',
       changes: ['Notificări îmbunătățite', 'Corecturi KW'],
-      apkUrl: 'https://github.com/eugenpopa555-bit/exgame-releases/releases/download/v1.1/EX-GAMING-v1.1.apk',
+      apkUrl: 'https://exgame.app/Exgame.apk',
     });
   });
 
@@ -36,7 +34,7 @@ describe('app update feed', () => {
     expect(parseUpdateFeed({ versionCode: 2, versionName: '1.1', apkUrl: 'not-a-url' })).toBeNull();
   });
 
-  it('compares installed build against the feed versionCode', () => {
+  it('compares installed build against the Admin feed versionCode', () => {
     const feed = parseUpdateFeed({ versionCode: 2, versionName: '1.1', apkUrl: 'https://x.test/a.apk' })!;
     expect(isNewerVersion(1, feed)).toBe(true);
     expect(isNewerVersion(2, feed)).toBe(false);
@@ -54,15 +52,6 @@ describe('app update feed', () => {
 });
 
 describe('installer published from Admin', () => {
-  it('offers the newest build, whichever place published it', async () => {
-    const { newestFeed } = await import('@/lib/app-update');
-    const github = { versionCode: 7, versionName: '1.6', changes: [], apkUrl: 'https://example.com/a.apk' };
-    const uploaded = { versionCode: 9, versionName: '1.8', changes: [], apkUrl: 'https://exgame.app/Exgame.apk' };
-    expect(newestFeed([github, uploaded])).toBe(uploaded);
-    expect(newestFeed([uploaded, github])).toBe(uploaded);
-    expect(newestFeed([null, github])).toBe(github);
-    expect(newestFeed([null, null])).toBeNull();
-  });
   it('accepts only a readable version with a positive whole build number', async () => {
     const { validRelease, APK_PATH } = await import('@/lib/apk-info');
     expect(validRelease('1.8', 9)).toBe(true);
@@ -75,14 +64,18 @@ describe('installer published from Admin', () => {
   });
 });
 
-describe('required update inside the installed app', () => {
+describe('update screen inside the installed app', () => {
   const feed = { versionCode: 9, versionName: '1.8', changes: [], apkUrl: 'https://exgame.app/Exgame.apk' };
-  it('keeps an older installed build out until the new version is installed', async () => {
+  it('offers an older installed build the Admin update and allows Mai târziu', async () => {
     const { updateStatus } = await import('@/lib/app-update');
-    expect(updateStatus(true, 7, feed).required).toBe(true);
-    expect(updateStatus(true, 5, null).required).toBe(true);
+    expect(updateStatus(true, 7, feed)).toMatchObject({ required: true, canSkip: true, feed });
+    expect(updateStatus(true, 5, feed)).toMatchObject({ required: true, canSkip: true });
   });
-  it('lets the current build, browsers and unknown builds in', async () => {
+  it('keeps the legacy reinstall notice mandatory when no Admin release can be read', async () => {
+    const { updateStatus } = await import('@/lib/app-update');
+    expect(updateStatus(true, 5, null)).toMatchObject({ required: true, canSkip: false });
+  });
+  it('does not show the screen for current builds, browsers or unknown builds', async () => {
     const { updateStatus } = await import('@/lib/app-update');
     expect(updateStatus(true, 9, feed).required).toBe(false);
     expect(updateStatus(true, 10, feed).required).toBe(false);

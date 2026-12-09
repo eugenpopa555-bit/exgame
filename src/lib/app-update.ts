@@ -1,11 +1,7 @@
 // Android in-app update check for the EX GAMING Capacitor wrapper.
-// The published feed lives in the PUBLIC releases repository (no source code there):
-//   https://github.com/eugenpopa555-bit/exgame-releases
-// The GitHub Actions workflow in this repo builds the signed APK and rewrites
-// version.json in that repository on every release.
+// The administrator-published APK is the only release source used by installed apps.
 
-export const UPDATE_FEED_URL =
-  'https://raw.githubusercontent.com/eugenpopa555-bit/exgame-releases/main/version.json';
+export const SITE_FEED_URL = '/api/public/android-version';
 
 export interface UpdateFeed {
   versionCode: number;
@@ -14,7 +10,7 @@ export interface UpdateFeed {
   apkUrl: string;
 }
 
-/** Parse and validate the version.json feed. Returns null on any malformed field. */
+/** Parse and validate the public Admin release feed. Returns null on any malformed field. */
 export function parseUpdateFeed(raw: unknown): UpdateFeed | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const data = raw as Record<string, unknown>;
@@ -33,13 +29,13 @@ export function parseUpdateFeed(raw: unknown): UpdateFeed | null {
   return { versionCode, versionName, changes, apkUrl };
 }
 
-/** True when the feed describes a version newer than the installed build. */
+/** True when the Admin feed describes a version newer than the installed build. */
 export function isNewerVersion(installedVersionCode: number, feed: UpdateFeed): boolean {
   return Number.isInteger(installedVersionCode) && feed.versionCode > installedVersionCode;
 }
 
 /** Fetch the feed with a short timeout; network/JSON errors resolve to null (silent). */
-export async function fetchUpdateFeed(url: string = UPDATE_FEED_URL): Promise<UpdateFeed | null> {
+export async function fetchUpdateFeed(url: string = SITE_FEED_URL): Promise<UpdateFeed | null> {
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
@@ -50,13 +46,6 @@ export async function fetchUpdateFeed(url: string = UPDATE_FEED_URL): Promise<Up
   } catch {
     return null;
   }
-}
-
-export const SITE_FEED_URL = '/api/public/android-version';
-
-/** Of the builds on offer, the newest one wins, wherever it was published from. */
-export function newestFeed(feeds: readonly (UpdateFeed | null)[]): UpdateFeed | null {
-  return feeds.reduce<UpdateFeed | null>((best, feed) => (feed && (!best || feed.versionCode > best.versionCode) ? feed : best), null);
 }
 
 /** Oldest Android build signed like the current public installer; earlier builds cannot be updated in place. */
@@ -70,15 +59,18 @@ export function needsReinstall(installedVersionCode: number): boolean {
 export interface UpdateStatus {
   /** Running inside the installed Android app (never true in a browser). */
   native: boolean;
-  /** Newest published build, when one is known. */
+  /** Newest Admin-published build, when one is known. */
   feed: UpdateFeed | null;
-  /** The installed build is older than the published one: the app stays closed until it is replaced. */
+  /** The installed build should see the update screen. */
   required: boolean;
+  /** A normal new release may be postponed; legacy reinstalls without an Admin feed cannot. */
+  canSkip: boolean;
 }
 
-/** Decides whether the installed app may open. Browsers and unknown builds are never blocked. */
+/** Decides whether the installed app sees the update screen. Browsers and unknown builds are never blocked. */
 export function updateStatus(native: boolean, installedVersionCode: number | null, feed: UpdateFeed | null): UpdateStatus {
   const installed = installedVersionCode ?? Number.NaN;
-  const required = native && Number.isInteger(installed) && installed > 0 && (needsReinstall(installed) || (feed !== null && isNewerVersion(installed, feed)));
-  return { native, feed, required };
+  const newer = feed !== null && isNewerVersion(installed, feed);
+  const required = native && Number.isInteger(installed) && installed > 0 && (needsReinstall(installed) || newer);
+  return { native, feed, required, canSkip: required && newer };
 }

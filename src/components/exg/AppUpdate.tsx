@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Browser } from '@capacitor/browser';
 import { Download, RefreshCw } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
@@ -6,24 +6,25 @@ import { useAppUpdate } from '@/lib/use-app-update';
 import { DOWNLOAD_PATHS } from '@/lib/download-seo';
 
 /**
- * Inside the installed Android app: when a newer build is published, the whole app is
- * replaced by the update screen until the new build is installed. Browsers are never blocked.
+ * Inside the installed Android app, an Admin-published newer build shows an update screen.
+ * Normal releases can be postponed; browsers are never blocked.
  */
 export function AppUpdateGate({ children }: { children: ReactNode }) {
   const { lang } = useI18n();
   const check = useAppUpdate();
+  const [dismissedBuild, setDismissedBuild] = useState<number | null>(null);
   const status = check.data;
-  if (!status?.required) return <>{children}</>;
+  if (!status?.required || (status.canSkip && status.feed?.versionCode === dismissedBuild)) return <>{children}</>;
 
   const ru = lang === 'ru';
   const version = status.feed?.versionName ?? '';
-  const url = status.feed?.apkUrl ?? encodeURI(`https://exgame.app${DOWNLOAD_PATHS[ru ? 'ru' : 'ro']}`);
+  const url = encodeURI(`https://exgame.app${DOWNLOAD_PATHS[ru ? 'ru' : 'ro']}`);
   const steps = ru
-    ? ['Нажми «Скачать обновление» и дождись загрузки файла.', 'Открой скачанный файл Exgame.apk и нажми «Обновить» — новая версия ставится поверх старой.', 'Если телефон пишет «Приложение не установлено», удали старое приложение EX GAMING и установи файл ещё раз.', 'Открой EX GAMING — аккаунт и выигрыши сохраняются.']
-    : ['Apasă „Descarcă update” și așteaptă să se descarce fișierul.', 'Deschide fișierul descărcat Exgame.apk și apasă „Actualizează” — versiunea nouă se pune peste cea veche.', 'Dacă telefonul scrie „Aplicația nu a fost instalată”, șterge aplicația veche EX GAMING și instalează fișierul din nou.', 'Deschide EX GAMING — contul și câștigurile rămân.'];
+    ? ['Нажми «Скачать обновление» — откроется страница exgame.app.', 'На странице нажми «Скачать для Android», открой файл Exgame.apk и выбери «Обновить».', 'Если телефон пишет «Приложение не установлено», удали старое приложение EX GAMING и установи файл ещё раз.', 'Открой EX GAMING — аккаунт и выигрыши сохраняются.']
+    : ['Apasă „Descarcă update” — se deschide pagina exgame.app.', 'Pe pagină apasă „Descarcă pentru Android”, deschide fișierul Exgame.apk și alege „Actualizează”.', 'Dacă telefonul scrie „Aplicația nu a fost instalată”, șterge aplicația veche EX GAMING și instalează fișierul din nou.', 'Deschide EX GAMING — contul și câștigurile rămân.'];
 
   return (
-    <div className="update-gate fixed inset-0 z-[200] flex items-center justify-center overflow-y-auto bg-background px-5 py-8" role="alertdialog" aria-modal="true" aria-labelledby="update-gate-title">
+    <div className="update-gate fixed inset-0 z-[200] flex items-center justify-center overflow-y-auto bg-background px-5 py-8" role="alertdialog" aria-modal="true" aria-labelledby="update-gate-title" aria-describedby="update-gate-description">
       <div className="update-gate-card relative w-full max-w-[360px] rounded-3xl border border-primary/40 bg-card p-6 text-center">
         <div className="update-gate-badge mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
           <Download className="h-8 w-8" />
@@ -31,8 +32,10 @@ export function AppUpdateGate({ children }: { children: ReactNode }) {
         <p className="mt-4 font-display text-xs tracking-[0.3em] text-secondary">EX GAMING</p>
         <h1 id="update-gate-title" className="mt-1 font-display text-2xl text-foreground">{ru ? 'Вышло обновление' : 'A apărut un update'}</h1>
         {version && <p className="mt-2 inline-flex rounded-full border border-primary/50 bg-primary/15 px-3 py-1 text-sm font-bold text-primary">{ru ? `Версия ${version}` : `Versiunea ${version}`}</p>}
-        <p className="mt-3 text-sm text-muted-foreground">
-          {ru ? 'Эта версия приложения устарела. Чтобы войти, установи новую.' : 'Versiunea ta de aplicație este veche. Ca să intri, instalează-o pe cea nouă.'}
+        <p id="update-gate-description" className="mt-3 text-sm text-muted-foreground">
+          {status.canSkip
+            ? (ru ? 'Можешь скачать новую версию сейчас или продолжить с текущей.' : 'Poți descărca versiunea nouă acum sau poți continua cu versiunea actuală.')
+            : (ru ? 'Эта версия приложения устарела. Чтобы войти, установи новую.' : 'Versiunea ta de aplicație este veche. Ca să intri, instalează-o pe cea nouă.')}
         </p>
         <ol className="mt-4 space-y-2 text-left text-sm text-foreground">
           {steps.map((step, index) => (
@@ -50,6 +53,13 @@ export function AppUpdateGate({ children }: { children: ReactNode }) {
           <Download className="h-5 w-5" />
           {ru ? 'Скачать обновление' : 'Descarcă update'}{version ? ` ${version}` : ''}
         </button>
+        {status.canSkip && <button
+          type="button"
+          className="mt-3 inline-flex w-full items-center justify-center rounded-xl border border-border bg-background/60 px-4 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-accent"
+          onClick={() => setDismissedBuild(status.feed?.versionCode ?? null)}
+        >
+          {ru ? 'Позже' : 'Mai târziu'}
+        </button>}
         <button
           type="button"
           disabled={check.isFetching}

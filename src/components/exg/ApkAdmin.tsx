@@ -77,8 +77,8 @@ export function ApkAdmin() {
       <div>
         <h2 className="flex items-center gap-2 text-base font-semibold"><Smartphone className="h-4 w-4 text-primary" />{ru ? 'Приложение Android (APK)' : 'Aplicația Android (APK)'}</h2>
         <p className="mt-1 text-xs text-muted-foreground">
-          {ru ? 'Загрузи APK из Android Studio — он сразу заменит прежний на странице скачивания, а старый файл удалится. Игрокам с более старой версией приложение само предложит обновление.'
-            : 'Încarcă APK-ul făcut în Android Studio: îl înlocuiește imediat pe cel de pe pagina de descărcare, iar fișierul vechi se șterge. Jucătorilor cu o versiune mai veche aplicația le propune singură actualizarea.'}
+          {ru ? 'Загрузи APK из Android Studio — он сразу заменит прежний на странице скачивания, а старый файл удалится. Игроки со старой версией увидят экран обновления: смогут открыть страницу скачивания или нажать «Позже».'
+            : 'Încarcă APK-ul făcut în Android Studio: îl înlocuiește imediat pe cel de pe pagina de descărcare, iar fișierul vechi se șterge. Jucătorii cu o versiune mai veche vad ecranul de actualizare și pot deschide pagina de descărcare sau apăsa „Mai târziu”.'}
         </p>
       </div>
 

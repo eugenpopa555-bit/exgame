@@ -7,14 +7,14 @@ Așa publici fiecare actualizare, fără GitHub:
 1. În `android/app/build.gradle` mărește **versionCode** cu 1 (ex. 10 → 11) și schimbă **versionName** (ex. "1.9" → "2.0"). Fără un versionCode mai mare, Admin refuză fișierul și telefoanele nu văd update-ul.
 2. În Android Studio: **Build → Generate Signed App Bundle / APK → APK**, alege cheia ta (fișierul keystore, parola, aliasul), varianta **release**, apoi **Create**. Fișierul apare în `android/app/release/app-release.apk`.
 3. În EX GAMING deschide **Admin → Aplicația APK**, alege fișierul și apasă **Publică**. Cel vechi se șterge singur.
-4. Toți cei care au aplicația instalată cu o versiune mai veche văd la deschidere ecranul **„A apărut un update”** cu versiunea ta și butonul **„Descarcă update”**. Nu pot intra până nu instalează.
+4. Toți cei care au aplicația instalată cu o versiune mai veche văd la deschidere ecranul **„A apărut un update”** cu versiunea ta. **„Descarcă update”** deschide pagina exgame.app de descărcare, iar **„Mai târziu”** le permite să intre cu versiunea actuală.
 
 **Cheia de semnare — cel mai important lucru:**
 - Semnează **mereu cu aceeași cheie**. Atunci update-ul se instalează peste aplicația veche, fără ștergere, iar jucătorul rămâne conectat.
 - Dacă schimbi cheia (de exemplu treci de la `app-debug.apk` la cheia ta de release), **prima** actualizare cere o singură dată ștergerea aplicației vechi. Ecranul de update le spune asta jucătorilor. De la a doua actualizare încolo totul merge peste.
 - Nu pierde fișierul keystore și parolele și nu le pune în proiect sau în arhive.
 
-Restul documentului descrie varianta automată prin GitHub, care este opțională.
+Restul documentului descrie varianta prin GitHub, care este opțională și poate construi APK-ul. Aplicația instalată citește actualizările exclusiv din Admin: după o construcție prin GitHub, încarcă APK-ul rezultat în **Admin → Aplicația APK** pentru ca jucătorii să primească ecranul de update.
 
 Acest document explică, pas cu pas, cum funcționează actualizările și ce trebuie făcut o singură dată pentru ca totul să meargă automat.
 

@@ -1,3 +1,6 @@
+# Admin-published Android update choice (Dec 9)
+- [x] Installed apps read only the Admin release; the update screen opens the localized public download page and offers Mai târziu for a newer Admin build. Ten rule tests passed; phone-sized Android simulation verified the update/version, dismissal to usable sign-in, reload reminder and https://exgame.app/descarca destination with no GitHub request or page errors. Physical Android not tested.
+
 # Global wheel reset and Telegram announcement (Dec 9)
 - [x] Cleared waiting time for 16 wheel players; verified none still waiting immediately afterward. All 14 Telegram announcements confirmed sent by the existing delivery worker. Results and pending gifts preserved; player 2980299428 still has the unclaimed 572-diamond gift and can now spin.
 
