@@ -1,3 +1,6 @@
+# Wheel gift for player 2980299428 (Dec 9)
+- [x] Scheduled and read back the owner's selected 572-diamond gift for player 2980299428; unclaimed, next eligible spin Dec 9 at 22:25 UTC. Existing winnings and cooldown unchanged; did not spin on the player's behalf.
+
 # On-screen skull button for Sensy Booster (Dec 8)
 - [x] Android 1.6 (build 7): round bubble with the supplied skull picture stays above other apps; tap opens lock/unlock, target on/off, open settings, remove; draggable, position saved. Kotlin compiles against Android 14 classes; new project archive v9 delivered.
 - [x] Owner supplied APK 1.6 (build 7); package and certificate match public 1.5, so in-place installation is compatible. Both download pages, metadata and `/Exgame.apk` now use its versioned CDN pointer; publication requested Dec 9.
