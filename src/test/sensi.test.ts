@@ -58,6 +58,9 @@ it('choosing a phone fills only known facts and leaves unknown ones as typed', (
   expect(d).toMatchObject({ os: 'ios', hz: '120', screen: '6.1', ram: '8', dpi: '411', cpu: '' });
   expect(pickPhone(emptyDevice(), 'Altul', 'X1')).toMatchObject({ hz: '', screen: '', os: '' });
 });
+it('Redmi Note 15 uses the official 6.77-inch display and 120 Hz maximum', () => {
+  expect(pickPhone(emptyDevice(), 'Redmi', 'Redmi Note 15')).toMatchObject({ brand: 'Redmi', model: 'Redmi Note 15', os: 'android', hz: '120', screen: '6.77', dpi: '' });
+});
 it('a damaged saved profile falls back to safe defaults', () => {
   expect(normalize({ values: { general: 9999 }, max: 100, fingers: 9 })).toMatchObject({ max: 100, fingers: 3, values: { general: 100 } });
   expect(normalize(null)).toEqual(defaultData());

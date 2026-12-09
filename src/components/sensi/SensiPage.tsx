@@ -210,7 +210,7 @@ export function SensiPage({ userId }: { userId: string }) {
     fps: L('FPS în joc', 'FPS в игре'),
     screen: L('Ecran (inch)', 'Экран (дюймы)'),
     ram: L('Memorie RAM (GB)', 'Память RAM (ГБ)'),
-    dpi: L('DPI actual', 'Текущий DPI'),
+    dpi: L('DPI fizic (aprox.)', 'Физический DPI (приблиз.)'),
     cpu: L('Procesor', 'Процессор'),
     resolution: L('Rezoluție ecran', 'Разрешение экрана'),
     touch: L('Rată tactilă (Hz)', 'Частота сенсора (Гц)'),

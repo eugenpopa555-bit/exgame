@@ -81,7 +81,11 @@ export function DeviceDetectionDialog({ labels, onDetected }: Props) {
           </>}
 
           {phase === 'done' && result && <>
-            <p className="sensi-detect-source">{result.source === 'android' ? L('Date citite direct din Android', 'Данные прочитаны прямо из Android') : L('Date disponibile prin browser; unele telefoane ascund modelul sau memoria', 'Данные доступны через браузер; некоторые телефоны скрывают модель или память')}</p>
+            <p className="sensi-detect-source">{result.source === 'android'
+              ? result.nativeRevision === 2
+                ? L('DPI fizic aproximativ și Hz maxim, citite din Android. RAM poate fi mai mic decât varianta comercială.', 'Приблизительный физический DPI и максимум Гц из Android. RAM может быть меньше коммерческого варианта.')
+                : L('Versiunea veche a aplicației nu confirmă DPI fizic sau Hz maxim; completează-le manual.', 'Старая версия приложения не подтверждает физический DPI и максимум Гц; заполни их вручную.')
+              : L('Browserul nu confirmă DPI fizic; Hz este valoarea măsurată acum. Unele telefoane ascund modelul sau memoria.', 'Браузер не подтверждает физический DPI; Гц измерены сейчас. Некоторые телефоны скрывают модель или память.')}</p>
             <div className="sensi-detect-results">
               {DETECTABLE_KEYS.map((key) => <div key={key} className="sensi-detect-result" data-found={!!found[key]}>
                 <span>{labels[key]}</span><strong>{displayValue(key) || L('Negăsit', 'Не найдено')}</strong>{found[key] ? <Check aria-hidden="true" /> : <span className="sensi-detect-empty">—</span>}

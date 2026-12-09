@@ -7,6 +7,7 @@ export type DeviceDetection = {
   device: Partial<Device>;
   source: 'android' | 'browser';
   osVersion: string;
+  nativeRevision: number | null;
 };
 
 type PhoneInfoPlugin = { detect(): Promise<Record<string, unknown>> };
@@ -44,6 +45,8 @@ export function sanitizeDetectedDevice(raw: unknown): Partial<Device> {
 /** Normalizes manufacturers to the existing catalog without pretending an unknown model is a catalog model. */
 export function canonicalBrand(raw: string, model = ''): string {
   const brand = raw.trim().slice(0, 60);
+  if (/^Redmi\b/i.test(model.trim())) return 'Redmi';
+  if (/^POCO\b/i.test(model.trim())) return 'POCO';
   const key = brand.toLowerCase().replace(/[^a-z0-9]/g, '');
   const known: Record<string, string> = {
     samsung: 'Samsung', xiaomi: 'Xiaomi', redmi: 'Redmi', poco: 'POCO', realme: 'Realme',
@@ -63,6 +66,14 @@ export function inferBrand(model: string): string {
   if (/^moto\b/i.test(value)) return 'Motorola';
   if (/^ONEPLUS\b/i.test(value)) return 'OnePlus';
   return '';
+}
+
+/** Legacy APKs exposed logical system DPI and current Hz, not physical DPI and maximum Hz. */
+export function sanitizeNativeDevice(raw: unknown): Partial<Device> {
+  const out = sanitizeDetectedDevice(raw);
+  const revision = raw && typeof raw === 'object' ? Number((raw as Record<string, unknown>)['readerVersion']) : 0;
+  if (revision !== 2) { delete out.dpi; delete out.hz; }
+  return out;
 }
 
 /** Android WebView/Chrome usually includes the build model, but recent versions may expose only the useless "K". */
@@ -133,14 +144,14 @@ async function detectBrowser(): Promise<DeviceDetection> {
   if (android.osVersion || hints.platform === 'Android') raw['os'] = 'android';
   else if (ios) raw['os'] = 'ios';
 
+  // devicePixelRatio is logical display density, not the physical DPI requested by FF SENSI.
   const ratio = window.devicePixelRatio;
-  if (raw['os'] === 'android' && Number.isFinite(ratio) && ratio > 0) raw['dpi'] = String(Math.round(ratio * 160));
   const width = Math.round(window.screen.width * ratio);
   const height = Math.round(window.screen.height * ratio);
   if (width > 0 && height > 0 && Math.max(width, height) <= 10000) raw['resolution'] = `${Math.max(width, height)}×${Math.min(width, height)}`;
   if (raw['os'] === 'android' && typeof nav.deviceMemory === 'number' && nav.deviceMemory > 0) raw['ram'] = String(nav.deviceMemory);
   raw['hz'] = await measureBrowserRefreshRate();
-  return { device: sanitizeDetectedDevice(raw), source: 'browser', osVersion: (hints.platformVersion || android.osVersion).slice(0, 20) };
+  return { device: sanitizeDetectedDevice(raw), source: 'browser', osVersion: (hints.platformVersion || android.osVersion).slice(0, 20), nativeRevision: null };
 }
 
 /** Uses the native Android reader when present; older APKs and ordinary browsers use their limited browser signals. */
@@ -149,9 +160,10 @@ export async function detectPhone(): Promise<DeviceDetection> {
     try {
       const raw = await PhoneInfo.detect();
       return {
-        device: sanitizeDetectedDevice(raw),
+        device: sanitizeNativeDevice(raw),
         source: 'android',
         osVersion: typeof raw['osVersion'] === 'string' ? raw['osVersion'].slice(0, 20) : '',
+        nativeRevision: typeof raw['readerVersion'] === 'number' ? raw['readerVersion'] : null,
       };
     } catch { /* Fall back to the limited WebView signals if the native reader fails. */ }
   }

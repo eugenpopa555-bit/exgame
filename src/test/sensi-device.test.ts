@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { canonicalBrand, inferBrand, nearestRefreshRate, parseAndroidUserAgent, sanitizeDetectedDevice } from '@/lib/sensi-device';
+import { canonicalBrand, inferBrand, nearestRefreshRate, parseAndroidUserAgent, sanitizeDetectedDevice, sanitizeNativeDevice } from '@/lib/sensi-device';
 
 it('native detection fills real hardware fields but never invents game FPS or touch sampling', () => {
   const result = sanitizeDetectedDevice({
@@ -17,8 +17,15 @@ it('malformed or blank hardware values are not applied to a profile', () => {
 
 it('manufacturer names match the existing phone catalog', () => {
   expect(canonicalBrand('samsung')).toBe('Samsung');
+  expect(canonicalBrand('Xiaomi', 'Redmi Note 15')).toBe('Redmi');
+  expect(canonicalBrand('Xiaomi', 'POCO X6 Pro')).toBe('POCO');
   expect(canonicalBrand('asus', 'ROG Phone 8')).toBe('ASUS ROG');
   expect(canonicalBrand('Unknown Maker')).toBe('Unknown Maker');
+});
+
+it('accepts physical DPI and maximum Hz only from the revised native reader', () => {
+  expect(sanitizeNativeDevice({ readerVersion: 2, brand: 'Xiaomi', model: 'Redmi Note 15', dpi: 388, hz: 120 })).toEqual({ brand: 'Redmi', model: 'Redmi Note 15', dpi: '388', hz: '120' });
+  expect(sanitizeNativeDevice({ brand: 'Xiaomi', model: 'Redmi Note 15', dpi: 440, hz: 60 })).toEqual({ brand: 'Redmi', model: 'Redmi Note 15' });
 });
 
 it('Android identity reads the exact exposed model and rejects generic model K', () => {
