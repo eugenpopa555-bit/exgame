@@ -570,3 +570,6 @@
 - [x] Full project test run completed: 149 files / 801 tests passed. Source/UI updates need publishing; database protections already active. Real Telegram receipt/password reset and physical-phone race were not exercised.
 - Android 1.8 (build 9) sent by the owner on Dec 9 is NOT published: it adds an accessibility service that sends automatic swipes into the game (not in this project, against the booster rule). Page stays on 1.6 until the owner decides or sends a build without it.
 - Admin APK upload built and checked with a test admin (Dec 9); goes live on exgame.app after publishing. The owner's own account has not tried it yet.
+
+## Dame: acces la barele telefonului și ieșire
+- [x] Damele nu mai cer fullscreen; Ieși jos într-o bandă rezervată în robot, antrenament și DEMO, iar X din rezultat are 44px și loc separat sub conținut. Cont temporar: două mărimi de telefon orizontal, rezultat simulat, Rămân/Părăsește și revenire verticală verificate; 7 teste trec, build OK. Barele Android pe un telefon real nu au fost verificate.
