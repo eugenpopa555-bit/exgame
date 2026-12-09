@@ -1358,7 +1358,11 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 .radial-overlay.is-closing .radial-arc, .radial-overlay.is-closing .radial-item, .radial-overlay.is-closing .radial-label { transition: opacity .18s; opacity: 0 !important; }
 .radial-arc-line { stroke-width: 21; }
 .radial-arc-rail { stroke-width: 17; stroke: color-mix(in oklab, var(--background) 86%, var(--radial-violet)); }
-.radial-arc-text { font-family: var(--font-display); font-size: 10.5px; letter-spacing: .14em; fill: var(--radial-white); filter: drop-shadow(0 0 3px var(--radial-blue)); }
+.radial-arc-train { will-change: transform; }
+.radial-arc-core { stroke: var(--radial-blue); stroke-width: 1.5; opacity: .45; }
+.radial-arc-flow { stroke: var(--radial-white); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 46 300; opacity: .8; animation: radial-flow 4.2s linear infinite; }
+.radial-arc-text { font-family: var(--font-display); font-size: 10.5px; letter-spacing: .14em; fill: var(--radial-white); stroke: color-mix(in oklab, var(--background) 86%, var(--radial-violet)); stroke-width: 7px; stroke-linejoin: round; paint-order: stroke; }
+@keyframes radial-flow { from { stroke-dashoffset: 346; } to { stroke-dashoffset: 0; } }
 .radial-shine::before { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; mask: var(--radial-mask, none) center / contain no-repeat; background: linear-gradient(112deg, transparent 38%, var(--radial-shine) 50%, transparent 62%) no-repeat; background-size: 260% 100%; animation: radial-shine 3.2s ease-in-out var(--radial-shine-delay, 0s) infinite; }
 .radial-shine-tile::before { border-radius: 20px; }
 .radial-shine-round::before { border-radius: 50%; }
@@ -1390,4 +1394,4 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 @keyframes radial-label { from { opacity: 0; transform: translate(14px, -50%); } to { opacity: 1; transform: translate(0, -50%); } }
 @keyframes radial-hand { from { transform: translateY(-110px); } to { transform: translateY(40px); } }
 @keyframes radial-arrow { from { opacity: .25; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .radial-launcher-button, .radial-launcher-button.is-dropped, .radial-launcher.is-dragging .radial-launcher-button::after, .radial-hint, .radial-guide-hand, .radial-guide-arrow, .radial-arc { animation: none; } .radial-shine::before, .radial-item.radial-shine::after { animation: none; background: none; } }
+@media (prefers-reduced-motion: reduce) { .radial-launcher-button, .radial-launcher-button.is-dropped, .radial-launcher.is-dragging .radial-launcher-button::after, .radial-hint, .radial-guide-hand, .radial-guide-arrow, .radial-arc { animation: none; } .radial-shine::before, .radial-item.radial-shine::after { animation: none; background: none; } .radial-arc-flow { animation: none; opacity: 0; } }

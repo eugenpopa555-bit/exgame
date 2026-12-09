@@ -31,10 +31,9 @@ const NAMES: Record<RadialId, [string, string]> = {
 };
 const COUNT = RADIAL_IDS.length;
 const ICON = 68;
-// The name that rides the rail, repeated so it never runs out while it travels.
-const TRAIN_UNITS = 40;
-const TRAIN = Array.from({ length: TRAIN_UNITS }, () => 'EX\u00A0GAME\u00A0\u00A0✦\u00A0\u00A0').join('');
-const TRAIN_SPEED = 0.032;
+// Only a few names ride the rail, evenly spaced, so the line stays calm and light to draw.
+const TRAIN_CARS = [0, 1, 2];
+const TRAIN_SPEED = 0.03;
 const ART: Partial<Record<RadialId, string>> = { shop: shopIcon.url, gaming: gamingIcon.url, sensi: sensiIcon.url, calendar: calendarIcon.url, posts: postsIcon.url };
 /** The crystal glint follows the artwork's own outline; glass tiles and the round photo use their shape instead. */
 const shineStyle = (id: RadialId, i: number): CSSProperties => ({ '--radial-shine-delay': `${-i * 0.55}s`, ...(ART[id] && id !== 'posts' ? { '--radial-mask': `url(${ART[id]})` } : {}) } as CSSProperties);
@@ -64,7 +63,10 @@ export function HomeRadialMenu() {
   const arc = useRef<SVGPathElement>(null);
   const arcGlow = useRef<SVGPathElement>(null);
   const arcRail = useRef<SVGPathElement>(null);
-  const train = useRef<SVGTextPathElement>(null);
+  const trainPath = useRef<SVGPathElement>(null);
+  const arcCore = useRef<SVGPathElement>(null);
+  const arcFlow = useRef<SVGPathElement>(null);
+  const cars = useRef<(SVGTextPathElement | null)[]>([]);
   const light = useRef<SVGCircleElement>(null);
   const halo = useRef<SVGCircleElement>(null);
   const pos = useRef(0);
@@ -99,7 +101,7 @@ export function HomeRadialMenu() {
     const g = arcGeometry(el.clientWidth, el.clientHeight);
     arc.current?.setAttribute('d', g.path);
     arcGlow.current?.setAttribute('d', g.path);
-    arcRail.current?.setAttribute('d', g.path);
+    for (const node of [arcRail.current, trainPath.current, arcCore.current, arcFlow.current]) node?.setAttribute('d', g.path);
     const p = pos.current;
     RADIAL_IDS.forEach((_, i) => {
       const node = items.current[i]; if (!node) return;
@@ -191,22 +193,30 @@ export function HomeRadialMenu() {
     return () => { window.clearInterval(auto); window.removeEventListener('resize', draw); window.removeEventListener('keydown', key); cancelAnimationFrame(frame.current); tween.current = null; drag.current = null; };
   }, [open, guide, draw, glide, close]);
 
-  // The name travels along the rail like a train for as long as the menu is open.
+  // The names travel along the rail like a train for as long as the menu is open.
   useEffect(() => {
     if (!open) return;
-    const node = train.current; if (!node) return;
-    let period = 0, raf = 0, alive = true;
-    const measure = () => { if (alive) period = node.getComputedTextLength() / TRAIN_UNITS; };
+    const path = trainPath.current; if (!path) return;
+    let total = 0, lead = 0, raf = 0, alive = true;
+    const place = (travel: number) => {
+      if (total <= 0) return;
+      const gap = total / TRAIN_CARS.length;
+      cars.current.forEach((node, i) => node?.setAttribute('startOffset', String(((((i * gap - travel) % total) + total) % total) - lead)));
+    };
+    const measure = () => {
+      if (!alive) return;
+      const word = cars.current[0]?.getComputedTextLength() ?? 0;
+      lead = word + 24; total = path.getTotalLength() + lead + 24;
+      place(0);
+    };
     measure();
     void document.fonts.ready.then(measure);
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return () => { alive = false; };
+    window.addEventListener('resize', measure);
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const start = performance.now();
-    const tick = (now: number) => {
-      if (period > 0) node.setAttribute('startOffset', String(-(((now - start) * TRAIN_SPEED) % period)));
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => { alive = false; cancelAnimationFrame(raf); };
+    const tick = (now: number) => { place((now - start) * TRAIN_SPEED); raf = requestAnimationFrame(tick); };
+    if (!still) raf = requestAnimationFrame(tick);
+    return () => { alive = false; cancelAnimationFrame(raf); window.removeEventListener('resize', measure); };
   }, [open]);
 
   useEffect(() => () => suspendMenuSounds(), []);
@@ -296,9 +306,15 @@ export function HomeRadialMenu() {
           <circle ref={halo} r="78" fill="url(#radial-halo)" />
           <path ref={arcGlow} className="radial-arc-glow" fill="none" stroke="url(#radial-line)" />
           <path ref={arc} className="radial-arc-line" fill="none" stroke="url(#radial-line)" />
-          <path ref={arcRail} id="radial-rail" className="radial-arc-rail" fill="none" />
-          <text className="radial-arc-text" dy="0.36em"><textPath ref={train} href="#radial-rail" startOffset="0">{TRAIN}</textPath></text>
+          <path ref={arcRail} className="radial-arc-rail" fill="none" />
           <circle ref={light} r="8" fill="url(#radial-spot)" />
+        </svg>
+        {/* Its own layer: the moving names never force the blurred glow underneath to be redrawn. */}
+        <svg className="radial-arc radial-arc-train" aria-hidden="true">
+          <path ref={arcCore} className="radial-arc-core" fill="none" />
+          <path ref={arcFlow} className="radial-arc-flow" fill="none" />
+          <path ref={trainPath} id="radial-rail" fill="none" />
+          {TRAIN_CARS.map((i) => <text key={i} className="radial-arc-text" dy="0.36em"><textPath ref={(node) => { cars.current[i] = node; }} href="#radial-rail" startOffset="-999">EX GAME</textPath></text>)}
         </svg>
         {RADIAL_IDS.map((id, i) => <button key={id} type="button" data-radial={id} ref={(node) => { items.current[i] = node; }} className={`radial-item radial-shine ${id === 'posts' ? 'radial-shine-round' : ART[id] ? '' : 'radial-shine-tile'}`} style={shineStyle(id, i)} aria-label={names[i]}
           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(id); } }}>
