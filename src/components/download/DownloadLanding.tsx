@@ -1,4 +1,4 @@
-import androidApk from '@/assets/exgame-android.apk.asset.json';
+import androidApk from '@/assets/exgame-android-1.6.apk.asset.json';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Check, Compass, Copy, Download, ExternalLink, Globe, PlusSquare, Share, ShieldCheck, Smartphone } from 'lucide-react';

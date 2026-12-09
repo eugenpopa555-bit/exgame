@@ -1,4 +1,4 @@
-import androidApk from '@/assets/exgame-android.apk.asset.json';
+import androidApk from '@/assets/exgame-android-1.6.apk.asset.json';
 import shareImage from '@/assets/free-fire-poster-share.jpg.asset.json';
 
 export type DownloadLang = 'ro' | 'ru';
