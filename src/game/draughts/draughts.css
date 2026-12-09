@@ -153,3 +153,26 @@
 /* Winter scenery behind the board: snowy pines on the left, Santa with his sleigh on the right. Decoration only. */
 .draughts-screen.winter-app::before { content:''; position:absolute; inset:0; z-index:-1; pointer-events:none; background:linear-gradient(to bottom,color-mix(in oklab,var(--background) 55%,transparent),transparent 55%),url('../../assets/draughts-winter-scene.jpg') center bottom / cover no-repeat; }
 @media(orientation:portrait) { .draughts-screen.winter-app::before { top:auto; height:56.25vw; background:url('../../assets/draughts-winter-scene.jpg') center bottom / 100% auto no-repeat; mask-image:linear-gradient(to bottom,transparent,#000 45%); } }
+
+/* Static crystal controls: decoration never captures touches or changes game actions. */
+.draughts-header-tools .kw-room-iconbtn,
+.draughts-match-close,
+.draughts-result-dialog > button:last-child {
+  border:1px solid color-mix(in oklab,var(--secondary) 65%,var(--border));
+  border-radius:12px;
+  background:linear-gradient(145deg,color-mix(in oklab,var(--secondary) 24%,var(--card)),var(--background) 70%);
+  box-shadow:inset 0 1px 0 color-mix(in oklab,var(--foreground) 35%,transparent),inset 0 -2px 0 color-mix(in oklab,var(--secondary) 18%,transparent),0 3px 10px color-mix(in oklab,var(--background) 75%,transparent);
+  color:var(--secondary);
+  touch-action:manipulation;
+}
+.draughts-header-tools .kw-room-iconbtn { width:44px; height:44px; min-width:44px; }
+.draughts-header-tools .kw-room-iconbtn svg { width:23px; height:23px; stroke-width:2.2; }
+.draughts-match-close { font-weight:600; letter-spacing:.02em; }
+.draughts-match-close svg { width:23px; height:23px; stroke-width:2.2; }
+.draughts-header-tools .kw-room-iconbtn:active,
+.draughts-match-close:active,
+.draughts-result-dialog > button:last-child:active { background:color-mix(in oklab,var(--secondary) 30%,var(--background)); }
+.draughts-header-tools .kw-room-iconbtn:focus-visible,
+.draughts-match-close:focus-visible { outline:2px solid var(--secondary); outline-offset:3px; }
+.draughts-screen.winter-app .draughts-header-tools .kw-room-iconbtn,
+.draughts-screen.winter-app .draughts-match-close { border-top:2px solid color-mix(in oklab,var(--foreground) 80%,var(--secondary)); }

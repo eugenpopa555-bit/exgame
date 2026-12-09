@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bot, ChevronLeft, Crown, Home, Play, RotateCcw, Shield, Ticket, X } from 'lucide-react';
+import { Bot, Undo2, Crown, House, Play, RotateCcw, Shield, Ticket, DoorOpen } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth';
@@ -129,12 +129,12 @@ export function DraughtsBotGame({ onBack, onHome, startLevel }: { onBack: () => 
   if (!loaded || !userId) return <main className="draughts-screen"/>;
 
   return <main className={`draughts-screen kw-room ${winter ? 'winter-app' : ''} ${started ? 'draughts-match' : ''}`}>
-    {started ? <Button variant="ghost" size="icon" className="draughts-match-close" aria-label={L('Încheie partida', 'Завершить партию')} title={L('Încheie partida', 'Завершить партию')} onClick={requestExit}><X/><span>{L('Ieși', 'Выйти')}</span></Button> : <header className="draughts-top winter-garland-header relative"><NewYearGarland/>
+    {started ? <Button variant="ghost" size="icon" className="draughts-match-close" aria-label={L('Încheie partida', 'Завершить партию')} title={L('Încheie partida', 'Завершить партию')} onClick={requestExit}><DoorOpen/><span>{L('Ieși', 'Выйти')}</span></Button> : <header className="draughts-top winter-garland-header relative"><NewYearGarland/>
       <div className="kw-room-me flex min-w-0 items-center gap-2"><StoredAvatar bucket="avatars" path={profile?.avatar_url} fallback={profile?.ff_nickname ?? 'EX'} className="h-9 w-9 shrink-0 rounded-sm"/><b className="min-w-0 truncate text-xs">{profile?.ff_nickname ?? 'EX'}</b></div>
       <div className="draughts-header-tools"><h1 className="font-display">{L('DAME', 'ШАШКИ')} <sup className="text-secondary">{L('ROBOT', 'РОБОТ')}</sup></h1>
-        <Button variant="ghost" className="kw-room-iconbtn" aria-label={L('Înapoi la moduri', 'Назад к режимам')} onClick={onBack}><ChevronLeft/></Button>
-        <Button variant="ghost" className="kw-room-iconbtn" aria-label={L('Acasă', 'Главная')} onClick={onHome}><Home/></Button>
-        <Button variant="ghost" className="kw-room-iconbtn" aria-label={L('Încheie partida', 'Завершить партию')} onClick={requestExit}><X/></Button>
+        <Button variant="ghost" className="kw-room-iconbtn" aria-label={L('Înapoi la moduri', 'Назад к режимам')} onClick={onBack}><Undo2/></Button>
+        <Button variant="ghost" className="kw-room-iconbtn" aria-label={L('Acasă', 'Главная')} onClick={onHome}><House/></Button>
+        <Button variant="ghost" className="kw-room-iconbtn" aria-label={L('Încheie partida', 'Завершить партию')} onClick={requestExit}><DoorOpen/></Button>
       </div>
     </header>}
     {isAdmin && <div className={started ? 'draughts-practice-assist' : 'draughts-lobby-assist'}><DraughtsAdminAssist key={userId} state={state} started={started} onHint={onHint}/></div>}
@@ -152,7 +152,7 @@ export function DraughtsBotGame({ onBack, onHome, startLevel }: { onBack: () => 
     <Dialog open={resultOpen && started && !!state.winner} onOpenChange={setResultOpen}><DialogContent className="draughts-result-dialog z-[150] max-h-[calc(100dvh-24px)] w-[min(340px,calc(100vw-24px))] overflow-y-auto rounded-lg border-secondary">
       <div className="flex items-center gap-3 text-gold">{state.winner === 'white' ? <Crown className="h-8 w-8"/> : <Bot className="h-8 w-8"/>}<DialogTitle>{state.winner === 'white' ? L('Ai învins robotul!', 'Ты победил робота!') : state.winner === 'draw' ? L('Remiză', 'Ничья') : L('Robotul a câștigat', 'Робот победил')}</DialogTitle></div>
       <DialogDescription>{state.winner === 'white' ? L('Aceasta a fost o partidă de antrenament, fără premii. Voucherul săptămânal (7 zile) se câștigă învingând robotul într-o partidă pornită din START.', 'Это была тренировка без призов. Недельный ваучер (7 дней) можно выиграть, победив робота в партии, запущенной через START.') : L('Partidă de antrenament. Nu ai pierdut nimic — cere revanșa!', 'Тренировочная партия. Ты ничего не потерял — требуй реванш!')}</DialogDescription>
-      <div className="flex flex-wrap gap-2"><Button onClick={rematch}><RotateCcw/>{L('Revanșă', 'Реванш')}</Button>{state.winner === 'white' && <Button variant="outline" onClick={exit}><Ticket/>{L('Joacă pentru voucher', 'Играть за ваучер')}</Button>}<Button variant="outline" onClick={exit}><ChevronLeft/>{L('Înapoi', 'Назад')}</Button></div>
+      <div className="flex flex-wrap gap-2"><Button onClick={rematch}><RotateCcw/>{L('Revanșă', 'Реванш')}</Button>{state.winner === 'white' && <Button variant="outline" onClick={exit}><Ticket/>{L('Joacă pentru voucher', 'Играть за ваучер')}</Button>}<Button variant="outline" onClick={exit}><Undo2/>{L('Înapoi', 'Назад')}</Button></div>
     </DialogContent></Dialog>
   </main>;
 }
