@@ -35,7 +35,7 @@ export function WalletAuditAdmin() {
   const valid = /^\d{5,20}$/.test(uid.trim());
   const errors = result?.issues.filter(i => isWalletError(i.code)) ?? [];
   const notes = result?.issues.filter(i => !isWalletError(i.code)) ?? [];
-  const gameName = (g: string) => g === 'lucky-wheel' ? L('Roata norocului', 'Колесо удачи') : g === 'activity-calendar' ? L('Calendar activitate', 'Календарь активности') : g === 'russian-draughts' ? L('Dame · robot', 'Шашки · робот') : g === 'piano-tiles' ? 'EX PIANO TILES' : 'EX Diamond Racing';
+  const gameName = (g: string) => g === 'lucky-wheel' ? L('Roata norocului', 'Колесо удачи') : g === 'activity-calendar' ? L('Calendar activitate', 'Календарь активности') : g === 'russian-draughts' ? L('Dame · robot', 'Шашки · робот') : g === 'piano-tiles' ? 'EX PIANO TILES' : g === 'ex-runner' ? 'EX RUNNER' : 'EX Diamond Racing';
   const prizeState = (p: WalletAudit['prizes'][number]) => p.banked ? L('În portofel ✓', 'В кошельке ✓') : p.status === 'delivered' ? L('Trimis direct ✓', 'Отправлено напрямую ✓') : p.status === 'rejected' ? L('Respins', 'Отклонено') : p.label ? L('Voucher de trimis', 'Ваучер к отправке') : L('Nu este în portofel', 'Не в кошельке');
   const wState = (s: string) => s === 'delivered' ? L('Trimis ✓', 'Отправлено ✓') : s === 'rejected' ? L('Respins · returnat', 'Отклонено · возвращено') : s === 'processing' ? L('În lucru', 'В работе') : L('În așteptare', 'Ожидает');
   const date = (s: string) => new Date(s).toLocaleString(ru ? 'ru-RU' : 'ro-RO');

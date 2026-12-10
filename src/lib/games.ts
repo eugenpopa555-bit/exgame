@@ -16,6 +16,14 @@ export const GAME_CATALOG = [
     detailRu: '100–160 💎 · Ручная доставка от EX GAMING',
   },
   {
+    id: 'ex-runner',
+    to: '/gaming/ex-runner',
+    titleRo: 'EX RUNNER',
+    titleRu: 'EX RUNNER',
+    detailRo: '10.000 de puncte → 110 💎 · 1 încercare pe zi',
+    detailRu: '10 000 очков → 110 💎 · 1 попытка в день',
+  },
+  {
     id: 'piano-tiles',
     to: '/gaming/piano-tiles',
     titleRo: 'EX PIANO TILES',

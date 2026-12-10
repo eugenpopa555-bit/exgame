@@ -1,3 +1,7 @@
+# EX RUNNER game (Dec 10)
+- [x] New runner game in Jocuri with cover, one attempt per day, score replayed on the server, 110 diamonds at 10,000 points credited to the wallet. Rule and database tests pass; real signed-in phone-sized run with a temporary player checked play, crash, saved score and the daily wait.
+- [ ] Not checked: touch feel and sound on a real phone. A program that plays perfectly could still win; Admin can switch the game to test mode.
+
 # Voice messages in private chats (Dec 10)
 - [x] Microphone replaces emoji in private conversations; record (tap or hold), bin, send; wave bubbles with play, jump, speed; conversation list shows the length. Nine rule/database tests pass; real two-account browser flow with a simulated microphone checked recording, cancel, saved sound, playback to the end, hold-to-send and the list preview with no page errors.
 - [ ] Not checked: a real iPhone and Android microphone, and listening across the two (iPhone records MP4, older Android WebM). Clan, KW and support chats have no voice yet.

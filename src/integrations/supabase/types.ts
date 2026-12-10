@@ -2778,6 +2778,51 @@ export type Database = {
         }
         Relationships: []
       }
+      runner_sessions: {
+        Row: {
+          finished_at: string | null
+          id: string
+          real_prizes: boolean
+          score: number | null
+          seed: number
+          started_at: string
+          ticks: number | null
+          user_id: string
+          verified: boolean | null
+        }
+        ComputedFields: never
+        Insert: {
+          finished_at?: string | null
+          id?: string
+          real_prizes?: boolean
+          score?: number | null
+          seed: number
+          started_at?: string
+          ticks?: number | null
+          user_id: string
+          verified?: boolean | null
+        }
+        Update: {
+          finished_at?: string | null
+          id?: string
+          real_prizes?: boolean
+          score?: number | null
+          seed?: number
+          started_at?: string
+          ticks?: number | null
+          user_id?: string
+          verified?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "runner_sessions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sandbox_reward_attempts: {
         Row: {
           code: string
@@ -4414,6 +4459,7 @@ export type Database = {
         Returns: string
       }
       reward_wheel_status: { Args: Record<PropertyKey, never>; Returns: Json }
+      runner_status: { Args: Record<PropertyKey, never>; Returns: Json }
       save_verified_game_account: {
         Args: {
           _checked_at: string
@@ -4472,6 +4518,15 @@ export type Database = {
       set_wheel_reward_delivery: {
         Args: { _enabled: boolean }
         Returns: undefined
+      }
+      settle_runner: {
+        Args: {
+          _caller: string
+          _score: number
+          _session: string
+          _ticks: number
+        }
+        Returns: Json
       }
       shared_player_profile: {
         Args: { _uid: string }
@@ -4553,6 +4608,7 @@ export type Database = {
       start_piano_attempt: { Args: Record<PropertyKey, never>; Returns: Json }
       start_race_room: { Args: { _room: string }; Returns: string }
       start_racing_attempt: { Args: Record<PropertyKey, never>; Returns: Json }
+      start_runner: { Args: Record<PropertyKey, never>; Returns: Json }
       start_verified_robot: {
         Args: { _caller: string; _initial: Json; _level?: string }
         Returns: Json

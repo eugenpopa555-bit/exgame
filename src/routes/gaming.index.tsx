@@ -16,6 +16,7 @@ import { getGamePlayCounts } from '@/lib/game-plays.functions';
 import { isGameVisible, useGameSchedules } from '@/lib/game-schedule';
 import { useAuth } from '@/lib/auth';
 import { WheelWinners } from '@/components/exg/WheelWinners';
+import runnerCover from '@/assets/ex-runner-cover.webp.asset.json';
 import draughtsCover from '@/assets/draughts-cover.png.asset.json';
 
 export const Route = createFileRoute('/gaming/')({
@@ -43,6 +44,7 @@ function GamingCatalog() {
   const covers: Record<string, { src: string; ro: string; ru: string }> = {
     'lucky-wheel': { src: wheelCover, ro: 'Roata norocului: 110, 572, 1166 și 2398 diamante', ru: 'Колесо удачи: 110, 572, 1166 и 2398 алмазов' },
     'diamond-racing': { src: racingCover, ro: 'Mașină sport albastră și diamante', ru: 'Синий спортивный автомобиль и алмазы' },
+    'ex-runner': { src: runnerCover.url, ro: 'EX Runner: dragon violet care sare peste cristale', ru: 'EX Runner: фиолетовый дракон прыгает через кристаллы' },
     'piano-tiles': { src: pianoCover.url, ro: 'Clape de pian, patru coloane și trei coroane', ru: 'Клавиши пианино, четыре дорожки и три короны' },
     'last-zone': { src: lastZoneCover.url, ro: 'EX Last Zone: portal luminos și arenă Battle Royale 3D', ru: 'EX Last Zone: сияющий портал и 3D-арена королевской битвы' },
     'combat-3d': { src: combatCover.url, ro: 'EX COMBAT 3D: soldat animat în arena de antrenament', ru: 'EX COMBAT 3D: боец на тренировочной арене' },

@@ -48,7 +48,7 @@ export function GamePrizesAdmin() {
         <div className="min-w-0 flex-1">
           <strong className="block truncate">{p.nickname ?? '—'}{prof?.ff_level ? ` · Lv. ${prof.ff_level}` : ''}</strong>
           <span className="block text-sm">ID: {p.ff_uid ?? '—'}</span>
-          <span className="block text-xs text-muted-foreground">{p.game === 'lucky-wheel' ? L('Roata norocului', 'Колесо удачи') : p.game==='russian-draughts'?L('Dame · robot','Шашки · робот'):p.game==='piano-tiles'?'EX PIANO TILES':'EX Diamond Racing'} · {new Date(p.created_at).toLocaleString(lang === 'ru' ? 'ru-RU' : 'ro-RO')}</span>
+          <span className="block text-xs text-muted-foreground">{p.game === 'lucky-wheel' ? L('Roata norocului', 'Колесо удачи') : p.game==='russian-draughts'?L('Dame · robot','Шашки · робот'):p.game==='piano-tiles'?'EX PIANO TILES':p.game==='ex-runner'?'EX RUNNER':'EX Diamond Racing'} · {new Date(p.created_at).toLocaleString(lang === 'ru' ? 'ru-RU' : 'ro-RO')}</span>
         </div>
         <strong className="col-span-3 max-w-full break-words font-display text-gold">{p.prize_label==='Voucher săptămânal'?L('Voucher săptămânal · 7 zile','Недельный ваучер · 7 дней'):p.prize_label==='Voucher lunar'?L('Voucher lunar · 30 zile','Месячный ваучер · 30 дней'):p.prize_label ?? `${p.diamonds} 💎`}</strong>
         {p.ff_uid && <Button variant="ghost" size="icon" className="col-start-3 row-start-1" aria-label={L('Copiază ID', 'Копировать ID')} onClick={() => { if(p.ff_uid) void copy(p.ff_uid); }}><Copy /></Button>}
