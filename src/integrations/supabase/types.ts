@@ -880,6 +880,8 @@ export type Database = {
           recipient_id: string
           reply_to: string | null
           sender_id: string
+          voice_ms: number | null
+          voice_wave: string | null
         }
         ComputedFields: never
         Insert: {
@@ -893,6 +895,8 @@ export type Database = {
           recipient_id: string
           reply_to?: string | null
           sender_id: string
+          voice_ms?: number | null
+          voice_wave?: string | null
         }
         Update: {
           body?: string
@@ -905,6 +909,8 @@ export type Database = {
           recipient_id?: string
           reply_to?: string | null
           sender_id?: string
+          voice_ms?: number | null
+          voice_wave?: string | null
         }
         Relationships: [
           {
@@ -4189,6 +4195,16 @@ export type Database = {
       }
       dm_send_photo: {
         Args: { _body?: string; _path: string; _reply?: string; _to: string }
+        Returns: string
+      }
+      dm_send_voice: {
+        Args: {
+          _ms: number
+          _path: string
+          _reply?: string
+          _to: string
+          _wave: string
+        }
         Returns: string
       }
       draughts_access: { Args: { _room: string }; Returns: boolean }

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUp, Camera, Image as ImageIcon, Plus, Smile } from 'lucide-react';
+import { ArrowUp, Camera, Image as ImageIcon, Mic, Plus, Smile } from 'lucide-react';
+import { toast } from 'sonner';
+import { useVoiceRecorder, VoiceRecorderBar, type VoiceClip } from './VoiceMessage';
 import { Button } from '@/components/ui/button';
 import { createPortal } from 'react-dom';
 import { useI18n } from '@/lib/i18n';
@@ -36,10 +38,12 @@ export function useChatViewport() {
   }, []);
 }
 
-export function ChatComposer({ value, onChange, onSend, onPhoto, uploadProgress, sendLabel, disabled = false, maxLength = 2000, allowVideo = false }: {
+export function ChatComposer({ value, onChange, onSend, onPhoto, onVoice, uploadProgress, sendLabel, disabled = false, maxLength = 2000, allowVideo = false }: {
   value: string; onChange: (value: string) => void; onSend: () => void;
   onPhoto?: ((file: File | undefined) => void) | undefined; disabled?: boolean; maxLength?: number;
   uploadProgress?: number | null;
+  /** Shows the microphone in place of the emoji button; the caller uploads and sends the clip. */
+  onVoice?: ((clip: VoiceClip) => Promise<void>) | undefined;
   sendLabel?: string;
   /** The gallery also offers videos; the caller receives them through onPhoto. */
   allowVideo?: boolean;
@@ -52,6 +56,17 @@ export function ChatComposer({ value, onChange, onSend, onPhoto, uploadProgress,
   const [emoji, setEmoji] = useState(false);
   const [menu, setMenu] = useState(false);
   useChatViewport();
+  const voice = useVoiceRecorder(async (clip) => { await onVoice?.(clip); }, (kind) => toast.error(kind === 'denied'
+    ? (ru ? 'Разрешите доступ к микрофону, чтобы записать сообщение' : 'Permite accesul la microfon ca să înregistrezi mesajul')
+    : kind === 'short' ? (ru ? 'Сообщение слишком короткое' : 'Mesajul este prea scurt')
+    : (ru ? 'Запись голоса недоступна на этом устройстве' : 'Înregistrarea vocală nu este disponibilă pe acest dispozitiv')));
+  const hold = () => {
+    void voice.start();
+    const up = () => { window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', drop); voice.lift(); };
+    const drop = () => { window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', drop); };
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', drop);
+  };
   useEffect(() => {
     const field = input.current;
     if (!field) return;
@@ -68,15 +83,16 @@ export function ChatComposer({ value, onChange, onSend, onPhoto, uploadProgress,
         <button type="button" role="menuitem" onClick={() => { setMenu(false); file.current?.click(); }}><span><ImageIcon /></span>{allowVideo ? (ru ? 'Фото и видео' : 'Poze și video') : (ru ? 'Фото' : 'Poze')}</button>
       </div>
     </>}
-    <form className="chat-composer" data-open={!!value.trim()} onSubmit={e => { e.preventDefault(); onSend(); }}>
+    {voice.phase !== 'idle' ? <VoiceRecorderBar voice={voice} /> : <form className="chat-composer" data-open={!!value.trim()} onSubmit={e => { e.preventDefault(); onSend(); }}>
       {onPhoto && <>
         <Button type="button" variant="ghost" size="icon" className="chat-plus" disabled={disabled} aria-label={ru ? 'Добавить фото' : 'Adaugă o poză'} aria-haspopup="menu" aria-expanded={menu} onClick={() => { setEmoji(false); setMenu(!menu); }}><Plus /></Button>
         <input ref={camera} hidden disabled={disabled} type="file" accept="image/*" capture="environment" onChange={e => { const photo = e.target.files?.[0]; if (photo) onPhoto(photo); e.target.value = ''; }} />
         <input ref={file} hidden disabled={disabled} type="file" accept={allowVideo ? "image/*,video/*" : "image/*"} onChange={e => { const photo = e.target.files?.[0]; if (photo) onPhoto(photo); e.target.value = ''; }} />
       </>}
       <textarea ref={input} rows={1} value={value} disabled={disabled} maxLength={maxLength} placeholder={ru ? 'Сообщение…' : 'Mesaj…'} aria-label={ru ? 'Сообщение' : 'Mesaj'} onChange={e => onChange(e.target.value)} onFocus={() => { setEmoji(false); setMenu(false); }} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); onSend(); } }} />
-      {!sendLabel && !value.trim() && <Button type="button" variant="ghost" size="icon" disabled={disabled} aria-label="Emoji" aria-expanded={emoji} onClick={() => { setMenu(false); setEmoji(!emoji); }}><Smile /></Button>}
+      {!sendLabel && !value.trim() && onVoice && <Button type="button" variant="ghost" size="icon" className="chat-mic" disabled={disabled} aria-label={ru ? 'Голосовое сообщение' : 'Mesaj vocal'} onContextMenu={e => e.preventDefault()} onPointerDown={e => { if (e.button) return; setMenu(false); setEmoji(false); hold(); }} onClick={e => { if (e.detail === 0) void voice.start(); }}><Mic /></Button>}
+      {!sendLabel && !value.trim() && !onVoice && <Button type="button" variant="ghost" size="icon" disabled={disabled} aria-label="Emoji" aria-expanded={emoji} onClick={() => { setMenu(false); setEmoji(!emoji); }}><Smile /></Button>}
       {sendLabel ? <Button type="submit" disabled={disabled || !value.trim()} aria-label={ru ? 'Отправить' : 'Trimite'} className="chat-labeled-send">{sendLabel}</Button> : value.trim() && <Button type="submit" variant="ghost" size="icon" disabled={disabled} aria-label={ru ? 'Отправить' : 'Trimite'} className="chat-send"><ArrowUp /></Button>}
-    </form>
+    </form>}
   </div>;
 }

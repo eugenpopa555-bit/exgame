@@ -17,7 +17,9 @@ import { StoredAvatar } from "./Img";
 import { useFfProfile } from "./FfProfile";
 import { ImagePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { prepareImage, uploadImage, uploadChatVideo } from "@/lib/storage";
+import { prepareImage, uploadImage, uploadChatVideo, uploadChatVoice } from "@/lib/storage";
+import { isChatVoice } from "@/lib/voice";
+import { VoiceBubble, type VoiceClip } from "./VoiceMessage";
 import { CHAT_VIDEO_MAX, chatVideoType, emojiOnly, looksLikeVideo, needsStamp } from "@/lib/chat-media";
 import { ChatMedia, ChatMediaViewer, ChatStamp, MediaTile, useLongPress } from "./ChatMedia";
 import { ChatMessageMenu } from "./ChatMessageMenu";
@@ -124,7 +126,7 @@ export function DmInbox({ archived = false }: { archived?: boolean }) {
   );
 }
 
-type Dm = { id: string; sender_id: string; body: string; image_path: string | null; reply_to: string | null; edited_at: string | null; deleted: boolean; created_at: string; read_at: string | null };
+type Dm = { id: string; sender_id: string; body: string; image_path: string | null; voice_ms: number | null; voice_wave: string | null; reply_to: string | null; edited_at: string | null; deleted: boolean; created_at: string; read_at: string | null };
 
 export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => void }) {
   const w = useW();
@@ -162,7 +164,7 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
     queryFn: async () => {
       const { data, error } = await supabase
         .from("direct_messages")
-        .select("id,sender_id,body,image_path,reply_to,edited_at,deleted,created_at,read_at")
+        .select("id,sender_id,body,image_path,voice_ms,voice_wave,reply_to,edited_at,deleted,created_at,read_at")
         .or(`and(sender_id.eq.${userId},recipient_id.eq.${peerId}),and(sender_id.eq.${peerId},recipient_id.eq.${userId})`)
         .order("created_at", { ascending: false })
         .limit(200);
@@ -254,6 +256,16 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
       setBody(""); setReplyTo(null); await refresh(); qc.invalidateQueries({ queryKey: ["dm-inbox"] });
     } catch { toast.error(w.error); } finally { setBusy(false); setPending(null); URL.revokeObjectURL(url); }
   }
+  async function onVoice(clip: VoiceClip) {
+    if (!userId) return;
+    try {
+      const path = await uploadChatVoice(`dm/${userId}/${peerId}`, clip);
+      if (!path) throw Error("upload");
+      const { error } = await supabase.rpc("dm_send_voice", { _to: peerId, _path: path, _ms: clip.ms, _wave: clip.wave, ...(replyTo ? { _reply: replyTo.id } : {}) });
+      if (error) throw error;
+      setReplyTo(null); await refresh(); qc.invalidateQueries({ queryKey: ["dm-inbox"] });
+    } catch { toast.error(lang === "ru" ? "Голосовое сообщение не отправлено" : "Mesajul vocal nu a fost trimis"); }
+  }
   async function onPhoto(f: File | undefined) {
     if (!f || !userId || busy) return;
     if (looksLikeVideo(f)) return onVideo(f);
@@ -318,10 +330,10 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
                 {m.edited_at && <span className="chat-edited">{w.edited}</span>}
                 {rep && (
                   <div className="chat-quote">
-                    <b>{nick(rep.sender_id)}</b> {rep.deleted ? "…" : rep.body.slice(0, 60) || "📷"}
+                    <b>{nick(rep.sender_id)}</b> {rep.deleted ? "…" : rep.body.slice(0, 60) || (isChatVoice(rep.image_path) ? "🎤" : "📷")}
                   </div>
                 )}
-                {m.image_path && <ChatMedia path={m.image_path} onOpen={() => setViewer(m)} />}
+                {m.image_path && (isChatVoice(m.image_path) ? <VoiceBubble path={m.image_path} ms={m.voice_ms} wave={m.voice_wave} /> : <ChatMedia path={m.image_path} onOpen={() => setViewer(m)} />)}
                 {shared ? <SharedSocialCard body={m.body} /> : music ? <div className="chat-pill"><SharedMusicCard body={m.body} /></div> : !m.body ? null : emojiOnly(m.body) ? <p className="chat-emoji">{m.body}</p> : <p className="chat-pill">{m.body}</p>}
                 {!!ls.length && <span className="chat-heart">❤️{ls.length > 1 ? ` ${ls.length}` : ""}</span>}
                 <ChatMessageMenu open={menu === m.id} onOpenChange={(on) => setMenu(on ? m.id : null)} onReport={() => setReport({id:m.sender_id,kind:"dm",message:m.id})} time={clock} mine={mine} canEdit={mine && !!m.body && !shared && !music}
@@ -366,7 +378,7 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
         {p && !p.allowed && !editing ? (
           <p className="py-2 text-center text-sm text-muted-foreground">{w.locked}</p>
         ) : (
-          <ChatComposer value={body} onChange={onType} onSend={() => void send()} onPhoto={editing ? undefined : f => void onPhoto(f)} allowVideo uploadProgress={uploadProgress} disabled={busy} />
+          <ChatComposer value={body} onChange={onType} onSend={() => void send()} onPhoto={editing ? undefined : f => void onPhoto(f)} onVoice={editing ? undefined : onVoice} allowVideo uploadProgress={uploadProgress} disabled={busy} />
         )}
       </footer>
       <ChatReportDialog target={report} onClose={() => setReport(null)} />

@@ -140,3 +140,10 @@ export async function uploadChatVideo(folder: string, file: File, type: { mime: 
   await resumableUpload("chat-images", path, file, type.mime, onProgress);
   return path;
 }
+
+/** Uploads a recorded voice clip to the caller's side of a private conversation; the database rechecks type and size. */
+export async function uploadChatVoice(folder: string, clip: { blob: Blob; mime: string; ext: string }): Promise<string | null> {
+  const path = `${folder}/${crypto.randomUUID()}.${clip.ext}`;
+  const { error } = await supabase.storage.from("chat-images").upload(path, clip.blob, { contentType: clip.mime });
+  return error ? null : path;
+}

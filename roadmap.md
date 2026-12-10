@@ -1,3 +1,7 @@
+# Voice messages in private chats (Dec 10)
+- [x] Microphone replaces emoji in private conversations; record (tap or hold), bin, send; wave bubbles with play, jump, speed; conversation list shows the length. Nine rule/database tests pass; real two-account browser flow with a simulated microphone checked recording, cancel, saved sound, playback to the end, hold-to-send and the list preview with no page errors.
+- [ ] Not checked: a real iPhone and Android microphone, and listening across the two (iPhone records MP4, older Android WebM). Clan, KW and support chats have no voice yet.
+
 # EX AI music favorites (Dec 10)
 - [x] Video hearts save/remove through the existing caller-owned music favorites, with RO/RU feedback and persistent state; no Google account connected.
 - [x] 28 focused tests pass. Real temporary-account browser flow checked liking, reload, Music → Favorites and removal with no page errors; physical phone not checked.
