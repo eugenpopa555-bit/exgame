@@ -727,20 +727,20 @@
 .winter-app .kw-room-send { background: var(--winter-ice); color: var(--winter-deep); }
 @media (prefers-reduced-motion: reduce) { :where(.winter-app) .winter-atmosphere { display: none; } }
 /* Normal season retains the app's original tokens and usable non-seasonal tools. */
-body:not(.winter-app) .winter-shop-entry { display: flex; align-items: center; gap: 20px; min-height: 130px; padding: 24px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
-body:not(.winter-app) .winter-entry-label { position: static; font-family: var(--font-display); font-size: 22px; color: var(--foreground); }
-body:not(.winter-app) .winter-entry-label strong { color: var(--secondary); }
-body:not(.winter-app) .winter-product { border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--foreground); padding: 24px 12px 36px; }
-body:not(.winter-app) .winter-plus-target { position: absolute; bottom: 12px; right: 12px; }
-body:not(.winter-app) .winter-panel { background: var(--card); }
-body:not(.winter-app) .winter-search-field { border: 1px solid var(--input); background: var(--background); }
-body:not(.winter-app) .winter-search { display: flex; align-items: center; }
-body:not(.winter-app) .lucky-page { background: var(--background); }
-body:not(.winter-app) .lucky-wheel { background: repeating-conic-gradient(var(--primary) 0deg 45deg, var(--card) 45deg 90deg); border: 3px solid var(--gold); }
-body:not(.winter-app) .lucky-wheel::before, body:not(.winter-app) .lucky-wheel::after { content: none; }
-body:not(.winter-app) .lucky-segment, body:not(.winter-app) .lucky-segment:nth-child(odd) { color: var(--foreground); text-shadow: none; }
-body:not(.winter-app) .lucky-hub { background: var(--card); color: var(--gold); border-color: var(--gold); box-shadow: none; }
-body:not(.winter-app) .lucky-start { background: var(--primary); color: var(--primary-foreground); border-color: var(--border); box-shadow: none; }
+body:not(.winter-app) .winter-shop-entry:not(.winter-local *) { display: flex; align-items: center; gap: 20px; min-height: 130px; padding: 24px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+body:not(.winter-app) .winter-entry-label:not(.winter-local *) { position: static; font-family: var(--font-display); font-size: 22px; color: var(--foreground); }
+body:not(.winter-app) .winter-entry-label:not(.winter-local *) strong { color: var(--secondary); }
+body:not(.winter-app) .winter-product:not(.winter-local *) { border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--foreground); padding: 24px 12px 36px; }
+body:not(.winter-app) .winter-plus-target:not(.winter-local *) { position: absolute; bottom: 12px; right: 12px; }
+body:not(.winter-app) .winter-panel:not(.winter-local *) { background: var(--card); }
+body:not(.winter-app) .winter-search-field:not(.winter-local *) { border: 1px solid var(--input); background: var(--background); }
+body:not(.winter-app) .winter-search:not(.winter-local *) { display: flex; align-items: center; }
+body:not(.winter-app) .lucky-page:not(.winter-local *) { background: var(--background); }
+body:not(.winter-app) .lucky-wheel:not(.winter-local *) { background: repeating-conic-gradient(var(--primary) 0deg 45deg, var(--card) 45deg 90deg); border: 3px solid var(--gold); }
+body:not(.winter-app) .lucky-wheel:not(.winter-local *)::before, body:not(.winter-app) .lucky-wheel:not(.winter-local *)::after { content: none; }
+body:not(.winter-app) .lucky-segment:not(.winter-local *), body:not(.winter-app) .lucky-segment:not(.winter-local *):nth-child(odd) { color: var(--foreground); text-shadow: none; }
+body:not(.winter-app) .lucky-hub:not(.winter-local *) { background: var(--card); color: var(--gold); border-color: var(--gold); box-shadow: none; }
+body:not(.winter-app) .lucky-start:not(.winter-local *) { background: var(--primary); color: var(--primary-foreground); border-color: var(--border); box-shadow: none; }
 .normal-wheel-pointer { position: absolute; top: 6%; left: 50%; width: 20px; height: 40px; background: var(--gold); clip-path: polygon(0 0, 100% 0, 50% 100%); transform: translateX(-50%); z-index: 3; }
 .kw-request-card > div:first-child { flex-wrap: wrap; row-gap: 10px; }
 .kw-request-card > div:first-child > a { margin-left: auto; }

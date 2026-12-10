@@ -16,7 +16,7 @@ import { WHEEL_SEGMENTS, canStartWheel, remainingWheelMs, wheelTarget, type Whee
 import snowCap from '@/assets/winter-snow-cap.png';
 import frostRing from '@/assets/lucky-frost-ring.png';
 import blueIcicle from '@/assets/lucky-blue-icicle.png';
-import { useWinter } from '@/lib/season-provider';
+import { useWinter, WinterPage } from '@/lib/season-provider';
 import { NewYearGarland } from '@/components/exg/NewYearDecor';
 import { WheelWinners } from '@/components/exg/WheelWinners';
 import { GamePrizeChoices } from '@/components/exg/GamePrizeChoices';
@@ -114,5 +114,5 @@ function Gaming() {
   </main>;
 }
 function TrackedGame() {
-  return <><GamePlayTracker game="lucky-wheel" /><GameClosedNotice game="lucky-wheel" /><Gaming /></>;
+  return <WinterPage><GamePlayTracker game="lucky-wheel" /><GameClosedNotice game="lucky-wheel" /><Gaming /></WinterPage>;
 }

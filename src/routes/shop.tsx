@@ -14,7 +14,7 @@ import winterCardSnow from "@/assets/winter-card-snow.jpg";
 import { WinterMusic, WinterSnow } from "@/components/exg/WinterShop";
 import { Button } from "@/components/ui/button";
 import { shopPricing } from "@/lib/shop-pricing";
-import { useWinter } from '@/lib/season-provider';
+import { useWinter, WinterPage } from '@/lib/season-provider';
 import { Plus } from 'lucide-react';
 import { useServerFn } from "@tanstack/react-start";
 import { createXsollaCheckout } from "@/lib/xsolla.functions";
@@ -34,8 +34,12 @@ export const Route = createFileRoute("/shop")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: Shop,
+  component: WinterShopPage,
 });
+
+function WinterShopPage() {
+  return <WinterPage><Shop /></WinterPage>;
+}
 
 const CARD_FLAKES: [number, number, number, number][] = [[8, 9, 6, 0], [22, 12, 8, 3], [38, 8, 5.5, 1.5], [55, 11, 7, 4.5], [70, 9, 6.5, 2], [85, 13, 9, 6], [30, 7, 5, 3.8], [62, 10, 8.5, 0.8]];
 
