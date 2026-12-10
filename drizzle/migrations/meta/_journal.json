@@ -939,6 +939,13 @@
       "when": 1796864470342,
       "tag": "0133_ex_ai_chat",
       "breakpoints": true
+    },
+    {
+      "idx": 134,
+      "version": "7",
+      "when": 1796873895928,
+      "tag": "0134_friend_only_gaming_alerts",
+      "breakpoints": true
     }
   ]
 }
