@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { editImage, generateImage, streamResponse, GatewayError, PaymentRequiredError, RateLimitError } from '@lovable.dev/ai-gateway';
 import { allowAction } from './rate-limit.server';
-import { AI_BUCKET, AI_DAILY_IMAGES, AI_DAILY_MESSAGES, AI_ERRORS, AI_FILE_MAX, AI_TEXT_MAX, isUuid, parseAttachments, threadTitle, type AiAttachment, type AiErrorCode, type AiStreamEvent } from './ex-ai';
+import { AI_BUCKET, AI_DAILY_IMAGES, AI_DAILY_MESSAGES, AI_ERRORS, AI_FILE_MAX, AI_TEXT_MAX, AI_IDEAS_MARK, isUuid, parseAttachments, splitIdeas, threadTitle, type AiAttachment, type AiErrorCode, type AiStreamEvent } from './ex-ai';
 
 const CHAT_MODEL = 'openai/gpt-6-astra';
 const IMAGE_MODEL = 'openai/gpt-image-2.5-sunburst';
@@ -13,6 +13,7 @@ Ajuți cu orice: întrebări generale, teme, texte, traduceri, idei, cod, sfatur
 Răspunde în limba în care scrie jucătorul (de obicei română sau rusă), prietenos, clar și la obiect. Folosește Markdown când ajută.
 Poți crea și modifica imagini: când jucătorul cere o imagine, un logo, un avatar, un banner sau modificarea unei poze, apelează funcția generate_image. Nu spune niciodată că nu poți genera imagini.
 Poți analiza pozele și fișierele atașate de jucător.
+La sfârșitul fiecărui răspuns adaugă o linie nouă care începe exact cu ${AI_IDEAS_MARK} urmat de 3 mesaje scurte (cel mult 40 de caractere fiecare) pe care jucătorul le-ar putea trimite în continuare, scrise din partea lui, în limba lui, separate prin |. Nu pomeni niciodată această linie.
 Reguli: nu inventa date despre conturi Free Fire, clasamente, puncte sau premii din aplicație; spune că nu ai acces la ele. Nu promite diamante, premii sau resetări de parolă. Nu ajuta cu hack-uri, cheat-uri, aim-bot, furt de conturi sau alte lucruri care încalcă regulile jocului.`;
 
 const IMAGE_TOOL = {
@@ -158,7 +159,7 @@ export async function chatStream(userId: string, input: ChatRequest): Promise<Re
       // Image generation can take a minute; a small line now and then keeps the connection open.
       const ping = setInterval(() => send({ t: 'ping' }), 10000);
       send({ t: 'thread', id: thread, title, userMessageId: saved.id });
-      let body = '';
+      let raw = '', sent = 0;
       const made: AiAttachment[] = [];
       let failure: AiErrorCode | null = null;
       try {
@@ -171,7 +172,7 @@ export async function chatStream(userId: string, input: ChatRequest): Promise<Re
         });
         for await (const event of events) {
           if (stopped) break;
-          if (event.type === 'response.output_text.delta') { body += event.delta; send({ t: 'delta', text: event.delta }); }
+          if (event.type === 'response.output_text.delta') { raw += event.delta; const shown = splitIdeas(raw).body; if (shown.length > sent) { send({ t: 'delta', text: shown.slice(sent) }); sent = shown.length; } }
           else if (event.type === 'response.refusal.delta') failure = 'refused';
           else if (event.type === 'response.output_item.added' && event.item.type === 'function_call') send({ t: 'drawing' });
           else if (event.type === 'response.output_item.done' && event.item.type === 'function_call' && event.item.name === 'generate_image') {
@@ -183,7 +184,7 @@ export async function chatStream(userId: string, input: ChatRequest): Promise<Re
             if (typeof result === 'string') failure = result;
             else {
               made.push(result); send({ t: 'image', attachment: result });
-              if (!body.trim() && typeof args.caption === 'string') { body = args.caption.slice(0, 600); send({ t: 'delta', text: body }); }
+              if (!splitIdeas(raw).body.trim() && typeof args.caption === 'string') { raw = args.caption.slice(0, 600); send({ t: 'delta', text: raw }); sent = raw.length; }
             }
           }
         }
@@ -193,6 +194,8 @@ export async function chatStream(userId: string, input: ChatRequest): Promise<Re
         else console.error('EX AI failed', error instanceof Error ? error.message : 'unknown');
       }
       clearInterval(ping);
+      const split = splitIdeas(raw);
+      let body = split.body;
       if (failure && !body.trim() && !made.length) body = AI_ERRORS[failure][input.ru ? 1 : 0];
       else if (failure === 'image_limit' || (failure && !made.length && failure !== 'failed')) body = `${body.trim()}\n\n${AI_ERRORS[failure][input.ru ? 1 : 0]}`.trim();
       body = body.trim().slice(0, 24000);
@@ -201,6 +204,7 @@ export async function chatStream(userId: string, input: ChatRequest): Promise<Re
         if (error) console.error('EX AI answer not saved', error.message);
         await db.from('ai_threads').update({ updated_at: new Date().toISOString() }).eq('id', thread);
         send({ t: 'done', id: answer?.id ?? crypto.randomUUID(), body });
+        if (!failure && split.ideas.length) send({ t: 'ideas', items: split.ideas });
       } else send({ t: 'error', code: failure ?? 'failed' });
       try { controller.close(); } catch { /* The reader already left. */ }
     },

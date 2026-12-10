@@ -12,7 +12,7 @@ import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { prepareImage, uploadImage, useSignedUrl } from '@/lib/storage';
 import { useChatViewport } from '@/components/exg/ChatComposer';
-import { AI_ATTACH_MAX, AI_BUCKET, AI_ERRORS, AI_FILE_MAX, AI_TEXT_MAX, fileType, parseAttachments, readEvents, type AiAttachment, type AiMessage, type AiThread } from '@/lib/ex-ai';
+import { AI_FALLBACK_IDEAS, AI_ATTACH_MAX, AI_BUCKET, AI_ERRORS, AI_FILE_MAX, AI_TEXT_MAX, fileType, parseAttachments, readEvents, type AiAttachment, type AiMessage, type AiThread } from '@/lib/ex-ai';
 import face from '@/assets/ex-ai-logo.webp.asset.json';
 
 type Draft = { id: string; name: string; kind: 'image' | 'file'; preview: string | null; attachment: AiAttachment | null };
@@ -65,6 +65,7 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
   const [text, setText] = useState('');
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [focused, setFocused] = useState(false);
+  const [next, setNext] = useState<string[]>([]);
   const [menu, setMenu] = useState(false);
   const [side, setSide] = useState(false);
   const [view, setView] = useState<'chat' | 'images'>('chat');
@@ -106,7 +107,7 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
     if (threadId && threadId === live.current) return;
     live.current = null;
     abort.current?.abort();
-    setMessages([]); setStatus('ready'); setDrawing(false);
+    setMessages([]); setStatus('ready'); setDrawing(false); setNext([]);
     if (!threadId) { setLoading(false); return; }
     let alive = true;
     setLoading(true);
@@ -156,7 +157,7 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
     if (busy || uploading || (!body && !attachments.length)) return;
     const stamp = new Date().toISOString();
     setMessages((old) => [...old, { id: `local-${stamp}`, role: 'user', body, attachments, created_at: stamp }]);
-    setText(''); setDrafts([]); setMenu(false); setStatus('submitted');
+    setText(''); setDrafts([]); setMenu(false); setNext([]); setStatus('submitted');
     const control = new AbortController();
     abort.current = control;
     const answer = `draft-${stamp}`;
@@ -190,6 +191,7 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
           else if (event.t === 'drawing') { setStatus('streaming'); setDrawing(true); }
           else if (event.t === 'image') { setDrawing(false); patch((m) => ({ ...m, attachments: [...m.attachments, event.attachment] })); }
           else if (event.t === 'done') patch((m) => ({ ...m, body: event.body }));
+          else if (event.t === 'ideas') setNext(event.items.filter((item) => typeof item === 'string' && item.trim()).slice(0, 3));
           else if (event.t === 'error') failed(event.code);
         }
       }
@@ -244,6 +246,8 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
   const name = profile?.ff_nickname?.trim();
   const open = focused || text.length > 0 || drafts.length > 0 || busy;
   const empty = !messages.length && !loading && !busy;
+  const answered = !busy && !loading && !text && !drafts.length && messages.at(-1)?.role === 'assistant';
+  const followUps = answered ? (next.length ? next : AI_FALLBACK_IDEAS[ru ? 1 : 0] ?? []) : [];
   const ideas: [string, string, string, string][] = ru
     ? [['🎨', 'Нарисуй картинку', 'Опиши, что хочешь увидеть, и я создам изображение', 'Нарисуй '], ['🎯', 'Советы для Free Fire', 'Чувствительность, тактика и настройки под твой телефон', 'Дай советы, как лучше играть в Free Fire'], ['📸', 'Разбери фото', 'Нажми + и отправь фото или файл — объясню, что на нём', '']]
     : [['🎨', 'Generează o imagine', 'Descrie ce vrei să vezi și o creez pe loc', 'Generează o imagine cu '], ['🎯', 'Sfaturi pentru Free Fire', 'Sensibilitate, tactici și setări pentru telefonul tău', 'Dă-mi sfaturi ca să joc mai bine Free Fire'], ['📸', 'Analizează o poză', 'Apasă + și trimite o poză sau un fișier, îți explic ce e în ea', '']];
@@ -270,7 +274,7 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
       <img src={face.url} alt="EX AI" width={720} height={252} className="exai-face" />
       <h1>{ru ? `Привет${name ? `, ${name}` : ''}! 👋` : `Salut${name ? `, ${name}` : ''}! 👋`}</h1>
       <p>{ru ? 'Чем могу помочь?' : 'Cu ce te pot ajuta?'}</p>
-      <ul className="exai-ideas">{ideas.map(([icon, title, hint, prompt]) => <li key={title}><button type="button" onClick={() => { if (prompt) setText(prompt); else setMenu(true); field.current?.focus(); }}><span aria-hidden="true">{icon}</span><span><strong>{title}</strong><small>{hint}</small></span></button></li>)}</ul>
+      {!open && <ul className="exai-ideas">{ideas.map(([icon, title, hint, prompt]) => <li key={title}><button type="button" onClick={() => { if (prompt) setText(prompt); else setMenu(true); field.current?.focus(); }}><span aria-hidden="true">{icon}</span><span><strong>{title}</strong><small>{hint}</small></span></button></li>)}</ul>}
     </div> : <Conversation className="exai-log">
       <ConversationContent className="exai-log-content">
         {loading && <p className="exai-note">{ru ? 'Загрузка…' : 'Se încarcă…'}</p>}
@@ -285,7 +289,8 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
       <ConversationScrollButton className="exai-down" aria-label={ru ? 'Вниз' : 'Jos'} />
     </Conversation>}
 
-    {view === 'chat' && <div className="exai-composer" data-open={open}>
+    {view === 'chat' && <div className="exai-composer" data-open={open} data-typing={focused}>
+      {followUps.length > 0 && <div className="exai-next" role="group" aria-label={ru ? 'Идеи для продолжения' : 'Idei pentru continuare'}>{followUps.map((idea) => <button key={idea} type="button" onClick={() => void send(idea)}>{idea}</button>)}</div>}
       {menu && <>
         <button type="button" className="exai-menu-shade" aria-label={ru ? 'Закрыть меню' : 'Închide meniul'} onClick={() => setMenu(false)} />
         <div className="exai-menu" role="menu">

@@ -45,3 +45,16 @@ describe('EX AI daily limits', () => {
     expect(AI_DAILY_MESSAGES).toBeGreaterThanOrEqual(300);
   });
 });
+
+describe('EX AI follow-up ideas', () => {
+  it('keeps the idea line out of the answer and returns at most three ideas', async () => {
+    const { splitIdeas } = await import('@/lib/ex-ai');
+    expect(splitIdeas('Salut!\n§§ Mai multe sfaturi | Setări HUD | 3. Ce armă aleg? | Încă una')).toEqual({ body: 'Salut!\n', ideas: ['Mai multe sfaturi', 'Setări HUD', 'Ce armă aleg?'] });
+    expect(splitIdeas('Doar răspuns')).toEqual({ body: 'Doar răspuns', ideas: [] });
+  });
+  it('never shows a mark that is still arriving', async () => {
+    const { splitIdeas } = await import('@/lib/ex-ai');
+    expect(splitIdeas('Gata.\n§').body).toBe('Gata.\n');
+    expect(splitIdeas('Gata.\n§§ Idee').body).toBe('Gata.\n');
+  });
+});

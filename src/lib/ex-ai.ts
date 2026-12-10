@@ -19,6 +19,7 @@ export type AiStreamEvent =
   | { t: 'drawing' }
   | { t: 'image'; attachment: AiAttachment }
   | { t: 'done'; id: string; body: string }
+  | { t: 'ideas'; items: string[] }
   | { t: 'error'; code: AiErrorCode }
   | { t: 'ping' };
 export type AiErrorCode = 'limit' | 'image_limit' | 'credits' | 'busy' | 'refused' | 'failed';
@@ -51,6 +52,18 @@ export function parseAttachments(value: unknown, userId?: string): AiAttachment[
   }
   return out;
 }
+
+/** The assistant ends an answer with this mark and a few follow-up ideas; players never see the line. */
+export const AI_IDEAS_MARK = '§§';
+/** Separates the visible answer from the follow-up ideas, holding back a mark that is still arriving. */
+export function splitIdeas(raw: string): { body: string; ideas: string[] } {
+  const at = raw.indexOf(AI_IDEAS_MARK);
+  if (at < 0) return { body: raw.endsWith('§') ? raw.slice(0, -1) : raw, ideas: [] };
+  const ideas = raw.slice(at + AI_IDEAS_MARK.length).split(/[|\n]/).map((idea) => idea.replace(/\s+/g, ' ').replace(/^[\s\-•*\d.)]+/, '').trim().slice(0, 60)).filter(Boolean).slice(0, 3);
+  return { body: raw.slice(0, at), ideas };
+}
+/** Shown under an answer that came without its own ideas, such as a reopened conversation. */
+export const AI_FALLBACK_IDEAS: [string[], string[]] = [['Explică mai simplu', 'Dă-mi un exemplu', 'Spune-mi mai multe'], ['Объясни проще', 'Приведи пример', 'Расскажи подробнее']];
 
 /** The first words of the first message name the conversation. */
 export function threadTitle(message: string, fallback: string): string {
