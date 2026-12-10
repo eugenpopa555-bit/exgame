@@ -64,6 +64,7 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState<Status>('ready');
   const [drawing, setDrawing] = useState(false);
+  const [searching, setSearching] = useState(false);
   const [text, setText] = useState('');
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [focused, setFocused] = useState(false);
@@ -201,8 +202,9 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
           if (event.t === 'thread') {
             if (!active.current) { live.current = event.id; active.current = event.id; void go({ to: '/ai/$threadId', params: { threadId: event.id }, replace: true }); }
             void cache.invalidateQueries({ queryKey: threadsKey(userId) });
-          } else if (event.t === 'delta') { setStatus('streaming'); patch((m) => ({ ...m, body: m.body + event.text })); }
+          } else if (event.t === 'delta') { setStatus('streaming'); setSearching(false); patch((m) => ({ ...m, body: m.body + event.text })); }
           else if (event.t === 'drawing') { setStatus('streaming'); setDrawing(true); }
+          else if (event.t === 'searching') { setStatus('streaming'); setSearching(true); }
           else if (event.t === 'image') { setDrawing(false); patch((m) => ({ ...m, attachments: [...m.attachments, event.attachment] })); }
           else if (event.t === 'done') patch((m) => ({ ...m, body: event.body }));
           else if (event.t === 'ideas') setNext(event.items.filter((item) => typeof item === 'string' && item.trim()).slice(0, 3));
@@ -212,7 +214,7 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) failed('failed');
     } finally {
-      if (abort.current === control) { abort.current = null; setStatus('ready'); setDrawing(false); }
+      if (abort.current === control) { abort.current = null; setStatus('ready'); setDrawing(false); setSearching(false); }
       void cache.invalidateQueries({ queryKey: threadsKey(userId) });
       void cache.invalidateQueries({ queryKey: ['ai-gallery', userId] });
       field.current?.focus({ preventScroll: true });
@@ -273,6 +275,7 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
           {message.body && <MessageContent>{message.role === 'assistant' ? <MessageResponse>{message.body}</MessageResponse> : <span className="whitespace-pre-wrap break-words">{message.body}</span>}</MessageContent>}
         </Message>)}
         {status === 'submitted' && <Message from="assistant"><Shimmer className="exai-thinking">{ru ? 'Думаю…' : 'Mă gândesc…'}</Shimmer></Message>}
+        {searching && !drawing && <Message from="assistant"><Shimmer className="exai-thinking">{ru ? 'Ищу в интернете…' : 'Caut pe internet…'}</Shimmer></Message>}
         {drawing && <Message from="assistant"><span className="exai-image-wait exai-drawing" /><Shimmer className="exai-thinking">{ru ? 'Создаю изображение…' : 'Creez imaginea…'}</Shimmer></Message>}
       </ConversationContent>
       <ConversationScrollButton className="exai-down" aria-label={ru ? 'Вниз' : 'Jos'} />

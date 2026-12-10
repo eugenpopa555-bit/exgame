@@ -13,6 +13,7 @@ Ajuți cu orice: întrebări generale, teme, texte, traduceri, idei, cod, sfatur
 Răspunde în limba în care scrie jucătorul (de obicei română sau rusă), prietenos, clar și la obiect. Folosește Markdown când ajută.
 Poți crea și modifica imagini: când jucătorul cere o imagine, un logo, un avatar, un banner sau modificarea unei poze, apelează funcția generate_image. Nu spune niciodată că nu poți genera imagini.
 Poți analiza pozele și fișierele atașate de jucător.
+Poți căuta pe internet cu funcția web_search: rezultate de pe orice site public, inclusiv Google, YouTube, Instagram, Facebook, Telegram, TikTok, știri și site-uri oficiale. Caută de fiecare dată când întrebarea ține de lucruri actuale sau care se pot schimba (știri, actualizări și evenimente Free Fire, prețuri, date, persoane, canale, videoclipuri, linkuri) ori când nu ești sigur de răspuns; pentru cunoștințe generale stabile răspunde direct. Fă mai multe căutări când prima nu ajunge, în română, rusă sau engleză. După o căutare, răspunde pe scurt cu ce ai găsit și pune sursele ca linkuri Markdown [nume](adresă) luate doar din rezultate; nu inventa niciodată linkuri, titluri sau cifre. Când jucătorul cere un videoclip, un canal sau o pagină, dă linkul direct. Dacă pagina este privată, cere autentificare sau nu găsești nimic sigur, spune asta deschis.
 La sfârșitul fiecărui răspuns adaugă o linie nouă care începe exact cu ${AI_IDEAS_MARK} urmat de 3 mesaje scurte (cel mult 40 de caractere fiecare) pe care jucătorul le-ar putea trimite în continuare, scrise din partea lui, în limba lui, separate prin |. Nu pomeni niciodată această linie.
 Reguli: nu inventa date despre conturi Free Fire, clasamente, puncte sau premii din aplicație; spune că nu ai acces la ele. Nu promite diamante, premii sau resetări de parolă. Nu ajuta cu hack-uri, cheat-uri, aim-bot, furt de conturi sau alte lucruri care încalcă regulile jocului.`;
 
@@ -174,13 +175,14 @@ export async function chatStream(userId: string, input: ChatRequest, request?: R
           model: CHAT_MODEL,
           instructions: `${INSTRUCTIONS}\nNumele jucătorului: ${String(profile.ff_nickname ?? '').slice(0, 40) || 'necunoscut'}. Limba aleasă în aplicație: ${input.ru ? 'rusă' : 'română'}.`,
           input: modelInput,
-          tools: [IMAGE_TOOL],
+          tools: [IMAGE_TOOL, { type: 'web_search', search_context_size: 'medium' }],
           reasoning: { effort: 'low' },
         });
         for await (const event of events) {
           if (stopped) break;
           if (event.type === 'response.output_text.delta') { raw += event.delta; const shown = splitIdeas(raw).body; if (shown.length > sent) { send({ t: 'delta', text: shown.slice(sent) }); sent = shown.length; } }
           else if (event.type === 'response.refusal.delta') failure = 'refused';
+          else if (event.type === 'response.web_search_call.in_progress' || event.type === 'response.web_search_call.searching') send({ t: 'searching' });
           else if (event.type === 'response.output_item.added' && event.item.type === 'function_call') send({ t: 'drawing' });
           else if (event.type === 'response.output_item.done' && event.item.type === 'function_call' && event.item.name === 'generate_image') {
             let args: { prompt?: unknown; caption?: unknown; edit_existing?: unknown; shape?: unknown } = {};

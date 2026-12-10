@@ -17,6 +17,7 @@ export type AiStreamEvent =
   | { t: 'thread'; id: string; title: string; userMessageId: string }
   | { t: 'delta'; text: string }
   | { t: 'drawing' }
+  | { t: 'searching' }
   | { t: 'image'; attachment: AiAttachment }
   | { t: 'done'; id: string; body: string }
   | { t: 'ideas'; items: string[] }
