@@ -19,6 +19,8 @@ import { visibleAiThreads } from '@/lib/ex-ai';
 import { aiIdeaBrand, aiIdeaCards, aiIdeaSets, aiInterests, aiPhoneName } from '@/lib/ex-ai-ideas';
 import face from '@/assets/ex-ai-logo.webp.asset.json';
 import freefireMark from '@/assets/freefire-mark.webp.asset.json';
+import { AiVideoFavorite } from './AiVideoFavorite';
+import { aiVideoTracks } from '@/lib/ex-ai';
 
 /** Official brand glyphs for the platforms a shortcut can open. */
 const BRAND_MARKS: Record<string, string> = { instagram: siInstagram.path, youtube: siYoutube.path, tiktok: siTiktok.path, facebook: siFacebook.path, telegram: siTelegram.path, whatsapp: siWhatsapp.path, x: siX.path, discord: siDiscord.path, twitch: siTwitch.path, google: siGoogle.path };
@@ -83,16 +85,19 @@ const AI_MARKDOWN = { a: AiLink };
 
 /** YouTube videos from an answer, watched in the chat; the player loads only after a tap. */
 function AiVideos({ body, ru }: { body: string; ru: boolean }) {
-  const ids = useMemo(() => aiVideos(body), [body]);
+  const tracks = useMemo(() => aiVideoTracks(body), [body]);
   const [playing, setPlaying] = useState<string | null>(null);
-  if (!ids.length) return null;
+  if (!tracks.length) return null;
   return <div className="exai-videos">
-    {ids.map((id) => playing === id
-      ? <div key={id} className="exai-video"><iframe src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`} title="YouTube" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /></div>
-      : <button key={id} type="button" className="exai-video" onClick={() => setPlaying(id)} aria-label={ru ? 'Смотреть видео здесь' : 'Vezi videoclipul aici'}>
-        <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" loading="lazy" width={480} height={360} />
+    {tracks.map((track) => <div key={track.videoId} className="exai-video-card">
+      {playing === track.videoId
+      ? <div className="exai-video"><iframe src={`https://www.youtube-nocookie.com/embed/${track.videoId}?autoplay=1&playsinline=1&rel=0`} title="YouTube" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /></div>
+      : <button type="button" className="exai-video" onClick={() => setPlaying(track.videoId)} aria-label={ru ? 'Смотреть видео здесь' : 'Vezi videoclipul aici'}>
+        <img src={`https://i.ytimg.com/vi/${track.videoId}/hqdefault.jpg`} alt="" loading="lazy" width={480} height={360} />
         <span className="exai-video-play" aria-hidden="true"><Play /></span>
-      </button>)}
+      </button>}
+      <AiVideoFavorite track={track} ru={ru} />
+    </div>)}
   </div>;
 }
 

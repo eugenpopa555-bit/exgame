@@ -1,3 +1,7 @@
+# EX AI music favorites (Dec 10)
+- [x] Video hearts save/remove through the existing caller-owned music favorites, with RO/RU feedback and persistent state; no Google account connected.
+- [x] 28 focused tests pass. Real temporary-account browser flow checked liking, reload, Music → Favorites and removal with no page errors; physical phone not checked.
+
 # Private message ordering (Dec 10)
 - [x] The conversation with the newest outgoing message appears first, including ahead of an older outgoing favorite; unread/favorite ordering remains for the rest. Seven focused tests pass; real signed-in phone-sized flow verified with three temporary players and no page errors.
 

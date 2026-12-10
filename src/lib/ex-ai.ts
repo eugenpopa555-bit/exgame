@@ -146,6 +146,20 @@ export function aiVideos(body: string): string[] {
   return ids;
 }
 
+/** Uses the answer's actual link label as a favorite title, never an invented artist. */
+export function aiVideoTracks(body: string): { videoId: string; title: string; channelTitle: string }[] {
+  return aiVideos(body).map(videoId => {
+    let title = videoId;
+    for (const hit of body.matchAll(/\[([^\]\n]{1,300})\]\((https:\/\/[^\s)]{1,600})\)/g)) {
+      if (hit[2] && aiVideos(hit[2]).includes(videoId) && hit[1] && !/^(?:youtube(?:\.com)?|vezi.*|deschide.*|watch.*|смотреть.*)$/i.test(hit[1])) {
+        title = hit[1].replace(/[*_`]/g, '').trim() || videoId;
+        break;
+      }
+    }
+    return { videoId, title: title.slice(0, 300), channelTitle: '' };
+  });
+}
+
 /** Answer text as shown: without bare site-name citations and without lines that only repeat a video already played below. */
 export function aiShownBody(body: string): string {
   return body
