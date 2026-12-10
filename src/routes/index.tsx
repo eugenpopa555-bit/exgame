@@ -1,4 +1,4 @@
-import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
+import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { useCurrentRound, useServerOffset, useSettings } from "@/lib/data";
@@ -8,7 +8,6 @@ import { KwSection } from "@/components/exg/KwSection";
 import { HOME_PRIZE_PLACES } from "@/lib/prize-display";
 import { useAuth } from "@/lib/auth";
 import { appEntryState } from "@/lib/app-entry";
-import heroSide from "@/assets/hero-side.jpg";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: false },
@@ -46,50 +45,30 @@ function Home() {
     <>
       <PageHeader />
       <main className="space-y-5 px-4">
-        {announcement && <p className="rounded-xl border border-primary/40 bg-primary/10 px-4 py-2 text-sm">📣 {announcement}</p>}
+        {announcement && <p className="soft-card soft-in px-5 py-3 text-sm">📣 {announcement}</p>}
 
-        <section className="winter-framed winter-feature relative overflow-hidden rounded-2xl border border-border bg-card">
-          <img
-            src={heroSide}
-            alt=""
-            width={1152}
-            height={576}
-            className="absolute inset-0 h-full w-full object-cover"
+        <section className="soft-in text-center">
+          <PrizeSwap
+            label={activeRound ? (lang === "ru" ? activeRound.title_ru : activeRound.title_ro) : t("weeklyPrize")}
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/80 to-background/40" />
-          <div className="relative px-7 py-8 md:p-9">
-            {/* Text over the image background */}
-            <div className="text-center">
-              <PrizeSwap
-                label={activeRound ? (lang === "ru" ? activeRound.title_ru : activeRound.title_ro) : t("weeklyPrize")}
-              />
-              {activeRound ? (
-                <>
-                  <div className="mt-4 inline-block rounded-xl border border-border bg-background/70 px-4 py-3 backdrop-blur-sm">
-                    <p className="mb-1 text-xs text-muted-foreground">{t("endsIn")}</p>
-                    <Countdown endsAt={activeRound.ends_at} serverOffsetMs={offset} />
-                  </div>
-                  <div className="mt-4 flex flex-wrap justify-center gap-3 md:justify-start">
-                    <Link to="/turneu" className="rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground shadow-glow transition-transform active:scale-95">
-                      {t("tournament")}
-                    </Link>
-                    <Link to="/clanuri" className="rounded-full border border-border bg-background/50 px-5 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/60">
-                      {t("clans")}
-                    </Link>
-                  </div>
-                </>
-              ) : (
-                <p className="mt-2 text-sm text-muted-foreground">{roundQuery.isError ? (lang === 'ru' ? 'Данные турнира временно недоступны.' : 'Datele turneului sunt temporar indisponibile.') : t("noRound")}</p>
-              )}
+          {activeRound ? (
+            <div className="mt-3">
+              <p className="mb-2 text-xs text-muted-foreground">{t("endsIn")}</p>
+              <Countdown endsAt={activeRound.ends_at} serverOffsetMs={offset} />
             </div>
-          </div>
+          ) : (
+            <p className="mt-1 text-sm text-muted-foreground">{roundQuery.isError ? (lang === 'ru' ? 'Данные турнира временно недоступны.' : 'Datele turneului sunt temporar indisponibile.') : t("noRound")}</p>
+          )}
         </section>
 
         <KwSection />
 
-        <section className="winter-notice glass-card border-l-4 border-l-destructive p-4">
-          <h2 className="text-sm uppercase tracking-widest text-destructive">{t("important")}:</h2>
-          <p className="mt-1.5 text-sm">{t("botWarningFull")}</p>
+        <section className="soft-card soft-row soft-in" style={{ ["--i" as string]: 3 }}>
+          <span className="soft-row-icon" aria-hidden>⚠️</span>
+          <div className="min-w-0">
+            <h2 className="font-sans text-base font-bold normal-case tracking-normal">{t("important")}</h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">{t("botWarningFull")}</p>
+          </div>
         </section>
       </main>
     </>
@@ -106,7 +85,7 @@ function PrizeSwap({ label }: { label: string }) {
     return () => clearInterval(id);
   }, []);
   return (
-    <div className="relative mt-4 grid min-h-28 items-center text-center">
+    <div className="relative mt-2 grid min-h-24 items-center text-center">
       <span
         aria-hidden={phase !== 0}
         className={`prize-swap col-start-1 row-start-1 text-2xl uppercase md:text-3xl ${phase === 0 ? "prize-shown" : "prize-hidden"}`}

@@ -16,15 +16,12 @@ import { PlayerClanName } from "./PlayerClanName";
 import { FfProfileDialog } from "./FfProfile";
 import { btn, btnGhost, btnSm, field } from "./ui";
 import { Button } from "@/components/ui/button";
-import searchIce from "@/assets/winter-search-icon.png";
-import { Search } from 'lucide-react';
-import { useWinter } from '@/lib/season-provider';
+import { ArrowUp, Search } from 'lucide-react';
 import { ReadFailure } from './ReadFailure';
 
 type Detail = Awaited<ReturnType<typeof getPlayer>>;
 
 export function GlobalSearch() {
-  const winter = useWinter();
   const { lang } = useI18n();
   const ru = lang === "ru";
   const L = (r: string, u: string) => (ru ? u : r);
@@ -144,17 +141,17 @@ export function GlobalSearch() {
       )}
       <button
         onClick={() => setOpen(true)}
-        className="winter-search mx-2 flex min-w-0 flex-1 items-center gap-1.5 rounded-full border border-border bg-card/70 px-3 py-2 text-xs text-muted-foreground transition-colors hover:text-primary"
+        className="soft-search"
       >
-        {winter ? <img src={searchIce} alt="" width={20} height={20} className="h-5 w-5 shrink-0 object-contain" /> : <Search className="h-5 w-5 shrink-0" />}
+        <Search className="h-4.5 w-4.5 shrink-0" />
         <span className="truncate">{L("Caută jucători", "Найти игроков")}</span>
       </button>
       {open && createPortal(
         <div className="fixed inset-0 z-50 flex items-start justify-center bg-background/80 px-3 pt-[calc(1rem+env(safe-area-inset-top))] backdrop-blur-sm" onClick={() => setOpen(false)}>
-          <div role="dialog" aria-label={L("Caută jucători", "Найти игроков")} className="winter-search-dialog glass-card max-h-[85dvh] w-full max-w-md overflow-y-auto p-6" onClick={(e) => e.stopPropagation()}>
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-lg">{sel ? L("Profil jucător", "Профиль игрока") : L("Caută jucători", "Найти игроков")}</h2>
-              <button aria-label="×" onClick={() => (sel ? setSel(null) : setOpen(false))} className="text-2xl leading-none text-muted-foreground">{sel ? "‹" : "×"}</button>
+          <div role="dialog" aria-label={L("Caută jucători", "Найти игроков")} className="soft-sheet max-h-[85dvh] w-full max-w-md overflow-y-auto p-5" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h2 className="min-w-0 truncate text-lg">{sel ? L("Profil jucător", "Профиль игрока") : L("Caută jucători", "Найти игроков")}</h2>
+              <button aria-label="×" onClick={() => (sel ? setSel(null) : setOpen(false))} className="soft-icon text-2xl leading-none">{sel ? "‹" : "×"}</button>
             </div>
             {mutualOf && (
               <div className="mb-3 rounded-xl border border-primary/50 bg-card/80 p-3">
@@ -179,18 +176,20 @@ export function GlobalSearch() {
               <Link to="/auth" search={{ next: "/" }} className={`${btn} block text-center`} onClick={() => setOpen(false)}>{L("Intră în cont pentru a căuta", "Войдите, чтобы искать")}</Link>
             ) : !sel ? (
               <>
-                <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); run(); }}>
-                  <input ref={input} className={`${field} winter-search-field min-w-0 flex-1`} value={q} onChange={(e) => setQ(e.target.value)} placeholder={L("UID Free Fire sau nickname", "UID Free Fire или ник")} />
-                  <Button type="submit" variant="ghost" size="icon" className="winter-search-action" aria-label={L("Caută", "Поиск")} disabled={busy}>{busy ? <span>…</span> : winter ? <img src={searchIce} alt="" width={40} height={40} className="h-10 w-10 object-contain" /> : <Search className="h-5 w-5" />}</Button>
+                <form className="soft-composer" onSubmit={(e) => { e.preventDefault(); run(); }}>
+                  <input ref={input} className="soft-composer-input" enterKeyHint="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={L("UID Free Fire sau nickname", "UID Free Fire или ник")} />
+                  <div className="flex justify-end">
+                    <button type="submit" className="soft-send" aria-label={L("Caută", "Поиск")} disabled={busy}>{busy ? <span>…</span> : <ArrowUp className="h-6 w-6" />}</button>
+                  </div>
                 </form>
-                <p className="mt-2 text-xs text-muted-foreground">{L("Nickname: doar jucători EX GAMING. UID: orice jucător Free Fire.", "Ник: только игроки EX GAMING. UID: любой игрок Free Fire.")}</p>
+                <p className="mt-3 px-1 text-xs text-muted-foreground">{L("Nickname: doar jucători EX GAMING. UID: orice jucător Free Fire.", "Ник: только игроки EX GAMING. UID: любой игрок Free Fire.")}</p>
                 {recentIds.length > 0 && (
-                  <section className="mt-4 border-t border-border pt-3" aria-label={L("ID-uri căutate recent", "Недавно найденные ID")}>
+                  <section className="soft-card mt-4 px-4 py-3" aria-label={L("ID-uri căutate recent", "Недавно найденные ID")}>
                     <div className="mb-1 flex items-center justify-between gap-2">
                       <h3 className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground"><History className="h-4 w-4 shrink-0" aria-hidden />{L("ID-uri căutate recent", "Недавно найденные ID")}</h3>
                       <Button type="button" variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => updateRecentIds([])} aria-label={L("Șterge istoricul", "Очистить историю")} title={L("Șterge istoricul", "Очистить историю")}><Trash2 className="h-4 w-4" /></Button>
                     </div>
-                    <ul className="divide-y divide-border">
+                    <ul className="divide-y divide-border/50">
                       {recentIds.map((id) => (
                         <li key={id} className="flex min-w-0 items-center gap-1">
                           <Button type="button" variant="ghost" disabled={busy} className="h-10 min-w-0 flex-1 justify-start gap-2 px-1 text-sm" onClick={() => run(id)} aria-label={`${L("Caută ID", "Найти ID")} ${id}`}><span className="shrink-0 text-xs text-muted-foreground">ID</span><span className="truncate font-mono">{id}</span><ChevronRight className="ml-auto h-4 w-4 shrink-0 text-muted-foreground" /></Button>

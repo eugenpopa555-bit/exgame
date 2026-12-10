@@ -40,3 +40,7 @@
 ## Home menu and guides
 - Home mounts one launcher (HomeRadialMenu) whose overlay only navigates or fires the existing open events (prize wallet host, activity calendar host); geometry and gesture rules are pure in `src/lib/radial-menu.ts`, drawing writes transforms directly per frame, and timers, listeners and the audio context exist only while the menu is open. Why: no duplicated shop, wallet, calendar or music logic, and no idle work on Home. The launcher's dragged place is a normalized on-device value only (pure helpers in the same file), never account data.
 - First-time guides read and save acknowledgement through `src/lib/guide-seen.ts` under their existing per-guide keys, saving on the acknowledge press itself. Why: a guide must never reappear because an optional checkbox was left unticked, and earlier confirmations stay valid.
+
+## Soft surfaces
+- Header, bottom menu, player search, Home notice and the KW request/search pages use the `soft-*` classes and tokens in styles.css, never the winter frame classes; entrances are CSS-only (`soft-in` with `--i` stagger). Why: seasonal selectors must not re-frame them and late-loaded rows must not stay hidden.
+- KW state for Home and the KW pages comes from `useKw` and `KwOpenCard` in KwSection.tsx; why: one accept/chat path for every list of open requests.

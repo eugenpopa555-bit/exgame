@@ -17,6 +17,8 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ClanuriRouteImport } from './routes/clanuri'
 import { Route as ConfidentialitateRouteImport } from './routes/confidentialitate'
 import { Route as DescarcaRouteImport } from './routes/descarca'
+import { Route as KwCautaRouteImport } from './routes/kw-cauta'
+import { Route as KwCerereRouteImport } from './routes/kw-cerere'
 import { Route as MesajeRouteImport } from './routes/mesaje'
 import { Route as MuzicaRouteImport } from './routes/muzica'
 import { Route as NotificariRouteImport } from './routes/notificari'
@@ -106,6 +108,16 @@ const ConfidentialitateRoute = ConfidentialitateRouteImport.update({
 const DescarcaRoute = DescarcaRouteImport.update({
   id: '/descarca',
   path: '/descarca',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KwCautaRoute = KwCautaRouteImport.update({
+  id: '/kw-cauta',
+  path: '/kw-cauta',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KwCerereRoute = KwCerereRouteImport.update({
+  id: '/kw-cerere',
+  path: '/kw-cerere',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MesajeRoute = MesajeRouteImport.update({
@@ -375,6 +387,8 @@ export interface FileRoutesByFullPath {
   '/clanuri': typeof ClanuriRoute
   '/confidentialitate': typeof ConfidentialitateRoute
   '/descarca': typeof DescarcaRoute
+  '/kw-cauta': typeof KwCautaRoute
+  '/kw-cerere': typeof KwCerereRoute
   '/mesaje': typeof MesajeRoute
   '/muzica': typeof MuzicaRoute
   '/notificari': typeof NotificariRoute
@@ -434,6 +448,8 @@ export interface FileRoutesByTo {
   '/clanuri': typeof ClanuriRoute
   '/confidentialitate': typeof ConfidentialitateRoute
   '/descarca': typeof DescarcaRoute
+  '/kw-cauta': typeof KwCautaRoute
+  '/kw-cerere': typeof KwCerereRoute
   '/mesaje': typeof MesajeRoute
   '/muzica': typeof MuzicaRoute
   '/notificari': typeof NotificariRoute
@@ -494,6 +510,8 @@ export interface FileRoutesById {
   '/clanuri': typeof ClanuriRoute
   '/confidentialitate': typeof ConfidentialitateRoute
   '/descarca': typeof DescarcaRoute
+  '/kw-cauta': typeof KwCautaRoute
+  '/kw-cerere': typeof KwCerereRoute
   '/mesaje': typeof MesajeRoute
   '/muzica': typeof MuzicaRoute
   '/notificari': typeof NotificariRoute
@@ -556,6 +574,8 @@ export interface FileRouteTypes {
     | '/clanuri'
     | '/confidentialitate'
     | '/descarca'
+    | '/kw-cauta'
+    | '/kw-cerere'
     | '/mesaje'
     | '/muzica'
     | '/notificari'
@@ -615,6 +635,8 @@ export interface FileRouteTypes {
     | '/clanuri'
     | '/confidentialitate'
     | '/descarca'
+    | '/kw-cauta'
+    | '/kw-cerere'
     | '/mesaje'
     | '/muzica'
     | '/notificari'
@@ -674,6 +696,8 @@ export interface FileRouteTypes {
     | '/clanuri'
     | '/confidentialitate'
     | '/descarca'
+    | '/kw-cauta'
+    | '/kw-cerere'
     | '/mesaje'
     | '/muzica'
     | '/notificari'
@@ -735,6 +759,8 @@ export interface RootRouteChildren {
   ClanuriRoute: typeof ClanuriRoute
   ConfidentialitateRoute: typeof ConfidentialitateRoute
   DescarcaRoute: typeof DescarcaRoute
+  KwCautaRoute: typeof KwCautaRoute
+  KwCerereRoute: typeof KwCerereRoute
   MesajeRoute: typeof MesajeRoute
   MuzicaRoute: typeof MuzicaRoute
   NotificariRoute: typeof NotificariRoute
@@ -837,6 +863,20 @@ declare module '@tanstack/react-router' {
       path: '/descarca'
       fullPath: '/descarca'
       preLoaderRoute: typeof DescarcaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/kw-cauta': {
+      id: '/kw-cauta'
+      path: '/kw-cauta'
+      fullPath: '/kw-cauta'
+      preLoaderRoute: typeof KwCautaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/kw-cerere': {
+      id: '/kw-cerere'
+      path: '/kw-cerere'
+      fullPath: '/kw-cerere'
+      preLoaderRoute: typeof KwCerereRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mesaje': {
@@ -1229,6 +1269,8 @@ const rootRouteChildren: RootRouteChildren = {
   ClanuriRoute: ClanuriRoute,
   ConfidentialitateRoute: ConfidentialitateRoute,
   DescarcaRoute: DescarcaRoute,
+  KwCautaRoute: KwCautaRoute,
+  KwCerereRoute: KwCerereRoute,
   MesajeRoute: MesajeRoute,
   MuzicaRoute: MuzicaRoute,
   NotificariRoute: NotificariRoute,

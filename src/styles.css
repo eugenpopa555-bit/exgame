@@ -1529,3 +1529,56 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 
 /* Bottom menu steps aside while the on-screen keyboard is up instead of jumping above it. */
 html[data-keyboard] .app-nav { display: none; }
+
+/* Soft pill surfaces (Home header and bottom menu, notices, player search, KW pages): rounded glass, no seasonal frames. */
+:root {
+  --soft-surface: oklch(1 0 0);
+  --soft-raise: oklch(0.91 0 0);
+  --soft-line: oklch(0.9 0 0);
+  --soft-shadow: 0 10px 28px oklch(0 0 0 / 28%);
+  --soft-action: oklch(0.72 0.15 245);
+  --soft-action-foreground: oklch(1 0 0);
+}
+/* White surfaces carry their own dark text tokens so everything placed inside stays readable. */
+.soft-nav, .soft-search, .soft-icon, .soft-card, .soft-sheet, .soft-composer, .soft-segment, .soft-pill:not(.soft-pill-primary) {
+  --foreground: oklch(0.2 0.01 285);
+  --muted-foreground: oklch(0.5 0.01 285);
+  --background: oklch(0.955 0 0);
+  --card: oklch(1 0 0);
+  --muted: oklch(0.93 0 0);
+  --border: oklch(0.88 0 0);
+  --input: oklch(0.88 0 0);
+  --secondary: oklch(0.55 0.17 250);
+  color: var(--foreground);
+}
+.soft-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; padding: 6px; border-radius: 999px; background: var(--soft-surface); border: 1px solid var(--soft-line); box-shadow: var(--soft-shadow); backdrop-filter: blur(20px) saturate(150%); }
+.soft-tab { position: relative; display: grid; place-items: center; height: 48px; border-radius: 999px; color: var(--muted-foreground); transition: background-color .25s ease, color .25s ease, transform .15s ease; -webkit-tap-highlight-color: transparent; }
+.soft-tab[aria-current="page"] { background: var(--soft-raise); color: var(--foreground); }
+.soft-tab:active { transform: scale(.94); }
+.soft-header { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; background: color-mix(in oklch, var(--background) 82%, transparent); backdrop-filter: blur(14px); }
+.soft-search { display: flex; min-width: 0; flex: 1; align-items: center; gap: 8px; height: 42px; padding: 0 14px; border-radius: 999px; background: var(--soft-surface); border: 1px solid var(--soft-line); box-shadow: var(--soft-shadow); color: var(--muted-foreground); font-size: 13px; transition: transform .15s ease, color .2s ease; }
+.soft-search:active, .soft-icon:active, .soft-pill:active, .soft-send:active, .soft-scan:active { transform: scale(.95); }
+.soft-icon { position: relative; display: grid; flex-shrink: 0; place-items: center; width: 42px; height: 42px; border-radius: 999px; background: var(--soft-surface); border: 1px solid var(--soft-line); box-shadow: var(--soft-shadow); color: var(--foreground); transition: transform .15s ease; }
+.soft-icon:hover { background: var(--soft-surface); color: var(--foreground); }
+.soft-badge { position: absolute; right: -3px; top: -3px; display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--destructive); color: var(--destructive-foreground); font-size: 10px; font-weight: 700; line-height: 1; box-shadow: 0 0 0 2px var(--background); }
+.soft-card { border-radius: 28px; background: var(--soft-surface); border: 1px solid var(--soft-line); box-shadow: var(--soft-shadow); }
+.soft-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 16px; padding: 18px 20px; }
+.soft-row-icon { font-size: 30px; line-height: 1; }
+.soft-sheet { border-radius: 32px; background: var(--background); border: 1px solid var(--soft-line); box-shadow: 0 24px 60px oklch(0 0 0 / 55%); animation: soft-in .45s cubic-bezier(.2,.8,.2,1) both; }
+.soft-composer { display: grid; gap: 6px; padding: 14px 14px 12px 20px; border-radius: 30px; background: var(--soft-surface); border: 1px solid var(--soft-line); box-shadow: var(--soft-shadow); }
+.soft-composer-input { width: 100%; min-width: 0; min-height: 40px; resize: none; appearance: none; border: 0 !important; border-radius: 0; box-shadow: none !important; background: transparent !important; color: var(--foreground); font-size: 16px; line-height: 24px; outline: none; }
+.soft-composer-input::placeholder { color: var(--muted-foreground); }
+.soft-send { display: grid; flex-shrink: 0; place-items: center; width: 48px; height: 48px; border-radius: 999px; background: var(--soft-action); color: var(--soft-action-foreground); box-shadow: 0 6px 18px color-mix(in oklch, var(--soft-action) 45%, transparent); transition: transform .15s ease, opacity .2s ease; }
+.soft-send:disabled, .soft-scan:disabled, .soft-pill:disabled { opacity: .5; }
+.soft-scan { display: flex; min-width: 0; align-items: center; gap: 8px; height: 48px; padding: 0 16px; border-radius: 999px; background: var(--soft-raise); color: var(--foreground); font-size: 13px; font-weight: 600; transition: transform .15s ease, opacity .2s ease; }
+.soft-pill { display: flex; min-width: 0; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: 999px; background: var(--soft-surface); border: 1px solid var(--soft-line); color: var(--foreground); font-size: 14px; font-weight: 600; backdrop-filter: blur(12px); transition: transform .15s ease, opacity .2s ease; }
+.soft-pill-primary { background: var(--primary); border-color: transparent; color: var(--primary-foreground); box-shadow: 0 8px 22px color-mix(in oklch, var(--primary) 40%, transparent); }
+.soft-segment { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; padding: 5px; border-radius: 999px; background: var(--soft-surface); border: 1px solid var(--soft-line); box-shadow: var(--soft-shadow); }
+.soft-segment-item { height: 42px; border-radius: 999px; color: var(--muted-foreground); font-size: 14px; font-weight: 700; transition: background-color .25s ease, color .25s ease; }
+.soft-segment-item[aria-checked="true"] { background: var(--soft-raise); color: var(--foreground); }
+.soft-radar { position: relative; display: grid; place-items: center; width: 64px; height: 64px; margin: 0 auto; border-radius: 999px; background: var(--soft-raise); color: var(--soft-action); }
+.soft-radar::before { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 2px solid var(--soft-action); animation: soft-ping 1.2s ease-out infinite; }
+.soft-in { animation: soft-in .6s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 90ms); }
+@keyframes soft-in { from { opacity: 0; transform: translate3d(0, 22px, 0) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes soft-ping { from { opacity: .8; transform: scale(1); } to { opacity: 0; transform: scale(1.7); } }
+@media (prefers-reduced-motion: reduce) { .soft-in, .soft-sheet, .soft-radar::before { animation: none; } }

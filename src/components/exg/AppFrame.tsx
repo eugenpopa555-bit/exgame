@@ -11,7 +11,6 @@ import { StoredAvatar } from "./Img";
 import { useLiveSiteData } from "@/lib/live";
 import { CrownGroupIcon, GearIcon, PlaneBadgeIcon, TrophyGemIcon } from "./icons";
 import { GlobalSearch } from "./GlobalSearch";
-import bellIce from "@/assets/winter-bell-icon.png";
 import brandWordmark from "@/assets/brand-winter-wordmark.png";
 import { NewYearGarland } from "./NewYearDecor";
 import { useNotifications } from "@/lib/notifications";
@@ -115,6 +114,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
   if (path.startsWith("/turneu")) return <div className="mx-auto min-h-dvh max-w-md overflow-x-clip">{children}</div>;
   if (/^\/stiri\/(story|postare|comentarii)\//.test(path)) return <>{children}</>;
   if (path === '/sensi') return <>{children}</>;
+  if (path === '/kw-cerere' || path === '/kw-cauta') return <div className="mx-auto min-h-dvh max-w-md">{children}</div>;
   if (path === '/muzica') return <div className="mx-auto min-h-dvh max-w-md">{children}</div>;
   return (
     <div className="mx-auto min-h-dvh max-w-md pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
@@ -122,8 +122,8 @@ export function AppFrame({ children }: { children: ReactNode }) {
       {children}
       {path === '/' && <ActivityEntry />}
       {path === '/' && <HomeRadialMenu />}
-      <nav className="app-nav fixed inset-x-0 bottom-0 z-40 px-2.5 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-        <ul className="nav-bar mx-auto grid max-w-sm grid-cols-5 rounded-2xl px-0.5 py-1">
+      <nav className="app-nav fixed inset-x-0 bottom-0 z-40 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+        <ul className="soft-nav mx-auto max-w-sm">
           {tabs.map(({ to, key }) => {
             const active = to === "/" ? path === "/" : path.startsWith(to);
             const Icon = { home: HomeExMark, tournament: TrophyGemIcon, messages: PlaneBadgeIcon, clans: CrownGroupIcon, profile: ProfileAvatar }[key as "home"];
@@ -133,17 +133,12 @@ export function AppFrame({ children }: { children: ReactNode }) {
                   to={to}
                   aria-label={t(key)}
                   aria-current={active ? "page" : undefined}
-                  className={`group relative flex flex-col items-center gap-0 rounded-2xl py-1 text-[9.5px] font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${active ? "text-foreground" : "text-muted-foreground"}`}
+                  className="soft-tab focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
-                  <span className={`relative grid h-7 place-items-center ${active ? "text-primary" : ""}`}>
+                  <span className="relative grid place-items-center">
                     <Icon className={key === "messages" ? "h-7 w-7" : "h-6 w-6"} />
-                    {key === "messages" && unread > 0 && (
-                      <span className="absolute -right-1.5 -top-0.5 min-w-3.5 rounded-full bg-destructive px-1 text-[9px] leading-3.5 text-destructive-foreground ring-2 ring-background">
-                        {unread > 99 ? "99+" : unread}
-                      </span>
-                    )}
+                    {key === "messages" && unread > 0 && <span className="soft-badge">{unread > 99 ? "99+" : unread}</span>}
                   </span>
-                  <span className={`relative transition-colors ${active ? "text-primary" : ""}`}>{t(key)}</span>
                 </Link>
               </li>
             );
@@ -157,18 +152,20 @@ export function AppFrame({ children }: { children: ReactNode }) {
 export function PageHeader({ title, right }: { title?: string; right?: ReactNode }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const winter = useWinter();
+  // Sign-in keeps its seasonal header; everywhere else the header is the plain soft one.
+  const auth = path === "/auth";
   return (
     <header
-      className="winter-header sticky top-0 z-30 flex items-center justify-between bg-background/80 px-4 py-3 backdrop-blur"
-      style={winter ? { paddingBottom: 22 } : undefined}
+      className={auth ? "winter-header sticky top-0 z-30 flex items-center justify-between bg-background/80 px-4 py-3 backdrop-blur" : "soft-header"}
+      style={auth && winter ? { paddingBottom: 22 } : undefined}
     >
       <span className="relative shrink-0">
         <Brand />
       </span>
-      {winter && <NewYearGarland />}
-      {path !== "/auth" && <GlobalSearch />}
-      <div className="flex shrink-0 items-center gap-3">
-        {path !== "/auth" && <NotificationBell />}
+      {auth && winter && <NewYearGarland />}
+      {!auth && <GlobalSearch />}
+      <div className="flex shrink-0 items-center gap-2.5">
+        {!auth && <NotificationBell />}
         {right ?? <SettingsMenu />}
       </div>
       {title && <h1 className="sr-only">{title}</h1>}
@@ -177,19 +174,14 @@ export function PageHeader({ title, right }: { title?: string; right?: ReactNode
 }
 
 function NotificationBell() {
-  const winter = useWinter();
   const { t } = useI18n();
   const { userId } = useAuth();
   const { unread } = useNotifications();
   if (!userId) return null;
   return (
-    <Link to="/notificari" aria-label={t("notificationsTitle")} className="relative text-muted-foreground transition-colors hover:text-primary">
-      {winter ? <img src={bellIce} alt="" width={28} height={32} className="h-8 w-7 object-contain" /> : <Bell className="h-6 w-6" />}
-      {unread > 0 && (
-        <span className="absolute -right-1.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">
-          {unread}
-        </span>
-      )}
+    <Link to="/notificari" aria-label={t("notificationsTitle")} className="soft-icon">
+      <Bell className="h-5 w-5" />
+      {unread > 0 && <span className="soft-badge">{unread > 99 ? "99+" : unread}</span>}
     </Link>
   );
 }
@@ -226,7 +218,7 @@ export function SettingsMenu({ children }: { children?: ReactNode }) {
   }, [open]);
   return (
     <>
-      <Button variant="ghost" size="icon" aria-label={t("settings")} onClick={() => setOpen(true)} className="winter-control grid h-9 w-9 place-items-center rounded-full border border-border bg-card/70 text-muted-foreground transition-colors hover:text-primary">
+      <Button variant="ghost" size="icon" aria-label={t("settings")} onClick={() => setOpen(true)} className="soft-icon">
         <GearIcon className="h-5 w-5" />
       </Button>
       {open && createPortal(

@@ -1,3 +1,8 @@
+# Soft pill Home redesign (Dec 10)
+- [x] Header, bell, settings, bottom menu, prize text, Important notice and player search restyled without winter frames; KW request and KW search moved to their own pages with scan button. Signed-in 430×932 check with a temporary clanless player: Home, search window, KW search scan/result and KW request page open with no page errors.
+- [x] Owner chose white surfaces (menu, search, cards) on the dark page.
+- [ ] KW request form with a real clan member and physical phones not checked.
+
 # Universal DPI / stable phone layout (Dec 10)
 - [x] Site: phones outside 360–448 px short side get a proportionally scaled phone layout through an added viewport tag; text-size-adjust 100%; bottom menu hidden while the keyboard is up.
 - [x] Android 2.1 (build 12): WebView honours the viewport scaling, text zoom pinned to 100. assembleDebug succeeded here (JDK 21, SDK 35).
