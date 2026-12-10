@@ -123,7 +123,7 @@ export function KwOpenCard({ war: w }: { war: KwWar }) {
 /** Home KW block: the banner with the two entry buttons and the open requests. */
 export function KwSection() {
   const { t } = useI18n();
-  const { memberClan, clanById, open, mine } = useKw();
+  const { open } = useKw();
 
   return (
     <>
@@ -138,12 +138,6 @@ export function KwSection() {
           <h2 className="mt-1 text-lg uppercase">{t("kwTitle")}</h2>
           <p className="text-xs text-muted-foreground">{t("kwHint")}</p>
         </div>
-
-        {mine && (
-          <Link to="/kwroom/$id" params={{ id: mine.id }} className="block rounded-full border border-primary/60 bg-primary/15 px-5 py-3 text-sm backdrop-blur-sm">
-            <span className="font-semibold">{t("kwMine")}</span> · {mine.status === "active" ? clanById.get(mine.from_clan_id === memberClan?.id ? mine.to_clan_id! : mine.from_clan_id)?.name : t("kwWaiting")} ›
-          </Link>
-        )}
 
         <div className="grid grid-cols-2 gap-3">
           <Link to="/kw-cerere" className="soft-pill soft-pill-primary">
