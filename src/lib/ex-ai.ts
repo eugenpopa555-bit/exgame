@@ -4,8 +4,8 @@ export const AI_TEXT_MAX = 4000;
 export const AI_ATTACH_MAX = 4;
 export const AI_FILE_MAX = 8 * 1024 * 1024;
 /** Daily caps per player; the owner pays for every answer and image. */
-export const AI_DAILY_MESSAGES = 80;
-export const AI_DAILY_IMAGES = 10;
+export const AI_DAILY_MESSAGES = 300;
+export const AI_DAILY_IMAGES = 2;
 export const AI_FILE_TYPES: Record<string, string> = { pdf: 'application/pdf', txt: 'text/plain', md: 'text/markdown', csv: 'text/csv', json: 'application/json', log: 'text/plain' };
 
 export type AiAttachment = { kind: 'image' | 'file'; path: string; name: string; mime: string; generated?: boolean; prompt?: string };

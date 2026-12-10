@@ -37,3 +37,11 @@ describe('EX AI conversation', () => {
     expect(rest).toBe('{"t":"do');
   });
 });
+
+describe('EX AI daily limits', () => {
+  it('allows two images and a generous message cap per day', async () => {
+    const { AI_DAILY_IMAGES, AI_DAILY_MESSAGES } = await import('@/lib/ex-ai');
+    expect(AI_DAILY_IMAGES).toBe(2);
+    expect(AI_DAILY_MESSAGES).toBeGreaterThanOrEqual(300);
+  });
+});
