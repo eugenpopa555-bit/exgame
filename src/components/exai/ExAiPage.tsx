@@ -16,6 +16,7 @@ import { useChatViewport } from '@/components/exg/ChatComposer';
 import { aiActions, aiPlatform, aiShownBody, aiVideos, AI_FALLBACK_IDEAS, AI_ATTACH_MAX, AI_BUCKET, AI_ERRORS, AI_FILE_MAX, AI_TEXT_MAX, fileType, parseAttachments, readEvents, type AiAttachment, type AiMessage, type AiThread } from '@/lib/ex-ai';
 import { AiThreadMenu } from './AiThreadMenu';
 import { visibleAiThreads } from '@/lib/ex-ai';
+import { aiIdeaCards, aiIdeaSets, aiInterests, aiPhoneName } from '@/lib/ex-ai-ideas';
 import face from '@/assets/ex-ai-logo.webp.asset.json';
 
 /** Official brand glyphs for the platforms a shortcut can open. */
@@ -129,6 +130,20 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
   const [archived, setArchived] = useState(false);
   const [lockedThread, setLockedThread] = useState<AiThread | null>(null);
   const [accessVersion, setAccessVersion] = useState(0);
+  const [ideaTurn, setIdeaTurn] = useState(0);
+  // What the player asked before and the phone FF SENSI detected shape the start cards.
+  const taste = useQuery({
+    queryKey: ['ex-ai-taste', userId],
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const [asked, sensi] = await Promise.all([
+        supabase.from('ai_messages').select('body').eq('role', 'user').order('created_at', { ascending: false }).limit(80),
+        supabase.from('sensi_profiles').select('data').order('updated_at', { ascending: false }).limit(1).maybeSingle(),
+      ]);
+      const sensiData = sensi.data?.data as { device?: unknown } | null | undefined;
+      return { interests: aiInterests((asked.data ?? []).map((row) => row.body)), device: sensiData?.device ?? null };
+    },
+  });
 
   const field = useRef<HTMLTextAreaElement>(null);
   const camera = useRef<HTMLInputElement>(null);
@@ -294,9 +309,14 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
   const empty = !messages.length && !loading && !busy;
   const answered = !busy && !loading && !text && !drafts.length && messages.at(-1)?.role === 'assistant';
   const followUps = answered ? (next.length ? next : AI_FALLBACK_IDEAS[ru ? 1 : 0] ?? []) : [];
-  const ideas: [string, string, string, string][] = ru
-    ? [['🎨', 'Нарисуй картинку', 'Опиши, что хочешь увидеть, и я создам изображение', 'Нарисуй '], ['🎯', 'Советы для Free Fire', 'Чувствительность, тактика и настройки под твой телефон', 'Дай советы, как лучше играть в Free Fire'], ['📸', 'Разбери фото', 'Нажми + и отправь фото или файл — объясню, что на нём', '']]
-    : [['🎨', 'Generează o imagine', 'Descrie ce vrei să vezi și o creez pe loc', 'Generează o imagine cu '], ['🎯', 'Sfaturi pentru Free Fire', 'Sensibilitate, tactici și setări pentru telefonul tău', 'Dă-mi sfaturi ca să joc mai bine Free Fire'], ['📸', 'Analizează o poză', 'Apasă + și trimite o poză sau un fișier, îți explic ce e în ea', '']];
+  const ideaSets = useMemo(() => aiIdeaSets(aiIdeaCards(ru, aiPhoneName(taste.data?.device)), taste.data?.interests ?? []), [ru, taste.data]);
+  const ideas = ideaSets.length ? ideaSets[ideaTurn % ideaSets.length]! : [];
+  const rotate = empty && !open && view === 'chat' && ideaSets.length > 1;
+  useEffect(() => {
+    if (!rotate) return;
+    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') setIdeaTurn((turn) => turn + 1); }, 2000);
+    return () => window.clearInterval(timer);
+  }, [rotate]);
   const row = (thread: AiThread) => <li key={thread.id} className="exai-thread" data-active={thread.id === threadId}>
     <button type="button" className="exai-thread-open" onClick={() => openThread(thread.id)}>{thread.title || (ru ? 'Новый чат' : 'Chat nou')}</button>
     <button type="button" className="exai-thread-more" aria-label={ru ? 'Действия' : 'Acțiuni'} aria-expanded={rowMenu === thread.id} onClick={() => setRowMenu(thread.id)}><MoreHorizontal /></button>
@@ -316,7 +336,7 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
       <img src={face.url} alt="EX AI" width={720} height={252} className="exai-face" />
       <h1>{ru ? `Привет${name ? `, ${name}` : ''}! 👋` : `Salut${name ? `, ${name}` : ''}! 👋`}</h1>
       <p>{ru ? 'Чем могу помочь?' : 'Cu ce te pot ajuta?'}</p>
-      {!open && <ul className="exai-ideas">{ideas.map(([icon, title, hint, prompt]) => <li key={title}><button type="button" onClick={() => { if (prompt) setText(prompt); else setMenu(true); field.current?.focus(); }}><span aria-hidden="true">{icon}</span><span><strong>{title}</strong><small>{hint}</small></span></button></li>)}</ul>}
+      {!open && <ul className="exai-ideas" key={ideaTurn % Math.max(1, ideaSets.length)} aria-live="polite">{ideas.map(({ icon, title, hint, prompt }, index) => <li key={title} style={{ animationDelay: `${index * 70}ms` }}><button type="button" onClick={() => { if (prompt) setText(prompt); else setMenu(true); field.current?.focus(); }}><span aria-hidden="true">{icon}</span><span><strong>{title}</strong><small>{hint}</small></span></button></li>)}</ul>}
     </div> : <Conversation className="exai-log">
       <ConversationContent className="exai-log-content">
         {loading && <p className="exai-note">{ru ? 'Загрузка…' : 'Se încarcă…'}</p>}
