@@ -190,6 +190,9 @@ function SettingsGroup({ title, children }: { title: string; children: ReactNode
 /** All entry points share the same account settings. */
 export function SettingsMenu({ children }: { children?: ReactNode }) {
   const { t, lang } = useI18n();
+  const { userId } = useAuth();
+  // Signed-out visitors only get language, rules and privacy; everything else belongs to an account.
+  const signedIn = !!userId;
   const { data: settings } = useSettings();
   const [open, setOpen] = useState(false);
   const [showRules, setShowRules] = useState(false);
@@ -212,17 +215,18 @@ export function SettingsMenu({ children }: { children?: ReactNode }) {
             <div className="flex items-center gap-3 border-b border-border px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
               <Button size="icon" variant="outline" className="shrink-0 rounded-full" aria-label={t("back")} onClick={() => setOpen(false)}><ArrowLeft /></Button>
               <h2 className="text-lg">{t("settings")}</h2>
-              <SensyBoosterButton className="ml-auto" />
+              {signedIn && <SensyBoosterButton className="ml-auto" />}
             </div>
             <div className="mx-auto w-full max-w-xl flex-1 overflow-y-auto pb-[max(1rem,env(safe-area-inset-bottom))]">
             {showPurchases ? <PurchaseHistory onBack={() => setShowPurchases(false)} /> : <div>
-              <SettingsGroup title={lang === 'ru' ? 'Язык и главная' : 'Limbă și Acasă'}>
+              <SettingsGroup title={signedIn ? (lang === 'ru' ? 'Язык и главная' : 'Limbă și Acasă') : (lang === 'ru' ? 'Язык' : 'Limbă')}>
               <div className="flex items-center justify-between px-5 py-3.5 text-sm">
                 {t("language")} <LangSwitch plain />
               </div>
-              <TelegramConnect settings />
-              <MenuSoundSetting />
+              {signedIn && <TelegramConnect settings />}
+              {signedIn && <MenuSoundSetting />}
               </SettingsGroup>
+              {signedIn && <>
               <SettingsGroup title={lang === 'ru' ? 'История и награды' : 'Istoric și premii'}>
               <Button variant="ghost" className="h-auto w-full justify-between rounded-none px-5 py-3.5 text-sm" onClick={() => setShowPurchases(true)}>{lang === 'ru' ? 'История покупок' : 'Istoric cumpărături'}<span aria-hidden>›</span></Button>
               <Link to="/turneu" onClick={() => setOpen(false)} className="flex justify-between px-5 py-3.5 text-sm">{t('prizes')} / {t('winners')}<span aria-hidden>›</span></Link>
@@ -237,6 +241,7 @@ export function SettingsMenu({ children }: { children?: ReactNode }) {
               <AccountSettings />
               {children}
               </SettingsGroup>
+              </>}
               <SettingsGroup title={lang === 'ru' ? 'Правила и конфиденциальность' : 'Reguli și confidențialitate'}>
               <Button variant="ghost" className="h-auto w-full justify-between rounded-none px-5 py-3.5 text-sm" onClick={() => setShowRules((v) => !v)}>
                 {t("rules")} <span className={`text-muted-foreground transition-transform ${showRules ? "rotate-90" : ""}`}>›</span>
