@@ -25,7 +25,7 @@ export function ActivityJourney({ children, userId, streak, loaded, onBack, rewa
     return () => window.clearTimeout(timer);
   }, [key]);
   const go = (next: number) => { interacted.current = true; setPage(next); };
-  return <div className="activity-journey fixed inset-0 z-[65] flex flex-col bg-background" role="dialog" aria-modal="true" aria-label={L('Calendar de activitate', 'Календарь активности')}>
+  return <div className={`activity-journey fixed inset-0 z-[65] flex flex-col bg-background text-foreground transition-colors ${page === 1 ? 'theme-dark' : ''}`} role="dialog" aria-modal="true" aria-label={L('Calendar de activitate', 'Календарь активности')}>
     <header className="flex shrink-0 items-center gap-3 border-b border-border px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
       <Button variant="outline" size="icon" aria-label={L('Înapoi', 'Назад')} onClick={() => page === 1 ? go(0) : onBack()}><ArrowLeft /></Button>
       <h1 className="min-w-0 flex-1 text-lg">{page === 0 ? L('Calendar de activitate', 'Календарь активности') : L('Flacăra ta', 'Твоё пламя')}</h1>

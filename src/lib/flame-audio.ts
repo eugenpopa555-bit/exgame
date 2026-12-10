@@ -1,9 +1,9 @@
 export type FlameCue = 'hello' | 'diamond' | 'curious' | 'dance' | 'cheer' | 'peek';
 
 export interface FlameAudio {
-  /** Starts the fire bed; safe to call repeatedly. */
+  /** Enables the cue sounds; there is no continuous fire noise. Safe to call repeatedly. */
   start: () => void;
-  /** Fades the fire bed out and cancels pending cue sounds. */
+  /** Mutes and cancels pending cue sounds. */
   stop: () => void;
   cue: (cue: FlameCue) => void;
   dispose: () => void;
@@ -31,31 +31,8 @@ export function createFlameAudio(): FlameAudio | null {
   const samples = noise.getChannelData(0);
   for (let i = 0; i < samples.length; i += 1) samples[i] = Math.random() * 2 - 1;
 
-  // Fire bed: filtered noise whose level flickers slowly.
-  const bed = context.createBufferSource();
-  const bedFilter = context.createBiquadFilter();
-  const bedGain = context.createGain();
-  const flicker = context.createOscillator();
-  const flickerDepth = context.createGain();
-  bed.buffer = noise;
-  bed.loop = true;
-  bedFilter.type = 'bandpass';
-  bedFilter.frequency.value = 420;
-  bedFilter.Q.value = 0.5;
-  bedGain.gain.value = 0.11;
-  flicker.frequency.value = 0.7;
-  flickerDepth.gain.value = 0.04;
-  flicker.connect(flickerDepth);
-  flickerDepth.connect(bedGain.gain);
-  bed.connect(bedFilter);
-  bedFilter.connect(bedGain);
-  bedGain.connect(master);
-  bed.start();
-  flicker.start();
-
   let running = false;
   let disposed = false;
-  let crackleTimer: number | undefined;
   let live: AudioScheduledSourceNode[] = [];
 
   const track = (node: AudioScheduledSourceNode) => {
@@ -102,14 +79,6 @@ export function createFlameAudio(): FlameAudio | null {
     const notes = [1568, 2093, 2637, 3136, 2349, 3520];
     for (let i = 0; i < count; i += 1) tone(at + i * 0.11, notes[i % notes.length] ?? 2093, notes[i % notes.length] ?? 2093, 0.5, 0.11, 'triangle');
   };
-  const crackle = () => {
-    if (!running) return;
-    const at = context.currentTime;
-    const pops = 1 + Math.floor(Math.random() * 3);
-    for (let i = 0; i < pops; i += 1) burst(at + Math.random() * 0.25, 0.03 + Math.random() * 0.04, 0.12 + Math.random() * 0.14, 2500 + Math.random() * 3000, 1200, 2);
-    crackleTimer = window.setTimeout(crackle, 180 + Math.random() * 650);
-  };
-
   const unlock = () => {
     if (disposed || !running) return;
     void context.resume().catch(() => undefined);
@@ -120,7 +89,6 @@ export function createFlameAudio(): FlameAudio | null {
   context.addEventListener('statechange', onState);
 
   const silence = () => {
-    window.clearTimeout(crackleTimer);
     live.forEach(node => { try { node.stop(); } catch { /* already ended */ } });
     live = [];
   };
@@ -136,7 +104,6 @@ export function createFlameAudio(): FlameAudio | null {
       master.gain.cancelScheduledValues(at);
       master.gain.setValueAtTime(master.gain.value, at);
       master.gain.linearRampToValueAtTime(0.8, at + 0.4);
-      crackle();
     },
     stop() {
       if (disposed || !running) return;
