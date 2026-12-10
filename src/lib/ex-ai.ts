@@ -138,7 +138,8 @@ export function aiActions(body: string, ru = false): AiAction[] {
       out.push({ kind: 'app', platform: 'EX GAMING', label: names[ru ? 1 : 0], target: page });
     } else {
       const platform = AI_PLATFORMS.find(([rule]) => rule.test(host))?.[1];
-      if (!platform || seen.has(url.href)) continue;
+      // A label that is only a site name is a source citation, not a place the player asked to open.
+      if (!platform || seen.has(url.href) || /^[\w-]+(\.[\w-]+)+$/.test((hit[1] ?? '').trim())) continue;
       seen.add(url.href);
       const label = (hit[1] ?? '').replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
       out.push({ kind: 'web', platform, label: label && !/^https?:/i.test(label) && label.toLowerCase() !== platform.toLowerCase() ? label : '', target: url.href });

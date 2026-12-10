@@ -79,7 +79,7 @@ describe('EX AI follow-up ideas', () => {
 describe('EX AI one-tap shortcuts', () => {
   it('turns platform and app links into at most three safe shortcuts', async () => {
     const { aiActions } = await import('@/lib/ex-ai');
-    const body = 'Uite: [@garenafreefire](https://www.instagram.com/garenafreefire/), [un articol](https://example.com/x), https://youtu.be/abc123. [Turneu](https://exgame.app/turneu/) [din nou](https://www.instagram.com/garenafreefire/) [TT](https://www.tiktok.com/@ff)';
+    const body = 'Uite: [@garenafreefire](https://www.instagram.com/garenafreefire/), [un articol](https://example.com/x), ([youtube.com](https://www.youtube.com/watch?v=src)), https://youtu.be/abc123. [Turneu](https://exgame.app/turneu/) [din nou](https://www.instagram.com/garenafreefire/) [TT](https://www.tiktok.com/@ff)';
     expect(aiActions(body)).toEqual([
       { kind: 'web', platform: 'Instagram', label: '@garenafreefire', target: 'https://www.instagram.com/garenafreefire/' },
       { kind: 'web', platform: 'YouTube', label: '', target: 'https://youtu.be/abc123' },

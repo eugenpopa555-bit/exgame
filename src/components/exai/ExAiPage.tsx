@@ -3,6 +3,7 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowUp, ArrowUpRight, Camera, Download, FileText, Home, Image as ImageIcon, Images, Archive, MoreHorizontal, Paperclip, Plus, Search, SquarePen, X } from 'lucide-react';
 import { toast } from 'sonner';
+import { siDiscord, siFacebook, siGoogle, siInstagram, siTelegram, siTiktok, siTwitch, siWhatsapp, siX, siYoutube } from 'simple-icons';
 import { Conversation, ConversationContent, ConversationScrollButton } from '@/components/ai-elements/conversation';
 import { Message, MessageContent, MessageResponse } from '@/components/ai-elements/message';
 import { PromptInput, PromptInputButton, PromptInputFooter, PromptInputHeader, PromptInputSubmit, PromptInputTextarea } from '@/components/ai-elements/prompt-input';
@@ -17,6 +18,13 @@ import { AiThreadMenu } from './AiThreadMenu';
 import { visibleAiThreads } from '@/lib/ex-ai';
 import face from '@/assets/ex-ai-logo.webp.asset.json';
 
+/** Official brand glyphs for the platforms a shortcut can open. */
+const BRAND_MARKS: Record<string, string> = { instagram: siInstagram.path, youtube: siYoutube.path, tiktok: siTiktok.path, facebook: siFacebook.path, telegram: siTelegram.path, whatsapp: siWhatsapp.path, x: siX.path, discord: siDiscord.path, twitch: siTwitch.path, google: siGoogle.path };
+function BrandMark({ platform, app }: { platform: string; app: boolean }) {
+  const path = BRAND_MARKS[platform.toLowerCase()];
+  return <span className="exai-go-mark" aria-hidden="true">{app ? <img src="/icon-192.png" alt="" width={40} height={40} /> : path ? <svg viewBox="0 0 24 24"><path d={path} fill="currentColor" /></svg> : platform.slice(0, 1)}</span>;
+}
+
 /** One-tap buttons for the platform and app links an answer contains. */
 function AiShortcuts({ body, ru }: { body: string; ru: boolean }) {
   const actions = useMemo(() => aiActions(body, ru), [body, ru]);
@@ -24,7 +32,7 @@ function AiShortcuts({ body, ru }: { body: string; ru: boolean }) {
   const open = ru ? 'Открыть' : 'Deschide';
   return <div className="exai-actions-row" role="group" aria-label={ru ? 'Быстрые переходы' : 'Deschidere rapidă'}>
     {actions.map((action) => {
-      const inner = <><span className="exai-go-mark" aria-hidden="true">{action.platform.slice(0, 1)}</span><span className="exai-go-text"><strong>{open} {action.kind === 'app' ? action.label : action.platform}</strong>{action.kind === 'web' && action.label && <small>{action.label}</small>}</span><ArrowUpRight aria-hidden="true" /></>;
+      const inner = <><BrandMark platform={action.platform} app={action.kind === 'app'} /><span className="exai-go-text"><strong>{open} {action.kind === 'app' ? action.label : action.platform}</strong>{action.kind === 'web' && action.label && <small>{action.label}</small>}</span><ArrowUpRight aria-hidden="true" /></>;
       return action.kind === 'app'
         ? <Link key={action.target} to={action.target} className="exai-go" data-platform="app">{inner}</Link>
         : <a key={action.target} href={action.target} target="_blank" rel="noopener noreferrer" className="exai-go" data-platform={action.platform.toLowerCase()}>{inner}</a>;
@@ -288,7 +296,7 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
           {message.attachments.some((f) => f.kind === 'image') && <div className="exai-images">{message.attachments.filter((f) => f.kind === 'image').map((file) => <AiImage key={file.path} file={file} onOpen={setViewer} label={ru ? 'Открыть изображение' : 'Deschide imaginea'} />)}</div>}
           {message.attachments.filter((f) => f.kind === 'file').map((file) => <span key={file.path} className="exai-file"><FileText />{file.name}</span>)}
           {message.body && <MessageContent>{message.role === 'assistant' ? <MessageResponse>{message.body}</MessageResponse> : <span className="whitespace-pre-wrap break-words">{message.body}</span>}</MessageContent>}
-          {message.role === 'assistant' && <AiShortcuts body={message.body} ru={ru} />}
+          {message.role === 'assistant' && !(busy && message === messages.at(-1)) && <AiShortcuts body={message.body} ru={ru} />}
         </Message>)}
         {status === 'submitted' && <Message from="assistant"><Shimmer className="exai-thinking">{ru ? 'Думаю…' : 'Mă gândesc…'}</Shimmer></Message>}
         {searching && !drawing && <Message from="assistant"><Shimmer className="exai-thinking">{ru ? 'Ищу в интернете…' : 'Caut pe internet…'}</Shimmer></Message>}

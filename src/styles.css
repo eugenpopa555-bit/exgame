@@ -1508,6 +1508,9 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 .exai-go:active { scale: .97; background: var(--secondary); }
 .exai-go:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .exai-go-mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 9999px; background: var(--go); color: #fff; font-weight: 700; font-size: 17px; }
+.exai-go-mark { overflow: hidden; }
+.exai-go-mark svg { width: 22px; height: 22px; }
+.exai-go-mark img { width: 100%; height: 100%; object-fit: cover; }
 .exai-go-text { min-width: 0; }
 .exai-go-text strong, .exai-go-text small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .exai-go-text strong { font-size: 15px; font-weight: 600; }
