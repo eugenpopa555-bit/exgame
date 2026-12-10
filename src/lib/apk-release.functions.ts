@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { APK_BUCKET, APK_MAX_BYTES, APK_PATH, validRelease } from './apk-info';
-import { apkDownloadUrl, currentApk } from './apk-release.server';
+import { APK_BUCKET, APK_MAX_BYTES, APK_PATH, announcesRelease, validRelease } from './apk-info';
+import { announceRelease, apkDownloadUrl, currentApk } from './apk-release.server';
 
 async function requireAdmin(ctx: { supabase: any; userId: string }) {
   const { data } = await ctx.supabase.rpc('has_role', { _user_id: ctx.userId, _role: 'superadmin' });
@@ -44,7 +44,8 @@ export const apkReleasePublish = createServerFn({ method: 'POST' })
       await db.storage.from(APK_BUCKET).remove(old.map((o) => o.path));
     }
     await db.from('audit_logs').insert({ admin_id: context.userId, action: 'apk_publish', target: data.versionName, details: { versionCode: data.versionCode, size } });
-    return { ok: true as const, current: view(await currentApk()) };
+    const announced = announcesRelease(before?.versionCode ?? null, data.versionCode) ? await announceRelease(context.userId, data.versionName) : null;
+    return { ok: true as const, current: view(await currentApk()), announced: announced?.recipients ?? 0 };
   });
 
 /** Superadmin: removes the uploaded installer; the download page returns to the built-in one. */

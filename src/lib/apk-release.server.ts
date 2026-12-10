@@ -1,4 +1,4 @@
-import { APK_BUCKET } from './apk-info';
+import { APK_BUCKET, releaseAnnouncement } from './apk-info';
 
 export type PublishedApk = { id: string; versionName: string; versionCode: number; path: string; sizeBytes: number; createdAt: string };
 
@@ -16,4 +16,15 @@ export async function apkDownloadUrl(path: string): Promise<string | null> {
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
   const { data } = await supabaseAdmin.storage.from(APK_BUCKET).createSignedUrl(path, 600, { download: 'Exgame.apk' });
   return data?.signedUrl ?? null;
+}
+
+/** Tells every player (inbox, phone, Telegram) that a newer installer is out. Never fails the publish itself. */
+export async function announceRelease(adminId: string, versionName: string): Promise<{ recipients: number; queued: number } | null> {
+  try {
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    const text = releaseAnnouncement(versionName);
+    const { data, error } = await supabaseAdmin.rpc('send_global_announcement_with_link', { _ro: text.ro, _ru: text.ru, _event: crypto.randomUUID(), _admin: adminId, _link_label: text.linkLabel, _link_url: text.linkUrl });
+    if (error) { console.error('apk announcement failed', error.message); return null; }
+    return { recipients: data?.[0]?.recipients ?? 0, queued: data?.[0]?.queued ?? 0 };
+  } catch (e) { console.error('apk announcement failed', e); return null; }
 }

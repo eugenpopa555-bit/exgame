@@ -55,7 +55,7 @@ export function ApkAdmin() {
       await resumableUpload(APK_BUCKET, path, file, APK_MIME, setPercent);
       const r = await publish({ data: { path, versionName: name.trim(), versionCode: Number(code) } });
       if (r.ok) {
-        toast.success(ru ? `Версия ${name} опубликована.` : `Versiunea ${name} este publicată.`);
+        toast.success(r.announced ? (ru ? `Версия ${name} опубликована. Уведомление отправлено: ${r.announced} игрокам.` : `Versiunea ${name} este publicată. Notificare trimisă la ${r.announced} jucători.`) : (ru ? `Версия ${name} опубликована. Уведомление не отправлялось.` : `Versiunea ${name} este publicată. Nu s-a trimis notificare.`));
         setFile(null); setName(''); setCode(''); setDetected(false);
         if (input.current) input.current.value = '';
         await client.invalidateQueries({ queryKey: ['admin-apk'] });

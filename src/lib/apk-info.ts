@@ -113,3 +113,18 @@ export const APK_MAX_BYTES = 300 * 1024 * 1024;
 export function looksLikeApk(head: Uint8Array, size: number): boolean {
   return size >= 1_000_000 && size <= APK_MAX_BYTES && head.length >= 4 && head[0] === 0x50 && head[1] === 0x4b && head[2] === 0x03 && head[3] === 0x04;
 }
+
+/** A release is announced to players only when its build is above the one it replaces; re-uploads stay silent. */
+export function announcesRelease(previousCode: number | null, nextCode: number): boolean {
+  return previousCode === null || nextCode > previousCode;
+}
+
+/** The inbox / phone / Telegram text sent when the administrator publishes a newer installer. */
+export function releaseAnnouncement(versionName: string) {
+  return {
+    ro: `📲 A apărut versiunea ${versionName} a aplicației EX GAMING. Deschide aplicația și apasă „Descarcă update” sau descarc-o de pe site.`,
+    ru: `📲 Вышла версия ${versionName} приложения EX GAMING. Открой приложение и нажми «Скачать обновление» или скачай её с сайта.`,
+    linkLabel: 'exgame.app/descarca',
+    linkUrl: 'https://exgame.app/descarca',
+  };
+}
