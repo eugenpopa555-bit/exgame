@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ownsPath, parseAttachments, readEvents, threadTitle, fileType } from '@/lib/ex-ai';
+import { ownsPath, parseAttachments, readEvents, threadTitle, fileType, aiFilms, aiPoster, aiPosterLookup } from '@/lib/ex-ai';
 
 const me = '11111111-2222-3333-4444-555555555555';
 const other = '99999999-2222-3333-4444-555555555555';
@@ -105,5 +105,27 @@ describe('EX AI one-tap shortcuts', () => {
     expect(aiShownBody(body)).toBe('Am găsit un video de la **I GAMERS BD**.\n\n[Canalul](https://www.youtube.com/@igamersbd)');
     expect(aiVideos(body)).toEqual(['KN0UVY1VJBo']);
     expect(aiActions(body).filter((a) => !aiVideos(a.target).length).map((a) => a.target)).toEqual(['https://www.youtube.com/@igamersbd']);
+  });
+});
+
+describe('film posters in answers', () => {
+  it('reads recommended films from their marked lines, once each, at most five', () => {
+    const body = '1. 🎬 **John Wick** (2014)\nAcțiune.\n🎬 **«Брат»** (1997)\n- 🎬 **John Wick** (2014)\nUn film bun (2020) fără marcaj';
+    expect(aiFilms(body)).toEqual([{ title: 'John Wick', year: '2014' }, { title: 'Брат', year: '1997' }]);
+    expect(aiFilms(Array.from({ length: 8 }, (_, i) => `🎬 **Film ${i}** (200${i})`).join('\n'))).toHaveLength(5);
+  });
+  it('looks Cyrillic titles up in the Russian edition', () => {
+    expect(aiPosterLookup({ title: 'Брат', year: '1997' })).toContain('https://ru.wikipedia.org/');
+    expect(aiPosterLookup({ title: 'John Wick', year: '2014' })).toContain('https://en.wikipedia.org/');
+  });
+  it('prefers the upright poster and refuses pictures from other hosts', () => {
+    const pages = {
+      a: { index: 1 },
+      b: { index: 3, thumbnail: { source: 'https://upload.wikimedia.org/x/wide.jpg', width: 365, height: 274 } },
+      c: { index: 2, thumbnail: { source: 'https://upload.wikimedia.org/x/poster.jpg', width: 258, height: 387 } },
+    };
+    expect(aiPoster({ query: { pages } })).toBe('https://upload.wikimedia.org/x/poster.jpg');
+    expect(aiPoster({ query: { pages: { a: { index: 1, thumbnail: { source: 'https://evil.example/upload.wikimedia.org/p.jpg', width: 1, height: 2 } }, b: { index: 2, thumbnail: { source: 'http://upload.wikimedia.org/p.jpg', width: 1, height: 2 } } } } })).toBeNull();
+    expect(aiPoster(null)).toBeNull();
   });
 });

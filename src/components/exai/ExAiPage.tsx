@@ -13,11 +13,12 @@ import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { prepareImage, uploadImage, useSignedUrl } from '@/lib/storage';
 import { useChatViewport } from '@/components/exg/ChatComposer';
-import { aiActions, aiPlatform, aiShownBody, aiVideos, AI_FALLBACK_IDEAS, AI_ATTACH_MAX, AI_BUCKET, AI_ERRORS, AI_FILE_MAX, AI_TEXT_MAX, fileType, parseAttachments, readEvents, type AiAttachment, type AiMessage, type AiThread } from '@/lib/ex-ai';
+import { aiActions, aiFilms, aiPoster, aiPosterLookup, type AiFilm, aiPlatform, aiShownBody, aiVideos, AI_FALLBACK_IDEAS, AI_ATTACH_MAX, AI_BUCKET, AI_ERRORS, AI_FILE_MAX, AI_TEXT_MAX, fileType, parseAttachments, readEvents, type AiAttachment, type AiMessage, type AiThread } from '@/lib/ex-ai';
 import { AiThreadMenu } from './AiThreadMenu';
 import { visibleAiThreads } from '@/lib/ex-ai';
 import { aiIdeaBrand, aiIdeaCards, aiIdeaSets, aiInterests, aiPhoneName } from '@/lib/ex-ai-ideas';
 import face from '@/assets/ex-ai-logo.webp.asset.json';
+import freefireMark from '@/assets/freefire-mark.webp.asset.json';
 
 /** Official brand glyphs for the platforms a shortcut can open. */
 const BRAND_MARKS: Record<string, string> = { instagram: siInstagram.path, youtube: siYoutube.path, tiktok: siTiktok.path, facebook: siFacebook.path, telegram: siTelegram.path, whatsapp: siWhatsapp.path, x: siX.path, discord: siDiscord.path, twitch: siTwitch.path, google: siGoogle.path };
@@ -29,7 +30,27 @@ function BrandMark({ platform, app }: { platform: string; app: boolean }) {
 /** Start-card badge: the official logo of the platform the idea searches on, otherwise its own symbol. */
 function IdeaMark({ brand, icon }: { brand: string | null; icon: string }) {
   const path = brand ? BRAND_MARKS[brand] : undefined;
-  return <span className="exai-idea-mark" aria-hidden="true">{path ? <svg viewBox="0 0 24 24"><path d={path} fill="currentColor" /></svg> : icon}</span>;
+  return <span className="exai-idea-mark" aria-hidden="true">{brand === 'freefire' ? <img src={freefireMark.url} alt="" width={50} height={50} /> : path ? <svg viewBox="0 0 24 24"><path d={path} fill="currentColor" /></svg> : icon}</span>;
+}
+
+/** One recommended film with its poster, looked up once and kept; the title card stands in when no poster is found. */
+function AiFilmCard({ film }: { film: AiFilm }) {
+  const poster = useQuery({
+    queryKey: ['ex-ai-poster', film.title, film.year],
+    staleTime: Infinity, gcTime: Infinity, retry: 1,
+    queryFn: async ({ signal }) => { const reply = await fetch(aiPosterLookup(film), { signal }); if (!reply.ok) throw new Error('poster'); return aiPoster(await reply.json()); },
+  });
+  return <a className="exai-film" href={`https://www.google.com/search?q=${encodeURIComponent(`${film.title} ${film.year}`)}`} target="_blank" rel="noopener noreferrer">
+    <span className="exai-film-art" data-loading={poster.isPending || undefined}>{poster.data ? <img src={poster.data} alt="" loading="lazy" width={240} height={360} referrerPolicy="no-referrer" /> : <span aria-hidden="true">🎬</span>}</span>
+    <strong>{film.title}</strong><small>{film.year}</small>
+  </a>;
+}
+
+/** Posters of the films, series or anime an answer recommends, in one swipeable row. */
+function AiFilms({ body }: { body: string }) {
+  const films = useMemo(() => aiFilms(body), [body]);
+  if (!films.length) return null;
+  return <div className="exai-films">{films.map((film) => <AiFilmCard key={`${film.title}-${film.year}`} film={film} />)}</div>;
 }
 
 /** One-tap buttons for the platform and app links an answer contains. */
@@ -342,7 +363,7 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
       <img src={face.url} alt="EX AI" width={720} height={252} className="exai-face" />
       <h1>{ru ? `Привет${name ? `, ${name}` : ''}! 👋` : `Salut${name ? `, ${name}` : ''}! 👋`}</h1>
       <p>{ru ? 'Чем могу помочь?' : 'Cu ce te pot ajuta?'}</p>
-      {!open && <ul className="exai-ideas" key={ideaTurn % Math.max(1, ideaSets.length)} aria-live="polite">{ideas.map(({ icon, title, hint, prompt }, index) => <li key={title} style={{ animationDelay: `${index * 90}ms` }}><button type="button" data-platform={aiIdeaBrand(prompt) ?? 'chat'} onClick={() => { if (prompt) setText(prompt); else setMenu(true); field.current?.focus(); }}><IdeaMark brand={aiIdeaBrand(prompt)} icon={icon} /><span><strong>{title}</strong><small>{hint}</small></span></button></li>)}</ul>}
+      {!open && <ul className="exai-ideas" key={ideaTurn % Math.max(1, ideaSets.length)} aria-live="polite">{ideas.map(({ icon, title, hint, prompt, topic }, index) => <li key={title} style={{ animationDelay: `${index * 90}ms` }}><button type="button" data-platform={aiIdeaBrand({ topic, prompt }) ?? 'chat'} onClick={() => { if (prompt) setText(prompt); else setMenu(true); field.current?.focus(); }}><IdeaMark brand={aiIdeaBrand({ topic, prompt })} icon={icon} /><span><strong>{title}</strong><small>{hint}</small></span></button></li>)}</ul>}
     </div> : <Conversation className="exai-log">
       <ConversationContent className="exai-log-content">
         {loading && <p className="exai-note">{ru ? 'Загрузка…' : 'Se încarcă…'}</p>}
@@ -350,7 +371,7 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
           {message.attachments.some((f) => f.kind === 'image') && <div className="exai-images">{message.attachments.filter((f) => f.kind === 'image').map((file) => <AiImage key={file.path} file={file} onOpen={setViewer} label={ru ? 'Открыть изображение' : 'Deschide imaginea'} />)}</div>}
           {message.attachments.filter((f) => f.kind === 'file').map((file) => <span key={file.path} className="exai-file"><FileText />{file.name}</span>)}
           {message.body && <MessageContent>{message.role === 'assistant' ? <MessageResponse components={AI_MARKDOWN}>{aiShownBody(message.body)}</MessageResponse> : <span className="whitespace-pre-wrap break-words">{message.body}</span>}</MessageContent>}
-          {message.role === 'assistant' && !(busy && message === messages.at(-1)) && <><AiVideos body={message.body} ru={ru} /><AiShortcuts body={message.body} ru={ru} /></>}
+          {message.role === 'assistant' && !(busy && message === messages.at(-1)) && <><AiFilms body={message.body} /><AiVideos body={message.body} ru={ru} /><AiShortcuts body={message.body} ru={ru} /></>}
         </Message>)}
         {status === 'submitted' && <Message from="assistant"><Shimmer className="exai-thinking">{ru ? 'Думаю…' : 'Mă gândesc…'}</Shimmer></Message>}
         {searching && !drawing && <Message from="assistant"><Shimmer className="exai-thinking">{ru ? 'Ищу в интернете…' : 'Caut pe internet…'}</Shimmer></Message>}

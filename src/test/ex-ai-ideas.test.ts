@@ -27,9 +27,10 @@ describe('start card logos', () => {
   it('shows the logo of the platform the idea searches on', () => {
     for (const ru of [false, true]) {
       const cards = aiIdeaCards(ru, '');
-      expect(aiIdeaBrand(cards.find((c) => c.topic === 'phone')!.prompt)).toBe('youtube');
-      expect(aiIdeaBrand(cards.find((c) => c.icon === '🔥')!.prompt)).toBe('google');
-      expect(aiIdeaBrand(cards.find((c) => c.topic === 'photo')!.prompt)).toBeNull();
+      expect(aiIdeaBrand(cards.find((c) => c.topic === 'phone')!)).toBe('youtube');
+      expect(aiIdeaBrand(cards.find((c) => c.icon === '🔥')!)).toBe('freefire');
+      expect(aiIdeaBrand(cards.find((c) => c.topic === 'photo')!)).toBeNull();
+      expect(aiIdeaBrand({ topic: 'games', prompt: 'Caută pe internet' })).toBe('google');
     }
   });
 });

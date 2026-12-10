@@ -183,3 +183,40 @@ export function aiActions(body: string, ru = false): AiAction[] {
   }
   return out;
 }
+
+/** A film, series or anime an answer recommends, read from its "🎬 **Title** (year)" lines. */
+export type AiFilm = { title: string; year: string };
+export function aiFilms(body: string): AiFilm[] {
+  const films: AiFilm[] = [];
+  for (const hit of body.matchAll(/^[\s>*\-\d.)#]*🎬\s*\**\s*([^*\n(]{1,80}?)\s*\**\s*\((\d{4})[^)\n]{0,20}\)/gmu)) {
+    const title = hit[1]!.replace(/[«»"„”“]/g, '').trim();
+    if (title && !films.some((film) => film.title.toLowerCase() === title.toLowerCase())) films.push({ title, year: hit[2]! });
+    if (films.length >= 5) break;
+  }
+  return films;
+}
+
+/** Public encyclopedia lookup for a film's poster; Cyrillic titles use the Russian edition. */
+export function aiPosterLookup(film: AiFilm): string {
+  const site = /[\u0400-\u04ff]/.test(film.title) ? 'ru' : 'en';
+  const query = new URLSearchParams({ action: 'query', generator: 'search', gsrsearch: `${film.title} ${film.year} ${site === 'ru' ? 'фильм' : 'film'}`, gsrlimit: '4', prop: 'pageimages', piprop: 'thumbnail', pithumbsize: '400', pilicense: 'any', format: 'json', origin: '*' });
+  return `https://${site}.wikipedia.org/w/api.php?${query}`;
+}
+
+/** Poster address from a lookup answer: the best-ranked upright picture, else the best-ranked one; only from the encyclopedia's own image host. */
+export function aiPoster(answer: unknown): string | null {
+  const pages = (answer as { query?: { pages?: Record<string, unknown> } } | null)?.query?.pages;
+  if (!pages || typeof pages !== 'object') return null;
+  const found: { rank: number; upright: boolean; source: string }[] = [];
+  for (const raw of Object.values(pages)) {
+    const page = raw as { index?: unknown; thumbnail?: { source?: unknown; width?: unknown; height?: unknown } } | null;
+    const source = page?.thumbnail?.source;
+    if (typeof source !== 'string') continue;
+    let url: URL;
+    try { url = new URL(source); } catch { continue; }
+    if (url.protocol !== 'https:' || url.hostname !== 'upload.wikimedia.org' || url.username || url.password) continue;
+    found.push({ rank: typeof page?.index === 'number' ? page.index : 99, upright: Number(page?.thumbnail?.height) > Number(page?.thumbnail?.width), source: url.toString() });
+  }
+  found.sort((a, b) => Number(b.upright) - Number(a.upright) || a.rank - b.rank);
+  return found[0]?.source ?? null;
+}

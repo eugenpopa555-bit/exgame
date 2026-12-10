@@ -1471,10 +1471,12 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 .exai-ideas button[data-platform="youtube"] { --go: #ff0033; }
 .exai-ideas button[data-platform="google"] { --go: #4285f4; }
 .exai-ideas button::before { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, color-mix(in oklab, var(--go) 16%, transparent) 50%, transparent 65%); transform: translateX(-110%); animation: exai-idea-shine 1.5s ease-out .25s both; pointer-events: none; }
-.exai-ideas button::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--go); opacity: .55; transform-origin: left; animation: exai-idea-time 2s linear both; pointer-events: none; }
+.exai-ideas button[data-platform="freefire"] { --go: #e02424; }
 .exai-idea-mark { position: relative; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 18px; font-size: 26px; line-height: 1; color: #fff; background: color-mix(in oklab, var(--go) 12%, var(--card)); animation: exai-idea-bob 2s ease-in-out infinite; }
 .exai-idea-mark:has(svg) { background: var(--go); box-shadow: 0 6px 16px color-mix(in oklab, var(--go) 40%, transparent); }
 .exai-idea-mark svg { width: 27px; height: 27px; }
+.exai-idea-mark img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+.exai-idea-mark:has(img) { box-shadow: 0 6px 16px color-mix(in oklab, var(--go) 40%, transparent); }
 .exai-idea-mark::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 2px solid var(--go); opacity: 0; animation: exai-idea-ring 2s ease-out infinite; }
 .exai-ideas li:nth-child(2) .exai-idea-mark { animation-delay: -.6s; }
 .exai-ideas li:nth-child(3) .exai-idea-mark { animation-delay: -1.2s; }
@@ -1483,10 +1485,9 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 .exai-ideas li { animation: exai-idea-in 480ms cubic-bezier(.2,.9,.25,1.15) both; }
 @keyframes exai-idea-in { from { opacity: 0; transform: translateX(26px) scale(.94); filter: blur(5px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes exai-idea-shine { to { transform: translateX(110%); } }
-@keyframes exai-idea-time { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes exai-idea-bob { 0%, 100% { transform: translateY(0) rotate(0); } 30% { transform: translateY(-3px) rotate(-6deg) scale(1.06); } 60% { transform: translateY(1px) rotate(5deg); } }
 @keyframes exai-idea-ring { 0% { opacity: .6; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.35); } }
-@media (prefers-reduced-motion: reduce) { .exai-ideas li, .exai-ideas button::before, .exai-ideas button::after, .exai-idea-mark, .exai-idea-mark::after { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .exai-ideas li, .exai-ideas button::before, .exai-idea-mark, .exai-idea-mark::after { animation: none; } }
 .exai-ideas small { font-size: 15px; color: var(--muted-foreground); }
 .exai-log { flex: 1; min-height: 0; }
 .exai-log-content { max-width: 720px; margin: 0 auto; gap: 22px; padding: 8px 16px 20px; }
@@ -1544,6 +1545,17 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 .exai-link[data-platform="discord"] .exai-link-mark { --go: #5865f2; }
 .exai-link[data-platform="twitch"] .exai-link-mark { --go: #9146ff; }
 .exai-link[data-platform="google"] .exai-link-mark { --go: #4285f4; }
+.exai-films { display: flex; gap: 12px; width: 100%; margin-top: 8px; padding: 2px 2px 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.exai-film { flex: 0 0 124px; scroll-snap-align: start; display: grid; gap: 2px; color: inherit; text-decoration: none; animation: exai-idea-in 420ms cubic-bezier(.2,.9,.25,1.15) both; }
+.exai-film:nth-child(2) { animation-delay: 80ms; } .exai-film:nth-child(3) { animation-delay: 160ms; } .exai-film:nth-child(4) { animation-delay: 240ms; } .exai-film:nth-child(5) { animation-delay: 320ms; }
+.exai-film-art { display: grid; place-items: center; aspect-ratio: 2 / 3; margin-bottom: 6px; border-radius: 18px; overflow: hidden; font-size: 34px; background: linear-gradient(160deg, #23232b, #0f0f14); box-shadow: 0 10px 24px rgb(0 0 0 / .22); }
+.exai-film-art[data-loading] { animation: exai-film-wait 1.1s ease-in-out infinite alternate; }
+.exai-film-art img { width: 100%; height: 100%; object-fit: cover; }
+.exai-film strong { font-size: 14px; font-weight: 600; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.exai-film small { font-size: 13px; color: var(--muted-foreground); }
+.exai-film:active .exai-film-art { scale: .97; }
+@keyframes exai-film-wait { from { opacity: .55; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .exai-film, .exai-film-art[data-loading] { animation: none; } }
 .exai-videos { display: grid; gap: 10px; width: 100%; max-width: 340px; margin-top: 6px; }
 .exai-video { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; border: 0; border-radius: 20px; overflow: hidden; background: #000; }
 .exai-video img, .exai-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover; }
