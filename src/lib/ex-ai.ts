@@ -119,6 +119,33 @@ export const AI_APP_PAGES = { '/': ['Acasă', 'Главная'], '/turneu': ['Tu
 export type AiAppPage = keyof typeof AI_APP_PAGES;
 const APP_HOSTS = new Set(['exgame.app', 'www.exgame.app']);
 
+/** Platform name of a public https address, used to draw its logo beside a link. */
+export function aiPlatform(address: string): string | null {
+  let url: URL;
+  try { url = new URL(address); } catch { return null; }
+  if (url.protocol !== 'https:' || url.username || url.password) return null;
+  const host = url.hostname.toLowerCase();
+  return AI_PLATFORMS.find(([rule]) => rule.test(host))?.[1] ?? null;
+}
+
+/** YouTube video ids an answer links to, played inside the chat; at most two. */
+export function aiVideos(body: string): string[] {
+  const ids: string[] = [];
+  for (const hit of body.matchAll(/https:\/\/[^\s<>()\]"']{1,600}/g)) {
+    let url: URL;
+    try { url = new URL(hit[0].replace(/[.,;:!?]+$/, '')); } catch { continue; }
+    if (url.username || url.password) continue;
+    const host = url.hostname.toLowerCase().replace(/^(www|m|music)\./, '');
+    const id = host === 'youtu.be' ? url.pathname.slice(1)
+      : host === 'youtube.com' || host === 'youtube-nocookie.com'
+        ? url.pathname === '/watch' ? url.searchParams.get('v') ?? '' : /^\/(shorts|embed|live)\/([^/]+)/.exec(url.pathname)?.[2] ?? ''
+        : '';
+    if (/^[\w-]{11}$/.test(id) && !ids.includes(id)) ids.push(id);
+    if (ids.length >= 2) break;
+  }
+  return ids;
+}
+
 /** Finds up to three safe shortcuts among the links of an answer; only https addresses qualify. */
 export function aiActions(body: string, ru = false): AiAction[] {
   const out: AiAction[] = [];

@@ -1515,6 +1515,27 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 .exai-go[data-platform="discord"] { --go: #5865f2; }
 .exai-go[data-platform="twitch"] { --go: #9146ff; }
 .exai-go[data-platform="google"] { --go: #4285f4; }
+.exai-link { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.exai-link-mark { --go: var(--primary); display: inline-grid; place-items: center; width: 1.35em; height: 1.35em; margin-right: .35em; border-radius: .4em; background: var(--go); color: #fff; vertical-align: -.25em; }
+.exai-link-mark svg { width: .85em; height: .85em; }
+.exai-link[data-platform="instagram"] .exai-link-mark { background: linear-gradient(45deg, #f9ce34, #ee2a7b 50%, #6228d7); }
+.exai-link[data-platform="youtube"] .exai-link-mark { --go: #ff0033; }
+.exai-link[data-platform="tiktok"] .exai-link-mark, .exai-link[data-platform="x"] .exai-link-mark { --go: #111; }
+.exai-link[data-platform="facebook"] .exai-link-mark { --go: #1877f2; }
+.exai-link[data-platform="telegram"] .exai-link-mark { --go: #29a9eb; }
+.exai-link[data-platform="whatsapp"] .exai-link-mark { --go: #25d366; }
+.exai-link[data-platform="discord"] .exai-link-mark { --go: #5865f2; }
+.exai-link[data-platform="twitch"] .exai-link-mark { --go: #9146ff; }
+.exai-link[data-platform="google"] .exai-link-mark { --go: #4285f4; }
+.exai-videos { display: grid; gap: 10px; width: 100%; max-width: 340px; margin-top: 6px; }
+.exai-video { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; border: 0; border-radius: 20px; overflow: hidden; background: #000; }
+.exai-video img, .exai-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover; }
+.exai-video-play { position: absolute; inset: 0; margin: auto; display: grid; place-items: center; width: 58px; height: 58px; border-radius: 9999px; background: #ff0033; color: #fff; box-shadow: 0 6px 20px rgb(0 0 0 / .35); }
+.exai-video-play svg { width: 26px; height: 26px; fill: currentColor; translate: 2px 0; }
+.exai-video-tag { position: absolute; left: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 9999px; background: rgb(0 0 0 / .65); color: #fff; font-size: 12px; font-weight: 600; }
+.exai-video-tag svg { width: 14px; height: 14px; color: #ff0033; }
+button.exai-video:active { scale: .98; }
+button.exai-video:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .exai-go { animation: none; transition: none; } }
 .exai-next { display: flex; gap: 8px; margin: 0 -14px 8px; padding: 2px 14px; overflow-x: auto; scrollbar-width: none; }
 .exai-next::-webkit-scrollbar { display: none; }

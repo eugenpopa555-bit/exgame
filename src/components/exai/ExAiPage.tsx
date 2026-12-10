@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowUp, ArrowUpRight, Camera, Download, FileText, Home, Image as ImageIcon, Images, Archive, MoreHorizontal, Paperclip, Plus, Search, SquarePen, X } from 'lucide-react';
+import { ArrowUp, ArrowUpRight, Play, Camera, Download, FileText, Home, Image as ImageIcon, Images, Archive, MoreHorizontal, Paperclip, Plus, Search, SquarePen, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { siDiscord, siFacebook, siGoogle, siInstagram, siTelegram, siTiktok, siTwitch, siWhatsapp, siX, siYoutube } from 'simple-icons';
 import { Conversation, ConversationContent, ConversationScrollButton } from '@/components/ai-elements/conversation';
@@ -13,7 +13,7 @@ import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { prepareImage, uploadImage, useSignedUrl } from '@/lib/storage';
 import { useChatViewport } from '@/components/exg/ChatComposer';
-import { aiActions, AI_FALLBACK_IDEAS, AI_ATTACH_MAX, AI_BUCKET, AI_ERRORS, AI_FILE_MAX, AI_TEXT_MAX, fileType, parseAttachments, readEvents, type AiAttachment, type AiMessage, type AiThread } from '@/lib/ex-ai';
+import { aiActions, aiPlatform, aiVideos, AI_FALLBACK_IDEAS, AI_ATTACH_MAX, AI_BUCKET, AI_ERRORS, AI_FILE_MAX, AI_TEXT_MAX, fileType, parseAttachments, readEvents, type AiAttachment, type AiMessage, type AiThread } from '@/lib/ex-ai';
 import { AiThreadMenu } from './AiThreadMenu';
 import { visibleAiThreads } from '@/lib/ex-ai';
 import face from '@/assets/ex-ai-logo.webp.asset.json';
@@ -37,6 +37,34 @@ function AiShortcuts({ body, ru }: { body: string; ru: boolean }) {
         ? <Link key={action.target} to={action.target} className="exai-go" data-platform="app">{inner}</Link>
         : <a key={action.target} href={action.target} target="_blank" rel="noopener noreferrer" className="exai-go" data-platform={action.platform.toLowerCase()}>{inner}</a>;
     })}
+  </div>;
+}
+
+/** Links inside an answer carry the real logo of the platform they open. */
+function AiLink({ href, children }: { href?: string | undefined; children?: ReactNode | undefined }) {
+  const safe = href && /^(https:\/\/|mailto:)/i.test(href) ? href : undefined;
+  if (!safe) return <span>{children}</span>;
+  const platform = aiPlatform(safe)?.toLowerCase();
+  const path = platform ? BRAND_MARKS[platform] : undefined;
+  return <a href={safe} target="_blank" rel="noopener noreferrer" className="exai-link" data-platform={platform}>
+    {path && <span className="exai-link-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d={path} fill="currentColor" /></svg></span>}{children}
+  </a>;
+}
+const AI_MARKDOWN = { a: AiLink };
+
+/** YouTube videos from an answer, watched in the chat; the player loads only after a tap. */
+function AiVideos({ body, ru }: { body: string; ru: boolean }) {
+  const ids = useMemo(() => aiVideos(body), [body]);
+  const [playing, setPlaying] = useState<string | null>(null);
+  if (!ids.length) return null;
+  return <div className="exai-videos">
+    {ids.map((id) => playing === id
+      ? <div key={id} className="exai-video"><iframe src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`} title="YouTube" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /></div>
+      : <button key={id} type="button" className="exai-video" onClick={() => setPlaying(id)} aria-label={ru ? 'Смотреть видео здесь' : 'Vezi videoclipul aici'}>
+        <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" loading="lazy" width={480} height={360} />
+        <span className="exai-video-play" aria-hidden="true"><Play /></span>
+        <span className="exai-video-tag" aria-hidden="true"><svg viewBox="0 0 24 24"><path d={siYoutube.path} fill="currentColor" /></svg>YouTube</span>
+      </button>)}
   </div>;
 }
 
@@ -295,8 +323,8 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
         {messages.map((message) => <Message key={message.id} from={message.role}>
           {message.attachments.some((f) => f.kind === 'image') && <div className="exai-images">{message.attachments.filter((f) => f.kind === 'image').map((file) => <AiImage key={file.path} file={file} onOpen={setViewer} label={ru ? 'Открыть изображение' : 'Deschide imaginea'} />)}</div>}
           {message.attachments.filter((f) => f.kind === 'file').map((file) => <span key={file.path} className="exai-file"><FileText />{file.name}</span>)}
-          {message.body && <MessageContent>{message.role === 'assistant' ? <MessageResponse>{message.body}</MessageResponse> : <span className="whitespace-pre-wrap break-words">{message.body}</span>}</MessageContent>}
-          {message.role === 'assistant' && !(busy && message === messages.at(-1)) && <AiShortcuts body={message.body} ru={ru} />}
+          {message.body && <MessageContent>{message.role === 'assistant' ? <MessageResponse components={AI_MARKDOWN}>{message.body}</MessageResponse> : <span className="whitespace-pre-wrap break-words">{message.body}</span>}</MessageContent>}
+          {message.role === 'assistant' && !(busy && message === messages.at(-1)) && <><AiVideos body={message.body} ru={ru} /><AiShortcuts body={message.body} ru={ru} /></>}
         </Message>)}
         {status === 'submitted' && <Message from="assistant"><Shimmer className="exai-thinking">{ru ? 'Думаю…' : 'Mă gândesc…'}</Shimmer></Message>}
         {searching && !drawing && <Message from="assistant"><Shimmer className="exai-thinking">{ru ? 'Ищу в интернете…' : 'Caut pe internet…'}</Shimmer></Message>}

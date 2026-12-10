@@ -90,4 +90,13 @@ describe('EX AI one-tap shortcuts', () => {
     const { aiActions } = await import('@/lib/ex-ai');
     expect(aiActions('[a](http://instagram.com/x) [b](javascript:alert(1)) [c](https://instagram.com.evil.io/x) [d](https://evilinstagram.com/x) [e](https://exgame.app/admin) [f](https://user:pw@instagram.com/x)')).toEqual([]);
   });
+  it('finds the YouTube videos an answer links to, at most two', async () => {
+    const { aiVideos, aiPlatform } = await import('@/lib/ex-ai');
+    const body = '[Setări](https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=5) https://youtu.be/abcdefghijk. [s](https://youtube.com/shorts/ABCDEFGHIJ1) https://www.youtube.com/results?search_query=x https://youtube.com.evil.io/watch?v=dQw4w9WgXcQ';
+    expect(aiVideos(body)).toEqual(['dQw4w9WgXcQ', 'abcdefghijk']);
+    expect(aiVideos('http://youtu.be/abcdefghijk https://youtu.be/short')).toEqual([]);
+    expect(aiPlatform('https://m.youtube.com/watch?v=x')).toBe('YouTube');
+    expect(aiPlatform('https://instagram.com.evil.io/a')).toBeNull();
+    expect(aiPlatform('javascript:alert(1)')).toBeNull();
+  });
 });
