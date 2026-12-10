@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import type { Json } from '@/integrations/supabase/types';
 import { initialDraughts } from './draughts-rules';
-import { robotClockExpired, robotMatchSchema, robotPlayerMove, type RobotMatch, type RobotTransition } from './draughts-robot-match';
+import { robotClockExpired, robotMatchSchema, robotPlayerMove, robotVoucherKind, robotVoucherWaits, ROBOT_MONTHLY_DAYS, type RobotMatch, type RobotTransition, type RobotVoucherKind, type RobotVoucherWaits } from './draughts-robot-match';
 
 const id = z.string().uuid();
 const input = z.discriminatedUnion('action', [
@@ -62,5 +62,16 @@ export const verifiedRobotAction = createServerFn({ method: 'POST' })
         if (expired) match = await commit(match, expired);
       }
     }
-    return { match, serverNow: Date.now() };
+    // Display only: the caller's own recent vouchers say what a win can still earn; the database decides the prize.
+    let waits: RobotVoucherWaits | null = null, prizeKind: RobotVoucherKind | null = null;
+    if (data.action !== 'move' || match?.status !== 'playing') {
+      const since = new Date(Date.now() - ROBOT_MONTHLY_DAYS * 86_400_000).toISOString();
+      const recent = await context.supabase.from('game_prizes').select('id,prize_label,created_at')
+        .eq('user_id', context.userId).eq('game', 'russian-draughts').not('prize_label', 'is', null).gte('created_at', since);
+      if (!recent.error) {
+        waits = robotVoucherWaits(recent.data, Date.now());
+        prizeKind = robotVoucherKind(recent.data.find(p => p.id === match?.prize_id)?.prize_label);
+      }
+    }
+    return { match, serverNow: Date.now(), waits, prizeKind };
   });

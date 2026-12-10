@@ -6,6 +6,30 @@ import { draughtsPracticeStateSchema } from './draughts-bot-session';
 export const ROBOT_VOUCHER_LABEL = 'Voucher săptămânal';
 export const ROBOT_VOUCHER_DAYS = 7;
 export const ROBOT_VOUCHER_DIAMONDS = 450;
+export const ROBOT_MONTHLY_LABEL = 'Voucher lunar';
+export const ROBOT_MONTHLY_DAYS = 30;
+export const ROBOT_MONTHLY_DIAMONDS = 2600;
+export type RobotVoucherKind = 'weekly' | 'monthly';
+/** When each voucher can be won again (ms timestamp), or null when it is available now. */
+export type RobotVoucherWaits = { weeklyAt: number | null; monthlyAt: number | null };
+const DAY_MS = 86_400_000;
+
+export function robotVoucherKind(label: string | null | undefined): RobotVoucherKind | null {
+  return label === ROBOT_MONTHLY_LABEL ? 'monthly' : label === ROBOT_VOUCHER_LABEL ? 'weekly' : null;
+}
+/** Mirrors the cooldowns enforced by commit_verified_robot; display only. */
+export function robotVoucherWaits(prizes: { prize_label: string | null; created_at: string }[], now: number): RobotVoucherWaits {
+  const until = (kind: RobotVoucherKind, days: number) => {
+    const last = Math.max(0, ...prizes.filter(p => robotVoucherKind(p.prize_label) === kind).map(p => Date.parse(p.created_at)).filter(Number.isFinite));
+    return last + days * DAY_MS > now ? last + days * DAY_MS : null;
+  };
+  return { weeklyAt: until('weekly', ROBOT_VOUCHER_DAYS), monthlyAt: until('monthly', ROBOT_MONTHLY_DAYS) };
+}
+/** Hard plays for the monthly voucher, then the weekly one; easy only for the weekly one. */
+export function robotVoucherOffer(level: 'easy' | 'hard', waits: RobotVoucherWaits | null): RobotVoucherKind | null {
+  if (level === 'hard' && !waits?.monthlyAt) return 'monthly';
+  return waits?.weeklyAt ? null : 'weekly';
+}
 export const robotMatchSchema = z.object({
   id: z.string().uuid(), user_id: z.string().uuid(), state: draughtsPracticeStateSchema,
   version: z.number().int().nonnegative(), status: z.enum(['playing', 'finished', 'closed']),

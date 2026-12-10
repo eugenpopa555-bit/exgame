@@ -20,6 +20,7 @@ beforeAll(async () => {
   await db.exec(readFileSync('drizzle/migrations/0109_verified_free_robot_vouchers.sql','utf8'));
   await db.exec(readFileSync('drizzle/migrations/0110_allow_free_robot_reward_mode.sql','utf8'));
   await db.exec(readFileSync('drizzle/migrations/0128_robot_levels_weekly_voucher.sql','utf8'));
+  await db.exec(readFileSync('drizzle/migrations/0141_robot_monthly_voucher_on_hard.sql','utf8'));
 });
 beforeEach(async () => {
   await db.exec(`DELETE FROM draughts_robot_matches;DELETE FROM game_prizes;DELETE FROM prize_wallets;DELETE FROM prize_wallet_ledger;DELETE FROM profiles;DELETE FROM game_schedules;
@@ -47,14 +48,14 @@ it('the saved robot prize mode can switch between real and test despite the old 
   expect((await db.query("SELECT reward_mode FROM game_schedules WHERE game='russian-draughts'")).rows).toEqual([{reward_mode:'real'}]);
 });
 
-it('a server-confirmed human win saves exactly one weekly voucher for the caller', async () => {
+it('a server-confirmed human win on hard saves exactly one monthly voucher for the caller', async () => {
   const old = await start();
   const state = {...old.state,pieces:[{x:2,y:5,side:'white' as const,king:false},{x:1,y:6,side:'black' as const,king:false}],repetitions:[]};
   const next = robotPlayerMove({...old,state},42,56,Date.parse(old.turn_at));
   expect(next.state.winner).toBe('white');
   const result = await settle({...old,state},'white');
   expect(result.prize_id).toBeTypeOf('string');
-  expect(await prizes()).toEqual([{user_id:player,game:'russian-draughts',diamonds:450,prize_label:'Voucher săptămânal',status:'pending'}]);
+  expect(await prizes()).toEqual([{user_id:player,game:'russian-draughts',diamonds:2600,prize_label:'Voucher lunar',status:'pending'}]);
   expect(await balances()).toEqual([{balance:110}]);
 });
 it('a loss never creates a prize, debit or wallet history', async () => {
@@ -141,15 +142,43 @@ it('a verified win on the easy level also earns the weekly voucher', async () =>
   expect(result.prize_id).toBeTypeOf('string');
   expect(await prizes()).toEqual([{user_id:player,game:'russian-draughts',diamonds:450,prize_label:'Voucher săptămânal',status:'pending'}]);
 });
-it('a second win within 7 days earns no second voucher, a win after 7 days does', async () => {
-  await settle(await start(),'white');
-  const again = await settle(await start(),'white');
+const easy = async () => { const row = (await db.query<{match: RobotMatch}>('SELECT start_verified_robot($1,$2,$3) AS match',[player,JSON.stringify(initialDraughts()),'easy'])).rows[0]; if (!row) throw new Error('No match'); return row.match; };
+const labels = async () => (await db.query<{prize_label:string}>('SELECT prize_label FROM game_prizes ORDER BY created_at,prize_label')).rows.map(r => r.prize_label);
+it('a second easy win within 7 days is played without a prize, a win after 7 days earns the weekly voucher again', async () => {
+  await settle(await easy(),'white');
+  const again = await settle(await easy(),'white');
   expect(again.prize_id).toBeNull();
   expect(await prizes()).toHaveLength(1);
   await db.exec("UPDATE game_prizes SET created_at=now()-interval '8 days'");
-  const later = await settle(await start(),'white');
+  const later = await settle(await easy(),'white');
   expect(later.prize_id).toBeTypeOf('string');
+  expect(await labels()).toEqual(['Voucher săptămânal','Voucher săptămânal']);
+});
+it('after the weekly voucher is won, a hard win earns the monthly voucher', async () => {
+  await settle(await easy(),'white');
+  const hard = await settle(await start(),'white');
+  expect(hard.prize_id).toBeTypeOf('string');
+  expect((await labels()).sort()).toEqual(['Voucher lunar','Voucher săptămânal']);
+});
+it('the monthly voucher is won once per 30 days; with both won, wins earn nothing', async () => {
+  await settle(await start(),'white');
+  expect(await labels()).toEqual(['Voucher lunar']);
+  // Monthly on cooldown: a hard win falls back to the weekly voucher, then to nothing.
+  await settle(await start(),'white');
+  expect((await labels()).sort()).toEqual(['Voucher lunar','Voucher săptămânal']);
+  expect((await settle(await start(),'white')).prize_id).toBeNull();
+  expect((await settle(await easy(),'white')).prize_id).toBeNull();
   expect(await prizes()).toHaveLength(2);
+  await db.exec("UPDATE game_prizes SET created_at=now()-interval '29 days' WHERE prize_label='Voucher lunar'");
+  await db.exec("UPDATE game_prizes SET created_at=now()-interval '3 days' WHERE prize_label='Voucher săptămânal'");
+  expect((await settle(await start(),'white')).prize_id).toBeNull();
+  await db.exec("UPDATE game_prizes SET created_at=now()-interval '31 days' WHERE prize_label='Voucher lunar'");
+  expect((await settle(await start(),'white')).prize_id).toBeTypeOf('string');
+  expect((await labels()).filter(l => l === 'Voucher lunar')).toHaveLength(2);
+});
+it('an easy win never earns the monthly voucher', async () => {
+  await settle(await easy(),'white'); await settle(await easy(),'white');
+  expect(await labels()).toEqual(['Voucher săptămânal']);
 });
 it('an unknown level cannot start a match', async () => {
   await expect(db.query('SELECT start_verified_robot($1,$2,$3)',[player,JSON.stringify(initialDraughts()),'godmode'])).rejects.toThrow('Invalid level');

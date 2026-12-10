@@ -30,7 +30,7 @@ export function GamePrizesAdmin() {
     try { await navigator.clipboard.writeText(uid); toast.success(L('ID copiat', 'ID скопирован')); } catch { toast.error(L('Copiere indisponibilă', 'Копирование недоступно')); }
   };
   const deliver = async (id: string, diamonds: number, uid: string | null, prizeLabel: string | null) => {
-    const label = prizeLabel === 'Voucher săptămânal' ? L('Voucher săptămânal · 7 zile','Недельный ваучер · 7 дней') : prizeLabel ?? `${diamonds} 💎`;
+    const label = prizeLabel === 'Voucher săptămânal' ? L('Voucher săptămânal · 7 zile','Недельный ваучер · 7 дней') : prizeLabel === 'Voucher lunar' ? L('Voucher lunar · 30 zile','Месячный ваучер · 30 дней') : prizeLabel ?? `${diamonds} 💎`;
     if (!window.confirm(L(`Confirmi că ai trimis ${label} pe ID ${uid}?`, `Подтверждаешь, что отправил ${label} на ID ${uid}?`))) return;
     const { error } = await supabase.rpc('mark_game_prize_delivered', { _id: id });
     if (error) toast.error(L('Nu s-a salvat', 'Не сохранено'));
@@ -50,7 +50,7 @@ export function GamePrizesAdmin() {
           <span className="block text-sm">ID: {p.ff_uid ?? '—'}</span>
           <span className="block text-xs text-muted-foreground">{p.game === 'lucky-wheel' ? L('Roata norocului', 'Колесо удачи') : p.game==='russian-draughts'?L('Dame · robot','Шашки · робот'):p.game==='piano-tiles'?'EX PIANO TILES':'EX Diamond Racing'} · {new Date(p.created_at).toLocaleString(lang === 'ru' ? 'ru-RU' : 'ro-RO')}</span>
         </div>
-        <strong className="col-span-3 max-w-full break-words font-display text-gold">{p.prize_label==='Voucher săptămânal'?L('Voucher săptămânal · 7 zile','Недельный ваучер · 7 дней'):p.prize_label ?? `${p.diamonds} 💎`}</strong>
+        <strong className="col-span-3 max-w-full break-words font-display text-gold">{p.prize_label==='Voucher săptămânal'?L('Voucher săptămânal · 7 zile','Недельный ваучер · 7 дней'):p.prize_label==='Voucher lunar'?L('Voucher lunar · 30 zile','Месячный ваучер · 30 дней'):p.prize_label ?? `${p.diamonds} 💎`}</strong>
         {p.ff_uid && <Button variant="ghost" size="icon" className="col-start-3 row-start-1" aria-label={L('Copiază ID', 'Копировать ID')} onClick={() => { if(p.ff_uid) void copy(p.ff_uid); }}><Copy /></Button>}
         {p.status === 'delivered'
           ? <span className="col-span-3 text-sm text-primary">{L('Trimis ✓', 'Отправлено ✓')}</span>
