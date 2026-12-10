@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { ArrowLeft, Lock, LockOpen, Target } from 'lucide-react';
 import { toast } from 'sonner';
 import skull from '@/assets/sensi-skull.png.asset.json';
+import intro from '@/assets/sensi-intro.mp4.asset.json';
+import { isTap, launcherPixels, launcherSpot, parseLauncherSpot, type LauncherSpot } from '@/lib/radial-menu';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
@@ -11,17 +13,109 @@ import { boosterNative, boosterNativeAvailable } from '@/lib/sensy-booster-nativ
 
 type T = (ro: string, ru: string) => string;
 
-/** Settings keeps the red target; FF SENSI uses the owner's skull artwork. */
+const SKULL_SIZE = 60;
+const SKULL_SPOT_DEFAULT: LauncherSpot = { x: 1, y: 0.08 };
+
+// The opening clip is fetched whole as soon as FF SENSI opens, so it never buffers; until it is ready the panel opens without it.
+let introUrl: string | null = null;
+let introLoading = false;
+function preloadIntro() {
+  if (introUrl || introLoading) return;
+  introLoading = true;
+  fetch(intro.url).then((r) => (r.ok ? r.blob() : Promise.reject(new Error('intro')))).then((b) => { introUrl = URL.createObjectURL(b); }).catch(() => undefined).finally(() => { introLoading = false; });
+}
+
+function BoosterIntro({ src, label, onDone }: { src: string; label: string; onDone: () => void }) {
+  const [leaving, setLeaving] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setLeaving(true), 4500); return () => clearTimeout(t); }, []);
+  useEffect(() => { if (!leaving) return; const t = setTimeout(onDone, 320); return () => clearTimeout(t); }, [leaving, onDone]);
+  return (
+    <button type="button" className="booster-intro" data-leaving={leaving || undefined} aria-label={label} onClick={() => setLeaving(true)}>
+      <video src={src} autoPlay muted playsInline disablePictureInPicture width={1280} height={840} onEnded={() => setLeaving(true)} onError={() => setLeaving(true)} />
+    </button>
+  );
+}
+
+/** Settings keeps the red target; FF SENSI uses the owner's skull artwork as a movable button on the right. */
 export function SensyBoosterButton({ className = '', variant = 'target' }: { className?: string; variant?: 'target' | 'skull' }) {
   const { userId } = useAuth();
   const { lang } = useI18n();
   const [open, setOpen] = useState(false);
+  const [clip, setClip] = useState<string | null>(null);
+  const endClip = useCallback(() => setClip(null), []);
+  const isSkull = variant === 'skull';
+
+  // The skull can be dragged anywhere; only its place on this device is remembered.
+  const spotKey = `ex-sensi-skull-spot:${userId ?? ''}`;
+  const [spot, setSpot] = useState<LauncherSpot>(SKULL_SPOT_DEFAULT);
+  const [view, setView] = useState<{ w: number; h: number } | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const holder = useRef<HTMLDivElement>(null);
+  const carry = useRef<{ pointer: number; x: number; y: number; ox: number; oy: number; moved: boolean; spot: LauncherSpot } | null>(null);
+  const skipClick = useRef(false);
+  useEffect(() => {
+    if (!isSkull) return;
+    preloadIntro();
+    try { setSpot(parseLauncherSpot(localStorage.getItem(spotKey)) ?? SKULL_SPOT_DEFAULT); } catch { setSpot(SKULL_SPOT_DEFAULT); }
+    const fit = () => setView({ w: window.innerWidth, h: window.innerHeight });
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [isSkull, spotKey]);
+
   if (!userId) return null;
+  const title = lang === 'ru' ? 'Открыть EX SENSY BOOSTER PRO' : 'Deschide EX SENSY BOOSTER PRO';
+  const panel = open && createPortal(<>
+    <BoosterPanel userId={userId} onClose={() => { setOpen(false); setClip(null); }} />
+    {clip && <BoosterIntro src={clip} label={lang === 'ru' ? 'Пропустить' : 'Sari peste'} onDone={endClip} />}
+  </>, document.body);
+
+  if (!isSkull) return <>
+    <button type="button" className={`booster-entry ${className}`} aria-label="EX SENSY BOOSTER PRO" title={title} onClick={() => setOpen(true)}><Target aria-hidden /></button>
+    {panel}
+  </>;
+
+  const at = view ? launcherPixels(spot, view.w, view.h, SKULL_SIZE) : null;
+  const drop = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    const c = carry.current; if (!c || c.pointer !== e.pointerId) return;
+    carry.current = null;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+    if (!c.moved) return;
+    skipClick.current = true;
+    setDragging(false);
+    setSpot(c.spot);
+    try { localStorage.setItem(spotKey, JSON.stringify(c.spot)); } catch { /* Storage is optional. */ }
+  };
+  const show = () => {
+    if (skipClick.current) { skipClick.current = false; return; }
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setClip(calm ? null : introUrl);
+    setOpen(true);
+  };
   return <>
-    <button type="button" className={`booster-entry ${variant === 'skull' ? 'booster-entry-skull' : ''} ${className}`} aria-label="EX SENSY BOOSTER PRO" title={lang === 'ru' ? 'Открыть EX SENSY BOOSTER PRO' : 'Deschide EX SENSY BOOSTER PRO'} onClick={() => setOpen(true)}>
-      {variant === 'skull' ? <img src={skull.url} alt="" width={52} height={52} /> : <Target aria-hidden />}
-    </button>
-    {open && createPortal(<BoosterPanel userId={userId} onClose={() => setOpen(false)} />, document.body)}
+    {at && createPortal(
+      <div ref={holder} className={`booster-skull-holder ${dragging ? 'is-dragging' : ''}`} style={{ transform: `translate3d(${at.x}px, ${at.y}px, 0)` }} hidden={open}>
+        <button type="button" className="booster-entry booster-entry-skull" style={{ width: SKULL_SIZE, height: SKULL_SIZE }} aria-label="EX SENSY BOOSTER PRO" title={title}
+          onClick={show}
+          onPointerDown={(e) => {
+            if (e.button !== 0) return;
+            skipClick.current = false;
+            carry.current = { pointer: e.pointerId, x: e.clientX, y: e.clientY, ox: at.x, oy: at.y, moved: false, spot };
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
+          onPointerMove={(e) => {
+            const c = carry.current; if (!c || c.pointer !== e.pointerId) return;
+            const dx = e.clientX - c.x, dy = e.clientY - c.y;
+            if (!c.moved) { if (isTap(dx, dy)) return; c.moved = true; setDragging(true); }
+            c.spot = launcherSpot(c.ox + dx, c.oy + dy, window.innerWidth, window.innerHeight, SKULL_SIZE);
+            const next = launcherPixels(c.spot, window.innerWidth, window.innerHeight, SKULL_SIZE);
+            if (holder.current) holder.current.style.transform = `translate3d(${next.x}px, ${next.y}px, 0)`;
+          }}
+          onPointerUp={drop} onPointerCancel={drop}>
+          <img src={skull.url} alt="" width={54} height={54} draggable={false} />
+        </button>
+      </div>, document.body)}
+    {panel}
   </>;
 }
 

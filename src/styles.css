@@ -1293,6 +1293,15 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 .booster-entry-skull::after { content:''; position:absolute; inset:-30%; z-index:3; pointer-events:none; background:linear-gradient(112deg, transparent 42%, color-mix(in oklab, var(--booster-ink) 72%, transparent) 49%, transparent 56%); transform:translateX(-85%) rotate(8deg); animation:booster-crystal-shine 3.4s ease-in-out infinite; }
 .booster-entry-skull img { position:relative; z-index:1; width:52px; height:52px; object-fit:contain; filter:drop-shadow(0 0 5px var(--booster-red)); pointer-events:none; }
 .booster-entry-skull:focus-visible { outline:2px solid var(--booster-ink); outline-offset:3px; }
+.booster-skull-holder { position:fixed; top:0; left:0; z-index:44; will-change:transform; }
+.booster-skull-holder[hidden] { display:none; }
+.booster-skull-holder .booster-entry-skull { touch-action:none; user-select:none; -webkit-touch-callout:none; transition:transform .2s cubic-bezier(.3,1.6,.5,1), box-shadow .2s; }
+.booster-skull-holder .booster-entry-skull img { width:54px; height:54px; }
+.booster-skull-holder.is-dragging .booster-entry-skull, .booster-skull-holder.is-dragging .booster-entry-skull:active { transform:scale(1.18); animation:none; box-shadow:0 0 26px var(--booster-red), 0 12px 22px var(--booster-red-soft), inset 0 0 12px color-mix(in oklab, var(--booster-ink) 18%, transparent); }
+/* Opening clip: its background is pure black, so the screen behind it is the same black and no frame edge shows. */
+.booster-intro { position:fixed; inset:0; z-index:80; display:grid; place-items:center; padding:0; border:0; background:#000; cursor:pointer; transition:opacity .3s ease; }
+.booster-intro[data-leaving] { opacity:0; pointer-events:none; }
+.booster-intro video { width:min(100vw, 560px); height:auto; max-height:70vh; object-fit:contain; pointer-events:none; mask-image:radial-gradient(ellipse 50% 50% at center, #000 82%, transparent 100%); }
 @keyframes booster-crystal-shine { 0%,42% { transform:translateX(-85%) rotate(8deg); } 78%,100% { transform:translateX(85%) rotate(8deg); } }
 .booster-entry:active { transform:scale(.94); }
 @keyframes booster-pulse { 50% { box-shadow:0 0 20px var(--booster-red), inset 0 0 10px var(--booster-red-soft); } }

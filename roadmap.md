@@ -1,3 +1,6 @@
+# FF SENSI movable skull + opening clip (Dec 10)
+- [x] Skull floats on the right, draggable with saved spot; opening plays the owner's FREE FIRE clip (cropped to logo, background keyed to black, 2x sharpened, preloaded as blob; tap skips; owner confirmed using the clip as supplied). 430×932 signed-in check: default right, drag + reload keeps spot, clip fully buffered and playing from blob, panel after clip, tap skip, no page errors. Physical Android not tested.
+
 # FF SENSI crystal skull entry (Dec 10)
 - [x] Replaced only the FF SENSI top booster target with the supplied skull artwork, crystal rim and shine; Settings keeps its red target. Signed-in 430×932 browser check confirmed artwork loading, on-screen placement, panel opening, activation switching and closing without page errors; physical Android not tested.
 
