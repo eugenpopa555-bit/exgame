@@ -208,7 +208,7 @@
 }
 
 /* The earlier dark look: kept for games, calls, full-screen media and the optional winter mode. */
-.theme-dark, .soft-dim, .ff-clan-window, .winter-app, .radial-overlay, .app-loading, .exg-call-screen, .sensi-page, .social-fullscreen {
+.theme-dark, .soft-dim, .ff-clan-window, .ff-id-header, .profile-main, .winter-app, .radial-overlay, .app-loading, .exg-call-screen, .sensi-page, .social-fullscreen {
   --background: oklch(0.14 0.03 285);
   --foreground: oklch(0.97 0.01 290);
   --card: oklch(0.2 0.045 288);
@@ -694,6 +694,8 @@
 .winter-app .own-clan-bar .leading-relaxed { line-height: 1.35; }
 :where(.winter-app) .winter-back { margin: 7px; color: var(--foreground); background: var(--background); }
 .profile-main > .ff-id-header { margin-inline: -1rem; width: calc(100% + 2rem); }
+/* The own-profile page sits on one dark rounded panel so the game card and its text stay readable on the white app. */
+.profile-main { margin-inline: 8px; padding-bottom: 1.25rem; overflow: hidden; border-radius: 28px; background: var(--background); color: var(--foreground); box-shadow: var(--soft-shadow); }
 .winter-app .winter-search-field { height: 56px; border: 0; border-radius: 12px; padding: 0 18px; background: url("./assets/winter-auth-smooth-rim.png") center / 100% 100% no-repeat, var(--winter-panel-surface); box-shadow: none; }
 :where(.winter-app) .winter-search-action, :where(.winter-app) .winter-search-action:hover, :where(.winter-app) .winter-search-action:active { width: 44px; height: 48px; flex-shrink: 0; padding: 2px; background: transparent; border: 0; box-shadow: none; }
 :where(.winter-app) .winter-search-loading { width: 20px; height: 20px; border: 2px solid var(--winter-ice); border-top-color: transparent; border-radius: 50%; animation: winter-search-spin 1s linear infinite; }
@@ -1566,7 +1568,7 @@ html[data-keyboard] .app-nav { display: none; }
   --soft-action-foreground: oklch(1 0 0);
 }
 /* Long lists of player or clan profiles sit on a darker rounded panel, so the white page does not glare around them. */
-.soft-dim { padding: 12px; border-radius: 28px; background: var(--background); box-shadow: var(--soft-shadow); }
+.soft-dim { color: var(--foreground); padding: 12px; border-radius: 28px; background: var(--background); box-shadow: var(--soft-shadow); }
 /* White surfaces carry their own dark text tokens so everything placed inside stays readable. */
 .soft-nav, .soft-search, .soft-icon, .soft-card, .soft-sheet, .soft-composer, .soft-segment, .soft-pill:not(.soft-pill-primary) {
   --foreground: oklch(0.2 0.01 285);

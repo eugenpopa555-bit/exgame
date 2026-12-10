@@ -120,7 +120,7 @@ export function FfProfileDialog({ target, onClose, onBack, elevated = false, inl
         role={inline ? "region" : "dialog"}
         id={inline ? "own-ff-statistics" : undefined}
         aria-label={L("Profil Free Fire", "Профиль Free Fire")}
-        className={inline ? "w-full pb-4" : landscape ? "glass-card no-scrollbar flex max-h-[94dvh] w-full max-w-[720px] flex-row-reverse gap-3 overflow-hidden rounded-2xl p-3 shadow-xl" : "no-scrollbar h-[100dvh] w-full overflow-y-auto bg-background p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]"}
+        className={inline ? "w-full pb-4" : landscape ? "theme-dark glass-card no-scrollbar flex max-h-[94dvh] w-full max-w-[720px] text-foreground flex-row-reverse gap-3 overflow-hidden rounded-2xl p-3 shadow-xl" : "theme-dark no-scrollbar h-[100dvh] w-full overflow-y-auto bg-background p-4 text-foreground pb-[calc(env(safe-area-inset-bottom)+1rem)]"}
         onClick={(e) => e.stopPropagation()}
       >
         {onBack && !inline && !landscape && <header className="sticky -top-4 z-10 -mx-4 -mt-4 mb-4 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-b border-border bg-background px-4 py-3"><Button variant="ghost" size="icon" aria-label={L("Înapoi la jucători", "Назад к игрокам")} onClick={onBack}><ArrowLeft /></Button><h2 className="truncate font-display">{L("PROFIL JUCĂTOR", "ПРОФИЛЬ ИГРОКА")}</h2><Button variant="ghost" size="icon" aria-label={L("Închide profilul", "Закрыть профиль")} onClick={onClose}><X /></Button></header>}
