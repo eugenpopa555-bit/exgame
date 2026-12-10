@@ -1,3 +1,6 @@
+# Private message ordering (Dec 10)
+- [x] The conversation with the newest outgoing message appears first, including ahead of an older outgoing favorite; unread/favorite ordering remains for the rest. Seven focused tests pass; real signed-in phone-sized flow verified with three temporary players and no page errors.
+
 # EX AI conversation menu (Dec 10)
 - [x] Reference-style preview and vertical glass action menu; pin, rename, archive/restore, delete confirmation.
 - [x] Six-digit code protection with server-verified access to messages, images and AI replies; session-bound unlock and five-attempt lockout tested.
