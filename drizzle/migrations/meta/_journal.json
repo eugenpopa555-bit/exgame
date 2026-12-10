@@ -974,6 +974,13 @@
       "when": 1796880553956,
       "tag": "0138_ai_code_verified_session_compatibility",
       "breakpoints": true
+    },
+    {
+      "idx": 139,
+      "version": "7",
+      "when": 1796907401287,
+      "tag": "0139_activity_reward_automatic",
+      "breakpoints": true
     }
   ]
 }
