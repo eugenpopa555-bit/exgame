@@ -64,24 +64,9 @@ function HomeExMark({ className }: { className?: string }) {
   );
 }
 
+/** The hatted wordmark is the brand in every mode. */
 export function Brand() {
-  const winter = useWinter();
-  if (winter) {
-    return (
-      <img
-        src={brandWordmark}
-        alt="EX GAMING"
-        width={1547}
-        height={397}
-        className="brand-wordmark"
-      />
-    );
-  }
-  return (
-    <span className="brand-text font-display text-xl italic">
-      <span className="text-primary text-glow">EX</span> GAMING
-    </span>
-  );
+  return <img src={brandWordmark} alt="EX GAMING" width={1547} height={397} className="brand-wordmark" />;
 }
 
 function ProfileAvatar() {
@@ -109,7 +94,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
   if (path === "/auth" || (path === "/" && !userId)) return <div className="mx-auto min-h-dvh max-w-md pb-6">{children}</div>;
   if (path.startsWith("/admin")) return <div className="mx-auto min-h-dvh max-w-5xl">{children}</div>;
   const game = path === '/gaming/roata-norocului' ? 'lucky-wheel' : path === '/gaming/diamond-racing' || path.startsWith('/gaming/race-room/') ? 'diamond-racing' : path === '/gaming/piano-tiles' ? 'piano-tiles' : path === '/gaming/last-zone' ? 'last-zone' : path === '/gaming/combat-3d' ? 'combat-3d' : path === '/gaming/dame' ? 'russian-draughts' : null;
-  if (game) return <div className={game === 'lucky-wheel' ? 'mx-auto min-h-dvh max-w-md' : 'fixed inset-0 overflow-hidden'}><GameVisibilityGate game={game}>{children}</GameVisibilityGate></div>;
+  if (game) return <div className={game === 'lucky-wheel' ? 'theme-dark mx-auto min-h-dvh max-w-md bg-background' : 'theme-dark fixed inset-0 overflow-hidden bg-background'}><GameVisibilityGate game={game}>{children}</GameVisibilityGate></div>;
   if (path.startsWith("/mesaje") || path.startsWith("/kwchat/")) return <div className="chat-screen fixed inset-0 overflow-hidden">{children}</div>;
   if (path.startsWith("/turneu")) return <div className="mx-auto min-h-dvh max-w-md overflow-x-clip">{children}</div>;
   if (/^\/stiri\/(story|postare|comentarii)\//.test(path)) return <>{children}</>;

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, ImagePlus, Send, Smile } from 'lucide-react';
+import { ArrowUp, Camera, ImagePlus, Smile } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { createPortal } from 'react-dom';
 import { useI18n } from '@/lib/i18n';
@@ -13,10 +13,22 @@ export function useChatViewport() {
       document.documentElement.style.setProperty('--chat-top', `${viewport?.offsetTop ?? 0}px`);
     };
     resize();
+    // Some phones report the keyboard late or not at all: re-measure while it slides in and keep the field in view.
+    let timers: number[] = [];
+    const settle = (event: FocusEvent) => {
+      timers.forEach(clearTimeout);
+      const field = event.type === 'focusin' && event.target instanceof HTMLElement && event.target.matches('textarea, input') ? event.target : null;
+      timers = [60, 180, 350, 600].map((ms) => window.setTimeout(() => { resize(); if (ms === 350) field?.scrollIntoView({ block: 'nearest' }); }, ms));
+    };
+    document.addEventListener('focusin', settle);
+    document.addEventListener('focusout', settle);
     viewport?.addEventListener('resize', resize);
     viewport?.addEventListener('scroll', resize);
     window.addEventListener('resize', resize);
     return () => {
+      timers.forEach(clearTimeout);
+      document.removeEventListener('focusin', settle);
+      document.removeEventListener('focusout', settle);
       viewport?.removeEventListener('resize', resize);
       viewport?.removeEventListener('scroll', resize);
       window.removeEventListener('resize', resize);
@@ -57,7 +69,7 @@ export function ChatComposer({ value, onChange, onSend, onPhoto, uploadProgress,
       <textarea ref={input} rows={1} value={value} disabled={disabled} maxLength={maxLength} placeholder={ru ? 'Сообщение…' : 'Mesaj…'} aria-label={ru ? 'Сообщение' : 'Mesaj'} onChange={e => onChange(e.target.value)} onFocus={() => setEmoji(false)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); onSend(); } }} />
       {!value.trim() && onPhoto && <Button type="button" variant="ghost" size="icon" disabled={disabled} aria-label={ru ? 'Галерея' : 'Galerie'} onClick={() => file.current?.click()}><ImagePlus /></Button>}
       {!sendLabel && <Button type="button" variant="ghost" size="icon" disabled={disabled} aria-label="Emoji" aria-expanded={emoji} onClick={() => setEmoji(!emoji)}><Smile /></Button>}
-      {sendLabel ? <Button type="submit" disabled={disabled || !value.trim()} aria-label={ru ? 'Отправить' : 'Trimite'} className="chat-labeled-send">{sendLabel}</Button> : value.trim() && <Button type="submit" variant="ghost" size="icon" disabled={disabled} aria-label={ru ? 'Отправить' : 'Trimite'} className="text-primary"><Send /></Button>}
+      {sendLabel ? <Button type="submit" disabled={disabled || !value.trim()} aria-label={ru ? 'Отправить' : 'Trimite'} className="chat-labeled-send">{sendLabel}</Button> : value.trim() && <Button type="submit" variant="ghost" size="icon" disabled={disabled} aria-label={ru ? 'Отправить' : 'Trimite'} className="chat-send"><ArrowUp /></Button>}
     </form>
   </div>;
 }

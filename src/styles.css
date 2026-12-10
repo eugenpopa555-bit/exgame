@@ -127,32 +127,33 @@
   --winter-surface: linear-gradient(145deg, oklch(0.33 0.08 232 / 94%), oklch(0.2 0.05 250 / 96%) 65%, oklch(0.26 0.07 235 / 96%));
   --winter-card-shadow: inset 0 0 18px oklch(0.8 0.1 225 / 16%), 0 9px 18px oklch(0.05 0.02 240 / 65%), 0 0 10px oklch(0.78 0.13 225 / 18%);
   --radius: 0.9rem;
-  --background: oklch(0.14 0.03 285);
-  --foreground: oklch(0.97 0.01 290);
-  --card: oklch(0.2 0.045 288);
-  --card-foreground: oklch(0.97 0.01 290);
-  --popover: oklch(0.2 0.045 288);
-  --popover-foreground: oklch(0.97 0.01 290);
+  --glass-surface: var(--card);
+  --background: oklch(0.975 0.003 285);
+  --foreground: oklch(0.19 0.02 285);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.19 0.02 285);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.19 0.02 285);
   --primary: oklch(0.6 0.26 300);
   --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.7 0.15 250);
-  --secondary-foreground: oklch(0.14 0.03 285);
-  --muted: oklch(0.24 0.04 288);
-  --muted-foreground: oklch(0.7 0.04 290);
-  --accent: oklch(0.28 0.08 295);
-  --accent-foreground: oklch(0.97 0.01 290);
+  --secondary: oklch(0.55 0.17 250);
+  --secondary-foreground: oklch(1 0 0);
+  --muted: oklch(0.94 0.004 285);
+  --muted-foreground: oklch(0.48 0.02 285);
+  --accent: oklch(0.94 0.03 295);
+  --accent-foreground: oklch(0.19 0.02 285);
   --destructive: oklch(0.63 0.22 25);
   --destructive-foreground: oklch(0.99 0 0);
-  --border: oklch(0.32 0.07 295 / 60%);
-  --input: oklch(0.3 0.06 292);
+  --border: oklch(0.89 0.006 285);
+  --input: oklch(0.86 0.008 285);
   --ring: oklch(0.6 0.26 300);
-  --gold: oklch(0.85 0.13 85);
+  --gold: oklch(0.62 0.14 75);
   --silver: oklch(0.86 0.02 260);
   --bronze: oklch(0.68 0.11 55);
   --brand-red: oklch(0.6 0.22 25);
   --tg-blue: oklch(0.66 0.15 237);
   --tg-blue-deep: oklch(0.56 0.16 245);
-  --glow: 0 0 18px oklch(0.6 0.26 300 / 55%);
+  --glow: 0 6px 18px oklch(0.6 0.26 300 / 22%);
   --ff-id-paper: oklch(0.95 0.006 90);
   --sensi-night: oklch(0.12 0.02 290);
   --sensi-void: oklch(0.05 0.005 290);
@@ -184,8 +185,8 @@
   --game-search-edge: oklch(0.83 0.025 180 / 55%);
   --game-search-ink: oklch(0.96 0.015 100);
   --game-search-shadow: oklch(0.12 0.025 285 / 90%);
-  --ranking-surface: linear-gradient(180deg, oklch(0.19 0.035 260 / 96%), var(--background));
-  --ranking-shade: linear-gradient(180deg, var(--background) 0%, transparent 25%, oklch(0.14 0.03 285 / 35%) 65%, var(--background) 100%);
+  --ranking-surface: linear-gradient(180deg, oklch(0.95 0.02 260), var(--background));
+  --ranking-shade: linear-gradient(180deg, var(--background) 0%, transparent 25%, oklch(0.975 0.003 285 / 35%) 65%, var(--background) 100%);
   --ranking-dock: linear-gradient(120deg, var(--secondary), var(--primary));
   --ranking-shadow: 0 0 15px oklch(0.65 0.2 285 / 30%);
   --chart-1: oklch(0.6 0.26 300);
@@ -193,14 +194,44 @@
   --chart-3: oklch(0.85 0.13 85);
   --chart-4: oklch(0.6 0.22 25);
   --chart-5: oklch(0.7 0.04 290);
-  --sidebar: oklch(0.18 0.04 288);
-  --sidebar-foreground: oklch(0.97 0.01 290);
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.19 0.02 285);
   --sidebar-primary: oklch(0.6 0.26 300);
   --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: oklch(0.94 0.03 295);
+  --sidebar-accent-foreground: oklch(0.19 0.02 285);
+  --sidebar-border: oklch(0.89 0.006 285);
+  --sidebar-ring: oklch(0.6 0.26 300);
+}
+
+/* The earlier dark look: kept for games, calls, full-screen media and the optional winter mode. */
+.theme-dark, .winter-app, .app-loading, .exg-call-screen, .sensi-page, .social-fullscreen {
+  --background: oklch(0.14 0.03 285);
+  --foreground: oklch(0.97 0.01 290);
+  --card: oklch(0.2 0.045 288);
+  --card-foreground: oklch(0.97 0.01 290);
+  --popover: oklch(0.2 0.045 288);
+  --popover-foreground: oklch(0.97 0.01 290);
+  --secondary: oklch(0.7 0.15 250);
+  --secondary-foreground: oklch(0.14 0.03 285);
+  --muted: oklch(0.24 0.04 288);
+  --muted-foreground: oklch(0.7 0.04 290);
+  --accent: oklch(0.28 0.08 295);
+  --accent-foreground: oklch(0.97 0.01 290);
+  --border: oklch(0.32 0.07 295 / 60%);
+  --input: oklch(0.3 0.06 292);
+  --gold: oklch(0.85 0.13 85);
+  --ranking-surface: linear-gradient(180deg, oklch(0.19 0.035 260 / 96%), var(--background));
+  --ranking-shade: linear-gradient(180deg, var(--background) 0%, transparent 25%, oklch(0.14 0.03 285 / 35%) 65%, var(--background) 100%);
+  --sidebar: oklch(0.18 0.04 288);
+  --sidebar-foreground: oklch(0.97 0.01 290);
   --sidebar-accent: oklch(0.28 0.08 295);
   --sidebar-accent-foreground: oklch(0.97 0.01 290);
   --sidebar-border: oklch(0.32 0.07 295 / 60%);
-  --sidebar-ring: oklch(0.6 0.26 300);
+  --glow: 0 0 18px oklch(0.6 0.26 300 / 55%);
+  --glass-surface: linear-gradient(180deg, oklch(0.22 0.06 292 / 85%), oklch(0.17 0.04 288 / 85%));
+  --soft-shadow: 0 10px 28px oklch(0 0 0 / 28%);
+  color: var(--foreground);
 }
 
 .app-loading { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; background: var(--background); color: var(--foreground); isolation: isolate; }
@@ -314,7 +345,7 @@
   body {
     font-family: var(--font-sans);
     background:
-      radial-gradient(120% 60% at 50% -10%, oklch(0.3 0.15 298 / 55%), transparent 60%),
+      radial-gradient(120% 50% at 50% -10%, color-mix(in oklch, var(--primary) 9%, transparent), transparent 60%),
       var(--color-background);
     min-height: 100dvh;
   }
@@ -322,9 +353,10 @@
 }
 
 @utility glass-card {
-  background: linear-gradient(180deg, oklch(0.22 0.06 292 / 85%), oklch(0.17 0.04 288 / 85%));
+  background: var(--glass-surface);
   border: 1px solid var(--color-border);
-  border-radius: calc(var(--radius) + 2px);
+  border-radius: 24px;
+  box-shadow: var(--soft-shadow);
 }
 @utility text-glow { text-shadow: 0 0 14px oklch(0.6 0.26 300 / 70%); }
 @utility nav-bar {
@@ -522,29 +554,17 @@
 @media (prefers-reduced-motion: reduce) { :where(.winter-app) .winter-snow-cap, :where(.winter-app) .winter-product::after { animation: none; } }
 
 /* Gaming catalog: square covers stay primary; ornaments never intercept taps. */
-.game-catalog { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; }
-.game-card { position: relative; isolation: isolate; min-width: 0; width: min(100%, 350px); justify-self: center; padding: 16px 16px 20px; border: 1px solid var(--border); background: var(--card); }
-.game-card:only-child { grid-column: 1 / -1; justify-self: center; }
-.game-card-cover { position: relative; display: block; aspect-ratio: 1; overflow: hidden; background: var(--background); }
-.game-card-cover > img { width: 100%; height: 100%; object-fit: cover; transition: transform .25s ease; }
-.game-card-cover:hover > img { transform: scale(1.025); }
+.game-catalog { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 14px; align-items: start; }
+.game-tile { display: grid; gap: 8px; min-width: 0; animation: soft-in .45s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 55ms); -webkit-tap-highlight-color: transparent; }
+.game-tile-cover { position: relative; display: block; aspect-ratio: 1; overflow: hidden; border-radius: 24px; background: var(--muted); box-shadow: 0 8px 18px oklch(0.2 0.03 285 / 18%); transition: transform .15s ease; }
+.game-tile:active .game-tile-cover { transform: scale(.95); }
+.game-tile-cover > img { width: 100%; height: 100%; object-fit: cover; }
 .game-card-neutral { display: grid; place-items: center; width: 100%; height: 100%; color: var(--primary); background: var(--muted); }
 .game-card-neutral svg { width: 42%; height: 42%; }
-.game-card-title { margin-top: 14px; text-align: center; font-family: var(--font-display); font-size: 16px; line-height: 1.25; color: var(--foreground); }
-.game-card-detail { min-height: 34px; margin: 8px 0 12px; text-align: center; font-size: 13px; line-height: 1.5; color: var(--muted-foreground); }
-.game-card-community { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; margin-bottom: 26px; }
-.game-card-count { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; font-weight: 600; line-height: 1.5; color: var(--secondary); overflow-wrap: anywhere; }
+.game-tile-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-align: center; font-size: 12px; font-weight: 700; line-height: 1.25; color: var(--foreground); overflow-wrap: anywhere; }
+.game-tile-count { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 11px; line-height: 1; color: var(--muted-foreground); }
 .game-share { position: relative; isolation: isolate; flex: 0 0 48px; width: 48px; height: 48px; border-radius: 6px; }
 .game-share > svg { width: 21px; height: 21px; position: relative; z-index: 1; }
-:where(.winter-app) .game-share, :where(.winter-app) .game-share:hover { border: 1px solid var(--winter-snow); background: var(--wheel-crystal); color: var(--winter-deep); box-shadow: var(--wheel-shadow); }
-:where(.winter-app) .game-share::before { content: ""; position: absolute; inset: -4px; background: url("./assets/winter-auth-smooth-rim.png") center / 100% 100% no-repeat; pointer-events: none; }
-:where(.winter-app) .game-share::after { content: ""; position: absolute; top: -9px; left: -3px; width: calc(100% + 6px); height: 22px; background: url("./assets/winter-snow-cap.png") center / 100% 100% no-repeat; pointer-events: none; }
-.game-play, .game-play:hover { position: relative; width: 100%; min-width: 0; height: 48px; overflow: visible; border: 1px solid var(--primary); border-radius: 5px; background: var(--primary); color: var(--primary-foreground); font-family: var(--font-display); font-size: 18px; }
-.game-play > img { position: absolute; top: -14px; left: -5px; width: calc(100% + 10px); max-width: none; height: 36px; pointer-events: none; }
-:where(.winter-app) .game-card { border-color: transparent; background: var(--winter-panel-surface); }
-:where(.winter-app) .game-card-title { color: var(--winter-snow); text-shadow: 0 0 10px color-mix(in oklab, var(--winter-ice) 30%, transparent); }
-:where(.winter-app) .game-play, :where(.winter-app) .game-play:hover { border: 2px solid var(--winter-snow); background: var(--wheel-crystal); color: var(--winter-deep); box-shadow: var(--wheel-shadow); }
-@media (max-width: 350px) { .game-card:only-child { width: min(100%, 265px); } .game-card-title { font-size: 14px; } }
 .game-card-detail { text-wrap: balance; }
 @media (prefers-reduced-motion: reduce) { .game-card-cover > img { transition: none; } .game-card-cover:hover > img { transform: none; } }
 
@@ -742,7 +762,7 @@ body:not(.winter-app) .lucky-start { background: var(--primary); color: var(--pr
 }
 
 /* Crystal ice wordmark used as the brand mark in winter mode */
-.brand-wordmark { display: block; width: auto; height: 30px; filter: drop-shadow(0 2px 4px rgb(0 0 0 / .55)); }
+.brand-wordmark { display: block; width: auto; height: 30px; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .3)); }
 :where(.winter-app) .winter-header .brand-wordmark { height: 32px; }
 
 /* Catalog guidance highlights only the real snowflake control above a blocking shade. */
@@ -823,7 +843,10 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 /* Native keyboard stays below the shared composer on Safari and Android. */
 .chat-screen { top: var(--chat-top, 0px); bottom: auto; height: var(--chat-height, 100dvh); }
 .chat-composer-wrap { flex-shrink: 0; padding: 8px 10px max(8px, env(safe-area-inset-bottom)); background: var(--background); }
-.chat-composer { display:flex; align-items:center; gap:4px; min-height:52px; padding:4px 6px; border-radius:999px; background:var(--muted); }
+.chat-composer { display:flex; align-items:flex-end; gap:2px; min-height:54px; padding:6px 7px; border-radius:28px; background:var(--card); border:1px solid var(--border); box-shadow:var(--soft-shadow); }
+.chat-composer .chat-send, .chat-composer .chat-send:hover { width:40px; height:40px; border-radius:999px; background:var(--soft-action); color:var(--soft-action-foreground); }
+.chat-composer .chat-send svg { width:22px; height:22px; stroke-width:2.4; }
+.chat-composer .chat-camera, .chat-composer .chat-camera:hover { background:var(--muted); color:var(--foreground); }
 .chat-composer textarea { flex:1; min-width:0; min-height:40px; max-height:112px; resize:none; background:transparent; color:var(--foreground); padding:9px 6px; font-size:16px; line-height:22px; outline:none; }
 .chat-composer textarea::placeholder { color:var(--muted-foreground); }
 .chat-composer .chat-camera { border-radius:50%; flex-shrink:0; }
@@ -1533,9 +1556,9 @@ html[data-keyboard] .app-nav { display: none; }
 /* Soft pill surfaces (Home header and bottom menu, notices, player search, KW pages): rounded glass, no seasonal frames. */
 :root {
   --soft-surface: oklch(1 0 0);
-  --soft-raise: oklch(0.91 0 0);
+  --soft-raise: oklch(0.92 0 0);
   --soft-line: oklch(0.9 0 0);
-  --soft-shadow: 0 10px 28px oklch(0 0 0 / 28%);
+  --soft-shadow: 0 6px 22px oklch(0.2 0.03 285 / 10%);
   --soft-action: oklch(0.72 0.15 245);
   --soft-action-foreground: oklch(1 0 0);
 }
@@ -1564,7 +1587,7 @@ html[data-keyboard] .app-nav { display: none; }
 .soft-card { border-radius: 28px; background: var(--soft-surface); border: 1px solid var(--soft-line); box-shadow: var(--soft-shadow); }
 .soft-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 16px; padding: 18px 20px; }
 .soft-row-icon { font-size: 30px; line-height: 1; }
-.soft-sheet { border-radius: 32px; background: var(--background); border: 1px solid var(--soft-line); box-shadow: 0 24px 60px oklch(0 0 0 / 55%); animation: soft-in .45s cubic-bezier(.2,.8,.2,1) both; }
+.soft-sheet { border-radius: 32px; background: var(--background); border: 1px solid var(--soft-line); box-shadow: 0 24px 60px oklch(0.2 0.03 285 / 22%); animation: soft-in .45s cubic-bezier(.2,.8,.2,1) both; }
 .soft-composer { display: grid; gap: 6px; padding: 14px 14px 12px 20px; border-radius: 30px; background: var(--soft-surface); border: 1px solid var(--soft-line); box-shadow: var(--soft-shadow); }
 .soft-composer-input { width: 100%; min-width: 0; min-height: 40px; resize: none; appearance: none; border: 0 !important; border-radius: 0; box-shadow: none !important; background: transparent !important; color: var(--foreground); font-size: 16px; line-height: 24px; outline: none; }
 .soft-composer-input::placeholder { color: var(--muted-foreground); }

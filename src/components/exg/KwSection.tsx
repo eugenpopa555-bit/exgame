@@ -127,7 +127,7 @@ export function KwSection() {
 
   return (
     <>
-    <section className="kw-normal soft-in relative overflow-hidden rounded-[28px] border border-border bg-card" style={{ ["--i" as string]: 1 }}>
+    <section className="kw-normal theme-dark soft-in relative overflow-hidden rounded-[28px] border border-border bg-card" style={{ ["--i" as string]: 1 }}>
       <img src={kwBg} alt="" loading="lazy" width={1280} height={720} className="absolute inset-0 h-full w-full object-cover" />
       <div className="absolute inset-0 bg-gradient-to-b from-background/60 via-background/75 to-background/90" />
       <div className="relative space-y-4 px-6 py-8">

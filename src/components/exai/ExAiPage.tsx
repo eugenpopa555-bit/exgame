@@ -120,7 +120,6 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
     return () => { alive = false; };
   }, [threadId, userId, go, ru]);
 
-  useEffect(() => { if (!side && !viewer && view === 'chat') field.current?.focus({ preventScroll: true }); }, [threadId, side, viewer, view]);
   useEffect(() => () => abort.current?.abort(), []);
 
   const addFiles = useCallback(async (list: File[]) => {

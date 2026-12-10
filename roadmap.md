@@ -1,3 +1,6 @@
+# White rounded style everywhere (Dec 10)
+- [x] Whole app on white with rounded soft surfaces; winter mode set to Normal (hatted wordmark kept); games, FF SENSI, calls and full-screen video stay dark; back buttons round white; games page is a three-per-row tile grid; chat composer white with blue up-arrow send; EX AI no longer opens the keyboard on entry; composer re-measures on focus. Checked signed in at 430×932 with a temporary clanless player: Home, Jocuri, Turneu, Mesaje, Clanuri, Profil, Notificări, Magazin, EX AI, KW pages, Muzică, FF SENSI, wheel, settings, search. Not checked: an open private/clan conversation, the keyboard on a real phone, Admin.
+
 # Soft pill Home redesign (Dec 10)
 - [x] Header, bell, settings, bottom menu, prize text, Important notice and player search restyled without winter frames; KW request and KW search moved to their own pages with scan button. Signed-in 430×932 check with a temporary clanless player: Home, search window, KW search scan/result and KW request page open with no page errors.
 - [x] Owner chose white surfaces (menu, search, cards) on the dark page.

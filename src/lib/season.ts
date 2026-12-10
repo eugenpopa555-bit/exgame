@@ -1,5 +1,6 @@
 export function winterEnabled(settings: { winter_enabled?: boolean } | null | undefined) {
-  return settings?.winter_enabled !== false;
+  // Off until the saved setting says otherwise, so the plain look never flashes winter while loading.
+  return settings?.winter_enabled === true;
 }
 
 export function seasonInput(input: { enabled: boolean }) {

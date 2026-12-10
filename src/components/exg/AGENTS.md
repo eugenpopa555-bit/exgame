@@ -44,3 +44,6 @@
 ## Soft surfaces
 - Header, bottom menu, player search, Home notice and the KW request/search pages use the `soft-*` classes and tokens in styles.css, never the winter frame classes; entrances are CSS-only (`soft-in` with `--i` stagger). Why: seasonal selectors must not re-frame them and late-loaded rows must not stay hidden.
 - KW state for Home and the KW pages comes from `useKw` and `KwOpenCard` in KwSection.tsx; why: one accept/chat path for every list of open requests.
+
+## Light theme
+- `:root` holds the light tokens; the earlier dark tokens live in one block applied by `.theme-dark` (games, KW banner, calls, boot screen, FF SENSI, full-screen social) and by `.winter-app`, and winter stays off until the saved setting enables it; why: dark-designed scenes keep their contrast and re-enabling winter restores the whole old look without a flash on load.
