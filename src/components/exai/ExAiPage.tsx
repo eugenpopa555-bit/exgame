@@ -13,7 +13,7 @@ import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { prepareImage, uploadImage, useSignedUrl } from '@/lib/storage';
 import { useChatViewport } from '@/components/exg/ChatComposer';
-import { aiActions, aiPlatform, aiVideos, AI_FALLBACK_IDEAS, AI_ATTACH_MAX, AI_BUCKET, AI_ERRORS, AI_FILE_MAX, AI_TEXT_MAX, fileType, parseAttachments, readEvents, type AiAttachment, type AiMessage, type AiThread } from '@/lib/ex-ai';
+import { aiActions, aiPlatform, aiShownBody, aiVideos, AI_FALLBACK_IDEAS, AI_ATTACH_MAX, AI_BUCKET, AI_ERRORS, AI_FILE_MAX, AI_TEXT_MAX, fileType, parseAttachments, readEvents, type AiAttachment, type AiMessage, type AiThread } from '@/lib/ex-ai';
 import { AiThreadMenu } from './AiThreadMenu';
 import { visibleAiThreads } from '@/lib/ex-ai';
 import face from '@/assets/ex-ai-logo.webp.asset.json';
@@ -27,7 +27,8 @@ function BrandMark({ platform, app }: { platform: string; app: boolean }) {
 
 /** One-tap buttons for the platform and app links an answer contains. */
 function AiShortcuts({ body, ru }: { body: string; ru: boolean }) {
-  const actions = useMemo(() => aiActions(body, ru), [body, ru]);
+  // A video already playable in the chat gets no second button.
+  const actions = useMemo(() => aiActions(body, ru).filter((action) => action.kind === 'app' || !aiVideos(action.target).length), [body, ru]);
   if (!actions.length) return null;
   const open = ru ? 'Открыть' : 'Deschide';
   return <div className="exai-actions-row" role="group" aria-label={ru ? 'Быстрые переходы' : 'Deschidere rapidă'}>
@@ -63,7 +64,6 @@ function AiVideos({ body, ru }: { body: string; ru: boolean }) {
       : <button key={id} type="button" className="exai-video" onClick={() => setPlaying(id)} aria-label={ru ? 'Смотреть видео здесь' : 'Vezi videoclipul aici'}>
         <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" loading="lazy" width={480} height={360} />
         <span className="exai-video-play" aria-hidden="true"><Play /></span>
-        <span className="exai-video-tag" aria-hidden="true"><svg viewBox="0 0 24 24"><path d={siYoutube.path} fill="currentColor" /></svg>YouTube</span>
       </button>)}
   </div>;
 }
@@ -323,7 +323,7 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
         {messages.map((message) => <Message key={message.id} from={message.role}>
           {message.attachments.some((f) => f.kind === 'image') && <div className="exai-images">{message.attachments.filter((f) => f.kind === 'image').map((file) => <AiImage key={file.path} file={file} onOpen={setViewer} label={ru ? 'Открыть изображение' : 'Deschide imaginea'} />)}</div>}
           {message.attachments.filter((f) => f.kind === 'file').map((file) => <span key={file.path} className="exai-file"><FileText />{file.name}</span>)}
-          {message.body && <MessageContent>{message.role === 'assistant' ? <MessageResponse components={AI_MARKDOWN}>{message.body}</MessageResponse> : <span className="whitespace-pre-wrap break-words">{message.body}</span>}</MessageContent>}
+          {message.body && <MessageContent>{message.role === 'assistant' ? <MessageResponse components={AI_MARKDOWN}>{aiShownBody(message.body)}</MessageResponse> : <span className="whitespace-pre-wrap break-words">{message.body}</span>}</MessageContent>}
           {message.role === 'assistant' && !(busy && message === messages.at(-1)) && <><AiVideos body={message.body} ru={ru} /><AiShortcuts body={message.body} ru={ru} /></>}
         </Message>)}
         {status === 'submitted' && <Message from="assistant"><Shimmer className="exai-thinking">{ru ? 'Думаю…' : 'Mă gândesc…'}</Shimmer></Message>}

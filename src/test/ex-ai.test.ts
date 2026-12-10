@@ -99,4 +99,11 @@ describe('EX AI one-tap shortcuts', () => {
     expect(aiPlatform('https://instagram.com.evil.io/a')).toBeNull();
     expect(aiPlatform('javascript:alert(1)')).toBeNull();
   });
+  it('shows a played video once: no site-name citation, no link-only line, no second button', async () => {
+    const { aiShownBody, aiActions, aiVideos } = await import('@/lib/ex-ai');
+    const body = 'Am găsit un video de la **I GAMERS BD**. ([youtube.com](https://www.youtube.com/watch?v=KN0UVY1VJBo))\n\n[Vezi videoclipul pe YouTube](https://www.youtube.com/watch?v=KN0UVY1VJBo)\n\n[Canalul](https://www.youtube.com/@igamersbd)';
+    expect(aiShownBody(body)).toBe('Am găsit un video de la **I GAMERS BD**.\n\n[Canalul](https://www.youtube.com/@igamersbd)');
+    expect(aiVideos(body)).toEqual(['KN0UVY1VJBo']);
+    expect(aiActions(body).filter((a) => !aiVideos(a.target).length).map((a) => a.target)).toEqual(['https://www.youtube.com/@igamersbd']);
+  });
 });

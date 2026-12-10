@@ -1532,8 +1532,6 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 .exai-video img, .exai-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover; }
 .exai-video-play { position: absolute; inset: 0; margin: auto; display: grid; place-items: center; width: 58px; height: 58px; border-radius: 9999px; background: #ff0033; color: #fff; box-shadow: 0 6px 20px rgb(0 0 0 / .35); }
 .exai-video-play svg { width: 26px; height: 26px; fill: currentColor; translate: 2px 0; }
-.exai-video-tag { position: absolute; left: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 9999px; background: rgb(0 0 0 / .65); color: #fff; font-size: 12px; font-weight: 600; }
-.exai-video-tag svg { width: 14px; height: 14px; color: #ff0033; }
 button.exai-video:active { scale: .98; }
 button.exai-video:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .exai-go { animation: none; transition: none; } }

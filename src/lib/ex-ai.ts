@@ -146,6 +146,14 @@ export function aiVideos(body: string): string[] {
   return ids;
 }
 
+/** Answer text as shown: without bare site-name citations and without lines that only repeat a video already played below. */
+export function aiShownBody(body: string): string {
+  return body
+    .replace(/[ \t]*\(\s*\[[\w-]+(?:\.[\w-]+)+\]\(https:\/\/[^\s)]{1,600}\)\s*\)/g, '')
+    .replace(/^[ \t]*(?:[-*•][ \t]+)?\[[^\]\n]{1,120}\]\((https:\/\/[^\s)]{1,600})\)[ \t]*\n?/gm, (line, address: string) => aiVideos(address).length ? '' : line)
+    .replace(/\n{3,}/g, '\n\n').trim();
+}
+
 /** Finds up to three safe shortcuts among the links of an answer; only https addresses qualify. */
 export function aiActions(body: string, ru = false): AiAction[] {
   const out: AiAction[] = [];
