@@ -1498,7 +1498,7 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 .is-user .exai-file { margin-left: auto; }
 .exai-file svg { flex: none; width: 18px; height: 18px; }
 .exai-down { bottom: 10px; background: var(--card); color: var(--foreground); box-shadow: var(--exai-shadow); }
-.exai-composer { flex: none; position: relative; width: 100%; max-width: 720px; margin: 0 auto; padding: 6px 14px calc(env(safe-area-inset-bottom) + 12px); }
+.exai-composer { flex: none; position: relative; width: 100%; max-width: 720px; margin: 0 auto; padding: 6px 14px calc(env(safe-area-inset-bottom) + 24px); }
 .exai-form [data-slot="input-group"] { min-height: 56px; border-radius: 28px; border: 1px solid var(--border); background: var(--card); box-shadow: var(--exai-shadow); overflow: hidden; transition: border-radius .18s ease; }
 .exai-form [data-slot="input-group"]:has(:focus-visible) { box-shadow: var(--exai-shadow); border-color: var(--border); }
 .exai-field { min-height: 52px; max-height: 168px; padding: 16px 20px 4px; font-size: 17px; line-height: 1.4; color: var(--foreground); }
