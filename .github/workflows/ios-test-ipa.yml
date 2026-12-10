@@ -1,0 +1,85 @@
+name: Build iPhone test app (unsigned IPA)
+
+# Manual build: Actions → „Build iPhone test app (unsigned IPA)" → Run workflow.
+# Produces EX-GAMING.ipa, an UNSIGNED iPhone shell that opens https://exgame.app.
+# No secrets are needed and nothing is published. The file must be signed on
+# install (Sideloadly / AltStore with the owner's own Apple ID); it cannot be
+# installed by opening it on the phone and it is not an App Store build.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Create the iPhone shell
+        run: |
+          set -euo pipefail
+          SHELL_DIR="$RUNNER_TEMP/ios-shell"
+          mkdir -p "$SHELL_DIR/www"
+          cd "$SHELL_DIR"
+          cat > package.json <<'JSON'
+          { "name": "ex-gaming-ios", "version": "1.0.0", "private": true }
+          JSON
+          cat > capacitor.config.json <<'JSON'
+          {
+            "appId": "app.exgame.ios",
+            "appName": "EX GAMING",
+            "webDir": "www",
+            "server": { "url": "https://exgame.app", "cleartext": false },
+            "ios": { "contentInset": "never", "allowsLinkPreview": false }
+          }
+          JSON
+          echo '<!doctype html><meta charset="utf-8"><title>EX GAMING</title>' > www/index.html
+          npm install --no-audit --no-fund @capacitor/core@7.4.3 @capacitor/ios@7.4.3 @capacitor/app@7.0.2 @capacitor/browser@7.0.3
+          npm install --no-audit --no-fund -D @capacitor/cli@7.4.3
+          npx cap add ios
+
+          # App icon from the site's own icon (1024 px, as Xcode expects).
+          ICON="ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png"
+          if [ -f "$GITHUB_WORKSPACE/public/icon-512.png" ] && [ -f "$ICON" ]; then
+            sips -s format png -z 1024 1024 "$GITHUB_WORKSPACE/public/icon-512.png" --out "$ICON"
+          fi
+
+          # Permission texts for chat photos, camera and voice calls.
+          PLIST="ios/App/App/Info.plist"
+          add() { /usr/libexec/PlistBuddy -c "Add :$1 string $2" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :$1 $2" "$PLIST"; }
+          add NSCameraUsageDescription "EX GAMING foloseste camera pentru poze si video in chat."
+          add NSMicrophoneUsageDescription "EX GAMING foloseste microfonul pentru apeluri si video."
+          add NSPhotoLibraryUsageDescription "EX GAMING deschide pozele pe care le alegi pentru chat si profil."
+          add NSPhotoLibraryAddUsageDescription "EX GAMING salveaza pozele pe care alegi sa le pastrezi."
+
+          npx cap sync ios
+
+      - name: Build without signing
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/ios-shell/ios/App"
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos \
+            -derivedDataPath "$RUNNER_TEMP/build" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tail -n 40
+          APP="$RUNNER_TEMP/build/Build/Products/Release-iphoneos/App.app"
+          test -d "$APP" || { echo "::error::Aplicatia nu a fost construita."; exit 1; }
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/"
+          cd "$RUNNER_TEMP/ipa"
+          zip -qry EX-GAMING.ipa Payload
+          ls -lh EX-GAMING.ipa
+
+      - name: Upload the IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: EX-GAMING-iPhone-test
+          path: ${{ runner.temp }}/ipa/EX-GAMING.ipa
+          if-no-files-found: error

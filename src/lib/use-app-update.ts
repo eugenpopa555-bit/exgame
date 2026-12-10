@@ -11,7 +11,8 @@ export function useAppUpdate() {
     refetchOnWindowFocus: true,
     retry: false,
     queryFn: async () => {
-      const native = Capacitor.isNativePlatform();
+      // The Admin feed describes Android builds only; an iPhone shell must never be told to install an APK.
+      const native = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
       const [info, uploaded] = await Promise.all([
         native ? App.getInfo().catch(() => null) : Promise.resolve(null),
         fetchUpdateFeed(SITE_FEED_URL),
