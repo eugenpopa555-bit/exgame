@@ -93,7 +93,7 @@ export function DmInbox({ archived = false }: { archived?: boolean }) {
   const ru = lang === 'ru';
   return (<>
     {(q.isError || prefs.isError) && <ReadFailure onRetry={() => Promise.all([q.refetch(), prefs.refetch()])}/>}
-    <ul className="space-y-2 p-3">
+    <ul className="soft-dim m-3 space-y-2 empty:hidden">
       {list.map((r) => (
         <li key={r.peer_id} className="ff-search-result">
             <PlayerSquareRow
