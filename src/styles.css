@@ -847,15 +847,23 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 
 /* Native keyboard stays below the shared composer on Safari and Android. */
 .chat-screen { top: var(--chat-top, 0px); bottom: auto; height: var(--chat-height, 100dvh); }
-.chat-composer-wrap { flex-shrink: 0; padding: 8px 10px max(8px, env(safe-area-inset-bottom)); background: var(--background); }
-.chat-composer { display:flex; align-items:flex-end; gap:2px; min-height:54px; padding:6px 7px; border-radius:28px; background:var(--card); border:1px solid var(--border); box-shadow:var(--soft-shadow); }
-.chat-composer .chat-send, .chat-composer .chat-send:hover { width:40px; height:40px; border-radius:999px; background:var(--soft-action); color:var(--soft-action-foreground); }
-.chat-composer .chat-send svg { width:22px; height:22px; stroke-width:2.4; }
-.chat-composer .chat-camera, .chat-composer .chat-camera:hover { background:var(--muted); color:var(--foreground); }
-.chat-composer textarea { flex:1; min-width:0; min-height:40px; max-height:112px; resize:none; background:transparent; color:var(--foreground); padding:9px 6px; font-size:16px; line-height:22px; outline:none; }
+/* Shared chat composer: the same resting pill as EX AI (plus on the left, hint centred, blue arrow once there is text), lifted off the screen edge. */
+.chat-composer-wrap { position:relative; flex-shrink:0; padding:6px 14px calc(env(safe-area-inset-bottom) + 18px); background:var(--background); }
+.chat-composer { display:flex; align-items:flex-end; gap:2px; min-height:56px; padding:6px 7px; border-radius:28px; background:var(--card); border:1px solid var(--border); box-shadow:var(--soft-shadow); }
+.chat-composer .chat-send, .chat-composer .chat-send:hover { width:42px; height:42px; border-radius:999px; background:var(--soft-action); color:var(--soft-action-foreground); }
+.chat-composer .chat-send svg { width:24px; height:24px; stroke-width:2.4; }
+.chat-composer .chat-plus { width:42px; height:42px; border-radius:999px; color:var(--foreground); }
+.chat-composer .chat-plus svg { width:28px; height:28px; stroke-width:1.75; }
+.chat-composer textarea { flex:1; min-width:0; min-height:42px; max-height:112px; resize:none; background:transparent; color:var(--foreground); padding:10px 6px; font-size:17px; line-height:22px; outline:none; }
+.chat-composer[data-open="false"] textarea:not(:focus) { text-align:center; }
 .chat-composer textarea::placeholder { color:var(--muted-foreground); }
-.chat-composer .chat-camera { border-radius:50%; flex-shrink:0; }
 .chat-composer button { flex-shrink:0; }
+.chat-menu-shade { position:fixed; inset:0; z-index:1; background:transparent; }
+.chat-menu { position:absolute; z-index:2; left:14px; bottom:calc(100% - 2px); width:min(280px, 76%); padding:12px 10px; border-radius:30px; border:1px solid var(--border); background:var(--card); color:var(--card-foreground); box-shadow:var(--soft-shadow); animation:exai-pop .16s ease-out; transform-origin:bottom left; }
+.chat-menu button { width:100%; display:flex; align-items:center; gap:14px; padding:8px 10px; border-radius:20px; font-size:18px; text-align:left; color:inherit; }
+.chat-menu button:active { background:var(--muted); }
+.chat-menu button span { flex:none; display:grid; place-items:center; width:44px; height:44px; border-radius:999px; background:var(--muted); }
+.chat-menu button svg { width:22px; height:22px; }
 .kw-normal::before, .kw-normal::after { display:none; }
 
 /* Portrait media: crop to 4:5 in the feed, edge-to-edge full screen when opened (Instagram-style). */

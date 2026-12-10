@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUp, Camera, ImagePlus, Smile } from 'lucide-react';
+import { ArrowUp, Camera, Image as ImageIcon, Plus, Smile } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { createPortal } from 'react-dom';
 import { useI18n } from '@/lib/i18n';
@@ -50,6 +50,7 @@ export function ChatComposer({ value, onChange, onSend, onPhoto, uploadProgress,
   const file = useRef<HTMLInputElement>(null);
   const camera = useRef<HTMLInputElement>(null);
   const [emoji, setEmoji] = useState(false);
+  const [menu, setMenu] = useState(false);
   useChatViewport();
   useEffect(() => {
     const field = input.current;
@@ -60,15 +61,21 @@ export function ChatComposer({ value, onChange, onSend, onPhoto, uploadProgress,
   return <div className="chat-composer-wrap">
     {uploadProgress != null && createPortal(<div className="fixed inset-0 z-[200] grid place-items-center bg-background/90" role="status" aria-live="polite"><div role="progressbar" aria-label={ru ? 'Загрузка фото' : 'Încărcare poză'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={uploadProgress} className="relative grid h-28 w-28 place-items-center"><svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" strokeWidth="5" className="text-muted"/><circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" strokeWidth="5" strokeDasharray="276.46" strokeDashoffset={276.46 * (1 - uploadProgress / 100)} className="text-primary"/></svg><strong className="text-xl">{uploadProgress}%</strong></div></div>, document.body)}
     {emoji && <div className="flex flex-wrap gap-1 pb-2">{['😀','😂','❤️','👍','🔥','🤝','💎','🎮'].map(e => <Button key={e} variant="ghost" size="icon" type="button" onClick={() => { onChange(value + e); input.current?.focus(); }}>{e}</Button>)}</div>}
-    <form className="chat-composer" onSubmit={e => { e.preventDefault(); onSend(); }}>
+    {menu && onPhoto && <>
+      <button type="button" className="chat-menu-shade" aria-label={ru ? 'Закрыть меню' : 'Închide meniul'} onClick={() => setMenu(false)} />
+      <div className="chat-menu" role="menu">
+        <button type="button" role="menuitem" onClick={() => { setMenu(false); camera.current?.click(); }}><span><Camera /></span>{ru ? 'Камера' : 'Cameră'}</button>
+        <button type="button" role="menuitem" onClick={() => { setMenu(false); file.current?.click(); }}><span><ImageIcon /></span>{allowVideo ? (ru ? 'Фото и видео' : 'Poze și video') : (ru ? 'Фото' : 'Poze')}</button>
+      </div>
+    </>}
+    <form className="chat-composer" data-open={!!value.trim()} onSubmit={e => { e.preventDefault(); onSend(); }}>
       {onPhoto && <>
-        <Button type="button" size="icon" className="chat-camera" disabled={disabled} aria-label={ru ? 'Сделать фото' : 'Fă o poză'} onClick={() => camera.current?.click()}><Camera /></Button>
+        <Button type="button" variant="ghost" size="icon" className="chat-plus" disabled={disabled} aria-label={ru ? 'Добавить фото' : 'Adaugă o poză'} aria-haspopup="menu" aria-expanded={menu} onClick={() => { setEmoji(false); setMenu(!menu); }}><Plus /></Button>
         <input ref={camera} hidden disabled={disabled} type="file" accept="image/*" capture="environment" onChange={e => { const photo = e.target.files?.[0]; if (photo) onPhoto(photo); e.target.value = ''; }} />
         <input ref={file} hidden disabled={disabled} type="file" accept={allowVideo ? "image/*,video/*" : "image/*"} onChange={e => { const photo = e.target.files?.[0]; if (photo) onPhoto(photo); e.target.value = ''; }} />
       </>}
-      <textarea ref={input} rows={1} value={value} disabled={disabled} maxLength={maxLength} placeholder={ru ? 'Сообщение…' : 'Mesaj…'} aria-label={ru ? 'Сообщение' : 'Mesaj'} onChange={e => onChange(e.target.value)} onFocus={() => setEmoji(false)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); onSend(); } }} />
-      {!value.trim() && onPhoto && <Button type="button" variant="ghost" size="icon" disabled={disabled} aria-label={ru ? 'Галерея' : 'Galerie'} onClick={() => file.current?.click()}><ImagePlus /></Button>}
-      {!sendLabel && <Button type="button" variant="ghost" size="icon" disabled={disabled} aria-label="Emoji" aria-expanded={emoji} onClick={() => setEmoji(!emoji)}><Smile /></Button>}
+      <textarea ref={input} rows={1} value={value} disabled={disabled} maxLength={maxLength} placeholder={ru ? 'Сообщение…' : 'Mesaj…'} aria-label={ru ? 'Сообщение' : 'Mesaj'} onChange={e => onChange(e.target.value)} onFocus={() => { setEmoji(false); setMenu(false); }} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); onSend(); } }} />
+      {!sendLabel && !value.trim() && <Button type="button" variant="ghost" size="icon" disabled={disabled} aria-label="Emoji" aria-expanded={emoji} onClick={() => { setMenu(false); setEmoji(!emoji); }}><Smile /></Button>}
       {sendLabel ? <Button type="submit" disabled={disabled || !value.trim()} aria-label={ru ? 'Отправить' : 'Trimite'} className="chat-labeled-send">{sendLabel}</Button> : value.trim() && <Button type="submit" variant="ghost" size="icon" disabled={disabled} aria-label={ru ? 'Отправить' : 'Trimite'} className="chat-send"><ArrowUp /></Button>}
     </form>
   </div>;

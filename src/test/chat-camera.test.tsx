@@ -13,13 +13,15 @@ describe('chat photo sources', () => {
     if (!camera || !gallery) throw new Error('Missing photo inputs');
     const cameraClick = vi.spyOn(camera, 'click');
     const galleryClick = vi.spyOn(gallery, 'click');
-    fireEvent.click(screen.getByRole('button', { name: 'Fă o poză' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Adaugă o poză' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Cameră' }));
     expect(cameraClick).toHaveBeenCalledTimes(1);
     expect(galleryClick).not.toHaveBeenCalled();
     const photo = new File(['photo'], 'camera.jpg', { type: 'image/jpeg' });
     fireEvent.change(camera, { target: { files: [photo] } });
     expect(onPhoto).toHaveBeenCalledWith(photo);
-    fireEvent.click(screen.getByRole('button', { name: 'Galerie' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Adaugă o poză' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Poze' }));
     expect(galleryClick).toHaveBeenCalledTimes(1);
     fireEvent.change(camera, { target: { files: [] } });
     expect(onPhoto).toHaveBeenCalledTimes(1);
