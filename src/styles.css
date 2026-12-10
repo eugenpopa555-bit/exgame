@@ -1503,6 +1503,26 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 .exai-down { bottom: 10px; background: var(--card); color: var(--foreground); box-shadow: var(--exai-shadow); }
 .exai-composer { flex: none; position: relative; width: 100%; max-width: 720px; margin: 0 auto; padding: 6px 14px calc(env(safe-area-inset-bottom) + 42px); }
 .exai-composer[data-typing="true"] { padding-bottom: calc(env(safe-area-inset-bottom) + 14px); }
+.exai-actions-row { display: grid; gap: 8px; width: 100%; max-width: 340px; margin-top: 6px; }
+.exai-go { --go: var(--primary); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 52px; padding: 6px 14px 6px 6px; border-radius: 9999px; border: 1px solid var(--border); background: var(--card); color: var(--foreground); box-shadow: var(--exai-shadow); text-decoration: none; transition: scale .15s ease; animation: soft-in .3s ease-out both; }
+.exai-go:active { scale: .97; background: var(--secondary); }
+.exai-go:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.exai-go-mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 9999px; background: var(--go); color: #fff; font-weight: 700; font-size: 17px; }
+.exai-go-text { min-width: 0; }
+.exai-go-text strong, .exai-go-text small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.exai-go-text strong { font-size: 15px; font-weight: 600; }
+.exai-go-text small { font-size: 13px; color: var(--muted-foreground); }
+.exai-go > svg { width: 18px; height: 18px; color: var(--muted-foreground); }
+.exai-go[data-platform="instagram"] .exai-go-mark { background: linear-gradient(45deg, #f9ce34, #ee2a7b 50%, #6228d7); }
+.exai-go[data-platform="youtube"] { --go: #ff0033; }
+.exai-go[data-platform="tiktok"], .exai-go[data-platform="x"] { --go: #111; }
+.exai-go[data-platform="facebook"] { --go: #1877f2; }
+.exai-go[data-platform="telegram"] { --go: #29a9eb; }
+.exai-go[data-platform="whatsapp"] { --go: #25d366; }
+.exai-go[data-platform="discord"] { --go: #5865f2; }
+.exai-go[data-platform="twitch"] { --go: #9146ff; }
+.exai-go[data-platform="google"] { --go: #4285f4; }
+@media (prefers-reduced-motion: reduce) { .exai-go { animation: none; transition: none; } }
 .exai-next { display: flex; gap: 8px; margin: 0 -14px 8px; padding: 2px 14px; overflow-x: auto; scrollbar-width: none; }
 .exai-next::-webkit-scrollbar { display: none; }
 .exai-next button { flex: none; max-width: 78%; min-height: 40px; padding: 0 16px; border-radius: 9999px; border: 1px solid var(--border); background: var(--card); box-shadow: var(--exai-shadow); font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: soft-in .3s ease-out both; }

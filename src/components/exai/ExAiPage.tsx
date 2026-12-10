@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent } from 'react';
-import { useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowUp, Camera, Download, FileText, Home, Image as ImageIcon, Images, Archive, MoreHorizontal, Paperclip, Plus, Search, SquarePen, X } from 'lucide-react';
+import { ArrowUp, ArrowUpRight, Camera, Download, FileText, Home, Image as ImageIcon, Images, Archive, MoreHorizontal, Paperclip, Plus, Search, SquarePen, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Conversation, ConversationContent, ConversationScrollButton } from '@/components/ai-elements/conversation';
 import { Message, MessageContent, MessageResponse } from '@/components/ai-elements/message';
@@ -12,10 +12,25 @@ import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { prepareImage, uploadImage, useSignedUrl } from '@/lib/storage';
 import { useChatViewport } from '@/components/exg/ChatComposer';
-import { AI_FALLBACK_IDEAS, AI_ATTACH_MAX, AI_BUCKET, AI_ERRORS, AI_FILE_MAX, AI_TEXT_MAX, fileType, parseAttachments, readEvents, type AiAttachment, type AiMessage, type AiThread } from '@/lib/ex-ai';
+import { aiActions, AI_FALLBACK_IDEAS, AI_ATTACH_MAX, AI_BUCKET, AI_ERRORS, AI_FILE_MAX, AI_TEXT_MAX, fileType, parseAttachments, readEvents, type AiAttachment, type AiMessage, type AiThread } from '@/lib/ex-ai';
 import { AiThreadMenu } from './AiThreadMenu';
 import { visibleAiThreads } from '@/lib/ex-ai';
 import face from '@/assets/ex-ai-logo.webp.asset.json';
+
+/** One-tap buttons for the platform and app links an answer contains. */
+function AiShortcuts({ body, ru }: { body: string; ru: boolean }) {
+  const actions = useMemo(() => aiActions(body, ru), [body, ru]);
+  if (!actions.length) return null;
+  const open = ru ? 'Открыть' : 'Deschide';
+  return <div className="exai-actions-row" role="group" aria-label={ru ? 'Быстрые переходы' : 'Deschidere rapidă'}>
+    {actions.map((action) => {
+      const inner = <><span className="exai-go-mark" aria-hidden="true">{action.platform.slice(0, 1)}</span><span className="exai-go-text"><strong>{open} {action.kind === 'app' ? action.label : action.platform}</strong>{action.kind === 'web' && action.label && <small>{action.label}</small>}</span><ArrowUpRight aria-hidden="true" /></>;
+      return action.kind === 'app'
+        ? <Link key={action.target} to={action.target} className="exai-go" data-platform="app">{inner}</Link>
+        : <a key={action.target} href={action.target} target="_blank" rel="noopener noreferrer" className="exai-go" data-platform={action.platform.toLowerCase()}>{inner}</a>;
+    })}
+  </div>;
+}
 
 type Draft = { id: string; name: string; kind: 'image' | 'file'; preview: string | null; attachment: AiAttachment | null };
 type Status = 'ready' | 'submitted' | 'streaming';
@@ -273,6 +288,7 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
           {message.attachments.some((f) => f.kind === 'image') && <div className="exai-images">{message.attachments.filter((f) => f.kind === 'image').map((file) => <AiImage key={file.path} file={file} onOpen={setViewer} label={ru ? 'Открыть изображение' : 'Deschide imaginea'} />)}</div>}
           {message.attachments.filter((f) => f.kind === 'file').map((file) => <span key={file.path} className="exai-file"><FileText />{file.name}</span>)}
           {message.body && <MessageContent>{message.role === 'assistant' ? <MessageResponse>{message.body}</MessageResponse> : <span className="whitespace-pre-wrap break-words">{message.body}</span>}</MessageContent>}
+          {message.role === 'assistant' && <AiShortcuts body={message.body} ru={ru} />}
         </Message>)}
         {status === 'submitted' && <Message from="assistant"><Shimmer className="exai-thinking">{ru ? 'Думаю…' : 'Mă gândesc…'}</Shimmer></Message>}
         {searching && !drawing && <Message from="assistant"><Shimmer className="exai-thinking">{ru ? 'Ищу в интернете…' : 'Caut pe internet…'}</Shimmer></Message>}

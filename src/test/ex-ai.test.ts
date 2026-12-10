@@ -75,3 +75,19 @@ describe('EX AI follow-up ideas', () => {
     expect(validAiCode('12ab56')).toBe(false);
   });
 });
+
+describe('EX AI one-tap shortcuts', () => {
+  it('turns platform and app links into at most three safe shortcuts', async () => {
+    const { aiActions } = await import('@/lib/ex-ai');
+    const body = 'Uite: [@garenafreefire](https://www.instagram.com/garenafreefire/), [un articol](https://example.com/x), https://youtu.be/abc123. [Turneu](https://exgame.app/turneu/) [din nou](https://www.instagram.com/garenafreefire/) [TT](https://www.tiktok.com/@ff)';
+    expect(aiActions(body)).toEqual([
+      { kind: 'web', platform: 'Instagram', label: '@garenafreefire', target: 'https://www.instagram.com/garenafreefire/' },
+      { kind: 'web', platform: 'YouTube', label: '', target: 'https://youtu.be/abc123' },
+      { kind: 'app', platform: 'EX GAMING', label: 'Turneu', target: '/turneu' },
+    ]);
+  });
+  it('ignores unsafe addresses, look-alike hosts and unknown app pages', async () => {
+    const { aiActions } = await import('@/lib/ex-ai');
+    expect(aiActions('[a](http://instagram.com/x) [b](javascript:alert(1)) [c](https://instagram.com.evil.io/x) [d](https://evilinstagram.com/x) [e](https://exgame.app/admin) [f](https://user:pw@instagram.com/x)')).toEqual([]);
+  });
+});

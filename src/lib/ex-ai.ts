@@ -106,3 +106,44 @@ export function visibleAiThreads(threads: AiThread[], archived: boolean, search:
   return threads.filter((thread) => thread.archived === archived && (!q || thread.title.toLowerCase().includes(q)));
 }
 export const validAiCode = (code: string) => /^[0-9]{6}$/.test(code);
+
+/** One-tap shortcuts shown under an answer: a known public platform or a page of this app. */
+export type AiAction = { kind: 'web' | 'app'; platform: string; label: string; target: string };
+const AI_PLATFORMS: [RegExp, string][] = [
+  [/(^|\.)instagram\.com$/, 'Instagram'], [/(^|\.)(youtube\.com|youtu\.be)$/, 'YouTube'], [/(^|\.)tiktok\.com$/, 'TikTok'],
+  [/(^|\.)(facebook\.com|fb\.com|fb\.watch)$/, 'Facebook'], [/(^|\.)(t\.me|telegram\.me)$/, 'Telegram'], [/(^|\.)(wa\.me|whatsapp\.com)$/, 'WhatsApp'],
+  [/(^|\.)(x\.com|twitter\.com)$/, 'X'], [/(^|\.)discord\.(gg|com)$/, 'Discord'], [/(^|\.)twitch\.tv$/, 'Twitch'], [/(^|\.)google\.com$/, 'Google'],
+];
+/** App pages the assistant may send a player to; anything else on the app's address is ignored. */
+export const AI_APP_PAGES = { '/': ['Acasă', 'Главная'], '/turneu': ['Turneu', 'Турнир'], '/mesaje': ['Mesaje', 'Сообщения'], '/clanuri': ['Clanuri', 'Кланы'], '/profil': ['Profil', 'Профиль'], '/gaming': ['Jocuri', 'Игры'], '/gaming/roata-norocului': ['Roata norocului', 'Колесо удачи'], '/shop': ['Magazin', 'Магазин'], '/sensi': ['FF SENSI', 'FF SENSI'], '/stiri': ['Știri', 'Новости'], '/suport': ['Suport', 'Поддержка'], '/notificari': ['Notificări', 'Уведомления'], '/kw-cauta': ['Caută KW', 'Найти KW'], '/kw-cerere': ['Cerere KW', 'Заявка KW'] } as const;
+export type AiAppPage = keyof typeof AI_APP_PAGES;
+const APP_HOSTS = new Set(['exgame.app', 'www.exgame.app']);
+
+/** Finds up to three safe shortcuts among the links of an answer; only https addresses qualify. */
+export function aiActions(body: string, ru = false): AiAction[] {
+  const out: AiAction[] = [];
+  const seen = new Set<string>();
+  const links = /\[([^\]\n]{1,120})\]\((https:\/\/[^\s)]{1,600})\)|(https:\/\/[^\s<>()\]"']{1,600})/g;
+  for (const hit of body.matchAll(links)) {
+    const address = (hit[2] ?? hit[3] ?? '').replace(/[.,;:!?]+$/, '');
+    let url: URL;
+    try { url = new URL(address); } catch { continue; }
+    if (url.protocol !== 'https:' || url.username || url.password) continue;
+    const host = url.hostname.toLowerCase();
+    if (APP_HOSTS.has(host)) {
+      const page = (url.pathname.replace(/\/+$/, '') || '/') as AiAppPage;
+      const names = Object.hasOwn(AI_APP_PAGES, page) ? AI_APP_PAGES[page] : null;
+      if (!names || seen.has(page)) continue;
+      seen.add(page);
+      out.push({ kind: 'app', platform: 'EX GAMING', label: names[ru ? 1 : 0], target: page });
+    } else {
+      const platform = AI_PLATFORMS.find(([rule]) => rule.test(host))?.[1];
+      if (!platform || seen.has(url.href)) continue;
+      seen.add(url.href);
+      const label = (hit[1] ?? '').replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
+      out.push({ kind: 'web', platform, label: label && !/^https?:/i.test(label) && label.toLowerCase() !== platform.toLowerCase() ? label : '', target: url.href });
+    }
+    if (out.length >= 3) break;
+  }
+  return out;
+}
