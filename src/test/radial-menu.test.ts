@@ -6,8 +6,8 @@ import { menuSoundsEnabled, setMenuSounds } from '@/lib/menu-sounds';
 const n = RADIAL_IDS.length;
 
 describe('semicircular Home menu', () => {
-  it('holds the seven moved functions', () => {
-    expect([...RADIAL_IDS]).toEqual(['shop', 'gaming', 'sensi', 'calendar', 'posts', 'wallet', 'music']);
+  it('holds the moved functions and the EX AI entry', () => {
+    expect([...RADIAL_IDS]).toEqual(['shop', 'gaming', 'sensi', 'calendar', 'posts', 'wallet', 'music', 'ai']);
   });
   it('shows exactly three icons at rest, whatever the rotation', () => {
     for (const position of [0, 3, 6, 7, -2, 40]) {
@@ -16,10 +16,10 @@ describe('semicircular Home menu', () => {
     }
   });
   it('is endless in both directions: the icon leaving one end returns at the other', () => {
-    expect(centerIndex(7, n)).toBe(0);
-    expect(centerIndex(-1, n)).toBe(6);
-    expect(slotOffset(6, 0, n)).toBe(-1);
-    expect(slotOffset(0, 6, n)).toBe(1);
+    expect(centerIndex(n, n)).toBe(0);
+    expect(centerIndex(-1, n)).toBe(n - 1);
+    expect(slotOffset(n - 1, 0, n)).toBe(-1);
+    expect(slotOffset(0, n - 1, n)).toBe(1);
   });
   it('makes the centre icon larger than the ends', () => {
     expect(slotLook(0).scale).toBeGreaterThan(slotLook(1).scale);

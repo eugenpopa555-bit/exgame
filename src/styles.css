@@ -1,5 +1,6 @@
 @import "tailwindcss" source(none);
 @source "../src";
+@source "../node_modules/streamdown/dist";
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
@@ -1418,3 +1419,108 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 .update-gate-cta { box-shadow: 0 10px 30px -10px var(--primary); }
 @keyframes update-gate-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 @media (prefers-reduced-motion: reduce) { .update-gate-badge { animation: none; } }
+
+/* EX AI chat: a white, plain chat screen with its own palette, independent of the winter look. */
+.exai { --background: oklch(0.985 0 0); --foreground: oklch(0.17 0 0); --card: oklch(1 0 0); --card-foreground: oklch(0.17 0 0); --popover: oklch(1 0 0); --popover-foreground: oklch(0.17 0 0); --primary: oklch(0.68 0.18 242); --primary-foreground: oklch(1 0 0); --secondary: oklch(0.95 0 0); --secondary-foreground: oklch(0.17 0 0); --muted: oklch(0.95 0 0); --muted-foreground: oklch(0.5 0 0); --accent: oklch(0.95 0 0); --accent-foreground: oklch(0.17 0 0); --border: oklch(0.9 0 0); --input: oklch(0.9 0 0); --ring: oklch(0.68 0.18 242); --destructive: oklch(0.58 0.22 27); --exai-shadow: 0 6px 22px oklch(0 0 0 / 0.07), 0 1px 2px oklch(0 0 0 / 0.05);
+  position: fixed; left: 0; right: 0; top: var(--chat-top, 0px); height: var(--chat-height, 100dvh); z-index: 70; display: flex; flex-direction: column; overflow: hidden; background: var(--background); color: var(--foreground); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color-scheme: light; }
+.exai h1, .exai h2, .exai h3 { font-family: inherit; letter-spacing: 0; }
+.exai-top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(env(safe-area-inset-top) + 10px) 18px 8px; }
+.exai-title { font-size: 19px; font-weight: 600; }
+.exai-round { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 9999px; border: 1px solid var(--border); background: var(--card); color: var(--foreground); box-shadow: var(--exai-shadow); touch-action: manipulation; }
+.exai-round svg { width: 24px; height: 24px; }
+.exai-round:active { background: var(--secondary); }
+.exai-round:focus-visible, .exai-new:focus-visible, .exai button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.exai-empty { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 8px 22px 16px; text-align: center; }
+.exai-face { width: 84px; height: 84px; object-fit: contain; margin-bottom: 8px; }
+.exai-empty h1 { font-size: 23px; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
+.exai-empty > p { font-size: 22px; color: var(--muted-foreground); }
+.exai-ideas { width: 100%; max-width: 440px; margin-top: 22px; display: grid; gap: 10px; }
+.exai-ideas button { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; padding: 14px 18px; border-radius: 26px; border: 1px solid var(--border); background: var(--card); box-shadow: var(--exai-shadow); text-align: left; }
+.exai-ideas button > span:first-child { font-size: 30px; line-height: 1; }
+.exai-ideas strong, .exai-ideas small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.exai-ideas strong { font-size: 16px; font-weight: 600; }
+.exai-ideas small { font-size: 15px; color: var(--muted-foreground); }
+.exai-log { flex: 1; min-height: 0; }
+.exai-log-content { max-width: 720px; margin: 0 auto; gap: 22px; padding: 8px 16px 20px; }
+.exai-log .is-user [data-slot], .exai-log .is-user > div:last-child { font-size: 16px; }
+.exai-log .is-assistant { max-width: 100%; font-size: 16px; line-height: 1.55; }
+.exai-log .is-assistant > div { font-size: 16px; }
+.exai-log .is-user > div { border-radius: 22px; }
+.exai-thinking { font-size: 16px; }
+.exai-note { padding: 18px 4px; font-size: 15px; color: var(--muted-foreground); text-align: center; }
+.exai-images { display: flex; flex-wrap: wrap; gap: 8px; }
+.is-user .exai-images { justify-content: flex-end; }
+.exai-image { display: block; width: min(300px, 78vw); border-radius: 20px; overflow: hidden; border: 1px solid var(--border); background: var(--secondary); padding: 0; }
+.is-user .exai-image { width: min(180px, 44vw); }
+.exai-image img { display: block; width: 100%; height: auto; min-height: 80px; object-fit: cover; }
+.exai-image-wait { display: block; width: 100%; aspect-ratio: 1; background: linear-gradient(110deg, var(--secondary) 30%, var(--card) 50%, var(--secondary) 70%) 0 0 / 220% 100%; animation: exai-wait 1.4s linear infinite; }
+.exai-drawing { width: min(300px, 78vw); border-radius: 20px; }
+@keyframes exai-wait { to { background-position: -220% 0; } }
+.exai-file { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 8px 12px; border-radius: 14px; border: 1px solid var(--border); background: var(--card); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.is-user .exai-file { margin-left: auto; }
+.exai-file svg { flex: none; width: 18px; height: 18px; }
+.exai-down { bottom: 10px; background: var(--card); color: var(--foreground); box-shadow: var(--exai-shadow); }
+.exai-composer { flex: none; position: relative; width: 100%; max-width: 720px; margin: 0 auto; padding: 6px 14px calc(env(safe-area-inset-bottom) + 12px); }
+.exai-form [data-slot="input-group"] { min-height: 56px; border-radius: 28px; border: 1px solid var(--border); background: var(--card); box-shadow: var(--exai-shadow); overflow: hidden; transition: border-radius .18s ease; }
+.exai-form [data-slot="input-group"]:has(:focus-visible) { box-shadow: var(--exai-shadow); border-color: var(--border); }
+.exai-field { min-height: 52px; max-height: 168px; padding: 16px 20px 4px; font-size: 17px; line-height: 1.4; color: var(--foreground); }
+.exai-field::placeholder { color: var(--muted-foreground); }
+.exai-foot { min-height: 52px; padding: 2px 8px 8px; }
+.exai-plus { width: 42px; height: 42px; border-radius: 9999px; color: var(--foreground); }
+.exai-plus svg { width: 28px !important; height: 28px !important; stroke-width: 1.75; }
+.exai-send { width: 42px; height: 42px; margin-left: auto; border-radius: 9999px; background: var(--primary); color: var(--primary-foreground); }
+.exai-send:hover { background: var(--primary); }
+.exai-send:disabled { opacity: .45; }
+.exai-send svg { width: 24px !important; height: 24px !important; stroke-width: 2.4; }
+/* Resting state: one pill with the plus on the left and the hint centred. */
+.exai-composer[data-open="false"] [data-slot="input-group"] { flex-direction: row; align-items: center; border-radius: 9999px; }
+.exai-composer[data-open="false"] .exai-foot { order: -1; width: auto; min-height: 0; padding: 0 0 0 8px; }
+.exai-composer[data-open="false"] .exai-field { min-height: 0; height: 54px; padding: 15px 56px 15px 6px; text-align: center; overflow: hidden; }
+.exai-drafts { padding: 12px 14px 0; gap: 8px; }
+.exai-draft { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 56px; min-width: 56px; max-width: 170px; border-radius: 14px; border: 1px solid var(--border); background: var(--secondary); overflow: hidden; color: var(--foreground); }
+.exai-draft[data-wait="true"] { opacity: .55; }
+.exai-draft img { width: 56px; height: 56px; object-fit: cover; }
+.exai-draft > svg { flex: none; width: 20px; height: 20px; margin-left: 10px; }
+.exai-draft em { font-style: normal; font-size: 13px; padding-right: 30px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.exai-draft button { position: absolute; top: 3px; right: 3px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 9999px; background: oklch(0.17 0 0 / 0.72); color: oklch(1 0 0); }
+.exai-draft button svg { width: 13px; height: 13px; }
+.exai-menu-shade { position: fixed; inset: 0; z-index: 1; background: transparent; }
+.exai-menu { position: absolute; z-index: 2; left: 14px; bottom: calc(100% - 2px); width: min(300px, 76%); padding: 14px 12px; border-radius: 34px; border: 1px solid var(--border); background: var(--card); box-shadow: 0 14px 44px oklch(0 0 0 / 0.14); animation: exai-pop .16s ease-out; transform-origin: bottom left; }
+.exai-menu button { color: var(--foreground); width: 100%; display: flex; align-items: center; gap: 16px; padding: 9px 10px; border-radius: 22px; font-size: 20px; text-align: left; }
+.exai-menu button:active { background: var(--secondary); }
+.exai-menu button span { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 9999px; background: var(--secondary); }
+.exai-menu button svg { width: 24px; height: 24px; }
+@keyframes exai-pop { from { opacity: 0; transform: scale(.92) translateY(8px); } }
+.exai-side { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; background: var(--card); animation: exai-slide .22s ease-out; }
+@keyframes exai-slide { from { transform: translateX(-100%); } }
+.exai-side-close { position: absolute; z-index: 1; top: calc(env(safe-area-inset-top) + 10px); right: 18px; }
+.exai-side-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: calc(env(safe-area-inset-top) + 22px) 26px 110px; }
+.exai-side-nav { display: grid; gap: 4px; padding-right: 52px; }
+.exai-side-nav button { display: flex; align-items: center; gap: 16px; padding: 12px 0; font-size: 22px; text-align: left; }
+.exai-side-nav svg { width: 27px; height: 27px; }
+.exai-side h2 { margin: 26px 0 6px; font-size: 16px; font-weight: 600; }
+.exai-thread { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.exai-thread-open { padding: 13px 0; font-size: 18px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.exai-thread[data-active="true"] .exai-thread-open { font-weight: 600; }
+.exai-thread-more { display: grid; place-items: center; width: 44px; height: 44px; color: var(--muted-foreground); }
+.exai-thread-more svg { width: 20px; height: 20px; }
+.exai-thread-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 10px; }
+.exai-thread-actions button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 9999px; background: var(--secondary); font-size: 15px; }
+.exai-thread-actions button.is-danger { color: var(--destructive); }
+.exai-thread-actions svg { width: 17px; height: 17px; }
+.exai-find { width: 100%; height: 46px; margin-top: 14px; padding: 0 16px; border-radius: 9999px; border: 1px solid var(--border); background: var(--secondary); font-size: 16px; color: var(--foreground); outline: none; }
+.exai-side-bar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 26px calc(env(safe-area-inset-bottom) + 20px); background: linear-gradient(to top, var(--card) 62%, transparent); pointer-events: none; }
+.exai-side-bar > * { pointer-events: auto; }
+.exai-new { display: inline-flex; align-items: center; gap: 10px; height: 50px; padding: 0 20px; border-radius: 9999px; background: var(--primary); color: var(--primary-foreground); font-size: 17px; font-weight: 600; box-shadow: 0 6px 18px color-mix(in oklab, var(--primary) 40%, transparent); }
+.exai-new svg { width: 21px; height: 21px; }
+.exai-gallery { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 14px calc(env(safe-area-inset-bottom) + 18px); }
+.exai-gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; max-width: 900px; margin: 0 auto; }
+.exai-gallery-grid .exai-image { width: 100%; border-radius: 16px; }
+.exai-gallery-grid .exai-image img { aspect-ratio: 1; }
+.exai-viewer { position: absolute; inset: 0; z-index: 9; display: grid; place-items: center; padding: 16px; background: oklch(0 0 0 / 0.88); }
+.exai-viewer img { max-width: 100%; max-height: 100%; border-radius: 14px; object-fit: contain; }
+.exai-viewer-bar { position: absolute; top: calc(env(safe-area-inset-top) + 10px); right: 18px; display: flex; gap: 10px; }
+@media (prefers-reduced-motion: reduce) { .exai-side, .exai-menu, .exai-image-wait { animation: none; } }
+/* EX AI entry in the Home menu: the wide logo plate, centred on its slot. */
+.radial-item img.radial-art-wide { position: absolute; left: 50%; top: 50%; width: 138px; max-width: none; height: auto; transform: translate(-50%, -50%); pointer-events: auto; }
+.radial-item.radial-shine-wide::before { inset: 10px -35px; }

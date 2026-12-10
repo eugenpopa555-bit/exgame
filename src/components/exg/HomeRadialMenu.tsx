@@ -17,6 +17,7 @@ import gamingIcon from '@/assets/menu-gaming-neon.png.asset.json';
 import sensiIcon from '@/assets/sensi-skull.png.asset.json';
 import calendarIcon from '@/assets/activity-calendar.asset.json';
 import postsIcon from '@/assets/social-entry.png.asset.json';
+import aiLogo from '@/assets/ex-ai-logo.webp.asset.json';
 
 export const ACTIVITY_OPEN = 'exg:open-activity-calendar';
 
@@ -28,6 +29,7 @@ const NAMES: Record<RadialId, [string, string]> = {
   posts: ['Postări', 'Посты'],
   wallet: ['Portofel', 'Кошелёк'],
   music: ['YouTube Music', 'YouTube Music'],
+  ai: ['EX AI', 'EX AI'],
 };
 const COUNT = RADIAL_IDS.length;
 const ICON = 68;
@@ -36,11 +38,12 @@ const TRAIN_CARS = [0, 1, 2];
 const TRAIN_SPEED = 0.03;
 const ART: Partial<Record<RadialId, string>> = { shop: shopIcon.url, gaming: gamingIcon.url, sensi: sensiIcon.url, calendar: calendarIcon.url, posts: postsIcon.url };
 /** The crystal glint follows the artwork's own outline; glass tiles and the round photo use their shape instead. */
-const shineStyle = (id: RadialId, i: number): CSSProperties => ({ '--radial-shine-delay': `${-i * 0.55}s`, ...(ART[id] && id !== 'posts' ? { '--radial-mask': `url(${ART[id]})` } : {}) } as CSSProperties);
+const shineStyle = (id: RadialId, i: number): CSSProperties => ({ '--radial-shine-delay': `${-i * 0.55}s`, ...(id === 'ai' ? { '--radial-mask': `url(${aiLogo.url})` } : ART[id] && id !== 'posts' ? { '--radial-mask': `url(${ART[id]})` } : {}) } as CSSProperties);
 
 function ItemArt({ id }: { id: RadialId }) {
   if (id === 'wallet') return <span className="radial-glass radial-glass-gold"><Wallet /></span>;
   if (id === 'music') return <span className="radial-glass radial-glass-red"><Music2 /></span>;
+  if (id === 'ai') return <img src={aiLogo.url} alt="" draggable={false} width={138} height={48} className="radial-art-wide" />;
   const src = ART[id] ?? postsIcon.url;
   return <img src={src} alt="" draggable={false} width={ICON} height={ICON} className={id === 'posts' ? 'radial-art-round' : ''} />;
 }
@@ -161,6 +164,7 @@ export function HomeRadialMenu() {
     else if (id === 'sensi') void go({ to: '/sensi' });
     else if (id === 'posts') void go({ to: '/stiri' });
     else if (id === 'music') void go({ to: '/muzica' });
+    else if (id === 'ai') void go({ to: '/ai' });
     else if (id === 'calendar') window.dispatchEvent(new Event(ACTIVITY_OPEN));
     else window.dispatchEvent(new CustomEvent<WalletOpenRequest>(PRIZE_WALLET_OPEN, { detail: { guided: true, withdrawTrigger: false } }));
   }, [close, go]);
@@ -316,7 +320,7 @@ export function HomeRadialMenu() {
           <path ref={trainPath} id="radial-rail" fill="none" />
           {TRAIN_CARS.map((i) => <text key={i} className="radial-arc-text" dy="0.36em"><textPath ref={(node) => { cars.current[i] = node; }} href="#radial-rail" startOffset="-999">EX GAME</textPath></text>)}
         </svg>
-        {RADIAL_IDS.map((id, i) => <button key={id} type="button" data-radial={id} ref={(node) => { items.current[i] = node; }} className={`radial-item radial-shine ${id === 'posts' ? 'radial-shine-round' : ART[id] ? '' : 'radial-shine-tile'}`} style={shineStyle(id, i)} aria-label={names[i]}
+        {RADIAL_IDS.map((id, i) => <button key={id} type="button" data-radial={id} ref={(node) => { items.current[i] = node; }} className={`radial-item radial-shine ${id === 'posts' ? 'radial-shine-round' : id === 'ai' ? 'radial-shine-wide' : ART[id] ? '' : 'radial-shine-tile'}`} style={shineStyle(id, i)} aria-label={names[i]}
           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(id); } }}>
           <ItemArt id={id} />
           {id === 'gaming' && unseen > 0 && <span className="radial-dot" />}

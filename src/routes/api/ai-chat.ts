@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 
 /** Streaming endpoint for the in-app EX AI chat; only a signed-in player's own conversation is served. */
 export const Route = createFileRoute('/api/ai-chat')({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       POST: async ({ request }) => {

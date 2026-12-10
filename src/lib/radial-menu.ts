@@ -1,5 +1,5 @@
 /** Pure geometry and gesture rules for the Home semicircular menu. */
-export const RADIAL_IDS = ['shop', 'gaming', 'sensi', 'calendar', 'posts', 'wallet', 'music'] as const;
+export const RADIAL_IDS = ['shop', 'gaming', 'sensi', 'calendar', 'posts', 'wallet', 'music', 'ai'] as const;
 export type RadialId = (typeof RADIAL_IDS)[number];
 export const RADIAL_GUIDE_KEY = 'exg-guide:home-radial-menu';
 export const AUTO_ROTATE_MS = 3000;

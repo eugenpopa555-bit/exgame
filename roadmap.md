@@ -581,3 +581,7 @@
 - [x] Damele nu mai cer fullscreen; Ieși jos într-o bandă rezervată în robot, antrenament și DEMO, iar X din rezultat are 44px și loc separat sub conținut. Cont temporar: două mărimi de telefon orizontal, rezultat simulat, Rămân/Părăsește și revenire verticală verificate; 7 teste trec, build OK. Barele Android pe un telefon real nu au fost verificate.
 
 - [x] Decor cristalin static și simboluri căsuță/întoarcere/ușă pentru comenzile de dame; cont temporar: simboluri, suprafețe de 44px, ieșire pe două ecrane orizontale și X din rezultat verificate. Acțiunile și premiile rămân neschimbate; Android real neverificat.
+
+## EX AI
+- [x] Buton EX AI (logoul trimis) în meniul cu pătrățele; pagină albă de chat cu conversații salvate, + Cameră/Poze/Fișiere, analiză de poze, imagini generate în chat, galerie, fixare/ștergere, X de ieșire, fără microfon. Probat cu cont temporar pe 430×932: mesaj, poză analizată, imagine generată, reîncărcare, meniu stânga, ștergere, intrare din meniu.
+- [ ] Proprietarul confirmă limitele zilnice (acum 80 mesaje și 10 imagini pe jucător).

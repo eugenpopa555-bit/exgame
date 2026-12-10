@@ -13,7 +13,7 @@ import { useI18n } from '@/lib/i18n';
 import { prepareImage, uploadImage, useSignedUrl } from '@/lib/storage';
 import { useChatViewport } from '@/components/exg/ChatComposer';
 import { AI_ATTACH_MAX, AI_BUCKET, AI_ERRORS, AI_FILE_MAX, AI_TEXT_MAX, fileType, parseAttachments, readEvents, type AiAttachment, type AiMessage, type AiThread } from '@/lib/ex-ai';
-import face from '@/assets/ex-ai-face.webp.asset.json';
+import face from '@/assets/ex-ai-avatar.webp.asset.json';
 
 type Draft = { id: string; name: string; kind: 'image' | 'file'; preview: string | null; attachment: AiAttachment | null };
 type Status = 'ready' | 'submitted' | 'streaming';
@@ -240,7 +240,7 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
     if (list.length) { event.preventDefault(); void addFiles(list); }
   };
   const pick = (input: HTMLInputElement | null) => { setMenu(false); input?.click(); };
-  const picked = (input: HTMLInputElement) => { const list = Array.from(input.files ?? []); input.value = ''; if (list.length) void addFiles(list); };
+  const picked = (input: HTMLInputElement) => { setMenu(false); const list = Array.from(input.files ?? []); input.value = ''; if (list.length) void addFiles(list); };
 
   const name = profile?.ff_nickname?.trim();
   const open = focused || text.length > 0 || drafts.length > 0 || busy;

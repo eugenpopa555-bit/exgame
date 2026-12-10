@@ -98,14 +98,15 @@ export async function chatStream(userId: string, input: ChatRequest): Promise<Re
   if (saveError || !saved) return fail('failed');
 
   const rows: Row[] = [...(history ?? [])].reverse();
-  const modelInput = [];
+  type Part = { type: 'input_text'; text: string } | { type: 'input_image'; image_url: string; detail: 'auto' } | { type: 'input_file'; filename: string; file_data: string };
+  const modelInput: ({ role: 'assistant'; content: string } | { role: 'user'; content: string | Part[] })[] = [];
   for (const row of rows) {
     const files = parseAttachments(row.attachments, userId);
     const notes = files.map((f) => (f.generated ? `[imagine generată: ${f.prompt ?? ''}]` : f.kind === 'image' ? '[poză atașată]' : `[fișier atașat: ${f.name}]`)).join(' ');
     const content = [row.body, notes].filter(Boolean).join('\n') || '…';
     modelInput.push(row.role === 'assistant' ? { role: 'assistant' as const, content } : { role: 'user' as const, content });
   }
-  const parts: ({ type: 'input_text'; text: string } | { type: 'input_image'; image_url: string; detail: 'auto' } | { type: 'input_file'; filename: string; file_data: string })[] = [];
+  const parts: Part[] = [];
   if (input.text) parts.push({ type: 'input_text', text: input.text });
   for (const file of input.attachments) {
     if (file.kind === 'image') {
@@ -184,7 +185,7 @@ export async function chatStream(userId: string, input: ChatRequest): Promise<Re
               made.push(result); send({ t: 'image', attachment: result });
               if (!body.trim() && typeof args.caption === 'string') { body = args.caption.slice(0, 600); send({ t: 'delta', text: body }); }
             }
-          } else if (event.type === 'response.failed') failure = 'failed';
+          }
         }
       } catch (error) {
         failure = errorCode(error);
