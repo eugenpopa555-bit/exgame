@@ -1,3 +1,9 @@
+# Universal DPI / stable phone layout (Dec 10)
+- [x] Site: phones outside 360–448 px short side get a proportionally scaled phone layout through an added viewport tag; text-size-adjust 100%; bottom menu hidden while the keyboard is up.
+- [x] Android 2.1 (build 12): WebView honours the viewport scaling, text zoom pinned to 100. assembleDebug succeeded here (JDK 21, SDK 35).
+- [ ] Owner builds the signed Release APK, publishes it in Admin and tries Smallest width / text size / keyboard on a real phone; installed 1.9 apps keep the old behaviour until then.
+- [ ] General performance pass (jank, memory, image loading) not done; needs the owner to name the slow screens.
+
 # FF SENSI movable skull + opening clip (Dec 10)
 - [x] Skull floats on the right, draggable with saved spot; opening plays the owner's FREE FIRE clip (cropped to logo, background keyed to black, 2x sharpened, preloaded as blob; tap skips; owner confirmed using the clip as supplied). 430×932 signed-in check: default right, drag + reload keeps spot, clip fully buffered and playing from blob, panel after clip, tap skip, no page errors. Physical Android not tested.
 
@@ -584,4 +590,4 @@
 
 ## EX AI
 - [x] Buton EX AI (logoul trimis) în meniul cu pătrățele; pagină albă de chat cu conversații salvate, + Cameră/Poze/Fișiere, analiză de poze, imagini generate în chat, galerie, fixare/ștergere, X de ieșire, fără microfon. Probat cu cont temporar pe 430×932: mesaj, poză analizată, imagine generată, reîncărcare, meniu stânga, ștergere, intrare din meniu.
-- [ ] Proprietarul confirmă limitele zilnice (acum 80 mesaje și 10 imagini pe jucător).
+- [x] Limite confirmate de proprietar (Dec 10): 2 imagini pe zi; mesaje 300 pe zi ca plafon de siguranță.

@@ -1,3 +1,4 @@
+import { useKeyboardFlag } from '@/lib/screen-fit';
 import { ArrowLeft } from "lucide-react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
@@ -101,6 +102,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
   const { userId } = useAuth();
   const path = useRouterState({ select: (s) => s.location.pathname });
   useAppOnline(userId);
+  useKeyboardFlag();
   usePerfReporter(userId);
   useActivityTracker();
   const unread = useUnread(path.startsWith("/mesaje"));
@@ -120,7 +122,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
       {children}
       {path === '/' && <ActivityEntry />}
       {path === '/' && <HomeRadialMenu />}
-      <nav className="fixed inset-x-0 bottom-0 z-40 px-2.5 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+      <nav className="app-nav fixed inset-x-0 bottom-0 z-40 px-2.5 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         <ul className="nav-bar mx-auto grid max-w-sm grid-cols-5 rounded-2xl px-0.5 py-1">
           {tabs.map(({ to, key }) => {
             const active = to === "/" ? path === "/" : path.startsWith(to);

@@ -283,6 +283,8 @@
     /* Keep edge gestures within the app instead of chaining into its host. */
     overscroll-behavior-y: contain;
     scroll-behavior: auto;
+    /* The phone's font-size setting must not re-flow labels out of their buttons. */
+    text-size-adjust: 100%;
   }
 
   * {
@@ -1524,3 +1526,6 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 /* EX AI entry in the Home menu: the wide logo plate, centred on its slot. */
 .radial-item img.radial-art-wide { position: absolute; left: 50%; top: 50%; width: 138px; max-width: none; height: auto; transform: translate(-50%, -50%); pointer-events: auto; }
 .radial-item.radial-shine-wide::before { inset: 10px -35px; }
+
+/* Bottom menu steps aside while the on-screen keyboard is up instead of jumping above it. */
+html[data-keyboard] .app-nav { display: none; }

@@ -1,3 +1,4 @@
+import { SCREEN_FIT_SCRIPT } from "@/lib/screen-fit";
 import { TempPasswordGate } from "@/components/exg/TempPasswordGate";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -113,6 +114,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    scripts: [{ children: SCREEN_FIT_SCRIPT }],
     links: [
       {
         rel: "stylesheet",

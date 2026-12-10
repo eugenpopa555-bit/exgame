@@ -11,6 +11,7 @@ import android.content.Intent;
 import android.provider.MediaStore;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
 import android.webkit.WebView;
 import com.getcapacitor.BridgeWebChromeClient;
 import androidx.activity.result.ActivityResultLauncher;
@@ -53,6 +54,15 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(app.exgame.android.booster.SensyBoosterPlugin.class);
         registerPlugin(app.exgame.android.account.DeviceAccountPlugin.class);
         super.onCreate(savedInstanceState);
+        // Stable screen: the site scales itself to one phone-sized layout through its
+        // viewport tag, which the WebView only honours with a wide viewport. Text zoom is
+        // pinned so the system font size cannot push labels out of their buttons.
+        WebSettings web = bridge.getWebView().getSettings();
+        web.setUseWideViewPort(true);
+        web.setLoadWithOverviewMode(true);
+        web.setTextZoom(100);
+        web.setSupportZoom(false);
+        web.setBuiltInZoomControls(false);
         bridge.getWebView().setWebChromeClient(new BridgeWebChromeClient(bridge) {
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, WebChromeClient.FileChooserParams params) {
