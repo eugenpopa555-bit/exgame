@@ -244,7 +244,7 @@ export function SensiPage({ userId }: { userId: string }) {
             <h1 className="font-display text-xl leading-none tracking-wide">FF <span className="sensi-accent">SENSI</span></h1>
             <p className="sensi-caption truncate">{L('Setări de sensibilitate pentru telefonul tău', 'Настройки чувствительности для твоего телефона')}</p>
           </div>
-          <SensyBoosterButton className="ml-auto" />
+          <SensyBoosterButton variant="skull" className="ml-auto" />
         </header>
 
         {previous && (

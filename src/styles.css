@@ -1288,6 +1288,12 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 }
 .booster-entry { display:grid; place-items:center; width:40px; height:40px; flex-shrink:0; border-radius:9999px; border:1px solid var(--booster-red); background:var(--booster-black); color:var(--booster-red); box-shadow:0 0 12px var(--booster-red-soft), inset 0 0 8px var(--booster-red-faint); animation:booster-pulse 2.4s ease-in-out infinite; }
 .booster-entry svg { width:22px; height:22px; }
+.booster-entry-skull { position:relative; isolation:isolate; width:56px; height:56px; overflow:hidden; border:1px solid color-mix(in oklab, var(--booster-ink) 68%, var(--booster-red)); background:radial-gradient(circle at 32% 20%, color-mix(in oklab, var(--booster-ink) 24%, transparent), transparent 32%), linear-gradient(145deg, var(--booster-card), var(--booster-black)); box-shadow:0 0 18px var(--booster-red-soft), inset 0 0 12px color-mix(in oklab, var(--booster-ink) 12%, transparent), inset 0 -8px 16px var(--booster-red-faint); }
+.booster-entry-skull::before { content:''; position:absolute; inset:2px; z-index:2; border-radius:inherit; border:1px solid color-mix(in oklab, var(--booster-ink) 32%, transparent); pointer-events:none; }
+.booster-entry-skull::after { content:''; position:absolute; inset:-30%; z-index:3; pointer-events:none; background:linear-gradient(112deg, transparent 42%, color-mix(in oklab, var(--booster-ink) 72%, transparent) 49%, transparent 56%); transform:translateX(-85%) rotate(8deg); animation:booster-crystal-shine 3.4s ease-in-out infinite; }
+.booster-entry-skull img { position:relative; z-index:1; width:52px; height:52px; object-fit:contain; filter:drop-shadow(0 0 5px var(--booster-red)); pointer-events:none; }
+.booster-entry-skull:focus-visible { outline:2px solid var(--booster-ink); outline-offset:3px; }
+@keyframes booster-crystal-shine { 0%,42% { transform:translateX(-85%) rotate(8deg); } 78%,100% { transform:translateX(85%) rotate(8deg); } }
 .booster-entry:active { transform:scale(.94); }
 @keyframes booster-pulse { 50% { box-shadow:0 0 20px var(--booster-red), inset 0 0 10px var(--booster-red-soft); } }
 .booster-panel { position:fixed; inset:0; z-index:70; color:var(--booster-ink); background:radial-gradient(90% 35% at 50% 0%, var(--booster-red-faint), transparent 70%), var(--booster-black); animation:booster-in .28s cubic-bezier(.2,.8,.2,1); }
@@ -1330,7 +1336,7 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 .booster-bar input::-webkit-slider-thumb { appearance:none; width:22px; height:22px; margin-top:-7px; border-radius:9999px; border:2px solid var(--booster-red); background:var(--booster-ink); box-shadow:0 0 12px var(--booster-red-soft); transition:transform .15s; }
 .booster-bar input::-moz-range-thumb { width:18px; height:18px; border-radius:9999px; border:2px solid var(--booster-red); background:var(--booster-ink); }
 .booster-bar input:active::-webkit-slider-thumb { transform:scale(1.2); }
-@media (prefers-reduced-motion: reduce) { .booster-entry, .booster-panel, .booster-card { animation:none; } }
+@media (prefers-reduced-motion: reduce) { .booster-entry, .booster-panel, .booster-card { animation:none; } .booster-entry-skull::after { animation:none; background:none; } }
 
 /* Home semicircular menu: one floating launcher, a fixed overlay above the banners, nothing in the page moves. */
 :root { --radial-blue: oklch(0.78 0.16 230); --radial-violet: oklch(0.66 0.26 305); --radial-white: oklch(0.98 0.02 250); --radial-gold: oklch(0.82 0.15 85); --radial-red: oklch(0.62 0.24 25); --radial-shine: oklch(1 0 0 / 0.85); }

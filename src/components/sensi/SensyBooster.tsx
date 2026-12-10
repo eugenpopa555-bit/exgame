@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Poin
 import { createPortal } from 'react-dom';
 import { ArrowLeft, Lock, LockOpen, Target } from 'lucide-react';
 import { toast } from 'sonner';
+import skull from '@/assets/sensi-skull.png.asset.json';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
@@ -10,15 +11,15 @@ import { boosterNative, boosterNativeAvailable } from '@/lib/sensy-booster-nativ
 
 type T = (ro: string, ru: string) => string;
 
-/** Round red-target button that opens EX SENSY BOOSTER PRO. */
-export function SensyBoosterButton({ className = '' }: { className?: string }) {
+/** Settings keeps the red target; FF SENSI uses the owner's skull artwork. */
+export function SensyBoosterButton({ className = '', variant = 'target' }: { className?: string; variant?: 'target' | 'skull' }) {
   const { userId } = useAuth();
   const { lang } = useI18n();
   const [open, setOpen] = useState(false);
   if (!userId) return null;
   return <>
-    <button type="button" className={`booster-entry ${className}`} aria-label="EX SENSY BOOSTER PRO" title={lang === 'ru' ? 'Открыть EX SENSY BOOSTER PRO' : 'Deschide EX SENSY BOOSTER PRO'} onClick={() => setOpen(true)}>
-      <Target aria-hidden />
+    <button type="button" className={`booster-entry ${variant === 'skull' ? 'booster-entry-skull' : ''} ${className}`} aria-label="EX SENSY BOOSTER PRO" title={lang === 'ru' ? 'Открыть EX SENSY BOOSTER PRO' : 'Deschide EX SENSY BOOSTER PRO'} onClick={() => setOpen(true)}>
+      {variant === 'skull' ? <img src={skull.url} alt="" width={52} height={52} /> : <Target aria-hidden />}
     </button>
     {open && createPortal(<BoosterPanel userId={userId} onClose={() => setOpen(false)} />, document.body)}
   </>;

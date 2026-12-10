@@ -1,3 +1,6 @@
+# FF SENSI crystal skull entry (Dec 10)
+- [x] Replaced only the FF SENSI top booster target with the supplied skull artwork, crystal rim and shine; Settings keeps its red target. Signed-in 430×932 browser check confirmed artwork loading, on-screen placement, panel opening, activation switching and closing without page errors; physical Android not tested.
+
 # Admin-published Android update choice (Dec 9)
 - [x] Installed apps read only the Admin release; the update screen opens the localized public download page and offers Mai târziu for a newer Admin build. Ten rule tests passed; phone-sized Android simulation verified the update/version, dismissal to usable sign-in, reload reminder and https://exgame.app/descarca destination with no GitHub request or page errors. Physical Android not tested.
 
