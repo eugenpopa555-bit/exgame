@@ -1,0 +1,335 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent } from 'react';
+import { useNavigate } from '@tanstack/react-router';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowUp, Camera, Download, FileText, Home, Image as ImageIcon, Images, MoreHorizontal, Paperclip, Pin, PinOff, Plus, Search, SquarePen, Trash2, X } from 'lucide-react';
+import { toast } from 'sonner';
+import { Conversation, ConversationContent, ConversationScrollButton } from '@/components/ai-elements/conversation';
+import { Message, MessageContent, MessageResponse } from '@/components/ai-elements/message';
+import { PromptInput, PromptInputButton, PromptInputFooter, PromptInputHeader, PromptInputSubmit, PromptInputTextarea } from '@/components/ai-elements/prompt-input';
+import { Shimmer } from '@/components/ai-elements/shimmer';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/lib/auth';
+import { useI18n } from '@/lib/i18n';
+import { prepareImage, uploadImage, useSignedUrl } from '@/lib/storage';
+import { useChatViewport } from '@/components/exg/ChatComposer';
+import { AI_ATTACH_MAX, AI_BUCKET, AI_ERRORS, AI_FILE_MAX, AI_TEXT_MAX, fileType, parseAttachments, readEvents, type AiAttachment, type AiMessage, type AiThread } from '@/lib/ex-ai';
+import face from '@/assets/ex-ai-face.webp.asset.json';
+
+type Draft = { id: string; name: string; kind: 'image' | 'file'; preview: string | null; attachment: AiAttachment | null };
+type Status = 'ready' | 'submitted' | 'streaming';
+
+const threadsKey = (userId: string) => ['ai-threads', userId] as const;
+
+function AiImage({ file, onOpen, label }: { file: AiAttachment; onOpen: (path: string) => void; label: string }) {
+  const url = useSignedUrl(AI_BUCKET, file.path);
+  return <button type="button" className="exai-image" aria-label={label} onClick={() => onOpen(file.path)}>
+    {url ? <img src={url} alt={file.prompt ?? file.name} loading="lazy" /> : <span className="exai-image-wait" />}
+  </button>;
+}
+
+function Viewer({ path, ru, onClose }: { path: string; ru: boolean; onClose: () => void }) {
+  const url = useSignedUrl(AI_BUCKET, path);
+  const save = async () => {
+    if (!url) return;
+    try {
+      const blob = await (await fetch(url)).blob();
+      const file = new File([blob], 'ex-ai.jpg', { type: blob.type || 'image/jpeg' });
+      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return; }
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob); link.download = 'ex-ai.jpg'; link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 4000);
+    } catch { /* The player closed the share sheet. */ }
+  };
+  return <div className="exai-viewer" role="dialog" aria-modal="true" aria-label={ru ? 'Изображение' : 'Imagine'} onClick={onClose}>
+    {url && <img src={url} alt="" onClick={(e) => e.stopPropagation()} />}
+    <div className="exai-viewer-bar" onClick={(e) => e.stopPropagation()}>
+      <button type="button" className="exai-round" aria-label={ru ? 'Сохранить' : 'Salvează'} onClick={() => void save()}><Download /></button>
+      <button type="button" className="exai-round" aria-label={ru ? 'Закрыть' : 'Închide'} onClick={onClose}><X /></button>
+    </div>
+  </div>;
+}
+
+/** The EX AI chat: full-screen, with saved conversations, attachments and pictures made in the chat. */
+export function ExAiPage({ userId, threadId }: { userId: string; threadId: string | null }) {
+  const { lang } = useI18n();
+  const ru = lang === 'ru';
+  const { profile } = useAuth();
+  const go = useNavigate();
+  const cache = useQueryClient();
+  useChatViewport();
+
+  const [messages, setMessages] = useState<AiMessage[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [status, setStatus] = useState<Status>('ready');
+  const [drawing, setDrawing] = useState(false);
+  const [text, setText] = useState('');
+  const [drafts, setDrafts] = useState<Draft[]>([]);
+  const [focused, setFocused] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [side, setSide] = useState(false);
+  const [view, setView] = useState<'chat' | 'images'>('chat');
+  const [viewer, setViewer] = useState<string | null>(null);
+  const [find, setFind] = useState<string | null>(null);
+  const [rowMenu, setRowMenu] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<string | null>(null);
+
+  const field = useRef<HTMLTextAreaElement>(null);
+  const camera = useRef<HTMLInputElement>(null);
+  const photo = useRef<HTMLInputElement>(null);
+  const files = useRef<HTMLInputElement>(null);
+  const live = useRef<string | null>(null);
+  const active = useRef<string | null>(threadId);
+  const abort = useRef<AbortController | null>(null);
+  const busy = status !== 'ready';
+
+  const threads = useQuery({
+    queryKey: threadsKey(userId),
+    queryFn: async (): Promise<AiThread[]> => {
+      const { data, error } = await supabase.from('ai_threads').select('id, title, pinned, updated_at').order('updated_at', { ascending: false }).limit(200);
+      if (error) throw error;
+      return data;
+    },
+  });
+  const gallery = useQuery({
+    queryKey: ['ai-gallery', userId],
+    enabled: view === 'images',
+    queryFn: async (): Promise<AiAttachment[]> => {
+      const { data, error } = await supabase.from('ai_messages').select('attachments').eq('role', 'assistant').neq('attachments', '[]').order('created_at', { ascending: false }).limit(200);
+      if (error) throw error;
+      return data.flatMap((row) => parseAttachments(row.attachments, userId).filter((f) => f.generated));
+    },
+  });
+
+  // A conversation opened from the list is read from the database; the one being answered right now is already on screen.
+  useEffect(() => {
+    active.current = threadId;
+    if (threadId && threadId === live.current) return;
+    live.current = null;
+    abort.current?.abort();
+    setMessages([]); setStatus('ready'); setDrawing(false);
+    if (!threadId) { setLoading(false); return; }
+    let alive = true;
+    setLoading(true);
+    void supabase.from('ai_messages').select('id, role, body, attachments, created_at').eq('thread_id', threadId).order('created_at').limit(400).then(({ data, error }) => {
+      if (!alive) return;
+      setLoading(false);
+      if (error) { toast.error(ru ? 'Не удалось открыть чат.' : 'Conversația nu a putut fi deschisă.'); return; }
+      if (!data.length) { void go({ to: '/ai', replace: true }); return; }
+      setMessages(data.map((row) => ({ id: row.id, role: row.role === 'assistant' ? 'assistant' : 'user', body: row.body, attachments: parseAttachments(row.attachments, userId), created_at: row.created_at })));
+    });
+    return () => { alive = false; };
+  }, [threadId, userId, go, ru]);
+
+  useEffect(() => { if (!side && !viewer && view === 'chat') field.current?.focus({ preventScroll: true }); }, [threadId, side, viewer, view]);
+  useEffect(() => () => abort.current?.abort(), []);
+
+  const addFiles = useCallback(async (list: File[]) => {
+    for (const file of list) {
+      const image = file.type.startsWith('image/') || /\.(heic|heif|jpe?g|png|webp)$/i.test(file.name);
+      const type = image ? null : fileType(file.name);
+      if (!image && (!type || file.size > AI_FILE_MAX)) { toast.error(ru ? 'Можно прикрепить фото, PDF или текстовый файл до 8 МБ.' : 'Poți atașa poze, PDF sau fișiere text de cel mult 8 MB.'); continue; }
+      const id = crypto.randomUUID();
+      const draft: Draft = { id, name: file.name, kind: image ? 'image' : 'file', preview: image ? URL.createObjectURL(file) : null, attachment: null };
+      let full = false;
+      setDrafts((old) => { if (old.length >= AI_ATTACH_MAX) { full = true; return old; } return [...old, draft]; });
+      if (full) { toast.error(ru ? `Не больше ${AI_ATTACH_MAX} файлов в сообщении.` : `Cel mult ${AI_ATTACH_MAX} fișiere într-un mesaj.`); break; }
+      let path: string | null = null, mime = 'image/jpeg';
+      if (image) {
+        const blob = await prepareImage(file, 6, 1600);
+        if (blob) { mime = blob.type; path = await uploadImage(AI_BUCKET, userId, blob); }
+      } else if (type) {
+        mime = type.mime; path = `${userId}/${crypto.randomUUID()}.${type.ext}`;
+        const { error } = await supabase.storage.from(AI_BUCKET).upload(path, file, { contentType: type.mime });
+        if (error) path = null;
+      }
+      if (!path) { setDrafts((old) => old.filter((d) => d.id !== id)); toast.error(ru ? 'Файл не загрузился.' : 'Fișierul nu s-a încărcat.'); continue; }
+      const attachment: AiAttachment = { kind: draft.kind, path, name: file.name.slice(0, 80), mime };
+      setDrafts((old) => old.map((d) => (d.id === id ? { ...d, attachment } : d)));
+    }
+  }, [ru, userId]);
+
+  const uploading = drafts.some((d) => !d.attachment);
+  const canSend = !busy && !uploading && (text.trim().length > 0 || drafts.length > 0);
+
+  const send = useCallback(async (override?: string) => {
+    const body = (override ?? text).trim().slice(0, AI_TEXT_MAX);
+    const attachments = drafts.flatMap((d) => (d.attachment ? [d.attachment] : []));
+    if (busy || uploading || (!body && !attachments.length)) return;
+    const stamp = new Date().toISOString();
+    setMessages((old) => [...old, { id: `local-${stamp}`, role: 'user', body, attachments, created_at: stamp }]);
+    setText(''); setDrafts([]); setMenu(false); setStatus('submitted');
+    const control = new AbortController();
+    abort.current = control;
+    const answer = `draft-${stamp}`;
+    const patch = (change: (message: AiMessage) => AiMessage) => setMessages((old) => {
+      const at = old.findIndex((m) => m.id === answer);
+      if (at < 0) return [...old, change({ id: answer, role: 'assistant', body: '', attachments: [], created_at: new Date().toISOString() })];
+      return old.map((m, i) => (i === at ? change(m) : m));
+    });
+    const failed = (code: keyof typeof AI_ERRORS) => patch((m) => ({ ...m, body: m.body || AI_ERRORS[code][ru ? 1 : 0] }));
+    try {
+      const { data } = await supabase.auth.getSession();
+      const response = await fetch('/api/ai-chat', {
+        method: 'POST', signal: control.signal,
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${data.session?.access_token ?? ''}` },
+        body: JSON.stringify({ threadId: active.current, text: body, attachments, lang }),
+      });
+      if (!response.ok || !response.body) { failed('failed'); return; }
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const read = readEvents(buffer + decoder.decode(value, { stream: true }));
+        buffer = read.rest;
+        for (const event of read.events) {
+          if (event.t === 'thread') {
+            if (!active.current) { live.current = event.id; active.current = event.id; void go({ to: '/ai/$threadId', params: { threadId: event.id }, replace: true }); }
+            void cache.invalidateQueries({ queryKey: threadsKey(userId) });
+          } else if (event.t === 'delta') { setStatus('streaming'); patch((m) => ({ ...m, body: m.body + event.text })); }
+          else if (event.t === 'drawing') { setStatus('streaming'); setDrawing(true); }
+          else if (event.t === 'image') { setDrawing(false); patch((m) => ({ ...m, attachments: [...m.attachments, event.attachment] })); }
+          else if (event.t === 'done') patch((m) => ({ ...m, body: event.body }));
+          else if (event.t === 'error') failed(event.code);
+        }
+      }
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) failed('failed');
+    } finally {
+      if (abort.current === control) { abort.current = null; setStatus('ready'); setDrawing(false); }
+      void cache.invalidateQueries({ queryKey: threadsKey(userId) });
+      void cache.invalidateQueries({ queryKey: ['ai-gallery', userId] });
+      field.current?.focus({ preventScroll: true });
+    }
+  }, [text, drafts, busy, uploading, ru, lang, go, cache, userId]);
+
+  const openThread = (id: string | null) => {
+    setSide(false); setView('chat'); setRowMenu(null); setConfirm(null); setFind(null);
+    if (id === threadId) return;
+    live.current = null;
+    void (id ? go({ to: '/ai/$threadId', params: { threadId: id } }) : go({ to: '/ai' }));
+  };
+  const pin = async (thread: AiThread) => {
+    setRowMenu(null);
+    const { error } = await supabase.from('ai_threads').update({ pinned: !thread.pinned }).eq('id', thread.id);
+    if (error) toast.error(ru ? 'Не удалось сохранить.' : 'Nu s-a putut salva.');
+    void cache.invalidateQueries({ queryKey: threadsKey(userId) });
+  };
+  const remove = async (thread: AiThread) => {
+    setRowMenu(null); setConfirm(null);
+    const { data: rows } = await supabase.from('ai_messages').select('attachments').eq('thread_id', thread.id);
+    const { error } = await supabase.from('ai_threads').delete().eq('id', thread.id);
+    if (error) { toast.error(ru ? 'Не удалось удалить.' : 'Nu s-a putut șterge.'); return; }
+    const paths = (rows ?? []).flatMap((row) => parseAttachments(row.attachments, userId).map((f) => f.path));
+    if (paths.length) void supabase.storage.from(AI_BUCKET).remove(paths);
+    void cache.invalidateQueries({ queryKey: threadsKey(userId) });
+    void cache.invalidateQueries({ queryKey: ['ai-gallery', userId] });
+    if (thread.id === threadId) openThread(null);
+  };
+
+  const shown = useMemo(() => {
+    const q = (find ?? '').trim().toLowerCase();
+    const all = threads.data ?? [];
+    return q ? all.filter((t) => t.title.toLowerCase().includes(q)) : all;
+  }, [threads.data, find]);
+  const pinned = shown.filter((t) => t.pinned), rest = shown.filter((t) => !t.pinned);
+
+  const paste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
+    const list = Array.from(event.clipboardData.files);
+    if (list.length) { event.preventDefault(); void addFiles(list); }
+  };
+  const pick = (input: HTMLInputElement | null) => { setMenu(false); input?.click(); };
+  const picked = (input: HTMLInputElement) => { const list = Array.from(input.files ?? []); input.value = ''; if (list.length) void addFiles(list); };
+
+  const name = profile?.ff_nickname?.trim();
+  const open = focused || text.length > 0 || drafts.length > 0 || busy;
+  const empty = !messages.length && !loading && !busy;
+  const ideas: [string, string, string, string][] = ru
+    ? [['🎨', 'Нарисуй картинку', 'Опиши, что хочешь увидеть, и я создам изображение', 'Нарисуй '], ['🎯', 'Советы для Free Fire', 'Чувствительность, тактика и настройки под твой телефон', 'Дай советы, как лучше играть в Free Fire'], ['📸', 'Разбери фото', 'Нажми + и отправь фото или файл — объясню, что на нём', '']]
+    : [['🎨', 'Generează o imagine', 'Descrie ce vrei să vezi și o creez pe loc', 'Generează o imagine cu '], ['🎯', 'Sfaturi pentru Free Fire', 'Sensibilitate, tactici și setări pentru telefonul tău', 'Dă-mi sfaturi ca să joc mai bine Free Fire'], ['📸', 'Analizează o poză', 'Apasă + și trimite o poză sau un fișier, îți explic ce e în ea', '']];
+  const row = (thread: AiThread) => <li key={thread.id} className="exai-thread" data-active={thread.id === threadId}>
+    <button type="button" className="exai-thread-open" onClick={() => openThread(thread.id)}>{thread.title || (ru ? 'Новый чат' : 'Chat nou')}</button>
+    <button type="button" className="exai-thread-more" aria-label={ru ? 'Действия' : 'Acțiuni'} aria-expanded={rowMenu === thread.id} onClick={() => { setConfirm(null); setRowMenu(rowMenu === thread.id ? null : thread.id); }}><MoreHorizontal /></button>
+    {rowMenu === thread.id && <div className="exai-thread-actions">
+      <button type="button" onClick={() => void pin(thread)}>{thread.pinned ? <PinOff /> : <Pin />}{thread.pinned ? (ru ? 'Открепить' : 'Anulează fixarea') : (ru ? 'Закрепить' : 'Fixează')}</button>
+      <button type="button" className="is-danger" onClick={() => (confirm === thread.id ? void remove(thread) : setConfirm(thread.id))}><Trash2 />{confirm === thread.id ? (ru ? 'Точно удалить?' : 'Sigur ștergi?') : (ru ? 'Удалить' : 'Șterge')}</button>
+    </div>}
+  </li>;
+
+  return <div className="exai" lang={lang}>
+    <header className="exai-top">
+      <button type="button" className="exai-round" aria-label={ru ? 'Чаты' : 'Conversații'} onClick={() => { setMenu(false); setSide(true); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16M4 15h10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></button>
+      {view === 'images' && <h1 className="exai-title">{ru ? 'Изображения' : 'Imagini'}</h1>}
+      <button type="button" className="exai-round" aria-label={ru ? 'Выйти из EX AI' : 'Ieși din EX AI'} onClick={() => void go({ to: '/' })}><X /></button>
+    </header>
+
+    {view === 'images' ? <div className="exai-gallery">
+      {gallery.data?.length ? <div className="exai-gallery-grid">{gallery.data.map((file) => <AiImage key={file.path} file={file} onOpen={setViewer} label={ru ? 'Открыть изображение' : 'Deschide imaginea'} />)}</div>
+        : <p className="exai-note">{gallery.isLoading ? (ru ? 'Загрузка…' : 'Se încarcă…') : gallery.isError ? (ru ? 'Не удалось загрузить изображения.' : 'Imaginile nu au putut fi încărcate.') : (ru ? 'Здесь появятся картинки, созданные в чате.' : 'Aici apar imaginile create în chat.')}</p>}
+    </div> : empty ? <div className="exai-empty">
+      <img src={face.url} alt="" width={84} height={84} className="exai-face" />
+      <h1>{ru ? `Привет${name ? `, ${name}` : ''}! 👋` : `Salut${name ? `, ${name}` : ''}! 👋`}</h1>
+      <p>{ru ? 'Чем могу помочь?' : 'Cu ce te pot ajuta?'}</p>
+      <ul className="exai-ideas">{ideas.map(([icon, title, hint, prompt]) => <li key={title}><button type="button" onClick={() => { if (prompt) setText(prompt); else setMenu(true); field.current?.focus(); }}><span aria-hidden="true">{icon}</span><span><strong>{title}</strong><small>{hint}</small></span></button></li>)}</ul>
+    </div> : <Conversation className="exai-log">
+      <ConversationContent className="exai-log-content">
+        {loading && <p className="exai-note">{ru ? 'Загрузка…' : 'Se încarcă…'}</p>}
+        {messages.map((message) => <Message key={message.id} from={message.role}>
+          {message.attachments.some((f) => f.kind === 'image') && <div className="exai-images">{message.attachments.filter((f) => f.kind === 'image').map((file) => <AiImage key={file.path} file={file} onOpen={setViewer} label={ru ? 'Открыть изображение' : 'Deschide imaginea'} />)}</div>}
+          {message.attachments.filter((f) => f.kind === 'file').map((file) => <span key={file.path} className="exai-file"><FileText />{file.name}</span>)}
+          {message.body && <MessageContent>{message.role === 'assistant' ? <MessageResponse>{message.body}</MessageResponse> : <span className="whitespace-pre-wrap break-words">{message.body}</span>}</MessageContent>}
+        </Message>)}
+        {status === 'submitted' && <Message from="assistant"><Shimmer className="exai-thinking">{ru ? 'Думаю…' : 'Mă gândesc…'}</Shimmer></Message>}
+        {drawing && <Message from="assistant"><span className="exai-image-wait exai-drawing" /><Shimmer className="exai-thinking">{ru ? 'Создаю изображение…' : 'Creez imaginea…'}</Shimmer></Message>}
+      </ConversationContent>
+      <ConversationScrollButton className="exai-down" aria-label={ru ? 'Вниз' : 'Jos'} />
+    </Conversation>}
+
+    {view === 'chat' && <div className="exai-composer" data-open={open}>
+      {menu && <>
+        <button type="button" className="exai-menu-shade" aria-label={ru ? 'Закрыть меню' : 'Închide meniul'} onClick={() => setMenu(false)} />
+        <div className="exai-menu" role="menu">
+          <button type="button" role="menuitem" onClick={() => pick(camera.current)}><span><Camera /></span>{ru ? 'Камера' : 'Cameră'}</button>
+          <button type="button" role="menuitem" onClick={() => pick(photo.current)}><span><ImageIcon /></span>{ru ? 'Фото' : 'Poze'}</button>
+          <button type="button" role="menuitem" onClick={() => pick(files.current)}><span><Paperclip /></span>{ru ? 'Файлы' : 'Fișiere'}</button>
+        </div>
+      </>}
+      <input ref={camera} hidden type="file" accept="image/*" capture="environment" onChange={(e) => picked(e.currentTarget)} />
+      <input ref={photo} hidden type="file" accept="image/*" multiple onChange={(e) => picked(e.currentTarget)} />
+      <input ref={files} hidden type="file" accept=".pdf,.txt,.md,.csv,.json,.log,image/*" multiple onChange={(e) => picked(e.currentTarget)} />
+      <PromptInput className="exai-form" onSubmit={() => { void send(); }} onFocus={() => setFocused(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false); }}>
+        {drafts.length > 0 && <PromptInputHeader className="exai-drafts">{drafts.map((draft) => <span key={draft.id} className="exai-draft" data-wait={!draft.attachment}>
+          {draft.preview ? <img src={draft.preview} alt="" /> : <FileText />}
+          {!draft.preview && <em>{draft.name}</em>}
+          <button type="button" aria-label={ru ? 'Убрать файл' : 'Scoate fișierul'} onClick={() => setDrafts((old) => old.filter((d) => d.id !== draft.id))}><X /></button>
+        </span>)}</PromptInputHeader>}
+        <PromptInputTextarea ref={field} className="exai-field" rows={1} value={text} maxLength={AI_TEXT_MAX} placeholder={ru ? 'Спросите что угодно' : 'Întreabă orice'} aria-label={ru ? 'Сообщение для EX AI' : 'Mesaj pentru EX AI'} onChange={(e) => setText(e.currentTarget.value)} onPaste={paste} />
+        <PromptInputFooter className="exai-foot">
+          <PromptInputButton className="exai-plus" aria-label={ru ? 'Добавить фото или файл' : 'Adaugă poze sau fișiere'} aria-expanded={menu} onClick={() => setMenu((v) => !v)}><Plus /></PromptInputButton>
+          {busy ? <PromptInputSubmit className="exai-send" status={status} onStop={() => abort.current?.abort()} aria-label={ru ? 'Остановить' : 'Oprește'} />
+            : (text.trim() || drafts.length > 0) && <PromptInputSubmit className="exai-send" disabled={!canSend} aria-label={ru ? 'Отправить' : 'Trimite'}><ArrowUp /></PromptInputSubmit>}
+        </PromptInputFooter>
+      </PromptInput>
+    </div>}
+
+    {side && <aside className="exai-side" aria-label={ru ? 'Чаты EX AI' : 'Conversațiile EX AI'}>
+      <button type="button" className="exai-round exai-side-close" aria-label={ru ? 'Закрыть' : 'Închide'} onClick={() => { setSide(false); setFind(null); setRowMenu(null); }}><X /></button>
+      <div className="exai-side-scroll">
+        <nav className="exai-side-nav">
+          <button type="button" onClick={() => openThread(null)}><Home />{ru ? 'Главная' : 'Acasă'}</button>
+          <button type="button" onClick={() => { setSide(false); setView('images'); }}><Images />{ru ? 'Изображения' : 'Imagini'}</button>
+        </nav>
+        {find !== null && <input className="exai-find" autoFocus value={find} placeholder={ru ? 'Поиск по чатам' : 'Caută în conversații'} aria-label={ru ? 'Поиск по чатам' : 'Caută în conversații'} onChange={(e) => setFind(e.currentTarget.value)} />}
+        {pinned.length > 0 && <><h2>{ru ? 'Закреплено' : 'Fixate'}</h2><ul>{pinned.map(row)}</ul></>}
+        <h2>{ru ? 'Чаты' : 'Conversații'}</h2>
+        {rest.length > 0 ? <ul>{rest.map(row)}</ul> : <p className="exai-note">{threads.isLoading ? (ru ? 'Загрузка…' : 'Se încarcă…') : threads.isError ? (ru ? 'Чаты не загрузились.' : 'Conversațiile nu s-au încărcat.') : find ? (ru ? 'Ничего не найдено.' : 'Nimic găsit.') : pinned.length ? '' : (ru ? 'Здесь появятся твои чаты с EX AI.' : 'Aici apar conversațiile tale cu EX AI.')}</p>}
+      </div>
+      <div className="exai-side-bar">
+        <button type="button" className="exai-new" onClick={() => openThread(null)}><SquarePen />{ru ? 'Новый чат' : 'Chat nou'}</button>
+        <button type="button" className="exai-round" aria-label={ru ? 'Поиск по чатам' : 'Caută în conversații'} aria-pressed={find !== null} onClick={() => setFind(find === null ? '' : null)}><Search /></button>
+      </div>
+    </aside>}
+    {viewer && <Viewer path={viewer} ru={ru} onClose={() => setViewer(null)} />}
+  </div>;
+}

@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { signMedia } from "@/lib/media.functions";
 import { defaultAvatarUrl } from "@/lib/default-avatars";
 
-type Bucket = "avatars" | "clan-logos" | "chat-images" | "site-media";
+type Bucket = "avatars" | "clan-logos" | "chat-images" | "site-media" | "ai-chat";
 const cache = new Map<string, { url: string; exp: number }>();
 const pending = new Map<string, Promise<string | null>>();
 

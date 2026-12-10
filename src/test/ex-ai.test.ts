@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest';
+import { ownsPath, parseAttachments, readEvents, threadTitle, fileType } from '@/lib/ex-ai';
+
+const me = '11111111-2222-3333-4444-555555555555';
+const other = '99999999-2222-3333-4444-555555555555';
+
+describe('EX AI attachments', () => {
+  it('accepts only files in the player\'s own folder', () => {
+    expect(ownsPath(me, `${me}/photo-1.jpg`)).toBe(true);
+    expect(ownsPath(me, `${other}/photo-1.jpg`)).toBe(false);
+    expect(ownsPath(me, `${me}/../${other}/photo.jpg`)).toBe(false);
+    expect(ownsPath(me, `${me}/sub/photo.jpg`)).toBe(false);
+    expect(ownsPath(me, 42)).toBe(false);
+  });
+  it('drops foreign or malformed attachments and keeps at most four', () => {
+    const mine = { kind: 'image', path: `${me}/a.jpg`, name: 'a.jpg', mime: 'image/jpeg' };
+    const list = parseAttachments([mine, { kind: 'image', path: `${other}/b.jpg` }, { kind: 'video', path: `${me}/c.mp4` }, null, mine, mine, mine, mine], me);
+    expect(list).toHaveLength(4);
+    expect(list.every((item) => item.path === `${me}/a.jpg`)).toBe(true);
+    expect(parseAttachments('nope', me)).toEqual([]);
+  });
+  it('allows documents by extension only', () => {
+    expect(fileType('Tema.PDF')).toEqual({ ext: 'pdf', mime: 'application/pdf' });
+    expect(fileType('virus.exe')).toBeNull();
+  });
+});
+
+describe('EX AI conversation', () => {
+  it('names a conversation after its first message', () => {
+    expect(threadTitle('  Salut,\n ce faci?  ', 'Chat nou')).toBe('Salut, ce faci?');
+    expect(threadTitle('', 'Chat nou')).toBe('Chat nou');
+    expect(threadTitle('x'.repeat(100), 'Chat nou').length).toBeLessThanOrEqual(48);
+  });
+  it('reads complete stream lines and keeps the unfinished tail', () => {
+    const { events, rest } = readEvents('{"t":"delta","text":"Sa"}\nbroken\n{"t":"delta","text":"lut"}\n{"t":"do');
+    expect(events).toEqual([{ t: 'delta', text: 'Sa' }, { t: 'delta', text: 'lut' }]);
+    expect(rest).toBe('{"t":"do');
+  });
+});

@@ -4,20 +4,8 @@ import { Button } from '@/components/ui/button';
 import { createPortal } from 'react-dom';
 import { useI18n } from '@/lib/i18n';
 
-export function ChatComposer({ value, onChange, onSend, onPhoto, uploadProgress, sendLabel, disabled = false, maxLength = 2000, allowVideo = false }: {
-  value: string; onChange: (value: string) => void; onSend: () => void;
-  onPhoto?: ((file: File | undefined) => void) | undefined; disabled?: boolean; maxLength?: number;
-  uploadProgress?: number | null;
-  sendLabel?: string;
-  /** The gallery also offers videos; the caller receives them through onPhoto. */
-  allowVideo?: boolean;
-}) {
-  const { lang } = useI18n();
-  const ru = lang === 'ru';
-  const input = useRef<HTMLTextAreaElement>(null);
-  const file = useRef<HTMLInputElement>(null);
-  const camera = useRef<HTMLInputElement>(null);
-  const [emoji, setEmoji] = useState(false);
+/** Keeps --chat-height/--chat-top equal to the visible area, so a composer stays above the phone keyboard. */
+export function useChatViewport() {
   useEffect(() => {
     const viewport = window.visualViewport;
     const resize = () => {
@@ -34,6 +22,23 @@ export function ChatComposer({ value, onChange, onSend, onPhoto, uploadProgress,
       window.removeEventListener('resize', resize);
     };
   }, []);
+}
+
+export function ChatComposer({ value, onChange, onSend, onPhoto, uploadProgress, sendLabel, disabled = false, maxLength = 2000, allowVideo = false }: {
+  value: string; onChange: (value: string) => void; onSend: () => void;
+  onPhoto?: ((file: File | undefined) => void) | undefined; disabled?: boolean; maxLength?: number;
+  uploadProgress?: number | null;
+  sendLabel?: string;
+  /** The gallery also offers videos; the caller receives them through onPhoto. */
+  allowVideo?: boolean;
+}) {
+  const { lang } = useI18n();
+  const ru = lang === 'ru';
+  const input = useRef<HTMLTextAreaElement>(null);
+  const file = useRef<HTMLInputElement>(null);
+  const camera = useRef<HTMLInputElement>(null);
+  const [emoji, setEmoji] = useState(false);
+  useChatViewport();
   useEffect(() => {
     const field = input.current;
     if (!field) return;

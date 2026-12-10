@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ExgameDotapkRouteImport } from './routes/Exgame[.]apk'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AiRouteImport } from './routes/ai'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ClanuriRouteImport } from './routes/clanuri'
 import { Route as ConfidentialitateRouteImport } from './routes/confidentialitate'
@@ -31,6 +32,9 @@ import { Route as SuportRouteImport } from './routes/suport'
 import { Route as TermeniRouteImport } from './routes/termeni'
 import { Route as TurneuRouteImport } from './routes/turneu'
 import { Route as Char1057Char1082Char1072Char1095Char1072Char1090Char1100RouteImport } from './routes/скачать'
+import { Route as AiIndexRouteImport } from './routes/ai.index'
+import { Route as AiThreadIdRouteImport } from './routes/ai.$threadId'
+import { Route as ApiAiChatRouteImport } from './routes/api/ai-chat'
 import { Route as ClanIdRouteImport } from './routes/clan.$id'
 import { Route as GamingIndexRouteImport } from './routes/gaming.index'
 import { Route as GamingCombat3dRouteImport } from './routes/gaming.combat-3d'
@@ -77,6 +81,11 @@ const ExgameDotapkRoute = ExgameDotapkRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AiRoute = AiRouteImport.update({
+  id: '/ai',
+  path: '/ai',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -175,6 +184,21 @@ const Char1057Char1082Char1072Char1095Char1072Char1090Char1100Route =
     path: '/скачать',
     getParentRoute: () => rootRouteImport,
   } as any)
+const AiIndexRoute = AiIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AiRoute,
+} as any)
+const AiThreadIdRoute = AiThreadIdRouteImport.update({
+  id: '/$threadId',
+  path: '/$threadId',
+  getParentRoute: () => AiRoute,
+} as any)
+const ApiAiChatRoute = ApiAiChatRouteImport.update({
+  id: '/api/ai-chat',
+  path: '/api/ai-chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ClanIdRoute = ClanIdRouteImport.update({
   id: '/clan/$id',
   path: '/clan/$id',
@@ -346,6 +370,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/Exgame.apk': typeof ExgameDotapkRoute
   '/admin': typeof AdminRoute
+  '/ai': typeof AiRouteWithChildren
   '/auth': typeof AuthRoute
   '/clanuri': typeof ClanuriRoute
   '/confidentialitate': typeof ConfidentialitateRoute
@@ -365,6 +390,8 @@ export interface FileRoutesByFullPath {
   '/termeni': typeof TermeniRoute
   '/turneu': typeof TurneuRoute
   '/скачать': typeof Char1057Char1082Char1072Char1095Char1072Char1090Char1100Route
+  '/ai/$threadId': typeof AiThreadIdRoute
+  '/api/ai-chat': typeof ApiAiChatRoute
   '/clan/$id': typeof ClanIdRoute
   '/gaming/combat-3d': typeof GamingCombat3dRoute
   '/gaming/dame': typeof GamingDameRoute
@@ -379,6 +406,7 @@ export interface FileRoutesByFullPath {
   '/kwroom/$id': typeof KwroomIdRoute
   '/piesa/$id': typeof PiesaIdRoute
   '/player/$uid': typeof PlayerUidRoute
+  '/ai/': typeof AiIndexRoute
   '/gaming/': typeof GamingIndexRoute
   '/stiri/': typeof StiriIndexRoute
   '/api/public/android-version': typeof ApiPublicAndroidVersionRoute
@@ -420,6 +448,8 @@ export interface FileRoutesByTo {
   '/termeni': typeof TermeniRoute
   '/turneu': typeof TurneuRoute
   '/скачать': typeof Char1057Char1082Char1072Char1095Char1072Char1090Char1100Route
+  '/ai/$threadId': typeof AiThreadIdRoute
+  '/api/ai-chat': typeof ApiAiChatRoute
   '/clan/$id': typeof ClanIdRoute
   '/gaming/combat-3d': typeof GamingCombat3dRoute
   '/gaming/dame': typeof GamingDameRoute
@@ -434,6 +464,7 @@ export interface FileRoutesByTo {
   '/kwroom/$id': typeof KwroomIdRoute
   '/piesa/$id': typeof PiesaIdRoute
   '/player/$uid': typeof PlayerUidRoute
+  '/ai': typeof AiIndexRoute
   '/gaming': typeof GamingIndexRoute
   '/stiri': typeof StiriIndexRoute
   '/api/public/android-version': typeof ApiPublicAndroidVersionRoute
@@ -458,6 +489,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/Exgame.apk': typeof ExgameDotapkRoute
   '/admin': typeof AdminRoute
+  '/ai': typeof AiRouteWithChildren
   '/auth': typeof AuthRoute
   '/clanuri': typeof ClanuriRoute
   '/confidentialitate': typeof ConfidentialitateRoute
@@ -477,6 +509,8 @@ export interface FileRoutesById {
   '/termeni': typeof TermeniRoute
   '/turneu': typeof TurneuRoute
   '/скачать': typeof Char1057Char1082Char1072Char1095Char1072Char1090Char1100Route
+  '/ai/$threadId': typeof AiThreadIdRoute
+  '/api/ai-chat': typeof ApiAiChatRoute
   '/clan/$id': typeof ClanIdRoute
   '/gaming/combat-3d': typeof GamingCombat3dRoute
   '/gaming/dame': typeof GamingDameRoute
@@ -491,6 +525,7 @@ export interface FileRoutesById {
   '/kwroom/$id': typeof KwroomIdRoute
   '/piesa/$id': typeof PiesaIdRoute
   '/player/$uid': typeof PlayerUidRoute
+  '/ai/': typeof AiIndexRoute
   '/gaming/': typeof GamingIndexRoute
   '/stiri/': typeof StiriIndexRoute
   '/api/public/android-version': typeof ApiPublicAndroidVersionRoute
@@ -516,6 +551,7 @@ export interface FileRouteTypes {
     | '/'
     | '/Exgame.apk'
     | '/admin'
+    | '/ai'
     | '/auth'
     | '/clanuri'
     | '/confidentialitate'
@@ -535,6 +571,8 @@ export interface FileRouteTypes {
     | '/termeni'
     | '/turneu'
     | '/скачать'
+    | '/ai/$threadId'
+    | '/api/ai-chat'
     | '/clan/$id'
     | '/gaming/combat-3d'
     | '/gaming/dame'
@@ -549,6 +587,7 @@ export interface FileRouteTypes {
     | '/kwroom/$id'
     | '/piesa/$id'
     | '/player/$uid'
+    | '/ai/'
     | '/gaming/'
     | '/stiri/'
     | '/api/public/android-version'
@@ -590,6 +629,8 @@ export interface FileRouteTypes {
     | '/termeni'
     | '/turneu'
     | '/скачать'
+    | '/ai/$threadId'
+    | '/api/ai-chat'
     | '/clan/$id'
     | '/gaming/combat-3d'
     | '/gaming/dame'
@@ -604,6 +645,7 @@ export interface FileRouteTypes {
     | '/kwroom/$id'
     | '/piesa/$id'
     | '/player/$uid'
+    | '/ai'
     | '/gaming'
     | '/stiri'
     | '/api/public/android-version'
@@ -627,6 +669,7 @@ export interface FileRouteTypes {
     | '/'
     | '/Exgame.apk'
     | '/admin'
+    | '/ai'
     | '/auth'
     | '/clanuri'
     | '/confidentialitate'
@@ -646,6 +689,8 @@ export interface FileRouteTypes {
     | '/termeni'
     | '/turneu'
     | '/скачать'
+    | '/ai/$threadId'
+    | '/api/ai-chat'
     | '/clan/$id'
     | '/gaming/combat-3d'
     | '/gaming/dame'
@@ -660,6 +705,7 @@ export interface FileRouteTypes {
     | '/kwroom/$id'
     | '/piesa/$id'
     | '/player/$uid'
+    | '/ai/'
     | '/gaming/'
     | '/stiri/'
     | '/api/public/android-version'
@@ -684,6 +730,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ExgameDotapkRoute: typeof ExgameDotapkRoute
   AdminRoute: typeof AdminRoute
+  AiRoute: typeof AiRouteWithChildren
   AuthRoute: typeof AuthRoute
   ClanuriRoute: typeof ClanuriRoute
   ConfidentialitateRoute: typeof ConfidentialitateRoute
@@ -703,6 +750,7 @@ export interface RootRouteChildren {
   TermeniRoute: typeof TermeniRoute
   TurneuRoute: typeof TurneuRoute
   Char1057Char1082Char1072Char1095Char1072Char1090Char1100Route: typeof Char1057Char1082Char1072Char1095Char1072Char1090Char1100Route
+  ApiAiChatRoute: typeof ApiAiChatRoute
   ClanIdRoute: typeof ClanIdRoute
   GamingCombat3dRoute: typeof GamingCombat3dRoute
   GamingDameRoute: typeof GamingDameRoute
@@ -754,6 +802,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ai': {
+      id: '/ai'
+      path: '/ai'
+      fullPath: '/ai'
+      preLoaderRoute: typeof AiRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -887,6 +942,27 @@ declare module '@tanstack/react-router' {
       path: '/скачать'
       fullPath: '/скачать'
       preLoaderRoute: typeof Char1057Char1082Char1072Char1095Char1072Char1090Char1100RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ai/': {
+      id: '/ai/'
+      path: '/'
+      fullPath: '/ai/'
+      preLoaderRoute: typeof AiIndexRouteImport
+      parentRoute: typeof AiRoute
+    }
+    '/ai/$threadId': {
+      id: '/ai/$threadId'
+      path: '/$threadId'
+      fullPath: '/ai/$threadId'
+      preLoaderRoute: typeof AiThreadIdRouteImport
+      parentRoute: typeof AiRoute
+    }
+    '/api/ai-chat': {
+      id: '/api/ai-chat'
+      path: '/api/ai-chat'
+      fullPath: '/api/ai-chat'
+      preLoaderRoute: typeof ApiAiChatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/clan/$id': {
@@ -1116,6 +1192,18 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AiRouteChildren {
+  AiThreadIdRoute: typeof AiThreadIdRoute
+  AiIndexRoute: typeof AiIndexRoute
+}
+
+const AiRouteChildren: AiRouteChildren = {
+  AiThreadIdRoute: AiThreadIdRoute,
+  AiIndexRoute: AiIndexRoute,
+}
+
+const AiRouteWithChildren = AiRoute._addFileChildren(AiRouteChildren)
+
 interface StiriRouteChildren {
   StiriIndexRoute: typeof StiriIndexRoute
   StiriComentariiIdRoute: typeof StiriComentariiIdRoute
@@ -1136,6 +1224,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ExgameDotapkRoute: ExgameDotapkRoute,
   AdminRoute: AdminRoute,
+  AiRoute: AiRouteWithChildren,
   AuthRoute: AuthRoute,
   ClanuriRoute: ClanuriRoute,
   ConfidentialitateRoute: ConfidentialitateRoute,
@@ -1156,6 +1245,7 @@ const rootRouteChildren: RootRouteChildren = {
   TurneuRoute: TurneuRoute,
   Char1057Char1082Char1072Char1095Char1072Char1090Char1100Route:
     Char1057Char1082Char1072Char1095Char1072Char1090Char1100Route,
+  ApiAiChatRoute: ApiAiChatRoute,
   ClanIdRoute: ClanIdRoute,
   GamingCombat3dRoute: GamingCombat3dRoute,
   GamingDameRoute: GamingDameRoute,
