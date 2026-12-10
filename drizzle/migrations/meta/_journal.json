@@ -953,6 +953,27 @@
       "when": 1796874099877,
       "tag": "0135_varied_daily_gaming_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 136,
+      "version": "7",
+      "when": 1796880212527,
+      "tag": "0136_ai_thread_archiving",
+      "breakpoints": true
+    },
+    {
+      "idx": 137,
+      "version": "7",
+      "when": 1796880312491,
+      "tag": "0137_ai_conversation_code_protection",
+      "breakpoints": true
+    },
+    {
+      "idx": 138,
+      "version": "7",
+      "when": 1796880553956,
+      "tag": "0138_ai_code_verified_session_compatibility",
+      "breakpoints": true
     }
   ]
 }

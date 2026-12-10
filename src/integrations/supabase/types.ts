@@ -192,10 +192,69 @@ export type Database = {
           },
         ]
       }
+      ai_thread_locks: {
+        Row: {
+          blocked_until: string | null
+          code_hash: string
+          failed: number
+          thread_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          blocked_until?: string | null
+          code_hash: string
+          failed?: number
+          thread_id: string
+        }
+        Update: {
+          blocked_until?: string | null
+          code_hash?: string
+          failed?: number
+          thread_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_thread_locks_thread_id_fkey"
+            columns: ["thread_id"]
+            isOneToOne: true
+            referencedRelation: "ai_threads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_thread_unlocks: {
+        Row: {
+          expires_at: string
+          session_id: string
+          thread_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          expires_at: string
+          session_id: string
+          thread_id: string
+        }
+        Update: {
+          expires_at?: string
+          session_id?: string
+          thread_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_thread_unlocks_thread_id_fkey"
+            columns: ["thread_id"]
+            isOneToOne: false
+            referencedRelation: "ai_threads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ai_threads: {
         Row: {
+          archived: boolean
           created_at: string
           id: string
+          locked: boolean
           pinned: boolean
           title: string
           updated_at: string
@@ -203,16 +262,20 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          archived?: boolean
           created_at?: string
           id?: string
+          locked?: boolean
           pinned?: boolean
           title?: string
           updated_at?: string
           user_id: string
         }
         Update: {
+          archived?: boolean
           created_at?: string
           id?: string
+          locked?: boolean
           pinned?: boolean
           title?: string
           updated_at?: string
@@ -3910,6 +3973,13 @@ export type Database = {
         }
         Returns: Json
       }
+      ai_file_can_read: { Args: { p_path: string }; Returns: boolean }
+      ai_thread_can_read: { Args: { p_thread: string }; Returns: boolean }
+      ai_thread_code: {
+        Args: { p_action: string; p_code?: string; p_thread: string }
+        Returns: string
+      }
+      ai_thread_session: { Args: Record<PropertyKey, never>; Returns: string }
       begin_sandbox_reward_attempt: {
         Args: Record<PropertyKey, never>
         Returns: {

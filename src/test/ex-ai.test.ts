@@ -58,3 +58,20 @@ describe('EX AI follow-up ideas', () => {
     expect(splitIdeas('Gata.\n§§ Idee').body).toBe('Gata.\n');
   });
 });
+
+ describe('EX AI saved-chat actions', () => {
+  it('keeps archived chats out of the main list and restores them without losing identity', async () => {
+    const { visibleAiThreads } = await import('@/lib/ex-ai');
+    const thread = { id: me, title: 'Tactici Free Fire', pinned: true, locked: false, archived: true, updated_at: '2026-12-10' };
+    expect(visibleAiThreads([thread], false, '')).toEqual([]);
+    expect(visibleAiThreads([thread], true, ' FREE FIRE ')).toEqual([thread]);
+    expect(visibleAiThreads([{ ...thread, archived: false }], false, '')[0]?.id).toBe(me);
+  });
+  it('requires a six-digit personal code, never partial or non-numeric codes', async () => {
+    const { validAiCode } = await import('@/lib/ex-ai');
+    expect(validAiCode('123456')).toBe(true);
+    expect(validAiCode('12345')).toBe(false);
+    expect(validAiCode('1234567')).toBe(false);
+    expect(validAiCode('12ab56')).toBe(false);
+  });
+});

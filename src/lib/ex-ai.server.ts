@@ -74,10 +74,17 @@ function errorCode(error: unknown): AiErrorCode {
  * Answers one message as a stream of JSON lines. The caller is already verified;
  * every row and file is written by the server, so history and quotas cannot be forged.
  */
-export async function chatStream(userId: string, input: ChatRequest): Promise<Response> {
+export async function chatStream(userId: string, input: ChatRequest, request?: Request): Promise<Response> {
   const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
   const { data: profile } = await db.from('profiles').select('banned, ff_nickname').eq('id', userId).maybeSingle();
   if (!profile || profile.banned) return new Response('Forbidden', { status: 403 });
+  if (input.threadId) {
+    const url = process.env['SUPABASE_URL'], key = process.env['SUPABASE_PUBLISHABLE_KEY'];
+    if (!request || !url || !key) return new Response('Forbidden', { status: 403 });
+    const caller = createClient(url, key, { global: { headers: { Authorization: request.headers.get('authorization') ?? '' } }, auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: allowed, error } = await caller.rpc('ai_thread_can_read', { p_thread: input.threadId });
+    if (error || allowed !== true) return new Response('Forbidden', { status: 403 });
+  }
   const fail = (code: AiErrorCode) => new Response(`${JSON.stringify({ t: 'error', code } satisfies AiStreamEvent)}\n`, { headers: { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' } });
   if (!(await allowAction(`ai-msg:${userId}`, AI_DAILY_MESSAGES, DAY))) return fail('limit');
 

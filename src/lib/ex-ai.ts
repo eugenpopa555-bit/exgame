@@ -10,7 +10,7 @@ export const AI_FILE_TYPES: Record<string, string> = { pdf: 'application/pdf', t
 
 export type AiAttachment = { kind: 'image' | 'file'; path: string; name: string; mime: string; generated?: boolean; prompt?: string };
 export type AiMessage = { id: string; role: 'user' | 'assistant'; body: string; attachments: AiAttachment[]; created_at: string };
-export type AiThread = { id: string; title: string; pinned: boolean; updated_at: string };
+export type AiThread = { id: string; title: string; pinned: boolean; archived: boolean; locked: boolean; updated_at: string };
 
 /** What the chat endpoint streams back, one JSON object per line. */
 export type AiStreamEvent =
@@ -98,3 +98,10 @@ export const AI_ERRORS: Record<AiErrorCode, [string, string]> = {
   refused: ['Nu pot ajuta cu această cerere.', 'Я не могу помочь с этим запросом.'],
   failed: ['Nu am putut răspunde. Încearcă din nou.', 'Не удалось ответить. Попробуй ещё раз.'],
 };
+
+/** Archived chats remain saved, but are shown only in their own list. */
+export function visibleAiThreads(threads: AiThread[], archived: boolean, search: string): AiThread[] {
+  const q = search.trim().toLowerCase();
+  return threads.filter((thread) => thread.archived === archived && (!q || thread.title.toLowerCase().includes(q)));
+}
+export const validAiCode = (code: string) => /^[0-9]{6}$/.test(code);

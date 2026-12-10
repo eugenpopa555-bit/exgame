@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowUp, Camera, Download, FileText, Home, Image as ImageIcon, Images, MoreHorizontal, Paperclip, Pin, PinOff, Plus, Search, SquarePen, Trash2, X } from 'lucide-react';
+import { ArrowUp, Camera, Download, FileText, Home, Image as ImageIcon, Images, Archive, MoreHorizontal, Paperclip, Plus, Search, SquarePen, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Conversation, ConversationContent, ConversationScrollButton } from '@/components/ai-elements/conversation';
 import { Message, MessageContent, MessageResponse } from '@/components/ai-elements/message';
@@ -13,6 +13,8 @@ import { useI18n } from '@/lib/i18n';
 import { prepareImage, uploadImage, useSignedUrl } from '@/lib/storage';
 import { useChatViewport } from '@/components/exg/ChatComposer';
 import { AI_FALLBACK_IDEAS, AI_ATTACH_MAX, AI_BUCKET, AI_ERRORS, AI_FILE_MAX, AI_TEXT_MAX, fileType, parseAttachments, readEvents, type AiAttachment, type AiMessage, type AiThread } from '@/lib/ex-ai';
+import { AiThreadMenu } from './AiThreadMenu';
+import { visibleAiThreads } from '@/lib/ex-ai';
 import face from '@/assets/ex-ai-logo.webp.asset.json';
 
 type Draft = { id: string; name: string; kind: 'image' | 'file'; preview: string | null; attachment: AiAttachment | null };
@@ -72,7 +74,9 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
   const [viewer, setViewer] = useState<string | null>(null);
   const [find, setFind] = useState<string | null>(null);
   const [rowMenu, setRowMenu] = useState<string | null>(null);
-  const [confirm, setConfirm] = useState<string | null>(null);
+  const [archived, setArchived] = useState(false);
+  const [lockedThread, setLockedThread] = useState<AiThread | null>(null);
+  const [accessVersion, setAccessVersion] = useState(0);
 
   const field = useRef<HTMLTextAreaElement>(null);
   const camera = useRef<HTMLInputElement>(null);
@@ -86,7 +90,7 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
   const threads = useQuery({
     queryKey: threadsKey(userId),
     queryFn: async (): Promise<AiThread[]> => {
-      const { data, error } = await supabase.from('ai_threads').select('id, title, pinned, updated_at').order('updated_at', { ascending: false }).limit(200);
+      const { data, error } = await supabase.from('ai_threads').select('id, title, pinned, archived, locked, updated_at').order('updated_at', { ascending: false }).limit(200);
       if (error) throw error;
       return data;
     },
@@ -111,17 +115,27 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
     if (!threadId) { setLoading(false); return; }
     let alive = true;
     setLoading(true);
-    void supabase.from('ai_messages').select('id, role, body, attachments, created_at').eq('thread_id', threadId).order('created_at').limit(400).then(({ data, error }) => {
+    void (async () => {
+      const { data: access, error: accessError } = await supabase.rpc('ai_thread_code', { p_thread: threadId, p_action: 'status' });
+      if (!alive) return;
+      if (accessError || access !== 'open') {
+        setLoading(false);
+        const { data: target } = await supabase.from('ai_threads').select('id, title, pinned, archived, locked, updated_at').eq('id', threadId).maybeSingle();
+        if (alive && target) setLockedThread(target);
+        return;
+      }
+      return supabase.from('ai_messages').select('id, role, body, attachments, created_at').eq('thread_id', threadId).order('created_at').limit(400).then(({ data, error }) => {
       if (!alive) return;
       setLoading(false);
       if (error) { toast.error(ru ? 'Не удалось открыть чат.' : 'Conversația nu a putut fi deschisă.'); return; }
       if (!data.length) { void go({ to: '/ai', replace: true }); return; }
       setMessages(data.map((row) => ({ id: row.id, role: row.role === 'assistant' ? 'assistant' : 'user', body: row.body, attachments: parseAttachments(row.attachments, userId), created_at: row.created_at })));
     });
+    })();
     return () => { alive = false; };
-  }, [threadId, userId, go, ru]);
+  }, [threadId, userId, go, ru, accessVersion]);
 
-  useEffect(() => () => abort.current?.abort(), []);
+  useEffect(() => () => { abort.current?.abort(); if (active.current) void supabase.rpc('ai_thread_code', { p_thread: active.current, p_action: 'close' }); }, []);
 
   const addFiles = useCallback(async (list: File[]) => {
     for (const file of list) {
@@ -206,34 +220,13 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
   }, [text, drafts, busy, uploading, ru, lang, go, cache, userId]);
 
   const openThread = (id: string | null) => {
-    setSide(false); setView('chat'); setRowMenu(null); setConfirm(null); setFind(null);
+    setSide(false); setView('chat'); setRowMenu(null); setLockedThread(null); setFind(null);
+    if (threadId && id !== threadId) void supabase.rpc('ai_thread_code', { p_thread: threadId, p_action: 'close' });
     if (id === threadId) return;
     live.current = null;
     void (id ? go({ to: '/ai/$threadId', params: { threadId: id } }) : go({ to: '/ai' }));
   };
-  const pin = async (thread: AiThread) => {
-    setRowMenu(null);
-    const { error } = await supabase.from('ai_threads').update({ pinned: !thread.pinned }).eq('id', thread.id);
-    if (error) toast.error(ru ? 'Не удалось сохранить.' : 'Nu s-a putut salva.');
-    void cache.invalidateQueries({ queryKey: threadsKey(userId) });
-  };
-  const remove = async (thread: AiThread) => {
-    setRowMenu(null); setConfirm(null);
-    const { data: rows } = await supabase.from('ai_messages').select('attachments').eq('thread_id', thread.id);
-    const { error } = await supabase.from('ai_threads').delete().eq('id', thread.id);
-    if (error) { toast.error(ru ? 'Не удалось удалить.' : 'Nu s-a putut șterge.'); return; }
-    const paths = (rows ?? []).flatMap((row) => parseAttachments(row.attachments, userId).map((f) => f.path));
-    if (paths.length) void supabase.storage.from(AI_BUCKET).remove(paths);
-    void cache.invalidateQueries({ queryKey: threadsKey(userId) });
-    void cache.invalidateQueries({ queryKey: ['ai-gallery', userId] });
-    if (thread.id === threadId) openThread(null);
-  };
-
-  const shown = useMemo(() => {
-    const q = (find ?? '').trim().toLowerCase();
-    const all = threads.data ?? [];
-    return q ? all.filter((t) => t.title.toLowerCase().includes(q)) : all;
-  }, [threads.data, find]);
+  const shown = useMemo(() => visibleAiThreads(threads.data ?? [], archived, find ?? ''), [threads.data, archived, find]);
   const pinned = shown.filter((t) => t.pinned), rest = shown.filter((t) => !t.pinned);
 
   const paste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
@@ -253,11 +246,7 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
     : [['🎨', 'Generează o imagine', 'Descrie ce vrei să vezi și o creez pe loc', 'Generează o imagine cu '], ['🎯', 'Sfaturi pentru Free Fire', 'Sensibilitate, tactici și setări pentru telefonul tău', 'Dă-mi sfaturi ca să joc mai bine Free Fire'], ['📸', 'Analizează o poză', 'Apasă + și trimite o poză sau un fișier, îți explic ce e în ea', '']];
   const row = (thread: AiThread) => <li key={thread.id} className="exai-thread" data-active={thread.id === threadId}>
     <button type="button" className="exai-thread-open" onClick={() => openThread(thread.id)}>{thread.title || (ru ? 'Новый чат' : 'Chat nou')}</button>
-    <button type="button" className="exai-thread-more" aria-label={ru ? 'Действия' : 'Acțiuni'} aria-expanded={rowMenu === thread.id} onClick={() => { setConfirm(null); setRowMenu(rowMenu === thread.id ? null : thread.id); }}><MoreHorizontal /></button>
-    {rowMenu === thread.id && <div className="exai-thread-actions">
-      <button type="button" onClick={() => void pin(thread)}>{thread.pinned ? <PinOff /> : <Pin />}{thread.pinned ? (ru ? 'Открепить' : 'Anulează fixarea') : (ru ? 'Закрепить' : 'Fixează')}</button>
-      <button type="button" className="is-danger" onClick={() => (confirm === thread.id ? void remove(thread) : setConfirm(thread.id))}><Trash2 />{confirm === thread.id ? (ru ? 'Точно удалить?' : 'Sigur ștergi?') : (ru ? 'Удалить' : 'Șterge')}</button>
-    </div>}
+    <button type="button" className="exai-thread-more" aria-label={ru ? 'Действия' : 'Acțiuni'} aria-expanded={rowMenu === thread.id} onClick={() => setRowMenu(thread.id)}><MoreHorizontal /></button>
   </li>;
 
   return <div className="exai" lang={lang}>
@@ -289,7 +278,7 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
       <ConversationScrollButton className="exai-down" aria-label={ru ? 'Вниз' : 'Jos'} />
     </Conversation>}
 
-    {view === 'chat' && <div className="exai-composer" data-open={open} data-typing={focused}>
+    {view === 'chat' && !lockedThread && <div className="exai-composer" data-open={open} data-typing={focused}>
       {followUps.length > 0 && <div className="exai-next" role="group" aria-label={ru ? 'Идеи для продолжения' : 'Idei pentru continuare'}>{followUps.map((idea) => <button key={idea} type="button" onClick={() => void send(idea)}>{idea}</button>)}</div>}
       {menu && <>
         <button type="button" className="exai-menu-shade" aria-label={ru ? 'Закрыть меню' : 'Închide meniul'} onClick={() => setMenu(false)} />
@@ -323,6 +312,7 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
         <nav className="exai-side-nav">
           <button type="button" onClick={() => openThread(null)}><Home />{ru ? 'Главная' : 'Acasă'}</button>
           <button type="button" onClick={() => { setSide(false); setView('images'); }}><Images />{ru ? 'Изображения' : 'Imagini'}</button>
+          <button type="button" aria-pressed={archived} onClick={() => setArchived((value) => !value)}><Archive />{archived ? (ru ? 'Все чаты' : 'Toate conversațiile') : (ru ? 'Архив' : 'Arhivate')}</button>
         </nav>
         {find !== null && <input className="exai-find" autoFocus value={find} placeholder={ru ? 'Поиск по чатам' : 'Caută în conversații'} aria-label={ru ? 'Поиск по чатам' : 'Caută în conversații'} onChange={(e) => setFind(e.currentTarget.value)} />}
         {pinned.length > 0 && <><h2>{ru ? 'Закреплено' : 'Fixate'}</h2><ul>{pinned.map(row)}</ul></>}
@@ -334,6 +324,7 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
         <button type="button" className="exai-round" aria-label={ru ? 'Поиск по чатам' : 'Caută în conversații'} aria-pressed={find !== null} onClick={() => setFind(find === null ? '' : null)}><Search /></button>
       </div>
     </aside>}
+    {(rowMenu || lockedThread) && <AiThreadMenu key={rowMenu ?? lockedThread?.id} thread={lockedThread ?? threads.data?.find((thread) => thread.id === rowMenu) ?? null} userId={userId} ru={ru} initialUnlock={!!lockedThread} onClose={() => { setRowMenu(null); if (lockedThread) openThread(null); }} onOpen={(id) => { setLockedThread(null); setAccessVersion((v) => v + 1); openThread(id); }} onChanged={() => { void cache.invalidateQueries({ queryKey: threadsKey(userId) }); void cache.invalidateQueries({ queryKey: ['ai-gallery', userId] }); }} onDeleted={(id) => { if (id === threadId) openThread(null); }} onProtected={(id) => { if (id === threadId) { setMessages([]); openThread(null); } }} />}
     {viewer && <Viewer path={viewer} ru={ru} onClose={() => setViewer(null)} />}
   </div>;
 }

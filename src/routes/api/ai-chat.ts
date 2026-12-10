@@ -13,7 +13,7 @@ export const Route = createFileRoute('/api/ai-chat')({
         try { raw = await request.json(); } catch { return new Response('Bad request', { status: 400 }); }
         const input = parseChatRequest(raw, userId);
         if (!input) return new Response('Bad request', { status: 400 });
-        return chatStream(userId, input);
+        return chatStream(userId, input, request);
       },
     },
   },
