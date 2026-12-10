@@ -386,8 +386,11 @@
 .podium-gold { padding-bottom: 1rem; }
 .ranking-table { background: var(--ranking-surface); }
 .ranking-gold, .ranking-silver, .ranking-bronze { background: linear-gradient(90deg, color-mix(in oklch, var(--podium-tone) 14%, transparent), transparent); }
-.own-clan-dock { bottom: calc(0.75rem + env(safe-area-inset-bottom)); }
+.own-clan-dock { bottom: calc(1.75rem + env(safe-area-inset-bottom)); }
 .own-clan-bar { padding: 12px 16px; border-radius: 28px; border: 1px solid color-mix(in oklab, var(--card) 70%, var(--border)); background: color-mix(in oklab, var(--card) 72%, transparent); backdrop-filter: blur(22px) saturate(160%); box-shadow: var(--soft-shadow), inset 0 1px 0 color-mix(in oklab, var(--card) 90%, transparent); }
+.own-clan-open { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; color: var(--foreground); background: var(--card); border: 1px solid var(--border); box-shadow: var(--soft-shadow); transition: transform 150ms ease; }
+.own-clan-open:active { transform: scale(0.94); }
+.own-clan-open:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
 .ranking-progress { appearance: none; border: 0; border-radius: 4px; overflow: hidden; background: var(--muted); }
 .ranking-progress::-webkit-progress-bar { background: var(--muted); }
 .ranking-progress::-webkit-progress-value { background: var(--ranking-dock); }
@@ -686,7 +689,7 @@
 :where(.winter-app) .winter-feature::after { inset: 0; border: 0; background: url("./assets/winter-package-frame.png") center / 100% 100% no-repeat; }
 :where(.winter-app) .winter-feature { border: 0; background: transparent; box-shadow: none; }
 :where(.winter-app) .winter-feature > img, :where(.winter-app) .winter-feature > img + div { clip-path: inset(2% 2% round 4px); }
-.winter-app .own-clan-dock { bottom: calc(1rem + env(safe-area-inset-bottom)); }
+.winter-app .own-clan-dock { bottom: calc(1.75rem + env(safe-area-inset-bottom)); }
 .winter-app .own-clan-bar { min-height: 0; padding: 16px 18px; overflow: visible; }
 .winter-app .own-clan-bar::before { content: none; }
 .winter-app .own-clan-bar .ny-garland { inset: -7px 0 auto; }

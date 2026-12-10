@@ -6,7 +6,7 @@ import { EmptyState, SettingsMenu } from "@/components/exg/AppFrame";
 import { Countdown } from "@/components/exg/Countdown";
 import { StoredAvatar } from "@/components/exg/Img";
 import { useEffect, useRef } from "react";
-import { ChevronDown, Crown, LoaderCircle, LockKeyhole } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Crown, LoaderCircle } from "lucide-react";
 import { BackButton } from "@/components/exg/BackButton";
 import { Button } from "@/components/ui/button";
 import { useTournamentRanking, useClanStanding } from "@/lib/tournament-data";
@@ -216,7 +216,6 @@ function YourClanCard() {
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="font-semibold text-muted-foreground">{t("yourClan")}</span>
                 {result && <span className="text-primary">{t("place")} #{result.place}</span>}
-                <LockKeyhole className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden />
               </div>
               <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                 <p className="min-w-0 break-words text-sm font-semibold">{clan.name ?? t("unnamed")}</p>
@@ -227,6 +226,9 @@ function YourClanCard() {
                 <p className="text-xs leading-relaxed text-muted-foreground">{result.place === 1 ? t("rankingFirst") : result.gap === 0 ? t("rankingTie") : `${result.gap.toLocaleString(loc)} ${t("rankingGap")}`}</p>
               </> : <p role="status" className="text-xs leading-relaxed text-muted-foreground">{standing.isPending ? t("loading") : standing.isError ? t("error") : t("pointsUnavailable")}</p>}
             </div>
+            <Link to="/clan/$id" params={{ id: clan.id }} aria-label={t("myClan")} className="own-clan-open">
+              <ArrowUpRight className="h-5 w-5" aria-hidden />
+            </Link>
           </div>
         ) : <p className="text-center text-sm leading-relaxed text-muted-foreground">{t("rankingJoin")}</p>}
       </div>
