@@ -13,7 +13,7 @@ import { useI18n } from '@/lib/i18n';
 import { prepareImage, uploadImage, useSignedUrl } from '@/lib/storage';
 import { useChatViewport } from '@/components/exg/ChatComposer';
 import { AI_ATTACH_MAX, AI_BUCKET, AI_ERRORS, AI_FILE_MAX, AI_TEXT_MAX, fileType, parseAttachments, readEvents, type AiAttachment, type AiMessage, type AiThread } from '@/lib/ex-ai';
-import face from '@/assets/ex-ai-avatar.webp.asset.json';
+import face from '@/assets/ex-ai-logo.webp.asset.json';
 
 type Draft = { id: string; name: string; kind: 'image' | 'file'; preview: string | null; attachment: AiAttachment | null };
 type Status = 'ready' | 'submitted' | 'streaming';
@@ -267,7 +267,7 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
       {gallery.data?.length ? <div className="exai-gallery-grid">{gallery.data.map((file) => <AiImage key={file.path} file={file} onOpen={setViewer} label={ru ? 'Открыть изображение' : 'Deschide imaginea'} />)}</div>
         : <p className="exai-note">{gallery.isLoading ? (ru ? 'Загрузка…' : 'Se încarcă…') : gallery.isError ? (ru ? 'Не удалось загрузить изображения.' : 'Imaginile nu au putut fi încărcate.') : (ru ? 'Здесь появятся картинки, созданные в чате.' : 'Aici apar imaginile create în chat.')}</p>}
     </div> : empty ? <div className="exai-empty">
-      <img src={face.url} alt="" width={84} height={84} className="exai-face" />
+      <img src={face.url} alt="EX AI" width={720} height={252} className="exai-face" />
       <h1>{ru ? `Привет${name ? `, ${name}` : ''}! 👋` : `Salut${name ? `, ${name}` : ''}! 👋`}</h1>
       <p>{ru ? 'Чем могу помочь?' : 'Cu ce te pot ajuta?'}</p>
       <ul className="exai-ideas">{ideas.map(([icon, title, hint, prompt]) => <li key={title}><button type="button" onClick={() => { if (prompt) setText(prompt); else setMenu(true); field.current?.focus(); }}><span aria-hidden="true">{icon}</span><span><strong>{title}</strong><small>{hint}</small></span></button></li>)}</ul>
