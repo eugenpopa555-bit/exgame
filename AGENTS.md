@@ -57,4 +57,3 @@
 - Chat preferences are caller-owned and favorite changes lock the caller row; reasoned reports resolve only through a role-checked atomic decision with an inbox response, preventing concurrent favorite-limit bypass and forged bans.
 
 - All chat composers share a visual-viewport-aware input; offline chat alerts reserve service-only Telegram/Firebase deliveries and recheck account presence and conversation access without inbox rows, preventing duplicate foreground alerts and leaked messages.
-- EX AI shortcut buttons derive in-browser from saved answer links (HTTPS, allowlisted hosts/app pages); why: model text cannot cause unsafe navigation.

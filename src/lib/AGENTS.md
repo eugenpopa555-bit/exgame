@@ -43,3 +43,4 @@
 - Phone layout stability lives in `src/lib/screen-fit.ts`: a head script adds its own scaled viewport tag on Android/iPhone when the screen short side is outside the fluid range, and re-adds it after the rendered tag changes; never use CSS zoom/transform or edit the rendered tag; why: viewport scaling keeps vw/dvh, media queries, safe areas and canvases consistent without hydration mismatches.
 
 - EX AI conversation actions use owner-scoped RLS updates; code hashes are service-only, unlock leases are bound to the verified auth session, and message/storage RLS plus the AI handler enforce the same access predicate; why: a preview, direct URL or forged client must not bypass the personal code.
+- EX AI shortcut buttons derive in-browser from saved answer links (HTTPS, allowlisted hosts/app pages); why: model text cannot cause unsafe navigation.
