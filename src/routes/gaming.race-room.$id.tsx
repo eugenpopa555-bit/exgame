@@ -17,7 +17,6 @@ import { useI18n } from '@/lib/i18n';
 import { useWinter } from '@/lib/season-provider';
 import { searchPlayers } from '@/lib/players.functions';
 import { StoredAvatar } from '@/components/exg/Img';
-import { NewYearGarland } from '@/components/exg/NewYearDecor';
 import { uploadRaceFinishPhoto } from '@/lib/race-finish.functions';
 import { createRaceFinishConfirmation } from '@/lib/race-finish-flow';
 import { DiamondScene, type RaceHud } from '@/game/diamond-racing/scene';
@@ -190,8 +189,7 @@ function Lobby({ room, members, all, userId, L, onResume }: { room: Room; member
   };
 
   return <div className="kw-room winter-app fixed inset-0 z-[60] flex flex-col overflow-hidden text-foreground">
-    <header className="winter-garland-header relative flex shrink-0 items-center gap-3 px-[max(0.75rem,env(safe-area-inset-left))] pt-[max(0.25rem,env(safe-area-inset-top))]">
-      <NewYearGarland />
+    <header className="relative flex shrink-0 items-center gap-3 px-[max(0.75rem,env(safe-area-inset-left))] pt-[max(0.25rem,env(safe-area-inset-top))]">
       <div className="kw-room-me flex min-w-0 items-center gap-2 pr-6">
         <StoredAvatar bucket="avatars" path={profile?.avatar_url ?? null} fallback={profile?.ff_nickname ?? 'EX'} className="h-9 w-9 shrink-0 rounded-sm" />
         <p className="truncate text-xs font-semibold">{profile?.ff_nickname ?? '—'}</p>

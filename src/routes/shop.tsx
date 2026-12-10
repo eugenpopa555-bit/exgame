@@ -18,7 +18,6 @@ import { useWinter, WinterPage } from '@/lib/season-provider';
 import { Plus } from 'lucide-react';
 import { useServerFn } from "@tanstack/react-start";
 import { createXsollaCheckout } from "@/lib/xsolla.functions";
-import { NewYearGarland } from '@/components/exg/NewYearDecor';
 import { ShopTransactions } from '@/components/exg/ShopTransactions';
 
 export const Route = createFileRoute("/shop")({
@@ -58,8 +57,7 @@ function Shop() {
     <main className="winter-shop relative isolate min-h-dvh px-4 pb-28 pt-3">
       {winter && <WinterSnow />}
       <div className="relative z-10 space-y-6">
-      <div className="winter-heading winter-garland-header relative flex items-center gap-3 py-2">
-        <NewYearGarland />
+      <div className="winter-heading relative flex items-center gap-3 py-2">
         <BackButton />
         <h1 className="flex-1 text-center text-2xl italic">FREE FIRE</h1>
         <ShopTransactions />

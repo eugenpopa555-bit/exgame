@@ -12,7 +12,6 @@ import { rosterOf, type KwPlayer } from "@/components/exg/KwRoster";
 import { useFfProfile } from "@/components/exg/FfProfile";
 import { StoredAvatar } from "@/components/exg/Img";
 import kwRoom from "@/assets/kw-room.jpg";
-import { NewYearGarland } from "@/components/exg/NewYearDecor";
 import { Button } from '@/components/ui/button';
 import { readKwRoom, readKwRoomAccess, readKwSpectators } from '@/lib/kw-room-data';
 import { ReadFailure } from '@/components/exg/ReadFailure';
@@ -211,8 +210,7 @@ function Room({ id, t }: { id: string; t: (k: any) => string }) {
     <div className="kw-room fixed inset-0 z-[60] flex flex-col overflow-hidden text-foreground">
       {readFailed && <ReadFailure busy={war.isFetching || access.isFetching || parts.isFetching} onRetry={() => Promise.all([war.refetch(), access.refetch(), parts.refetch()])}/>}
       {/* Top bar */}
-      <header className="winter-garland-header relative flex shrink-0 items-center gap-3 px-[max(0.75rem,env(safe-area-inset-left))] pt-[max(0.25rem,env(safe-area-inset-top))]">
-        <NewYearGarland />
+      <header className="relative flex shrink-0 items-center gap-3 px-[max(0.75rem,env(safe-area-inset-left))] pt-[max(0.25rem,env(safe-area-inset-top))]">
         <div className="kw-room-me flex min-w-0 items-center gap-2 pr-6">
           <StoredAvatar bucket="avatars" path={profile?.avatar_url ?? null} fallback={profile?.ff_nickname ?? "EX"} className="h-9 w-9 shrink-0 rounded-sm" />
           <div className="min-w-0 leading-tight">

@@ -12,7 +12,6 @@ import { useLiveSiteData } from "@/lib/live";
 import { CrownGroupIcon, GearIcon, PlaneBadgeIcon, TrophyGemIcon } from "./icons";
 import { GlobalSearch } from "./GlobalSearch";
 import brandWordmark from "@/assets/brand-winter-wordmark.png";
-import { NewYearGarland } from "./NewYearDecor";
 import { useNotifications } from "@/lib/notifications";
 import { PhonePushControl } from "./PhonePush";
 import { TelegramConnect } from "./TelegramConnect";
@@ -147,7 +146,6 @@ export function PageHeader({ title, right }: { title?: string; right?: ReactNode
       <span className="relative shrink-0">
         <Brand />
       </span>
-      {auth && winter && <NewYearGarland />}
       {!auth && <GlobalSearch />}
       <div className="flex shrink-0 items-center gap-2.5">
         {!auth && <NotificationBell />}

@@ -13,7 +13,6 @@ import { applyDraughtsMove, initialDraughts, legalDraughtsMoves, type CheckerMov
 import { ROBOT_STEP_MS, draughtsReplaySteps, robotThinkMs } from '@/lib/draughts-replay';
 import { refreshPrizeQueries } from '@/lib/prize-rewards';
 import { StoredAvatar } from './Img';
-import { NewYearGarland } from './NewYearDecor';
 import { DraughtsMatchBoard } from './DraughtsMatchBoard';
 import { DraughtsExitDialog } from './DraughtsExitDialog';
 import { DraughtsBotGame } from './DraughtsBotGame';
@@ -127,7 +126,7 @@ function VerifiedRobot({ onBack, onHome, onPractice }: { onBack: () => void; onH
   };
   const status = busy ? L('Robotul gândește…', 'Робот думает…') : error ? error : won ? L('AI ÎNVINS ROBOTUL!', 'ТЫ ПОБЕДИЛ РОБОТА!') : finished ? state.winner === 'draw' ? L('REMIZĂ', 'НИЧЬЯ') : L('ROBOTUL A CÂȘTIGAT', 'РОБОТ ПОБЕДИЛ') : state.forced !== null ? L('Continuă captura', 'Продолжай взятие') : moves.some(m => m.capture !== null) ? L('Captură obligatorie', 'Взятие обязательно') : L('Rândul tău', 'Твой ход');
   return <main className={`draughts-screen kw-room ${winter ? 'winter-app' : ''} ${started ? 'draughts-match' : ''}`}>
-    {started ? <Button variant="ghost" size="icon" className="draughts-match-close" aria-label={L('Încheie partida', 'Завершить партию')} title={L('Încheie partida', 'Завершить партию')} disabled={busy} onClick={() => playing ? setExitOpen(true) : leave()}><DoorOpen/><span>{L('Ieși', 'Выйти')}</span></Button> : <header className="draughts-top winter-garland-header relative"><NewYearGarland/>
+    {started ? <Button variant="ghost" size="icon" className="draughts-match-close" aria-label={L('Încheie partida', 'Завершить партию')} title={L('Încheie partida', 'Завершить партию')} disabled={busy} onClick={() => playing ? setExitOpen(true) : leave()}><DoorOpen/><span>{L('Ieși', 'Выйти')}</span></Button> : <header className="draughts-top relative">
       <div className="kw-room-me flex min-w-0 items-center gap-2"><StoredAvatar bucket="avatars" path={profile?.avatar_url} fallback={profile?.ff_nickname ?? 'EX'} className="h-9 w-9 shrink-0 rounded-sm"/><b className="min-w-0 truncate text-xs">{profile?.ff_nickname ?? 'EX'}</b></div>
       <div className="draughts-header-tools"><h1 className="font-display">{L('DAME', 'ШАШКИ')} <sup className="text-secondary">{L('ROBOT', 'РОБОТ')}</sup></h1><Button variant="ghost" className="kw-room-iconbtn" aria-label={L('Înapoi la moduri', 'Назад к режимам')} onClick={onBack}><Undo2/></Button><Button variant="ghost" className="kw-room-iconbtn" aria-label={L('Acasă', 'Главная')} onClick={onHome}><House/></Button></div>
     </header>}

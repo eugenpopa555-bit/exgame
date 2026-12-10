@@ -11,7 +11,6 @@ import { DraughtsLevelChoice } from './DraughtsLevelChoice';
 import { ROBOT_STEP_MS, robotThinkMs } from '@/lib/draughts-replay';
 import { botSessionKey, newBotSession, parseBotSession } from '@/lib/draughts-bot-session';
 import { StoredAvatar } from './Img';
-import { NewYearGarland } from './NewYearDecor';
 import cover from '@/assets/draughts-cover.png.asset.json';
 import { DraughtsAdminAssist } from './DraughtsAdminAssist';
 import { DraughtsMatchBoard } from './DraughtsMatchBoard';
@@ -135,7 +134,7 @@ export function DraughtsBotGame({ onBack, onHome, startLevel }: { onBack: () => 
   if (!loaded || !userId) return <main className="draughts-screen"/>;
 
   return <main className={`draughts-screen kw-room ${winter ? 'winter-app' : ''} ${started ? 'draughts-match' : ''}`}>
-    {started ? <Button variant="ghost" size="icon" className="draughts-match-close" aria-label={L('Încheie partida', 'Завершить партию')} title={L('Încheie partida', 'Завершить партию')} onClick={requestExit}><DoorOpen/><span>{L('Ieși', 'Выйти')}</span></Button> : <header className="draughts-top winter-garland-header relative"><NewYearGarland/>
+    {started ? <Button variant="ghost" size="icon" className="draughts-match-close" aria-label={L('Încheie partida', 'Завершить партию')} title={L('Încheie partida', 'Завершить партию')} onClick={requestExit}><DoorOpen/><span>{L('Ieși', 'Выйти')}</span></Button> : <header className="draughts-top relative">
       <div className="kw-room-me flex min-w-0 items-center gap-2"><StoredAvatar bucket="avatars" path={profile?.avatar_url} fallback={profile?.ff_nickname ?? 'EX'} className="h-9 w-9 shrink-0 rounded-sm"/><b className="min-w-0 truncate text-xs">{profile?.ff_nickname ?? 'EX'}</b></div>
       <div className="draughts-header-tools"><h1 className="font-display">{L('DAME', 'ШАШКИ')} <sup className="text-secondary">{L('ROBOT', 'РОБОТ')}</sup></h1>
         <Button variant="ghost" className="kw-room-iconbtn" aria-label={L('Înapoi la moduri', 'Назад к режимам')} onClick={onBack}><Undo2/></Button>

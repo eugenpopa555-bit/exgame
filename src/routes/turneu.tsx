@@ -12,7 +12,6 @@ import { Button } from "@/components/ui/button";
 import { useTournamentRanking, useClanStanding } from "@/lib/tournament-data";
 import arena from "@/assets/tournament-arena.jpg";
 import { FfCup } from "@/components/exg/icons";
-import { NewYearGarland } from "@/components/exg/NewYearDecor";
 
 
 
@@ -55,8 +54,7 @@ function Tournament() {
 
   return (
     <>
-      <header className="tournament-heading winter-garland-header sticky top-0 z-30 px-3 pb-3 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur">
-        <NewYearGarland />
+      <header className="tournament-heading sticky top-0 z-30 px-3 pb-3 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur">
         <div className="flex items-center gap-2">
           <BackButton />
           <div className="flex min-w-0 flex-1 flex-col items-center">
@@ -208,7 +206,6 @@ function YourClanCard() {
   return (
     <aside aria-label={t("yourClan")} className="own-clan-dock fixed inset-x-0 z-40 mx-auto w-full max-w-md px-3">
       <div className="own-clan-bar rounded-2xl">
-        <NewYearGarland />
         {clan ? (
           <div className="flex items-center gap-3">
             <StoredAvatar bucket="clan-logos" path={clan.logo_url} fallback={clan.name ?? "CL"} className="h-10 w-10 shrink-0" />

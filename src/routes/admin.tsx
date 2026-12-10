@@ -45,7 +45,6 @@ import { announcementInput, announcementLink, normalizeAnnouncementUrl } from "@
 import { Switch } from '@/components/ui/switch';
 import { useSettings } from '@/lib/data';
 import { winterEnabled } from '@/lib/season';
-import { NewYearGarland } from '@/components/exg/NewYearDecor';
 import { ActivityAdmin } from '@/components/exg/ActivityCalendar';
 import { GamePrizesAdmin } from '@/components/exg/GamePrizesAdmin';
 import { WalletAuditAdmin } from '@/components/exg/WalletAuditAdmin';
@@ -80,8 +79,7 @@ function Admin() {
   const [tab, setTab] = useState<(typeof TABS)[number]>("admin_hero");
   return (
     <div className="px-4 pb-10">
-      <header className="winter-garland-header relative flex items-center justify-between py-3">
-        <NewYearGarland />
+      <header className="relative flex items-center justify-between py-3">
         <Link to="/">
           <Brand />
         </Link>
