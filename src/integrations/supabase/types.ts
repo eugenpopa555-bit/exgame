@@ -1533,6 +1533,51 @@ export type Database = {
         }
         Relationships: []
       }
+      jump_sessions: {
+        Row: {
+          finished_at: string | null
+          id: string
+          real_prizes: boolean
+          score: number | null
+          seed: number
+          started_at: string
+          ticks: number | null
+          user_id: string
+          verified: boolean | null
+        }
+        ComputedFields: never
+        Insert: {
+          finished_at?: string | null
+          id?: string
+          real_prizes?: boolean
+          score?: number | null
+          seed: number
+          started_at?: string
+          ticks?: number | null
+          user_id: string
+          verified?: boolean | null
+        }
+        Update: {
+          finished_at?: string | null
+          id?: string
+          real_prizes?: boolean
+          score?: number | null
+          seed?: number
+          started_at?: string
+          ticks?: number | null
+          user_id?: string
+          verified?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "jump_sessions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       kw_lobby_messages: {
         Row: {
           body: string
@@ -4325,6 +4370,7 @@ export type Database = {
         Args: { _room: string; _user: string }
         Returns: boolean
       }
+      jump_status: { Args: Record<PropertyKey, never>; Returns: Json }
       kw_lobby_can_close: { Args: { _war: string }; Returns: boolean }
       kw_lobby_delete: { Args: { _war: string }; Returns: undefined }
       kw_lobby_photo_access: {
@@ -4519,6 +4565,15 @@ export type Database = {
         Args: { _enabled: boolean }
         Returns: undefined
       }
+      settle_jump: {
+        Args: {
+          _caller: string
+          _score: number
+          _session: string
+          _ticks: number
+        }
+        Returns: Json
+      }
       settle_runner: {
         Args: {
           _caller: string
@@ -4605,6 +4660,7 @@ export type Database = {
       social_visible: { Args: { _id: string; _user: string }; Returns: boolean }
       spin_lucky_wheel: { Args: Record<PropertyKey, never>; Returns: Json }
       spin_reward_wheel: { Args: Record<PropertyKey, never>; Returns: Json }
+      start_jump: { Args: Record<PropertyKey, never>; Returns: Json }
       start_piano_attempt: { Args: Record<PropertyKey, never>; Returns: Json }
       start_race_room: { Args: { _room: string }; Returns: string }
       start_racing_attempt: { Args: Record<PropertyKey, never>; Returns: Json }

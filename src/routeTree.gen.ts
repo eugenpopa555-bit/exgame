@@ -42,6 +42,7 @@ import { Route as GamingIndexRouteImport } from './routes/gaming.index'
 import { Route as GamingCombat3dRouteImport } from './routes/gaming.combat-3d'
 import { Route as GamingDameRouteImport } from './routes/gaming.dame'
 import { Route as GamingDiamondRacingRouteImport } from './routes/gaming.diamond-racing'
+import { Route as GamingExJumpRouteImport } from './routes/gaming.ex-jump'
 import { Route as GamingExRunnerRouteImport } from './routes/gaming.ex-runner'
 import { Route as GamingLastZoneRouteImport } from './routes/gaming.last-zone'
 import { Route as GamingPianoTilesRouteImport } from './routes/gaming.piano-tiles'
@@ -237,6 +238,11 @@ const GamingDiamondRacingRoute = GamingDiamondRacingRouteImport.update({
   path: '/gaming/diamond-racing',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GamingExJumpRoute = GamingExJumpRouteImport.update({
+  id: '/gaming/ex-jump',
+  path: '/gaming/ex-jump',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GamingExRunnerRoute = GamingExRunnerRouteImport.update({
   id: '/gaming/ex-runner',
   path: '/gaming/ex-runner',
@@ -416,6 +422,7 @@ export interface FileRoutesByFullPath {
   '/gaming/combat-3d': typeof GamingCombat3dRoute
   '/gaming/dame': typeof GamingDameRoute
   '/gaming/diamond-racing': typeof GamingDiamondRacingRoute
+  '/gaming/ex-jump': typeof GamingExJumpRoute
   '/gaming/ex-runner': typeof GamingExRunnerRoute
   '/gaming/last-zone': typeof GamingLastZoneRoute
   '/gaming/piano-tiles': typeof GamingPianoTilesRoute
@@ -477,6 +484,7 @@ export interface FileRoutesByTo {
   '/gaming/combat-3d': typeof GamingCombat3dRoute
   '/gaming/dame': typeof GamingDameRoute
   '/gaming/diamond-racing': typeof GamingDiamondRacingRoute
+  '/gaming/ex-jump': typeof GamingExJumpRoute
   '/gaming/ex-runner': typeof GamingExRunnerRoute
   '/gaming/last-zone': typeof GamingLastZoneRoute
   '/gaming/piano-tiles': typeof GamingPianoTilesRoute
@@ -541,6 +549,7 @@ export interface FileRoutesById {
   '/gaming/combat-3d': typeof GamingCombat3dRoute
   '/gaming/dame': typeof GamingDameRoute
   '/gaming/diamond-racing': typeof GamingDiamondRacingRoute
+  '/gaming/ex-jump': typeof GamingExJumpRoute
   '/gaming/ex-runner': typeof GamingExRunnerRoute
   '/gaming/last-zone': typeof GamingLastZoneRoute
   '/gaming/piano-tiles': typeof GamingPianoTilesRoute
@@ -606,6 +615,7 @@ export interface FileRouteTypes {
     | '/gaming/combat-3d'
     | '/gaming/dame'
     | '/gaming/diamond-racing'
+    | '/gaming/ex-jump'
     | '/gaming/ex-runner'
     | '/gaming/last-zone'
     | '/gaming/piano-tiles'
@@ -667,6 +677,7 @@ export interface FileRouteTypes {
     | '/gaming/combat-3d'
     | '/gaming/dame'
     | '/gaming/diamond-racing'
+    | '/gaming/ex-jump'
     | '/gaming/ex-runner'
     | '/gaming/last-zone'
     | '/gaming/piano-tiles'
@@ -730,6 +741,7 @@ export interface FileRouteTypes {
     | '/gaming/combat-3d'
     | '/gaming/dame'
     | '/gaming/diamond-racing'
+    | '/gaming/ex-jump'
     | '/gaming/ex-runner'
     | '/gaming/last-zone'
     | '/gaming/piano-tiles'
@@ -793,6 +805,7 @@ export interface RootRouteChildren {
   GamingCombat3dRoute: typeof GamingCombat3dRoute
   GamingDameRoute: typeof GamingDameRoute
   GamingDiamondRacingRoute: typeof GamingDiamondRacingRoute
+  GamingExJumpRoute: typeof GamingExJumpRoute
   GamingExRunnerRoute: typeof GamingExRunnerRoute
   GamingLastZoneRoute: typeof GamingLastZoneRoute
   GamingPianoTilesRoute: typeof GamingPianoTilesRoute
@@ -1051,6 +1064,13 @@ declare module '@tanstack/react-router' {
       path: '/gaming/diamond-racing'
       fullPath: '/gaming/diamond-racing'
       preLoaderRoute: typeof GamingDiamondRacingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/gaming/ex-jump': {
+      id: '/gaming/ex-jump'
+      path: '/gaming/ex-jump'
+      fullPath: '/gaming/ex-jump'
+      preLoaderRoute: typeof GamingExJumpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/gaming/ex-runner': {
@@ -1312,6 +1332,7 @@ const rootRouteChildren: RootRouteChildren = {
   GamingCombat3dRoute: GamingCombat3dRoute,
   GamingDameRoute: GamingDameRoute,
   GamingDiamondRacingRoute: GamingDiamondRacingRoute,
+  GamingExJumpRoute: GamingExJumpRoute,
   GamingExRunnerRoute: GamingExRunnerRoute,
   GamingLastZoneRoute: GamingLastZoneRoute,
   GamingPianoTilesRoute: GamingPianoTilesRoute,

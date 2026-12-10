@@ -8,7 +8,7 @@ import { field } from './ui';
 import { Button } from '@/components/ui/button';
 import { Eye, EyeOff, Gem, FlaskConical } from 'lucide-react';
 
-const NAMES: Record<string, string> = { 'diamond-racing': 'EX DIAMOND RACING', 'lucky-wheel': 'Roata norocului', 'piano-tiles': 'EX PIANO TILES', 'ex-runner': 'EX RUNNER', 'last-zone': 'EX LAST ZONE', 'combat-3d':'EX COMBAT 3D', 'retakes-io':'RETAKES.IO', 'russian-draughts':'EX DAME · 1 VS 1' };
+const NAMES: Record<string, string> = { 'diamond-racing': 'EX DIAMOND RACING', 'lucky-wheel': 'Roata norocului', 'piano-tiles': 'EX PIANO TILES', 'ex-runner': 'EX RUNNER', 'ex-jump': 'EX FLAME JUMP', 'last-zone': 'EX LAST ZONE', 'combat-3d':'EX COMBAT 3D', 'retakes-io':'RETAKES.IO', 'russian-draughts':'EX DAME · 1 VS 1' };
 
 export function GameScheduleAdmin() {
   const q = useGameSchedules();

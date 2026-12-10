@@ -24,6 +24,14 @@ export const GAME_CATALOG = [
     detailRu: '10 000 очков → 110 💎 · 1 попытка в день',
   },
   {
+    id: 'ex-jump',
+    to: '/gaming/ex-jump',
+    titleRo: 'EX FLAME JUMP',
+    titleRu: 'EX FLAME JUMP',
+    detailRo: '20.000 de puncte → 310 💎 · 1 încercare pe zi',
+    detailRu: '20 000 очков → 310 💎 · 1 попытка в день',
+  },
+  {
     id: 'piano-tiles',
     to: '/gaming/piano-tiles',
     titleRo: 'EX PIANO TILES',
