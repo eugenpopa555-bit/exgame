@@ -26,10 +26,11 @@ describe('Actual gaming reminder SQL', () => {
       CREATE FUNCTION game_is_unlimited(text) RETURNS boolean LANGUAGE sql AS 'SELECT unlimited FROM schedule_fixture';
       INSERT INTO profiles(id) VALUES('${user}'); INSERT INTO push_devices VALUES('${user}','fixture-device');
     `);
-    const migration = readFileSync('drizzle/migrations/0049_scheduled_gaming_reminders.sql', 'utf8');
-    const start = migration.indexOf('CREATE FUNCTION public.enqueue_scheduled_gaming_alerts()');
-    const end = migration.indexOf('REVOKE ALL ON FUNCTION', start);
-    await db.exec(migration.slice(start, end).replaceAll('now()', 'fixture_now()'));
+    await db.exec(`CREATE TABLE game_schedules(game text PRIMARY KEY,visible boolean DEFAULT true); INSERT INTO game_schedules VALUES('lucky-wheel',true);
+      CREATE FUNCTION mirror_notice() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN INSERT INTO telegram_deliveries(notification_id) VALUES(NEW.id); RETURN NEW; END $$;
+      CREATE TRIGGER mirror AFTER INSERT ON notifications FOR EACH ROW EXECUTE FUNCTION mirror_notice();`);
+    const migration = readFileSync('drizzle/migrations/0135_varied_daily_gaming_messages.sql', 'utf8');
+    await db.exec(migration.replaceAll('now()', 'fixture_now()'));
   });
   afterEach(async () => { await db.close(); });
   it('sends morning, daytime and evening once per account and slot', async () => {
@@ -38,6 +39,13 @@ describe('Actual gaming reminder SQL', () => {
       expect(await tick(`2026-11-13T${time}:30Z`)).toBe(0);
     }
     expect((await db.query('SELECT * FROM push_deliveries')).rows).toHaveLength(3);
+  });
+  it('keeps three daily messages but changes the morning text from one day to the next', async () => {
+    for (const day of ['13','14','15']) expect(await tick(`2026-11-${day}T07:00:00Z`)).toBe(1);
+    const rows = (await db.query<{ body_ro: string; destination_path: string }>('SELECT body_ro,destination_path FROM push_deliveries')).rows;
+    expect(new Set(rows.map((r) => r.body_ro)).size).toBe(3);
+    expect(rows.map((r) => r.destination_path).sort()).toEqual(['/gaming', '/stiri', '/turneu']);
+    expect((await db.query('SELECT DISTINCT destination_path FROM telegram_deliveries')).rows).toHaveLength(3);
   });
   it('does not announce wheel readiness before 24 hours', async () => {
     await db.exec(`INSERT INTO lucky_wheel_spins VALUES('${user}','2026-11-12T08:15:00Z')`);
