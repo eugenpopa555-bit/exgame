@@ -147,7 +147,7 @@ export function GlobalSearch() {
         <span className="truncate">{L("Caută jucători", "Найти игроков")}</span>
       </button>
       {open && createPortal(
-        <div className="fixed inset-0 z-50 flex items-start justify-center bg-background/80 px-3 pt-[calc(1rem+env(safe-area-inset-top))] backdrop-blur-sm" onClick={() => setOpen(false)}>
+        <div className="fixed inset-0 z-50 flex items-start justify-center bg-scrim px-3 pt-[calc(1rem+env(safe-area-inset-top))] backdrop-blur-sm" onClick={() => setOpen(false)}>
           <div role="dialog" aria-label={L("Caută jucători", "Найти игроков")} className="soft-sheet max-h-[85dvh] w-full max-w-md overflow-y-auto p-5" onClick={(e) => e.stopPropagation()}>
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 className="min-w-0 truncate text-lg">{sel ? L("Profil jucător", "Профиль игрока") : L("Caută jucători", "Найти игроков")}</h2>

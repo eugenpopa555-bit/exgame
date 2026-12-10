@@ -142,7 +142,7 @@ function Clans() {
         ) : !clans?.length ? (
           clansQuery.isError ? null : <EmptyState title={t("noClans")} />
         ) : (
-          <ul className="space-y-2">
+          <ul className="soft-dim space-y-2">
             {clans.map((c) => (
               <li key={c.id} className="ff-search-result">
                 <div className="ff-search-game-row">
@@ -172,7 +172,7 @@ function Clans() {
         </>}
       </main>
       {selectedGuild && <ClanProfileDialog key={selectedGuild} guildId={selectedGuild} onClose={() => setSelectedGuild(null)} />}
-      {membersClan && <div role="dialog" aria-modal="true" aria-label={membersClan.name ?? t("unnamed")} className="fixed inset-0 z-[60] flex flex-col bg-background">
+      {membersClan && <div role="dialog" aria-modal="true" aria-label={membersClan.name ?? t("unnamed")} className="theme-dark fixed inset-0 z-[60] flex flex-col bg-background">
         <div className="flex shrink-0 items-center gap-3 border-b border-border px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
           <h2 className="min-w-0 flex-1 truncate text-xl text-gold">{membersClan.name ?? t("unnamed")}</h2>
           <Button variant="outline" size="icon" aria-label={lang === "ru" ? "Закрыть" : "Închide"} className="h-11 w-11 shrink-0 rounded-full border-primary" onClick={() => setMembersClan(null)}><X className="h-6 w-6" /></Button>
@@ -212,7 +212,7 @@ function ExPlayers() {
   if (!players.length) return q.isError ? <ReadFailure onRetry={() => q.refetch()}/> : <EmptyState title={ru ? "Пока нет игроков" : "Încă nu sunt jucători"} />;
   return (
     <>
-      <ul className="space-y-2">
+      <ul className="soft-dim space-y-2">
         {players.map((p) => (
           <PlayerGameRow key={p.id} p={p} meta={p.id ? meta[p.id] : undefined}
             onMeta={(m) => { const id = p.id; if (id) setMeta((cur) => ({ ...cur, [id]: m })); }}

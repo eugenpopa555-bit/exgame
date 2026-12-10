@@ -79,6 +79,7 @@
   --color-bronze: var(--bronze);
   --color-brand-red: var(--brand-red);
   --color-tg-blue: var(--tg-blue);
+  --color-scrim: var(--scrim);
   --font-display: "Russo One", system-ui, sans-serif;
   --font-sans: "Exo 2", system-ui, sans-serif;
   --shadow-glow: var(--glow);
@@ -128,6 +129,8 @@
   --winter-card-shadow: inset 0 0 18px oklch(0.8 0.1 225 / 16%), 0 9px 18px oklch(0.05 0.02 240 / 65%), 0 0 10px oklch(0.78 0.13 225 / 18%);
   --radius: 0.9rem;
   --glass-surface: var(--card);
+  /* Dim layer behind popups, so a window stands out from the white page. */
+  --scrim: oklch(0.14 0.03 285 / 62%);
   --background: oklch(0.975 0.003 285);
   --foreground: oklch(0.19 0.02 285);
   --card: oklch(1 0 0);
@@ -205,7 +208,7 @@
 }
 
 /* The earlier dark look: kept for games, calls, full-screen media and the optional winter mode. */
-.theme-dark, .winter-app, .radial-overlay, .app-loading, .exg-call-screen, .sensi-page, .social-fullscreen {
+.theme-dark, .soft-dim, .ff-clan-window, .winter-app, .radial-overlay, .app-loading, .exg-call-screen, .sensi-page, .social-fullscreen {
   --background: oklch(0.14 0.03 285);
   --foreground: oklch(0.97 0.01 290);
   --card: oklch(0.2 0.045 288);
@@ -810,7 +813,7 @@ body:not(.winter-app) .lucky-start { background: var(--primary); color: var(--pr
 .activity-flame-milestones .activity-flame-day-done { color:var(--gold); border-color:var(--gold); background:color-mix(in oklch,var(--gold) 12%,transparent); }
 .activity-journey-dot { width:7px; height:7px; border-radius:50%; background:var(--muted-foreground); transition:width .2s,background .2s; }
 .activity-journey-dot-active { width:19px; border-radius:5px; background:var(--gold); }
-.activity-journey-guide { position:absolute; inset:0; z-index:2; display:grid; place-items:center; padding:20px; background:color-mix(in oklch,var(--background) 78%,transparent); }
+.activity-journey-guide { position:absolute; inset:0; z-index:2; display:grid; place-items:center; padding:20px; background:var(--scrim); }
 @media(prefers-reduced-motion:reduce) { .activity-journey-track { transition:none; } .activity-flame-mascot,.activity-flame-mascot img,.activity-journey-guide .social-swipe-hand { animation:none; } }
 @keyframes activity-reveal { from { opacity:0; transform:scale(.8); } to { opacity:1; transform:scale(1); } }
 @media(prefers-reduced-motion:reduce) { .activity-celebration { animation:none; } }
@@ -822,7 +825,7 @@ body:not(.winter-app) .lucky-start { background: var(--primary); color: var(--pr
 @keyframes gaming-guide-glow { 50% { box-shadow: 0 0 20px var(--secondary), 0 0 36px color-mix(in oklch, var(--secondary) 75%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .gaming-guide-pulse { animation: none; } }
 
-.social-swipe-guide { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 1.5rem; background: color-mix(in oklab, var(--background) 70%, transparent); backdrop-filter: blur(4px); }
+.social-swipe-guide { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 1.5rem; background: var(--scrim); backdrop-filter: blur(4px); }
 .social-swipe-guide-card { width: min(320px, 100%); display: grid; gap: 1rem; padding: 1.5rem; border-radius: 1rem; border: 1px solid var(--border); background: var(--card); color: var(--card-foreground); }
 .social-swipe-hand { font-size: 2.5rem; text-align: center; animation: social-hand 1.4s ease-in-out infinite; }
 .social-swipe-nudge { animation: social-nudge 1.6s ease-in-out infinite; }
@@ -1562,6 +1565,8 @@ html[data-keyboard] .app-nav { display: none; }
   --soft-action: oklch(0.72 0.15 245);
   --soft-action-foreground: oklch(1 0 0);
 }
+/* Long lists of player or clan profiles sit on a darker rounded panel, so the white page does not glare around them. */
+.soft-dim { padding: 12px; border-radius: 28px; background: var(--background); box-shadow: var(--soft-shadow); }
 /* White surfaces carry their own dark text tokens so everything placed inside stays readable. */
 .soft-nav, .soft-search, .soft-icon, .soft-card, .soft-sheet, .soft-composer, .soft-segment, .soft-pill:not(.soft-pill-primary) {
   --foreground: oklch(0.2 0.01 285);

@@ -115,7 +115,7 @@ export function FfProfileDialog({ target, onClose, onBack, elevated = false, inl
   const syncTime = data?.fetchedAt ? new Date(data.fetchedAt).toLocaleTimeString(ru ? "ru-RU" : "ro-RO", { hour: "2-digit", minute: "2-digit" }) : null;
 
   const content = (
-    <div className={inline ? "w-full" : `ff-player-overlay fixed inset-0 ${elevated ? "z-[70]" : "z-[60]"} flex items-center justify-center bg-background/80 ${landscape ? "p-4" : "p-0"} backdrop-blur-sm`} onClick={inline ? undefined : onClose}>
+    <div className={inline ? "w-full" : `ff-player-overlay fixed inset-0 ${elevated ? "z-[70]" : "z-[60]"} flex items-center justify-center bg-scrim ${landscape ? "p-4" : "p-0"} backdrop-blur-sm`} onClick={inline ? undefined : onClose}>
       <div
         role={inline ? "region" : "dialog"}
         id={inline ? "own-ff-statistics" : undefined}

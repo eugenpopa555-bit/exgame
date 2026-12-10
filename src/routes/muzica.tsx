@@ -156,7 +156,7 @@ function MusicPage() {
       {tab === 'playlist' && community.hasNextPage && <Button variant="outline" className="mt-5 w-full" disabled={community.isFetchingNextPage} onClick={() => void community.fetchNextPage()}>{ru ? 'Больше песен' : 'Mai multe piese'}</Button>}
       {next && tab === 'search' && <Button variant="outline" className="mt-5 w-full" disabled={busy} onClick={() => void run(next)}>{busy ? <Loader2 className="animate-spin" /> : ru ? 'Больше результатов' : 'Mai multe rezultate'}</Button>}
     </div>
-    {confirmTrack && <div className="fixed inset-0 z-[110] grid place-items-center bg-background/80 p-4" onClick={() => { if (!saving) setConfirmTrack(null); }}>
+    {confirmTrack && <div className="fixed inset-0 z-[110] grid place-items-center bg-scrim p-4" onClick={() => { if (!saving) setConfirmTrack(null); }}>
       <section role="dialog" aria-modal="true" aria-label={ru ? 'Добавить в избранное' : 'Adaugă la favorite'} className="w-full max-w-sm rounded-lg border border-border bg-card p-5" onClick={e => e.stopPropagation()}>
         <div className="mb-3 flex items-start gap-2"><h2 className="min-w-0 flex-1 break-words font-semibold">{titleText(confirmTrack.title)}</h2><Button variant="ghost" size="icon" disabled={saving !== null} aria-label={ru ? 'Закрыть' : 'Închide'} onClick={() => setConfirmTrack(null)}><X /></Button></div>
         <input readOnly aria-label={ru ? 'Ссылка песни' : 'Linkul piesei'} value={`https://www.youtube.com/watch?v=${confirmTrack.videoId}`} className="mb-3 w-full rounded-md border border-input bg-background p-3 text-sm" />

@@ -42,7 +42,7 @@ export function ClanProfileDialog({ guildId, onClose, gameClan, gameRegion }: { 
     api_status: 'verified',
   } : clan;
   return createPortal(<>
-    <div className="fixed inset-0 z-[65] flex items-center justify-center bg-background/85 p-4 backdrop-blur-sm" onClick={onClose}>
+    <div className="fixed inset-0 z-[65] flex items-center justify-center bg-scrim p-4 backdrop-blur-sm" onClick={onClose}>
       <div ref={panel} role="dialog" aria-label={ru ? "Профиль клана" : "Profilul clanului"} className="ff-clan-window no-scrollbar max-h-[88dvh] w-full max-w-[320px] overflow-y-auto rounded-lg" onClick={(e) => e.stopPropagation()}>
         <div className="ff-clan-drag flex items-center justify-between gap-2 px-3 py-2" aria-label={ru ? "Переместить окно" : "Mută fereastra"}
           onPointerDown={(e) => { if ((e.target as HTMLElement).closest("button")) return; drag.current = { x: e.clientX, y: e.clientY, dx: offset.current.x, dy: offset.current.y }; e.currentTarget.setPointerCapture(e.pointerId); }}
