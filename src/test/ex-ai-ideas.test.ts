@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aiIdeaCards, aiIdeaSets, aiInterests, aiPhoneName } from '@/lib/ex-ai-ideas';
+import { aiIdeaBrand, aiIdeaCards, aiIdeaSets, aiInterests, aiPhoneName } from '@/lib/ex-ai-ideas';
 
 describe('EX AI start cards', () => {
   it('learns favourite topics from earlier questions, most asked first', () => {
@@ -20,5 +20,16 @@ describe('EX AI start cards', () => {
     expect(phone).toBe('Xiaomi Redmi Note 12');
     expect(aiIdeaCards(false, phone).find((c) => c.topic === 'phone')!.prompt).toContain('Xiaomi Redmi Note 12');
     expect(aiPhoneName({ brand: 'Apple', model: 'Apple iPhone 15 Pro Max' })).toBe('Apple iPhone 15 Pro Max');
+  });
+});
+
+describe('start card logos', () => {
+  it('shows the logo of the platform the idea searches on', () => {
+    for (const ru of [false, true]) {
+      const cards = aiIdeaCards(ru, '');
+      expect(aiIdeaBrand(cards.find((c) => c.topic === 'phone')!.prompt)).toBe('youtube');
+      expect(aiIdeaBrand(cards.find((c) => c.icon === '🔥')!.prompt)).toBe('google');
+      expect(aiIdeaBrand(cards.find((c) => c.topic === 'photo')!.prompt)).toBeNull();
+    }
   });
 });

@@ -92,3 +92,11 @@ export function aiIdeaSets(cards: AiIdea[], interests: AiTopic[], size = 3): AiI
   }
   return sets;
 }
+
+/** Platform whose official logo a start card shows: the one its prompt searches on; none for plain chat ideas. */
+export function aiIdeaBrand(prompt: string): 'youtube' | 'google' | null {
+  const text = prompt.toLowerCase();
+  if (text.includes('youtube')) return 'youtube';
+  if (text.includes('internet') || text.includes('интернет')) return 'google';
+  return null;
+}

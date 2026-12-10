@@ -16,7 +16,7 @@ import { useChatViewport } from '@/components/exg/ChatComposer';
 import { aiActions, aiPlatform, aiShownBody, aiVideos, AI_FALLBACK_IDEAS, AI_ATTACH_MAX, AI_BUCKET, AI_ERRORS, AI_FILE_MAX, AI_TEXT_MAX, fileType, parseAttachments, readEvents, type AiAttachment, type AiMessage, type AiThread } from '@/lib/ex-ai';
 import { AiThreadMenu } from './AiThreadMenu';
 import { visibleAiThreads } from '@/lib/ex-ai';
-import { aiIdeaCards, aiIdeaSets, aiInterests, aiPhoneName } from '@/lib/ex-ai-ideas';
+import { aiIdeaBrand, aiIdeaCards, aiIdeaSets, aiInterests, aiPhoneName } from '@/lib/ex-ai-ideas';
 import face from '@/assets/ex-ai-logo.webp.asset.json';
 
 /** Official brand glyphs for the platforms a shortcut can open. */
@@ -24,6 +24,12 @@ const BRAND_MARKS: Record<string, string> = { instagram: siInstagram.path, youtu
 function BrandMark({ platform, app }: { platform: string; app: boolean }) {
   const path = BRAND_MARKS[platform.toLowerCase()];
   return <span className="exai-go-mark" aria-hidden="true">{app ? <img src="/icon-192.png" alt="" width={40} height={40} /> : path ? <svg viewBox="0 0 24 24"><path d={path} fill="currentColor" /></svg> : platform.slice(0, 1)}</span>;
+}
+
+/** Start-card badge: the official logo of the platform the idea searches on, otherwise its own symbol. */
+function IdeaMark({ brand, icon }: { brand: string | null; icon: string }) {
+  const path = brand ? BRAND_MARKS[brand] : undefined;
+  return <span className="exai-idea-mark" aria-hidden="true">{path ? <svg viewBox="0 0 24 24"><path d={path} fill="currentColor" /></svg> : icon}</span>;
 }
 
 /** One-tap buttons for the platform and app links an answer contains. */
@@ -336,7 +342,7 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
       <img src={face.url} alt="EX AI" width={720} height={252} className="exai-face" />
       <h1>{ru ? `Привет${name ? `, ${name}` : ''}! 👋` : `Salut${name ? `, ${name}` : ''}! 👋`}</h1>
       <p>{ru ? 'Чем могу помочь?' : 'Cu ce te pot ajuta?'}</p>
-      {!open && <ul className="exai-ideas" key={ideaTurn % Math.max(1, ideaSets.length)} aria-live="polite">{ideas.map(({ icon, title, hint, prompt }, index) => <li key={title} style={{ animationDelay: `${index * 70}ms` }}><button type="button" onClick={() => { if (prompt) setText(prompt); else setMenu(true); field.current?.focus(); }}><span aria-hidden="true">{icon}</span><span><strong>{title}</strong><small>{hint}</small></span></button></li>)}</ul>}
+      {!open && <ul className="exai-ideas" key={ideaTurn % Math.max(1, ideaSets.length)} aria-live="polite">{ideas.map(({ icon, title, hint, prompt }, index) => <li key={title} style={{ animationDelay: `${index * 90}ms` }}><button type="button" data-platform={aiIdeaBrand(prompt) ?? 'chat'} onClick={() => { if (prompt) setText(prompt); else setMenu(true); field.current?.focus(); }}><IdeaMark brand={aiIdeaBrand(prompt)} icon={icon} /><span><strong>{title}</strong><small>{hint}</small></span></button></li>)}</ul>}
     </div> : <Conversation className="exai-log">
       <ConversationContent className="exai-log-content">
         {loading && <p className="exai-note">{ru ? 'Загрузка…' : 'Se încarcă…'}</p>}
