@@ -17,6 +17,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { I18nProvider } from "../lib/i18n";
 import { AiExplainHost } from "@/components/exai/AiExplain";
+import { AiVoiceHost } from "@/components/exai/AiVoiceHost";
 import { AppFrame } from "../components/exg/AppFrame";
 import { AuthProvider } from "../lib/auth";
 import { Toaster } from "../components/ui/sonner";
@@ -182,6 +183,7 @@ function RootComponent() {
           </>}
           <UploadProgressBanner />
           <AiExplainHost />
+          <AiVoiceHost />
           </TempPasswordGate>
           <Toaster position="top-center" />
           </MusicProvider>

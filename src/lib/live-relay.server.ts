@@ -10,6 +10,7 @@ import { AI_APP_GUIDE } from "./ex-ai-guide.server";
 import { aiCreditsPaused } from "./ex-ai-credit.server";
 import { isUuid } from "./ex-ai";
 import { VOICE_IMAGE_TOOL, makeVoiceImage, parseVoiceImageArgs, reserveVoiceImage } from "./ex-ai-voice-image.server";
+import { loadVoiceMemory, voiceMemoryInput, voiceOpening, type VoiceMemory } from "./ex-ai-voice-memory.server";
 import { VOICE_VIDEO_TOOL, findVoiceVideo, parseVoiceVideoArgs, reserveVoiceVideo, saveVoiceVideo } from "./ex-ai-voice-video.server";
 
 const liveSettings = { liveModel: "openai/gpt-live-1.1", backendModel: "openai/gpt-6-astra" } as const;
@@ -24,6 +25,8 @@ export type LiveConfig = {
   ru: boolean;
   /** The conversation open in the chat when the call started; ownership is rechecked before anything is written. */
   threadId: string | null;
+  /** Recent messages of that conversation, read server-side from the caller's own unlocked chat. */
+  memory?: VoiceMemory;
 };
 
 export type LiveSocket = {
@@ -72,15 +75,18 @@ export async function authenticateLiveRequest(request: Request): Promise<LiveCon
   if (error || !ticket) return null;
   const { data: profile } = await db.from("profiles").select("banned, ff_nickname").eq("id", ticket.user_id).maybeSingle();
   if (!profile || profile.banned) return null;
+  const ru = url.searchParams.get("lang") === "ru";
+  const threadId = isUuid(url.searchParams.get("thread")) ? url.searchParams.get("thread") : null;
+  let memory: VoiceMemory = [];
+  try { memory = await loadVoiceMemory(db, ticket.user_id, threadId); } catch { memory = []; }
   return {
     ...getLiveConfig(),
     userId: ticket.user_id,
     nickname: String(profile.ff_nickname ?? "").slice(0, 40),
-    ru: url.searchParams.get("lang") === "ru",
-    threadId: isUuid(url.searchParams.get("thread")) ? url.searchParams.get("thread") : null,
-    openingInstructions: url.searchParams.get("lang") === "ru"
-      ? "Начни разговор сейчас. Спокойно поздоровайся как EX AI, спроси, чем можешь помочь, и слушай ответ."
-      : "Începe conversația acum. Salută calm, ca EX AI, întreabă cu ce poți ajuta și apoi ascultă.",
+    ru,
+    threadId,
+    memory,
+    openingInstructions: voiceOpening(ru, memory.length > 0),
   };
 }
 
@@ -132,7 +138,7 @@ Delegation policy:
 Backend tools: Backendul are ghidul complet și actualizat EX GAMING, poate formula răspunsuri atente la întrebări, poate crea imagini și poate căuta pe YouTube videoclipuri, filme, trailere și melodii care apar direct pe ecranul jucătorului, în fereastra din pagina vocală.
 Delegate to the backend when: Jucătorul întreabă despre aplicație, reguli, premii, pagini, jocuri, are nevoie de un răspuns complex, corectează o întrebare deja în lucru sau cere o imagine, o poză, un desen, un logo, un avatar ori schimbarea imaginii create, sau cere să vadă, să caute, să pună ori să arate ceva de pe YouTube (film, trailer, videoclip, melodie, canal). Nu spune niciodată că nu poți crea imagini, că nu ai conexiune la YouTube sau că nu poți arăta un videoclip: deleagă cererea de fiecare dată, chiar dacă o cerere asemănătoare a eșuat mai devreme.
 Do not delegate to the backend when: Saluturi, conversație simplă, clarificări sau repetarea unui răspuns încă actual. Așteaptă rezultatul verificat al backendului înainte de a prezenta răspunsul lui.
-Nu promite diamante, premii, plăți sau acțiuni în cont. În afară de crearea imaginilor și arătarea videoclipurilor YouTube prin backend, nu executa acțiuni; doar explică și ghidează. Cât se creează o imagine, continuă conversația normal.`;
+${config.memory?.length ? "Memorie: aceasta este continuarea unei conversații salvate cu același jucător; mesajele ei de până acum sunt în context. Ține minte tot ce s-a discutat, folosește-le când răspunzi, nu te prezenta din nou și nu o lua de la capăt.\n" : ""}Nu promite diamante, premii, plăți sau acțiuni în cont. În afară de crearea imaginilor și arătarea videoclipurilor YouTube prin backend, nu executa acțiuni; doar explică și ghidează. Cât se creează o imagine, continuă conversația normal.`;
 }
 
 function isListeningSound(text: string) {
@@ -246,7 +252,8 @@ export function bindLiveConnection(
   let task: AbortController | undefined;
   const pendingDelegations: Array<{ event: DelegationEvent }> = [];
   let completedDelegation: (typeof pendingDelegations)[number] | undefined;
-  const backendMessages: ResponsesInputItem[] = [];
+  // The attentive backend starts from the same saved conversation the voice remembers.
+  const backendMessages: ResponsesInputItem[] = (config.memory ?? []).map(({ role, text }) => ({ role, content: text }));
   let transcriptCursor = 0;
   let restartTimer: ReturnType<typeof setTimeout> | undefined;
   let browserReady = false;
@@ -592,6 +599,7 @@ export function bindLiveConnection(
           instructions: conversationInstructions(config),
           audio: { output: { voice: EX_AI_VOICE } },
           delegation: { type: "client" },
+          ...(config.memory?.length ? { input: voiceMemoryInput(config.memory) } : {}),
         },
         transport: { type: "webrtc", sdp },
       },

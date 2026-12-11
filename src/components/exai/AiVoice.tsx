@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { useServerFn } from '@tanstack/react-start';
-import { AudioLines, Play, RotateCcw } from 'lucide-react';
+import { AudioLines, ChevronDown, Play, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLiveVoice, type LiveEvent } from '@/hooks/use-live-voice';
 import { prepareAiVoice, saveAiVoiceTurns } from '@/lib/ex-ai.functions';
 import { voiceTurns, voiceTurnsToSave, VOICE_TURNS_MAX, type VoiceFragment, type VoiceImageShape, type VoicePicture, type VoiceSavedMessage, type VoiceTurn } from '@/lib/ex-ai-voice';
 import { AI_ERRORS, isUuid, parseAttachments } from '@/lib/ex-ai';
+import { setVoiceLive } from '@/lib/ex-ai-voice-bridge';
 import { createNeuralLevels, NeuralVoiceDock, type NeuralPhase } from './NeuralVoiceDock';
 import { NeuralOrb } from './NeuralOrb';
 import { NeuralFrame } from './NeuralFrame';
@@ -47,14 +48,20 @@ function timeLabel(seconds: number) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-/** Real-time EX AI conversation: male voice, captions, interruption, mute and immediate microphone teardown. */
-export function AiVoiceButton({ ru, threadId = null, onSaved }: { ru: boolean; threadId?: string | null; onSaved?: (threadId: string, messages: VoiceSavedMessage[]) => void }) {
+/**
+ * Real-time EX AI conversation: male voice, captions, interruption, mute and immediate microphone teardown.
+ * The call can be made small: it then keeps running behind a floating button while the player uses the app.
+ */
+export function AiVoiceButton({ ru, threadId = null, onSaved, launcher = true }: { ru: boolean; threadId?: string | null; onSaved?: (threadId: string, messages: VoiceSavedMessage[]) => void; launcher?: boolean }) {
   const prepare = useServerFn(prepareAiVoice);
   const store = useServerFn(saveAiVoiceTurns);
   const levels = useRef(createNeuralLevels()).current;
   const [mode, setMode] = useState<'visual' | 'chat'>('visual');
   const log = useRef<HTMLDivElement>(null);
   const stored = useRef(new Set<string>());
+  const confirmed = useRef(new Set<string>());
+  const [savedTick, setSavedTick] = useState(0);
+  const [minimized, setMinimized] = useState(false);
   const target = useRef<string | null>(threadId);
   const queue = useRef<Promise<void>>(Promise.resolve());
   const latest = useRef({ threadId, onSaved, ru });
@@ -151,9 +158,12 @@ export function AiVoiceButton({ ru, threadId = null, onSaved }: { ru: boolean; t
     queue.current = queue.current.then(async () => {
       for (let at = 0; at < fresh.length; at += VOICE_TURNS_MAX) {
         try {
-          const reply = await store({ data: { threadId: target.current, ru: latest.current.ru, turns: fresh.slice(at, at + VOICE_TURNS_MAX).map(({ role, text }) => ({ role, text })) } });
+          const batch = fresh.slice(at, at + VOICE_TURNS_MAX);
+          const reply = await store({ data: { threadId: target.current, ru: latest.current.ru, turns: batch.map(({ role, text }) => ({ role, text })) } });
           if (!reply || 'error' in reply) continue;
           target.current = reply.threadId;
+          for (const turn of batch) confirmed.current.add(turn.id);
+          setSavedTick((value) => value + 1);
           latest.current.onSaved?.(reply.threadId, reply.messages);
         } catch { /* The call keeps going; these turns simply stay out of the saved chat. */ }
       }
@@ -164,6 +174,14 @@ export function AiVoiceButton({ ru, threadId = null, onSaved }: { ru: boolean; t
   useEffect(() => { persist(captions, false); }, [captions]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (voice.status === 'closed') persist(rows.current, true); }, [voice.status]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (mode === 'chat' && log.current) log.current.scrollTop = log.current.scrollHeight; }, [captions, mode]);
+  // The text chat shows what is being said right now, until those words are stored as normal messages.
+  useEffect(() => {
+    if (!open || voice.status !== 'connected') { setVoiceLive(null); return; }
+    setVoiceLive({ threadId: target.current, turns: captions.filter((turn) => !confirmed.current.has(turn.id) && turn.text.trim().length > 0), thinking });
+  }, [captions, savedTick, open, voice.status, thinking]);
+  useEffect(() => () => setVoiceLive(null), []);
+  // A call that ends while it is small has no page left to show: the floating button goes back to normal.
+  useEffect(() => { if (minimized && voice.status === 'closed') { setMinimized(false); setOpen(false); } }, [minimized, voice.status]);
 
   const canStart = voice.status === 'idle' || voice.status === 'closed';
   const begin = async () => {
@@ -171,8 +189,8 @@ export function AiVoiceButton({ ru, threadId = null, onSaved }: { ru: boolean; t
     const current = ++attempt.current;
     if (leave.current) { clearTimeout(leave.current); leave.current = null; }
     setLeaving(false);
-    stored.current = new Set(); target.current = latest.current.threadId;
-    setPreparing(true); setOpen(true); setMode('visual'); setThinking(false); setSeconds(0); setFragments([]); setPicture(null);
+    stored.current = new Set(); confirmed.current = new Set(); target.current = latest.current.threadId;
+    setPreparing(true); setOpen(true); setMinimized(false); setMode('visual'); setThinking(false); setSeconds(0); setFragments([]); setPicture(null);
     try {
       const reply = await prepare();
       if (current !== attempt.current) return;
@@ -197,7 +215,7 @@ export function AiVoiceButton({ ru, threadId = null, onSaved }: { ru: boolean; t
   const close = () => {
     if (leaving) return;
     persist(rows.current, true);
-    attempt.current++; voice.stop(); setPreparing(false); setThinking(false); setLeaving(true);
+    attempt.current++; voice.stop(); setPreparing(false); setThinking(false); setMinimized(false); setLeaving(true);
     leave.current = setTimeout(() => { leave.current = null; setLeaving(false); setOpen(false); }, 480);
   };
   const phase: NeuralPhase = leaving || voice.status === 'stopping' ? 'off'
@@ -237,10 +255,11 @@ export function AiVoiceButton({ ru, threadId = null, onSaved }: { ru: boolean; t
   const cancelDrag = () => { drag.current = null; setDragging(false); };
 
   return <>
-    {!open && position && <button
+    {position && (open ? minimized : launcher) && <button
       type="button"
       className="exai-round exai-voice-launcher"
-      aria-label="Vorbește cu EX AI"
+      data-live={open}
+      aria-label={open ? (ru ? 'Открыть голосовой разговор' : 'Deschide conversația vocală') : 'Vorbește cu EX AI'}
       title={ru ? 'Перетащи кнопку в удобное место' : 'Trage butonul unde vrei pe ecran'}
       data-dragging={dragging}
       style={{ left: position.x, top: position.y }}
@@ -248,12 +267,12 @@ export function AiVoiceButton({ ru, threadId = null, onSaved }: { ru: boolean; t
       onPointerMove={moveDrag}
       onPointerUp={endDrag}
       onPointerCancel={cancelDrag}
-      onClick={(event) => { if (suppressClick.current) { suppressClick.current = false; event.preventDefault(); return; } void begin(); }}
-      disabled={preparing || !canStart}
+      onClick={(event) => { if (suppressClick.current) { suppressClick.current = false; event.preventDefault(); return; } if (open) setMinimized(false); else void begin(); }}
+      disabled={!open && (preparing || !canStart)}
     ><svg className="exai-voice-symbol" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M7 13v6M13 5v22M19 9v14M25 13v6" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" /></svg></button>}
     <audio ref={voice.audioRef} controls className="exai-voice-audio" aria-label={ru ? 'Vocea EX AI' : 'Vocea EX AI'} />
-    {open && <div className="exai-voice" data-leaving={leaving} data-mode={mode} role="dialog" aria-modal="true" aria-label={ru ? 'Голосовой разговор EX AI' : 'Conversație vocală EX AI'}>
-      <header className="exai-voice-top"><strong>EX AI</strong><span>NEURAL VOICE</span></header>
+    {open && !minimized && <div className="exai-voice" data-leaving={leaving} data-mode={mode} role="dialog" aria-modal="true" aria-label={ru ? 'Голосовой разговор EX AI' : 'Conversație vocală EX AI'}>
+      <header className="exai-voice-top"><button type="button" className="exai-voice-min" aria-label={ru ? 'Свернуть и продолжить в приложении' : 'Micșorează și continuă în aplicație'} disabled={leaving || voice.status !== 'connected'} onClick={() => setMinimized(true)}><ChevronDown /></button><strong>EX AI</strong><span>NEURAL VOICE</span></header>
       <div className="exai-voice-body" onClick={() => setMode((old) => (old === 'visual' ? 'chat' : 'visual'))}>
         {mode === 'visual' ? <div className="exai-voice-stage" data-picture={picture !== null}>
           <NeuralOrb phase={phase} levels={levels} bare={picture !== null} />
@@ -263,7 +282,7 @@ export function AiVoiceButton({ ru, threadId = null, onSaved }: { ru: boolean; t
           {!picture && seconds > 0 && <small className="exai-voice-time"><AudioLines />{timeLabel(seconds)}</small>}
         </div> : <div ref={log} className="exai-voice-captions" aria-live="polite">
           <p className="exai-voice-status">{status}{seconds > 0 && <> · {timeLabel(seconds)}</>}</p>
-          {captions.map((row) => <p key={row.id} data-role={row.role}><strong>{row.role === 'user' ? (ru ? 'Ты' : 'Tu') : 'EX AI'}</strong><span>{row.text}</span></p>)}
+          {captions.map((row, index) => <p key={row.id} data-role={row.role} data-live={voice.status === 'connected' && index === captions.length - 1}><strong>{row.role === 'user' ? (ru ? 'Ты' : 'Tu') : 'EX AI'}</strong><span>{row.text}</span></p>)}
           {!captions.length && <p className="exai-voice-none">{ru ? 'Здесь появится разговор. Он сохраняется в чате.' : 'Aici apare conversația. Se salvează în chat.'}</p>}
         </div>}
         {voice.error && <p role="alert" className="exai-voice-error">{errorText(voice.error, ru)}</p>}

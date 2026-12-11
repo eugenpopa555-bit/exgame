@@ -1,6 +1,12 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AiVoiceButton } from '@/components/exai/AiVoice';
+import { useVoiceLive } from '@/lib/ex-ai-voice-bridge';
+
+function LiveProbe() {
+  const live = useVoiceLive();
+  return <output data-testid="live">{live ? live.turns.map((turn) => `${turn.role}:${turn.text}`).join('|') : 'none'}</output>;
+}
 
 class TestPointerEvent extends MouseEvent {
   pointerId: number;
@@ -71,6 +77,30 @@ describe('EX AI voice panel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Încheie conversația' }));
     expect(mocks.stop).toHaveBeenCalledOnce();
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Conversație vocală EX AI' })).toBeNull());
+  });
+
+  it('made small, the call keeps running behind the floating button, shows live words to the chat and reopens on tap', async () => {
+    render(<><AiVoiceButton ru={false} launcher={false} threadId="11111111-1111-4111-8111-111111111111" /><LiveProbe /></>);
+    expect(screen.queryByRole('button', { name: 'Vorbește cu EX AI' })).toBeNull();
+    render(<AiVoiceButton ru={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Vorbește cu EX AI' }));
+    await waitFor(() => expect(mocks.start).toHaveBeenCalled());
+    act(() => mocks.event?.({ type: 'app.connected' }));
+    act(() => mocks.event?.({ type: 'session.input_transcript.delta', delta: 'Ce premii sunt?', start_ms: 1 }));
+    act(() => mocks.event?.({ type: 'session.output_transcript.delta', delta: 'La EX RUNNER ', start_ms: 2 }));
+    fireEvent.click(screen.getByRole('button', { name: 'Micșorează și continuă în aplicație' }));
+    expect(screen.queryByRole('dialog', { name: 'Conversație vocală EX AI' })).toBeNull();
+    expect(mocks.stop).not.toHaveBeenCalled();
+    act(() => mocks.event?.({ type: 'session.output_transcript.delta', delta: '110 diamante.', start_ms: 3 }));
+    // The finished question is stored as a normal message; the answer still being spoken stays live for the chat.
+    await waitFor(() => expect(screen.getByTestId('live').textContent).toBe('assistant:La EX RUNNER 110 diamante.'));
+    expect(mocks.save).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole('button', { name: 'Deschide conversația vocală' }));
+    expect(screen.getByRole('dialog', { name: 'Conversație vocală EX AI' })).toBeTruthy();
+    expect(mocks.stop).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Încheie conversația' }));
+    expect(mocks.stop).toHaveBeenCalledOnce();
+    await waitFor(() => expect(screen.getByTestId('live').textContent).toBe('none'));
   });
 
   it('leaves the voice page from the red exit button exactly like Stop', async () => {

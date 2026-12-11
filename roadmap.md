@@ -1,3 +1,8 @@
+# EX AI voice memory and small call (Dec 11)
+- [x] Voice started in a saved conversation receives its recent messages (own, unlocked only) and opens by continuing, not greeting; four rule tests pass and the read was exercised on the real database (owner gets the messages, another player and a code-locked chat get none).
+- [x] The call lives above the pages: a down-arrow makes it a floating button, it keeps running across the app and reopens on tap; the chat shows spoken words live until they are stored. Panel test passes; phone-sized signed-in check confirmed the launcher, the voice page on top, hiding under the chat panel and no button outside EX AI.
+- [ ] Not checked: a real spoken call (no paid call was opened), so remembering, live text and the small call were not heard end to end; whether a phone keeps the call alive with the app in the background.
+
 # EX AI Neural Voice Pro (Dec 11)
 - [x] Dark neon voice page after the owner's picture: three round glass buttons (microphone, centre Stop square, red right button) joined by a live light web with rings; states for connecting, listening, thinking, speaking, muted and Stop. Five panel tests pass (mute, Stop closes the page, red exit button, no hidden call, credit pause). Browser check at phone size with test tones confirmed the lights follow microphone and AI loudness, mute hides microphone energy, Stop fades everything, 60 frames per second.
 - [x] Owner chose: the right red button leaves the voice page like Stop; the provisional AI-sound switch was removed and the exit is covered by a panel test.

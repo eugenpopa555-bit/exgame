@@ -24,7 +24,7 @@ import { aiIdeaBrand, aiIdeaCards, aiIdeaSets, aiInterests, aiPhoneName } from '
 import face from '@/assets/ex-ai-logo.webp.asset.json';
 import freefireMark from '@/assets/freefire-mark.webp.asset.json';
 import { AiVideoFavorite } from './AiVideoFavorite';
-import { AiVoiceButton } from './AiVoice';
+import { setVoiceChat, useVoiceLive } from '@/lib/ex-ai-voice-bridge';
 import { saveAiPicture } from '@/lib/ex-ai-save';
 import { aiVideoTracks } from '@/lib/ex-ai';
 import type { VoiceSavedMessage } from '@/lib/ex-ai-voice';
@@ -325,6 +325,14 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
     setMessages((old) => [...old, ...rows.filter((row) => !old.some((item) => item.id === row.id)).map((row) => ({ id: row.id, role: row.role, body: row.body, attachments: row.attachments ?? [], created_at: row.created_at }))]);
   }, [cache, go, userId]);
 
+  // The voice call lives above the pages; it learns here which conversation is open and where saved turns go.
+  const voiceThread = lockedThread ? null : threadId;
+  const voiceLauncher = !side && !viewer && !rowMenu && !lockedThread;
+  useEffect(() => { setVoiceChat({ threadId: voiceThread, launcher: voiceLauncher, onSaved: voiceSaved }); }, [voiceThread, voiceLauncher, voiceSaved]);
+  useEffect(() => () => setVoiceChat(null), []);
+  const voiceLive = useVoiceLive();
+  const speaking = voiceLive && !lockedThread && voiceLive.threadId === (threadId ?? null) ? voiceLive : null;
+
   const openThread = (id: string | null) => {
     setSide(false); setView('chat'); setRowMenu(null); setLockedThread(null); setFind(null);
     if (threadId && id !== threadId) void supabase.rpc('ai_thread_code', { p_thread: threadId, p_action: 'close' });
@@ -344,7 +352,7 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
 
   const name = profile?.ff_nickname?.trim();
   const open = focused || text.length > 0 || drafts.length > 0 || busy;
-  const empty = !messages.length && !loading && !busy;
+  const empty = !messages.length && !loading && !busy && !speaking;
   const answered = !busy && !loading && !text && !drafts.length && messages.at(-1)?.role === 'assistant';
   const followUps = answered ? (next.length ? next : AI_FALLBACK_IDEAS[ru ? 1 : 0] ?? []) : [];
   const ideaSets = useMemo(() => aiIdeaSets(aiIdeaCards(ru, aiPhoneName(taste.data?.device)), taste.data?.interests ?? []), [ru, taste.data]);
@@ -364,7 +372,7 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
     <header className="exai-top">
       <button type="button" className="exai-round" aria-label={ru ? 'Чаты' : 'Conversații'} onClick={() => { setMenu(false); setSide(true); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16M4 15h10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></button>
       {view === 'images' && <h1 className="exai-title">{ru ? 'Изображения' : 'Imagini'}</h1>}
-      <div className="exai-top-actions"><AiVoiceButton ru={ru} threadId={lockedThread ? null : threadId} onSaved={voiceSaved} /><button type="button" className="exai-round" aria-label={ru ? 'Выйти из EX AI' : 'Ieși din EX AI'} onClick={() => void go({ to: '/' })}><X /></button></div>
+      <div className="exai-top-actions"><button type="button" className="exai-round" aria-label={ru ? 'Выйти из EX AI' : 'Ieși din EX AI'} onClick={() => void go({ to: '/' })}><X /></button></div>
     </header>
 
     {view === 'images' ? <div className="exai-gallery">
@@ -386,6 +394,8 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
           {message.role === 'assistant' && !(busy && message === messages.at(-1)) && <><AiFilms body={message.body} /><AiVideos body={message.body} ru={ru} /><AiShortcuts body={message.body} ru={ru} />{message.body.trim() && <div className="exai-actions"><AiCopyButton body={message.body} ru={ru} /><AiLikeButton id={message.id} liked={message.liked === true} ru={ru} onChange={(liked) => setMessages((list) => list.map((item) => (item.id === message.id ? { ...item, liked } : item)))} /></div>}{message.liked === true && <AiThanks id={message.id} ru={ru} />}</>}
           {message.role === 'user' && message.body.trim() && <AiCopyButton own body={message.body} ru={ru} />}
         </Message>)}
+        {speaking?.turns.map((turn, index) => <Message key={`voice-${turn.id}`} from={turn.role}><MessageContent><span className="exai-voice-typing whitespace-pre-wrap break-words" data-live={index === speaking.turns.length - 1}>{turn.text}</span></MessageContent></Message>)}
+        {speaking && <Message from="assistant"><Shimmer className="exai-thinking">{speaking.thinking ? (ru ? 'EX AI думает…' : 'EX AI se gândește…') : speaking.turns.at(-1)?.role === 'assistant' ? (ru ? 'EX AI говорит…' : 'EX AI vorbește…') : (ru ? 'Голосовой разговор идёт — слушаю…' : 'Conversația vocală continuă — te ascult…')}</Shimmer></Message>}
         {status === 'submitted' && <Message from="assistant"><Shimmer className="exai-thinking">{ru ? 'Думаю…' : 'Mă gândesc…'}</Shimmer></Message>}
         {searching && !drawing && <Message from="assistant"><Shimmer className="exai-thinking">{ru ? 'Ищу в интернете…' : 'Caut pe internet…'}</Shimmer></Message>}
         {drawing && <Message from="assistant"><span className="exai-image-wait exai-drawing" /><Shimmer className="exai-thinking">{ru ? 'Создаю изображение…' : 'Creez imaginea…'}</Shimmer></Message>}
