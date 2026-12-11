@@ -48,12 +48,20 @@ describe('EX PENGUIN DASH rules', () => {
     const rows = new Map<number, boolean[]>();
     for (const it of s.items) if (it.kind === 0 || it.kind === 4) { const r = rows.get(it.z) ?? [false, false, false]; r[it.lane] = true; rows.set(it.z, r); }
     expect(rows.size).toBeGreaterThan(3);
-    let prev = -1;
+    // Lanes a player could be standing in after each row, moving at most one lane between rows.
+    let reach = [0, 1, 2];
     for (const r of rows.values()) {
-      const free = [0, 1, 2].filter((l) => !r[l] && (prev < 0 || Math.abs(l - prev) <= 1));
-      expect(free.length).toBeGreaterThan(0);
-      prev = free.length === 1 ? free[0]! : free.includes(prev) ? prev : free[0]!;
+      reach = [0, 1, 2].filter((l) => !r[l] && reach.some((p) => Math.abs(l - p) <= 1));
+      expect(reach.length).toBeGreaterThan(0);
     }
+  });
+  it('reaches full speed by 55% of the track and still leaves at least a third of a second between rows', () => {
+    const s = createDash(11);
+    s.safe = 1e9; s.dist = DASH_GOAL * DASH.unitsPerPoint * 0.55; stepDash(s, 0, false);
+    expect(s.speed).toBe(DASH.topSpeed);
+    const zs = [...new Set(s.items.filter((it) => it.kind === 0 || it.kind === 1 || it.kind === 4).map((it) => it.z))].filter((z) => z > s.dist);
+    expect(zs.length).toBeGreaterThan(3);
+    for (let i = 1; i < zs.length; i++) expect((zs[i]! - zs[i - 1]!) / DASH.topSpeed).toBeGreaterThanOrEqual(20);
   });
   it('a crash costs one heart, protects for a moment, and the third crash ends the run', () => {
     const s = createDash(3);

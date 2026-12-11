@@ -640,3 +640,6 @@
 ## EX AI
 - [x] Buton EX AI (logoul trimis) în meniul cu pătrățele; pagină albă de chat cu conversații salvate, + Cameră/Poze/Fișiere, analiză de poze, imagini generate în chat, galerie, fixare/ștergere, X de ieșire, fără microfon. Probat cu cont temporar pe 430×932: mesaj, poză analizată, imagine generată, reîncărcare, meniu stânga, ștergere, intrare din meniu.
 - [x] Limite confirmate de proprietar (Dec 10): 2 imagini pe zi; mesaje 300 pe zi ca plafon de siguranță.
+
+## Game difficulty check (Dec 11)
+- [x] Real results checked: EX PENGUIN DASH was the most-won skill game (6 of 20 finished runs reached 15,000). Made harder in its rules only (speed, earlier full difficulty, tighter rows, fewer hearts); goal/prize unchanged. 16 tests pass; simulated players of average reaction win about 3x less often. Not played by hand on a phone; takes effect after publishing.

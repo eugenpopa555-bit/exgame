@@ -11,9 +11,9 @@ export const DASH_MAX_EVENTS = 30_000;
 
 export const DASH = {
   lanes: 3, lives: 3,
-  startSpeed: 4.6, topSpeed: 9.6,
+  startSpeed: 4.8, topSpeed: 10.6,
   /** Ticks in the air after a jump, and ticks of protection after a crash. */
-  jumpTicks: 34, safeTicks: 90,
+  jumpTicks: 34, safeTicks: 70,
   /** Half depth of an obstacle and of a pick-up along the slope. */
   block: 22, reach: 30,
   /** Slope length for one point, before the diamonds collected on the way. */
@@ -42,14 +42,17 @@ function rand(s: DashState): number {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
-/** 0 at the start, 1 at the distance where the goal is reached without any diamonds. */
-function level(z: number) { const d = z / (DASH_GOAL * DASH.unitsPerPoint); return d > 1 ? 1 : d < 0 ? 0 : d; }
+/**
+ * 0 at the start, 1 from 55% of the way to the goal on. Diamonds end a run at about four fifths of the
+ * track, so the last third is played at full speed and with the tightest rows.
+ */
+function level(z: number) { const d = z / (DASH_GOAL * DASH.unitsPerPoint * 0.55); return d > 1 ? 1 : d < 0 ? 0 : d; }
 
 function addRow(s: DashState) {
   const z = s.nextZ, d = level(z);
-  const gap = 310 - 40 * d + rand(s) * 60;
+  const gap = 305 - 55 * d + rand(s) * 60;
   const r = rand(s);
-  if (z > 2000 && !s.lastLog && r < 0.1 + 0.08 * d) {
+  if (z > 2000 && !s.lastLog && r < 0.1 + 0.1 * d) {
     s.items.push({ id: ++s.ids, z, lane: -1, kind: 1, gone: false });
     s.lastLog = true;
   } else {
@@ -58,7 +61,7 @@ function addRow(s: DashState) {
     const turn = rand(s);
     let path = s.path + (turn < 0.34 ? -1 : turn < 0.67 ? 0 : 1);
     if (path < 0) path = 1; else if (path > 2) path = 1;
-    const both = rand(s) < 0.2 + 0.5 * d, pick = rand(s) < 0.5, kind: DashKind = rand(s) < 0.6 ? 0 : 4;
+    const both = rand(s) < 0.3 + 0.55 * d, pick = rand(s) < 0.5, kind: DashKind = rand(s) < 0.6 ? 0 : 4;
     let first = true;
     for (let lane = 0; lane < DASH.lanes; lane++) {
       if (lane === path) continue;
@@ -66,7 +69,7 @@ function addRow(s: DashState) {
       first = false;
     }
     const gift = rand(s);
-    if (gift < 0.012) s.items.push({ id: ++s.ids, z, lane: path, kind: 3, gone: false });
+    if (gift < 0.008) s.items.push({ id: ++s.ids, z, lane: path, kind: 3, gone: false });
     else if (gift < 0.62) s.items.push({ id: ++s.ids, z, lane: path, kind: 2, gone: false });
     s.path = path;
   }
