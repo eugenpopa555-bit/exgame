@@ -64,17 +64,14 @@ describe('EX AI voice panel', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Conversație vocală EX AI' })).toBeNull());
   });
 
-  it('silences and restores the EX AI sound without ending the call', async () => {
+  it('leaves the voice page from the red exit button exactly like Stop', async () => {
     render(<AiVoiceButton ru={false} />);
     fireEvent.click(screen.getByRole('button', { name: 'Vorbește cu EX AI' }));
     await waitFor(() => expect(mocks.start).toHaveBeenCalled());
     act(() => mocks.event?.({ type: 'app.connected' }));
-    act(() => mocks.event?.({ type: 'session.output_transcript.delta', delta: 'Salut.', start_ms: 1 }));
-    fireEvent.click(screen.getByRole('button', { name: 'Oprește sunetul EX AI' }));
-    expect(document.querySelector('audio')?.muted).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Pornește sunetul EX AI' }));
-    expect(document.querySelector('audio')?.muted).toBe(false);
-    expect(mocks.stop).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Ieși din conversația vocală' }));
+    expect(mocks.stop).toHaveBeenCalledOnce();
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Conversație vocală EX AI' })).toBeNull());
   });
 
   it('does not open a hidden paid call when the panel closes during ticket preparation', async () => {

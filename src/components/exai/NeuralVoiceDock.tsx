@@ -56,17 +56,16 @@ const clamp = (value: number) => Math.min(1, Math.max(0, value));
 type Particle = { row: number; side: 1 | -1; at: number; speed: number; seed: number };
 
 /** Interactive neural web joining the three voice controls; every light is driven by the call state and real audio levels. */
-export function NeuralVoiceDock({ phase, micMuted, soundOff, streams, children }: {
+export function NeuralVoiceDock({ phase, micMuted, streams, children }: {
   phase: NeuralPhase;
   micMuted: boolean;
-  soundOff: boolean;
   streams: () => NeuralStreams;
   children: React.ReactNode;
 }) {
   const dock = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const live = useRef({ phase, micMuted, soundOff, streams });
-  live.current = { phase, micMuted, soundOff, streams };
+  const live = useRef({ phase, micMuted, streams });
+  live.current = { phase, micMuted, streams };
 
   useEffect(() => {
     const element = canvas.current;
@@ -227,7 +226,7 @@ export function NeuralVoiceDock({ phase, micMuted, soundOff, streams, children }
     };
   }, []);
 
-  return <div ref={dock} className="neural-dock" data-phase={phase} data-mic-muted={micMuted} data-sound-off={soundOff}>
+  return <div ref={dock} className="neural-dock" data-phase={phase} data-mic-muted={micMuted}>
     <canvas ref={canvas} aria-hidden="true" />
     {children}
   </div>;
