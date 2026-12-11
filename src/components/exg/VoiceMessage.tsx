@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
-import { Loader2, Pause, Play, Send, Trash2 } from "lucide-react";
+import { ArrowUp, Loader2, Pause, Play, Trash2 } from "lucide-react";
 import { signedUrl } from "@/lib/storage";
 import { mediaClock } from "@/lib/chat-media";
 import { useI18n } from "@/lib/i18n";
@@ -131,7 +131,7 @@ export function VoiceRecorderBar({ voice }: { voice: ReturnType<typeof useVoiceR
       })}
     </div>
     <span className="voice-time" role="timer">{mediaClock(voice.ms / 1000)}</span>
-    <button type="button" className="voice-go" disabled={waiting} aria-label={ru ? "Отправить голосовое сообщение" : "Trimite mesajul vocal"} onClick={voice.send}>{waiting ? <Loader2 className="animate-spin" /> : <Send />}</button>
+    <button type="button" className="voice-go" disabled={waiting} aria-label={ru ? "Отправить голосовое сообщение" : "Trimite mesajul vocal"} onClick={voice.send}>{waiting ? <Loader2 className="animate-spin" /> : <ArrowUp />}</button>
   </div>;
 }
 

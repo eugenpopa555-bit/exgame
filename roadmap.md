@@ -1,3 +1,7 @@
+# Unified voice send button (Dec 11)
+- [x] Private, clan, open-KW and photo replies reuse VoiceRecorderBar; matched its send button to the text chat's round blue upward arrow without changing recording or sending rules.
+- [x] Isolated browser check of the actual rendered controls at 430×682 confirms identical blue/white colours, upward arrow, round shape and 42px dimensions; eight focused tests pass. No real microphone or real-message delivery retested for this visual-only change.
+
 # EX AI answer and copy button (Dec 11)
 - [x] Identified exhausted included AI credit as the unavailable-answer cause; one real text answer succeeded before the owner's free-only choice. The follow-up image check was cancelled and image generation was not retested.
 - [x] Owner chose no top-up spending: new answer/image gateway calls pause before creating a thread or saving a chargeable request; the clear RO message was verified in a signed-in phone-sized browser flow with no page errors.
