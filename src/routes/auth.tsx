@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Eye, EyeOff, Hash, Headset, KeyRound, Lock, UserRound } from "lucide-react";
+import { Headset } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
@@ -9,9 +9,7 @@ import { lookupForSignup, registerPlayer } from "@/lib/exg.functions";
 import { forgetUid, restoreSavedUid, signInFromDevice, signInWithId } from "@/lib/device-account";
 import { PageHeader } from "@/components/exg/AppFrame";
 import { ForgotPassword } from "@/components/exg/ForgotPassword";
-import { field } from "@/components/exg/ui";
-
-const btn = "auth-go";
+import { btn, field } from "@/components/exg/ui";
 import { Button } from "@/components/ui/button";
 import { defaultAvatarUrl, type AvatarChoice } from "@/lib/default-avatars";
 import { takeRecoveryCodeIntent } from "@/lib/account-scan";
@@ -34,6 +32,16 @@ export const Route = createFileRoute("/auth")({
   }),
   component: AuthPage,
 });
+
+function AuthTitle({ text }: { text: string }) {
+  const cut = text.indexOf(" ");
+  return (
+    <div>
+      <h1>{cut < 0 ? text : <>{text.slice(0, cut)} <b>{text.slice(cut + 1)}</b></>}</h1>
+      <div className="dl-sweep" aria-hidden="true"><span className="dl-slashes"><i /><i /><i /></span><span className="dl-sweep-bar" /></div>
+    </div>
+  );
+}
 
 function AuthPage() {
   const { t, lang } = useI18n();
@@ -59,7 +67,6 @@ function AuthPage() {
   const [confirmed, setConfirmed] = useState(false);
   const [manual, setManual] = useState(false);
   const ru = lang === "ru";
-  const [showPw, setShowPw] = useState(false);
   useEffect(() => {
     if (tab !== "register" || uid.length < 5 || found || confirmed || busy) return;
     const timer = setTimeout(() => { void find(); }, 900);
@@ -124,75 +131,58 @@ function AuthPage() {
   };
 
   const tabs = (
-    <div className="auth-seg" data-pos={tab === "register" ? 1 : 0}>
+    <div className="winter-auth-bar grid grid-cols-2 rounded-full border border-border bg-card p-1 text-sm font-semibold">
       {(["login", "register"] as const).map((m) => (
-        <button key={m} type="button" aria-pressed={tab === m} onClick={() => setTab(m)}>
+        <button key={m} type="button" onClick={() => setTab(m)} className={`rounded-full py-2 transition-colors ${tab === m ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
           {m === "login" ? t("loginTab") : t("registerTab")}
         </button>
       ))}
-    </div>
-  );
-  const hero = (
-    <div className="auth-hero">
-      <div className="auth-emblem" aria-hidden="true"><span>EX</span><i /><i /><i /></div>
-      <h1>{savedUid && tab === "login" ? t("welcomeBack") : ru ? "Добро пожаловать!" : "Bine ai venit!"}</h1>
-      <p>{ru ? "Твой клан ждёт тебя в EX GAMING." : "Clanul tău te așteaptă în EX GAMING."}</p>
     </div>
   );
 
   return (
     <div className="auth-layout flex min-h-dvh flex-col">
       <PageHeader />
-      <main className="winter-auth auth-next flex flex-1 flex-col justify-center px-4 py-8">
-        <span className="auth-aura" aria-hidden="true" />
-        {tab !== "forgot" && hero}
+      <main className="winter-auth flex flex-1 flex-col justify-center px-4 py-8">
+        <div className="auth-window dl-intro-wrap" data-fx="on">
+          <span className="dl-slashes dl-intro-tag" aria-hidden="true"><i /><i /><i /></span>
+          <div className="dl-intro">
+            <div className="dl-intro-panel">
+              <span className="dl-intro-glint" aria-hidden="true" />
         {tab === "forgot" ? (
           <ForgotPassword initialUid={uid} onBack={() => setTab("login")} />
         ) : tab === "login" ? (
           <form onSubmit={login} className="glass-card space-y-3 p-5">
-            <p className="auth-card-title">{t("ffIdLogin")}</p>
+            <AuthTitle text={savedUid ? t("welcomeBack") : t("ffIdLogin")} />
             {tabs}
             {savedUid ? (
-              <div className="auth-saved">
-                <span className="auth-saved-icon"><UserRound className="h-5 w-5" /></span>
-                <span className="auth-saved-id">ID {savedUid}</span>
-                <button type="button" onClick={() => { void forgetUid(); setSavedUid(null); setUid(""); }}>
+              <div className="winter-auth-bar flex items-center justify-between rounded-xl border border-border bg-card px-4 py-3 text-sm">
+                <span>ID {savedUid}</span>
+                <button type="button" className="text-xs text-secondary" onClick={() => { void forgetUid(); setSavedUid(null); setUid(""); }}>
                   {t("otherId")}
                 </button>
               </div>
             ) : (
-              <label className="auth-field">
-                <Hash className="h-5 w-5" />
-                <input inputMode="numeric" required minLength={5} placeholder={t("ffId")} value={uid} onChange={(e) => setUid(e.target.value.replace(/\D/g, ""))} />
-              </label>
+              <input className={field} inputMode="numeric" required minLength={5} placeholder={t("ffId")} value={uid} onChange={(e) => setUid(e.target.value.replace(/\D/g, ""))} />
             )}
-            <div className="auth-field">
-              <Lock className="h-5 w-5" />
-              <input type={showPw ? "text" : "password"} autoComplete="current-password" required minLength={6} placeholder={t("passwordPh")} value={pw} onChange={(e) => setPw(e.target.value)} autoFocus={!!savedUid} />
-              <button type="button" className="auth-eye" aria-pressed={showPw} aria-label={ru ? (showPw ? "Скрыть пароль" : "Показать пароль") : (showPw ? "Ascunde parola" : "Arată parola")} onClick={() => setShowPw((v) => !v)}>
-                {showPw ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-              </button>
-            </div>
-            <button className={btn} disabled={busy}>
-              <span>{busy ? t("loading") : t("enter")}</span>
-              <i><ArrowRight className="h-5 w-5" /></i>
-            </button>
-            <div className="auth-links">
+            <input className={field} type="password" autoComplete="current-password" required minLength={6} placeholder={t("passwordPh")} value={pw} onChange={(e) => setPw(e.target.value)} autoFocus={!!savedUid} />
+            <button className={btn} disabled={busy}>{busy ? t("loading") : t("enter")}</button>
+            <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-2 text-sm text-secondary">
               <button type="button" onClick={() => setTab("forgot")}>
-                <KeyRound className="h-4 w-4" />{lang === "ru" ? "Забыли пароль?" : "Ai uitat parola?"}
+                {lang === "ru" ? "Забыли пароль?" : "Ai uitat parola?"}
               </button>
-              <Link to="/suport">
+              <Link to="/suport" className="inline-flex items-center gap-1.5 font-semibold">
                 <Headset className="h-4 w-4" />{lang === "ru" ? "Поддержка" : "Suport"}
               </Link>
             </div>
           </form>
         ) : (
           <form onSubmit={submit} className="glass-card space-y-3 p-5">
-            <p className="auth-card-title">{t("ffIdLogin")}</p>
+            <AuthTitle text={t("ffIdLogin")} />
             {tabs}
-            <div className="auth-seg auth-seg-sm" data-pos={mode === "leader" ? 1 : 0}>
+            <div className="winter-auth-bar grid grid-cols-2 rounded-full border border-border bg-card p-1 text-xs font-semibold">
               {(["member", "leader"] as const).map((m) => (
-                <button key={m} type="button" disabled={m === "leader" && !!found && !found.clan?.isCaptain} aria-pressed={mode === m} onClick={() => setMode(m)}>
+                <button key={m} type="button" disabled={m === "leader" && !!found && !found.clan?.isCaptain} onClick={() => setMode(m)} className={`rounded-full py-1.5 transition-colors ${mode === m ? "bg-secondary text-secondary-foreground" : "text-muted-foreground"}`}>
                   {m === "member" ? t("asPlayer") : t("asLeader")}
                 </button>
               ))}
@@ -287,6 +277,10 @@ function AuthPage() {
             <p className="text-center text-xs text-muted-foreground">{t("noGarena")}</p>
           </form>
         )}
+            </div>
+          </div>
+          <span className="dl-slashes dl-intro-tag dl-intro-tag-end" aria-hidden="true"><i /><i /><i /></span>
+        </div>
       </main>
     </div>
   );
