@@ -4,6 +4,9 @@ import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { AI_TOPIC_IDS, aiTopicAnswer, aiTopicAsk, aiTopicMark, aiTopicName } from './ex-ai-topics';
 import { allowAction } from './rate-limit.server';
 import { aiCreditsPaused } from './ex-ai-credit.server';
+import { saveVoiceTurns, type VoiceSaveResult } from './ex-ai-voice.server';
+import { VOICE_TURN_MAX, VOICE_TURNS_MAX } from './ex-ai-voice';
+import { isUuid } from './ex-ai';
 
 /** Only a verified superadmin may enable or pause spending on EX AI. */
 export const adminSetAiCreditPause = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
@@ -64,4 +67,22 @@ export const prepareAiVoice = createServerFn({ method: 'POST' }).middleware([req
     const { data: ticket, error } = await db.from('ai_voice_tickets').insert({ user_id: userId, expires_at: new Date(Date.now() + 60000).toISOString() }).select('token').single();
     if (error || !ticket) return { error: 'failed' };
     return { token: ticket.token };
+  });
+
+/** Adds the turns of a spoken conversation to the caller's own chat, so a voice call becomes chat history. */
+export const saveAiVoiceTurns = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .validator((value: unknown) => z.object({
+    threadId: z.string().refine(isUuid).nullable(),
+    ru: z.boolean(),
+    turns: z.array(z.object({ role: z.enum(['user', 'assistant']), text: z.string().trim().min(1).max(VOICE_TURN_MAX) })).min(1).max(VOICE_TURNS_MAX),
+  }).parse(value))
+  .handler(async ({ data, context }): Promise<VoiceSaveResult> => {
+    const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
+    let threadId = data.threadId;
+    if (threadId) {
+      // Locked or foreign conversations are never written to: the spoken turns start a new one instead.
+      const { data: allowed, error } = await context.supabase.rpc('ai_thread_can_read', { p_thread: threadId });
+      if (error || allowed !== true) threadId = null;
+    }
+    return saveVoiceTurns(db, context.userId, threadId, data.turns, data.ru);
   });

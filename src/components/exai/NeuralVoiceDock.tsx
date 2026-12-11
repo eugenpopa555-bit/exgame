@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react';
 
 export type NeuralPhase = 'connecting' | 'live' | 'thinking' | 'ended' | 'off';
+/** Live values the web shares with the orb above it; written every frame, never rendered through React. */
+export type NeuralLevels = { mic: number; ai: number; power: number; orbit: number; beats: number; beat: number };
+export const createNeuralLevels = (): NeuralLevels => ({ mic: 0, ai: 0, power: 0, orbit: 0, beats: 0, beat: 0 });
 export type NeuralStreams = { microphone: MediaStream | undefined; playback: MediaStream | undefined };
 
 type Tap = { stream: MediaStream; source: MediaStreamAudioSourceNode; analyser: AnalyserNode; data: Uint8Array<ArrayBuffer> };
@@ -56,16 +59,17 @@ const clamp = (value: number) => Math.min(1, Math.max(0, value));
 type Particle = { row: number; side: 1 | -1; at: number; speed: number; seed: number };
 
 /** Interactive neural web joining the three voice controls; every light is driven by the call state and real audio levels. */
-export function NeuralVoiceDock({ phase, micMuted, streams, children }: {
+export function NeuralVoiceDock({ phase, micMuted, streams, levels, children }: {
   phase: NeuralPhase;
   micMuted: boolean;
   streams: () => NeuralStreams;
+  levels?: NeuralLevels;
   children: React.ReactNode;
 }) {
   const dock = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const live = useRef({ phase, micMuted, streams });
-  live.current = { phase, micMuted, streams };
+  const live = useRef({ phase, micMuted, streams, levels });
+  live.current = { phase, micMuted, streams, levels };
 
   useEffect(() => {
     const element = canvas.current;
@@ -88,6 +92,7 @@ export function NeuralVoiceDock({ phase, micMuted, streams, children }: {
     }));
     let width = 0; let height = 0; let ink: CanvasGradient | string = 'white';
     let power = 0; let mic = 0; let ai = 0; let flow = 0; let orbit = 0; let hush = 0; let clock = 0;
+    let slow = 0; let sinceBeat = 1; const pulses: { at: number; power: number }[] = [];
     let frame = 0; let last = 0; let shown = { level: -1, mic: -1, ai: -1 };
 
     const resize = () => {
@@ -126,6 +131,8 @@ export function NeuralVoiceDock({ phase, micMuted, streams, children }: {
       const outward = Math.max(0, Math.sin(Math.PI * 2 * (t * 1.4 - clock * 1.5)));
       return mic * inward * (1 - hush) + ai * outward;
     };
+    /** Word pulses: each burst of the EX AI voice sends one wave of light from the core out to the buttons. */
+    const surge = (t: number) => { let value = 0; for (const pulse of pulses) value = Math.max(value, pulse.power * clamp(1 - Math.abs(t - pulse.at) / 0.17)); return value; };
     const stroke = (from: [number, number], to: [number, number], alpha: number, unit: number, energy: number) => {
       if (alpha < 0.02) return;
       ctx.beginPath(); ctx.moveTo(from[0], from[1]); ctx.lineTo(to[0], to[1]);
@@ -153,6 +160,18 @@ export function NeuralVoiceDock({ phase, micMuted, streams, children }: {
       hush = ease(hush, state.micMuted ? 1 : 0, 6, 6);
       flow = ease(flow, ai > 0.05 ? 1 : mic > 0.05 ? -1 : state.phase === 'connecting' ? 0.7 : 0.12, 5, 5);
       const energy = Math.max(mic * (1 - hush), ai);
+      slow = ease(slow, ai, 3, 3); sinceBeat += dt;
+      const out = state.levels;
+      if (!calm && ai > 0.08 && ai - slow > 0.06 && sinceBeat > 0.17) {
+        sinceBeat = 0;
+        const strength = Math.min(1, 0.4 + ai);
+        pulses.push({ at: 0, power: strength });
+        if (pulses.length > 6) pulses.shift();
+        if (out) { out.beats++; out.beat = strength; }
+      }
+      for (const pulse of pulses) pulse.at += dt * 1.7;
+      while (pulses[0] && pulses[0].at > 1.25) pulses.shift();
+      if (out) { out.mic = mic * (1 - hush); out.ai = ai; out.power = power; out.orbit = orbit; }
       const unit = width / 440;
 
       ctx.clearRect(0, 0, width, height);
@@ -163,16 +182,16 @@ export function NeuralVoiceDock({ phase, micMuted, streams, children }: {
         const steps = [0, ...COLUMNS];
         for (const s of ROWS) for (let index = 1; index < steps.length; index++) {
           const a = steps[index - 1] ?? 0; const b = steps[index] ?? 1;
-          stroke(point(side, a, s), point(side, b, s), lit(side, (a + b) / 2), unit, energy);
+          stroke(point(side, a, s), point(side, b, s), lit(side, (a + b) / 2), unit, Math.max(energy, surge((a + b) / 2)));
         }
         for (const t of COLUMNS) {
           if (t < 1) for (let index = 1; index < ROWS.length; index++) {
-            stroke(point(side, t, ROWS[index - 1] ?? 0), point(side, t, ROWS[index] ?? 0), lit(side, t), unit, energy);
+            stroke(point(side, t, ROWS[index - 1] ?? 0), point(side, t, ROWS[index] ?? 0), lit(side, t), unit, Math.max(energy, surge(t)));
           }
           for (const s of ROWS) {
             if (t === 1 && Math.abs(s) < 0.9) continue;
             const [x, y] = point(side, t, s);
-            dot(x, y, unit * (1.5 + 2.2 * wave(t)), lit(side, t) * (0.75 + 0.25 * Math.sin(clock * 2 + t * 9 + s * 5)));
+            dot(x, y, unit * (1.5 + 2.2 * wave(t) + 3 * surge(t)), lit(side, t) * (0.75 + 0.25 * Math.sin(clock * 2 + t * 9 + s * 5)));
           }
         }
       }

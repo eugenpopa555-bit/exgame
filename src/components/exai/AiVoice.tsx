@@ -3,12 +3,13 @@ import { useServerFn } from '@tanstack/react-start';
 import { AudioLines, Play, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLiveVoice, type LiveEvent } from '@/hooks/use-live-voice';
-import { prepareAiVoice } from '@/lib/ex-ai.functions';
+import { prepareAiVoice, saveAiVoiceTurns } from '@/lib/ex-ai.functions';
+import { voiceTurns, voiceTurnsToSave, VOICE_TURNS_MAX, type VoiceFragment, type VoiceSavedMessage, type VoiceTurn } from '@/lib/ex-ai-voice';
 import { AI_ERRORS } from '@/lib/ex-ai';
-import face from '@/assets/ex-ai-logo.webp.asset.json';
-import { NeuralVoiceDock, type NeuralPhase } from './NeuralVoiceDock';
+import { createNeuralLevels, NeuralVoiceDock, type NeuralPhase } from './NeuralVoiceDock';
+import { NeuralOrb } from './NeuralOrb';
 
-type Fragment = { id: string; role: 'user' | 'assistant'; text: string; start: number; order: number };
+type Fragment = VoiceFragment;
 type VoicePosition = { x: number; y: number };
 const VOICE_POSITION_KEY = 'ex-ai-voice-position';
 const VOICE_BUTTON_SIZE = 46;
@@ -36,7 +37,7 @@ function errorText(message: string, ru: boolean) {
     ? 'Разреши доступ к микрофону в настройках браузера и попробуй снова.'
     : 'Permite accesul la microfon în setările browserului și încearcă din nou.';
   if (/credit|payment/i.test(message)) return AI_ERRORS.credits[ru ? 1 : 0];
-  return ru ? 'Conversația vocală nu a putut continua. Poți porni una nouă.' : 'Conversația vocală nu a putut continua. Poți porni una nouă.';
+  return ru ? 'Голосовой разговор прервался. Можно начать новый.' : 'Conversația vocală nu a putut continua. Poți porni una nouă.';
 }
 
 function timeLabel(seconds: number) {
@@ -44,8 +45,17 @@ function timeLabel(seconds: number) {
 }
 
 /** Real-time EX AI conversation: male voice, captions, interruption, mute and immediate microphone teardown. */
-export function AiVoiceButton({ ru }: { ru: boolean }) {
+export function AiVoiceButton({ ru, threadId = null, onSaved }: { ru: boolean; threadId?: string | null; onSaved?: (threadId: string, messages: VoiceSavedMessage[]) => void }) {
   const prepare = useServerFn(prepareAiVoice);
+  const store = useServerFn(saveAiVoiceTurns);
+  const levels = useRef(createNeuralLevels()).current;
+  const [mode, setMode] = useState<'visual' | 'chat'>('visual');
+  const log = useRef<HTMLDivElement>(null);
+  const stored = useRef(new Set<string>());
+  const target = useRef<string | null>(threadId);
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const latest = useRef({ threadId, onSaved, ru });
+  latest.current = { threadId, onSaved, ru };
   const attempt = useRef(0);
   const [open, setOpen] = useState(false);
   const [preparing, setPreparing] = useState(false);
@@ -90,15 +100,29 @@ export function AiVoiceButton({ ru }: { ru: boolean }) {
     try { localStorage.setItem(VOICE_POSITION_KEY, JSON.stringify(position)); } catch { /* Dragging still works when storage is unavailable. */ }
   }, [position]);
 
-  const captions = useMemo(() => {
-    const rows: { id: string; role: 'user' | 'assistant'; text: string }[] = [];
-    for (const part of [...fragments].sort((a, b) => a.start - b.start || a.order - b.order)) {
-      const last = rows.at(-1);
-      if (last?.role === part.role) last.text += part.text;
-      else rows.push({ id: part.id, role: part.role, text: part.text });
-    }
-    return rows;
-  }, [fragments]);
+  const captions = useMemo(() => voiceTurns(fragments), [fragments]);
+
+  /** Spoken turns become normal chat messages: each finished turn is stored at once, the rest when the call ends. */
+  const persist = (rows: VoiceTurn[], final: boolean) => {
+    const fresh = voiceTurnsToSave(rows, stored.current, final);
+    if (!fresh.length) return;
+    for (const turn of fresh) stored.current.add(turn.id);
+    queue.current = queue.current.then(async () => {
+      for (let at = 0; at < fresh.length; at += VOICE_TURNS_MAX) {
+        try {
+          const reply = await store({ data: { threadId: target.current, ru: latest.current.ru, turns: fresh.slice(at, at + VOICE_TURNS_MAX).map(({ role, text }) => ({ role, text })) } });
+          if (!reply || 'error' in reply) continue;
+          target.current = reply.threadId;
+          latest.current.onSaved?.(reply.threadId, reply.messages);
+        } catch { /* The call keeps going; these turns simply stay out of the saved chat. */ }
+      }
+    });
+  };
+  const rows = useRef(captions);
+  rows.current = captions;
+  useEffect(() => { persist(captions, false); }, [captions]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (voice.status === 'closed') persist(rows.current, true); }, [voice.status]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (mode === 'chat' && log.current) log.current.scrollTop = log.current.scrollHeight; }, [captions, mode]);
 
   const canStart = voice.status === 'idle' || voice.status === 'closed';
   const begin = async () => {
@@ -106,7 +130,8 @@ export function AiVoiceButton({ ru }: { ru: boolean }) {
     const current = ++attempt.current;
     if (leave.current) { clearTimeout(leave.current); leave.current = null; }
     setLeaving(false);
-    setPreparing(true); setOpen(true); setThinking(false); setSeconds(0); setFragments([]);
+    stored.current = new Set(); target.current = latest.current.threadId;
+    setPreparing(true); setOpen(true); setMode('visual'); setThinking(false); setSeconds(0); setFragments([]);
     try {
       const reply = await prepare();
       if (current !== attempt.current) return;
@@ -124,9 +149,13 @@ export function AiVoiceButton({ ru }: { ru: boolean }) {
       if (current === attempt.current) setPreparing(false);
     }
   };
-  /** Stop: voice, microphone and connection end at once; the lights fade out and the text chat returns. Text-chat work is untouched. */
+  /**
+   * Stop / Exit: voice, microphone and connection end at once, the lights fade out and the text chat returns.
+   * Only the call is ended: an answer or picture the text chat is still preparing keeps running and appears there.
+   */
   const close = () => {
     if (leaving) return;
+    persist(rows.current, true);
     attempt.current++; voice.stop(); setPreparing(false); setThinking(false); setLeaving(true);
     leave.current = setTimeout(() => { leave.current = null; setLeaving(false); setOpen(false); }, 480);
   };
@@ -182,22 +211,26 @@ export function AiVoiceButton({ ru }: { ru: boolean }) {
       disabled={preparing || !canStart}
     ><svg className="exai-voice-symbol" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M7 13v6M13 5v22M19 9v14M25 13v6" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" /></svg></button>}
     <audio ref={voice.audioRef} controls className="exai-voice-audio" aria-label={ru ? 'Vocea EX AI' : 'Vocea EX AI'} />
-    {open && <div className="exai-voice" data-leaving={leaving} role="dialog" aria-modal="true" aria-label={ru ? 'Голосовой разговор EX AI' : 'Conversație vocală EX AI'}>
+    {open && <div className="exai-voice" data-leaving={leaving} data-mode={mode} role="dialog" aria-modal="true" aria-label={ru ? 'Голосовой разговор EX AI' : 'Conversație vocală EX AI'}>
       <header className="exai-voice-top"><strong>EX AI</strong><span>NEURAL VOICE</span></header>
-      <div className="exai-voice-stage">
-        <div className="exai-voice-orb" data-active={voice.status === 'connected'}><span /><span /><img src={face.url} alt="EX AI" width={720} height={252} /></div>
-        <h2>{status}</h2>
-        <p>{ru ? 'Спокойный мужской голос. Меня можно перебить в любой момент.' : 'Voce masculină, calmă. Mă poți întrerupe oricând.'}</p>
-        {seconds > 0 && <small className="exai-voice-time"><AudioLines />{timeLabel(seconds)}</small>}
-      </div>
-      <div className="exai-voice-captions" aria-live="polite">
-        {captions.slice(-8).map((row) => <p key={row.id} data-role={row.role}><strong>{row.role === 'user' ? (ru ? 'Ты' : 'Tu') : 'EX AI'}</strong><span>{row.text}</span></p>)}
+      <div className="exai-voice-body" onClick={() => setMode((old) => (old === 'visual' ? 'chat' : 'visual'))}>
+        {mode === 'visual' ? <div className="exai-voice-stage">
+          <NeuralOrb phase={phase} levels={levels} />
+          <h2>{status}</h2>
+          {captions.length > 0 && <p className="exai-voice-line" data-role={captions.at(-1)?.role} aria-live="polite">{(captions.at(-1)?.text ?? '').length > 150 ? `…${(captions.at(-1)?.text ?? '').slice(-150)}` : captions.at(-1)?.text}</p>}
+          {seconds > 0 && <small className="exai-voice-time"><AudioLines />{timeLabel(seconds)}</small>}
+        </div> : <div ref={log} className="exai-voice-captions" aria-live="polite">
+          <p className="exai-voice-status">{status}{seconds > 0 && <> · {timeLabel(seconds)}</>}</p>
+          {captions.map((row) => <p key={row.id} data-role={row.role}><strong>{row.role === 'user' ? (ru ? 'Ты' : 'Tu') : 'EX AI'}</strong><span>{row.text}</span></p>)}
+          {!captions.length && <p className="exai-voice-none">{ru ? 'Здесь появится разговор. Он сохраняется в чате.' : 'Aici apare conversația. Se salvează în chat.'}</p>}
+        </div>}
         {voice.error && <p role="alert" className="exai-voice-error">{errorText(voice.error, ru)}</p>}
+        <button type="button" className="exai-voice-switch" aria-pressed={mode === 'chat'}>{mode === 'visual' ? (ru ? 'Нажми на экран — разговор' : 'Atinge ecranul — conversația') : (ru ? 'Нажми на экран — эффекты' : 'Atinge ecranul — efectele')}</button>
       </div>
       {voice.playbackBlocked && <button type="button" className="exai-voice-resume" onClick={voice.resumePlayback}><Play />{ru ? 'Включить голос' : 'Redă vocea'}</button>}
       {canStart && !preparing && !leaving && <button type="button" className="exai-voice-retry" onClick={() => void begin()}><RotateCcw />{ru ? 'Начать снова' : 'Pornește din nou'}</button>}
       <div className="exai-voice-controls">
-        <NeuralVoiceDock phase={phase} micMuted={voice.muted} streams={voice.streams}>
+        <NeuralVoiceDock phase={phase} micMuted={voice.muted} streams={voice.streams} levels={levels}>
           <button type="button" className="neural-btn" data-kind="mic" aria-label={voice.muted ? (ru ? 'Включить микрофон' : 'Pornește microfonul') : (ru ? 'Временно выключить микрофон' : 'Oprește microfonul temporar')} aria-pressed={voice.muted} disabled={voice.status !== 'connected' || leaving} onClick={() => voice.setMuted(!voice.muted)}>
             <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="18" y="7" width="12" height="21" rx="6" /><path d="M12 22v2a12 12 0 0 0 24 0v-2M24 36v6M16.5 42h15" />{voice.muted && <path d="M9 8l30 32" />}</svg>
             <small>{ru ? 'Микрофон' : 'Microfon'}</small>

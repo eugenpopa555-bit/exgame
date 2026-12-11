@@ -26,6 +26,7 @@ import freefireMark from '@/assets/freefire-mark.webp.asset.json';
 import { AiVideoFavorite } from './AiVideoFavorite';
 import { AiVoiceButton } from './AiVoice';
 import { aiVideoTracks } from '@/lib/ex-ai';
+import type { VoiceSavedMessage } from '@/lib/ex-ai-voice';
 
 /** Official brand glyphs for the platforms a shortcut can open. */
 const BRAND_MARKS: Record<string, string> = { instagram: siInstagram.path, youtube: siYoutube.path, tiktok: siTiktok.path, facebook: siFacebook.path, telegram: siTelegram.path, whatsapp: siWhatsapp.path, x: siX.path, discord: siDiscord.path, twitch: siTwitch.path, google: siGoogle.path };
@@ -324,6 +325,14 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
     }
   }, [text, drafts, busy, uploading, ru, lang, go, cache, userId]);
 
+  /** Spoken turns stored by the voice page join the open conversation, without touching an answer still being written. */
+  const voiceSaved = useCallback((id: string, rows: VoiceSavedMessage[]) => {
+    void cache.invalidateQueries({ queryKey: threadsKey(userId) });
+    if (active.current && active.current !== id) return;
+    if (!active.current) { live.current = id; active.current = id; void go({ to: '/ai/$threadId', params: { threadId: id }, replace: true }); }
+    setMessages((old) => [...old, ...rows.filter((row) => !old.some((item) => item.id === row.id)).map((row) => ({ id: row.id, role: row.role, body: row.body, attachments: [], created_at: row.created_at }))]);
+  }, [cache, go, userId]);
+
   const openThread = (id: string | null) => {
     setSide(false); setView('chat'); setRowMenu(null); setLockedThread(null); setFind(null);
     if (threadId && id !== threadId) void supabase.rpc('ai_thread_code', { p_thread: threadId, p_action: 'close' });
@@ -363,7 +372,7 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
     <header className="exai-top">
       <button type="button" className="exai-round" aria-label={ru ? 'Чаты' : 'Conversații'} onClick={() => { setMenu(false); setSide(true); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16M4 15h10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></button>
       {view === 'images' && <h1 className="exai-title">{ru ? 'Изображения' : 'Imagini'}</h1>}
-      <div className="exai-top-actions"><AiVoiceButton ru={ru} /><button type="button" className="exai-round" aria-label={ru ? 'Выйти из EX AI' : 'Ieși din EX AI'} onClick={() => void go({ to: '/' })}><X /></button></div>
+      <div className="exai-top-actions"><AiVoiceButton ru={ru} threadId={lockedThread ? null : threadId} onSaved={voiceSaved} /><button type="button" className="exai-round" aria-label={ru ? 'Выйти из EX AI' : 'Ieși din EX AI'} onClick={() => void go({ to: '/' })}><X /></button></div>
     </header>
 
     {view === 'images' ? <div className="exai-gallery">

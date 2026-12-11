@@ -16,6 +16,7 @@ HTMLCanvasElement.prototype.getContext = (() => null) as typeof HTMLCanvasElemen
 
 const mocks = vi.hoisted(() => ({
   prepare: vi.fn(),
+  save: vi.fn(),
   start: vi.fn(),
   stop: vi.fn(),
   setMuted: vi.fn(),
@@ -25,8 +26,8 @@ const mocks = vi.hoisted(() => ({
   voice: { status: 'idle', error: null, muted: false, playbackBlocked: false },
 }));
 
-vi.mock('@tanstack/react-start', () => ({ useServerFn: () => mocks.prepare }));
-vi.mock('@/lib/ex-ai.functions', () => ({ prepareAiVoice: vi.fn() }));
+vi.mock('@tanstack/react-start', () => ({ useServerFn: (fn: { kind?: string }) => (fn.kind === 'save' ? mocks.save : mocks.prepare) }));
+vi.mock('@/lib/ex-ai.functions', () => ({ prepareAiVoice: { kind: 'prepare' }, saveAiVoiceTurns: { kind: 'save' } }));
 vi.mock('sonner', () => ({ toast: { error: mocks.toast } }));
 vi.mock('@/hooks/use-live-voice', () => ({
   useLiveVoice: (options: { onEvent: (event: { type: string; [key: string]: unknown }) => void }) => {
@@ -45,6 +46,7 @@ describe('EX AI voice panel', () => {
     mocks.voice = { status: 'idle', error: null, muted: false, playbackBlocked: false };
     mocks.prepare.mockResolvedValue({ token: '00000000-0000-4000-8000-000000000001' });
     mocks.start.mockImplementation(() => { mocks.voice.status = 'connecting'; });
+    mocks.save.mockImplementation(async ({ data }: { data: { threadId: string | null; turns: { role: 'user' | 'assistant'; text: string }[] } }) => ({ threadId: data.threadId ?? 'thread-new', messages: data.turns.map((turn, index) => ({ id: `m-${turn.text}-${index}`, role: turn.role, body: turn.text, created_at: '2026-12-11T18:00:00Z' })) }));
   });
 
   it('starts only from the microphone, shows both speakers and controls mute and Stop', async () => {
@@ -55,8 +57,13 @@ describe('EX AI voice panel', () => {
     act(() => mocks.event?.({ type: 'session.input_transcript.delta', delta: 'Cum ', start_ms: 1 }));
     act(() => mocks.event?.({ type: 'session.input_transcript.delta', delta: 'joc?', start_ms: 2 }));
     act(() => mocks.event?.({ type: 'session.output_transcript.delta', delta: 'Apasă Start.', start_ms: 3 }));
+    expect(screen.getByText('Apasă Start.')).toBeTruthy();
+    expect(screen.queryByText('Cum joc?')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Atinge ecranul — conversația' }));
     expect(screen.getByText('Cum joc?')).toBeTruthy();
     expect(screen.getByText('Apasă Start.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Atinge ecranul — efectele' }));
+    expect(screen.queryByText('Cum joc?')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Oprește microfonul temporar' }));
     expect(mocks.setMuted).toHaveBeenCalledWith(true);
     fireEvent.click(screen.getByRole('button', { name: 'Încheie conversația' }));
@@ -119,5 +126,39 @@ describe('EX AI voice panel', () => {
       expect(restored.style.left).toBe(`${initialX - 180}px`);
       expect(restored.style.top).toBe(`${initialY + 120}px`);
     });
+  });
+
+  it('saves every spoken turn into the chat: finished turns at once, the last one on Exit, never twice', async () => {
+    const saved = vi.fn();
+    render(<AiVoiceButton ru={false} threadId="thread-open" onSaved={saved} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Vorbește cu EX AI' }));
+    await waitFor(() => expect(mocks.start).toHaveBeenCalled());
+    act(() => mocks.event?.({ type: 'app.connected' }));
+    act(() => mocks.event?.({ type: 'session.input_transcript.delta', delta: 'Cum joc?', start_ms: 1 }));
+    expect(mocks.save).not.toHaveBeenCalled();
+    act(() => mocks.event?.({ type: 'session.output_transcript.delta', delta: 'Apasă Start.', start_ms: 2 }));
+    await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(1));
+    expect(mocks.save.mock.calls[0]?.[0]).toEqual({ data: { threadId: 'thread-open', ru: false, turns: [{ role: 'user', text: 'Cum joc?' }] } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ieși din conversația vocală' }));
+    await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(2));
+    expect(mocks.save.mock.calls[1]?.[0]).toEqual({ data: { threadId: 'thread-open', ru: false, turns: [{ role: 'assistant', text: 'Apasă Start.' }] } });
+    await waitFor(() => expect(saved).toHaveBeenCalledTimes(2));
+    expect(saved.mock.calls.map((call) => call[1][0].body)).toEqual(['Cum joc?', 'Apasă Start.']);
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Conversație vocală EX AI' })).toBeNull());
+    expect(mocks.save).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps later turns in the conversation the first save created', async () => {
+    render(<AiVoiceButton ru={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Vorbește cu EX AI' }));
+    await waitFor(() => expect(mocks.start).toHaveBeenCalled());
+    act(() => mocks.event?.({ type: 'app.connected' }));
+    act(() => mocks.event?.({ type: 'session.input_transcript.delta', delta: 'Salut', start_ms: 1 }));
+    act(() => mocks.event?.({ type: 'session.output_transcript.delta', delta: 'Salut!', start_ms: 2 }));
+    await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(1));
+    expect(mocks.save.mock.calls[0]?.[0].data.threadId).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Încheie conversația' }));
+    await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(2));
+    expect(mocks.save.mock.calls[1]?.[0].data.threadId).toBe('thread-new');
   });
 });
