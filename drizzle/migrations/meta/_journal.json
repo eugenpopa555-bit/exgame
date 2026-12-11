@@ -1023,6 +1023,13 @@
       "when": 1796948051660,
       "tag": "0145_ex_swing_game",
       "breakpoints": true
+    },
+    {
+      "idx": 146,
+      "version": "7",
+      "when": 1796949507515,
+      "tag": "0146_unlimited_games_pay_every_win",
+      "breakpoints": true
     }
   ]
 }

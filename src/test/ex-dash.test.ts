@@ -99,12 +99,26 @@ describe('EX PENGUIN DASH attempts and prize', () => {
       CREATE FUNCTION game_has_real_prizes(_game text) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER AS $$ SELECT coalesce((SELECT reward_mode='real' FROM public.game_schedules WHERE game=_game),false) $$;
       INSERT INTO profiles VALUES('${a}','12345678','Ana',false),('${b}','87654321','Boris',false);`);
     await db.exec(sql.slice(sql.indexOf('-- dash:begin'), sql.indexOf('-- dash:end')));
+    await db.exec(readFileSync('drizzle/migrations/0146_unlimited_games_pay_every_win.sql', 'utf8'));
   }, 60_000);
   afterAll(() => db.close());
   beforeEach(async () => {
     await db.exec(`RESET ROLE; TRUNCATE dash_sessions, game_prizes, game_schedules; INSERT INTO game_schedules(game) VALUES('ex-dash'); UPDATE profiles SET banned=false; SELECT set_config('test.uid','${a}',false);`);
   });
   const finishedLongAgo = () => db.exec(`UPDATE dash_sessions SET started_at = now() - interval '10 minutes' WHERE finished_at IS NULL`);
+
+  it('pays every verified win while the game is on unlimited, and one per day otherwise', async () => {
+    await db.exec(`UPDATE game_schedules SET mode='unlimited'`);
+    for (let i = 0; i < 2; i++) {
+      await db.exec('SET ROLE authenticated'); const s = await start(); await db.exec('RESET ROLE'); await finishedLongAgo();
+      expect((await settle(a, s.id!, 15000, 20000)).prize).toBe(true);
+    }
+    expect(await prizes()).toHaveLength(2);
+    await db.exec(`UPDATE game_schedules SET mode='daily'; UPDATE dash_sessions SET started_at = now() - interval '25 hours', finished_at = now() - interval '25 hours'`);
+    await db.exec('SET ROLE authenticated'); const s = await start(); await db.exec('RESET ROLE'); await finishedLongAgo();
+    expect((await settle(a, s.id!, 15000, 20000)).prize).toBe(false);
+    expect(await prizes()).toHaveLength(2);
+  });
 
   it('allows one attempt per day and tells when the next one opens', async () => {
     await db.exec('SET ROLE authenticated');
@@ -131,13 +145,12 @@ describe('EX PENGUIN DASH attempts and prize', () => {
     expect(await settle(a, s.id!, 15_000, 29_000)).toEqual({ score: 0, verified: false, prize: false, test: false });
     expect(await prizes()).toEqual([]);
   });
-  it('test mode, a second win inside 24 hours and blocked accounts receive no prize', async () => {
+  it('test mode and blocked accounts receive no prize', async () => {
     await db.exec(`UPDATE game_schedules SET reward_mode='test'`);
     const trial = await start(); await finishedLongAgo();
     expect(await settle(a, trial.id!, 15_000, 29_000)).toMatchObject({ prize: false, test: true });
     await db.exec(`UPDATE game_schedules SET reward_mode='real', mode='unlimited'`);
     const one = await start(); await finishedLongAgo(); expect((await settle(a, one.id!, 15_000, 29_000)).prize).toBe(true);
-    const two = await start(); await finishedLongAgo(); expect((await settle(a, two.id!, 15_000, 29_000)).prize).toBe(false);
     await db.exec(`SELECT set_config('test.uid','${b}',false)`);
     const blocked = await start(); await finishedLongAgo();
     await db.exec(`UPDATE profiles SET banned=true WHERE id='${b}'`);
