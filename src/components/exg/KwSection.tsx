@@ -12,8 +12,7 @@ import { StoredAvatar } from "./Img";
 import { RosterPicker, RosterView, rosterOf } from "./KwRoster";
 import { btnSm } from "./ui";
 import kwBg from "@/assets/kw-bg.jpg";
-import { Button } from "@/components/ui/button";
-import { DoorOpen, ScanSearch, Swords } from "lucide-react";
+import { DoorOpen, MessagesSquare, ScanSearch, Swords } from "lucide-react";
 import { kwPlusAction } from "@/lib/kw-entry";
 
 export function useWars() {
@@ -57,7 +56,7 @@ export function useKw() {
   const clanById = useMemo(() => new Map((clans ?? []).map((c) => [c.id, c])), [clans]);
   const open = useMemo(() => (wars ?? []).filter((w) => w.status === "open"), [wars]);
   const mine = memberClan ? wars?.find((w) => (w.from_clan_id === memberClan.id) || (w.status === "active" && w.to_clan_id === memberClan.id)) ?? null : null;
-  return { userId, myClan, memberClan, clanById, open, mine };
+  return { userId, myClan, memberClan, clanById, open, mine, loaded: wars !== undefined };
 }
 
 /** One open KW request: clan, chat link, accept (leaders) and the team/rules disclosures. */
@@ -91,12 +90,10 @@ export function KwOpenCard({ war: w }: { war: KwWar }) {
           <p className="truncate text-sm font-semibold">{c?.name ?? t("unnamed")}</p>
           <p className="text-[11px] text-muted-foreground">{w.format}{c?.guild_id ? ` · ID ${c.guild_id}` : ""}</p>
         </div>
-        <Link to="/kwchat/$id" params={{ id: w.id }} className="shrink-0 text-xs font-semibold text-secondary">{lang === "ru" ? "Открыть чат" : "Deschide chat"} ›</Link>
-        {own ? null : kwPlusAction(!!myClan) === "accept" ? (
-          <button aria-label={t("accept")} disabled={busy} onClick={() => { setPicking((v) => !v); setAccPlayers([]); }} className={`grid h-10 w-10 shrink-0 place-items-center rounded-full text-2xl font-bold shadow-glow transition-transform active:scale-90 ${picking ? "bg-secondary text-secondary-foreground" : "bg-primary text-primary-foreground"}`}>{picking ? "×" : "+"}</button>
-        ) : (
-          <Button variant="outline" size="icon" aria-label={lang === "ru" ? "Войти в чат KW" : "Intră în chatul KW"} onClick={() => void nav({ to: "/kwchat/$id", params: { id: w.id } })} className="h-10 w-10 shrink-0 rounded-full border-primary/60 bg-primary/20 text-2xl font-bold text-primary transition-transform active:scale-90">+</Button>
-        )}
+        <Link to="/kwchat/$id" params={{ id: w.id }} className="kw-chat-btn">
+          <span className="kw-chat-btn-mark" aria-hidden><MessagesSquare className="h-5 w-5" /></span>
+          <span>{lang === "ru" ? "Чат" : "Chat"}</span>
+        </Link>
       </div>
       <details className="group mt-3">
         <summary className="kw-request-summary flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl bg-background/50 px-5 py-4 text-sm font-semibold [&::-webkit-details-marker]:hidden">
@@ -110,6 +107,11 @@ export function KwOpenCard({ war: w }: { war: KwWar }) {
         </summary>
         <p className="mt-1 whitespace-pre-wrap px-1 text-sm">{w.rules}</p>
       </details>
+      {!own && kwPlusAction(!!myClan) === "accept" && (
+        <button type="button" disabled={busy} onClick={() => { setPicking((v) => !v); setAccPlayers([]); }} className={`soft-pill mt-3 w-full ${picking ? "" : "soft-pill-primary"}`}>
+          <Swords className="h-4 w-4 shrink-0" aria-hidden /> <span className="truncate">{picking ? t("cancel") : t("accept")}</span>
+        </button>
+      )}
       {picking && myClan && (
         <div className="mt-2 space-y-2 rounded-2xl border border-primary/50 bg-primary/10 p-2.5">
           <RosterPicker size={Number(String(w.format).split("v")[0]) || 4} clanId={myClan.id} value={accPlayers} onChange={setAccPlayers} />

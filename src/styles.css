@@ -1745,6 +1745,17 @@ html[data-keyboard] .app-nav { display: none; }
 .soft-radar::before { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 2px solid var(--soft-action); animation: soft-ping 1.2s ease-out infinite; }
 .soft-in { animation: soft-in .6s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 90ms); }
 @keyframes soft-in { from { opacity: 0; transform: translate3d(0, 22px, 0) scale(.97); } to { opacity: 1; transform: none; } }
+/* Open KW requests: shared chat button and scroll-in cards. */
+.kw-chat-btn { position: relative; display: inline-flex; flex-shrink: 0; align-items: center; gap: 8px; height: 44px; padding: 0 16px 0 5px; border-radius: 999px; background: linear-gradient(135deg, var(--primary), var(--secondary)); color: var(--primary-foreground); font-size: 13px; font-weight: 700; box-shadow: 0 8px 20px color-mix(in oklch, var(--primary) 38%, transparent); transition: transform .15s ease; }
+.kw-chat-btn:active { transform: scale(.94); }
+.kw-chat-btn::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 2px solid var(--primary); pointer-events: none; animation: kw-chat-ring 2.2s ease-out infinite; }
+.kw-chat-btn-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 999px; background: color-mix(in oklch, var(--primary-foreground) 22%, transparent); }
+@keyframes kw-chat-ring { 0% { opacity: .7; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.22, 1.5); } }
+.kw-reveal { opacity: 0; transform: translate3d(0, 34px, 0) scale(.94); transition: opacity .55s cubic-bezier(.2,.8,.2,1), transform .55s cubic-bezier(.2,.8,.2,1); border-radius: 28px; }
+.kw-reveal[data-shown="true"] { opacity: 1; transform: none; }
+.kw-reveal[data-fresh="true"][data-shown="true"] { animation: kw-fresh 1.6s ease-out both; }
+@keyframes kw-fresh { 0% { box-shadow: 0 0 0 0 color-mix(in oklch, var(--primary) 70%, transparent); transform: scale(.9); } 35% { transform: scale(1.02); } 100% { box-shadow: 0 0 0 18px transparent; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .kw-reveal { opacity: 1; transform: none; transition: none; } .kw-reveal[data-fresh="true"][data-shown="true"], .kw-chat-btn::after { animation: none; } }
 @keyframes soft-ping { from { opacity: .8; transform: scale(1); } to { opacity: 0; transform: scale(1.7); } }
 @media (prefers-reduced-motion: reduce) { .soft-in, .soft-sheet, .soft-radar::before { animation: none; } }
 

@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { ArrowLeft, ArrowUp, ScanSearch } from "lucide-react";
@@ -162,26 +162,46 @@ export function KwSearchPage() {
   );
 }
 
+/** Fades a request card in when it scrolls into view; `fresh` adds a glow for a clan that just posted. */
+function KwReveal({ fresh, children }: { fresh: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLLIElement>(null);
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") { setShown(true); return; }
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) { setShown(true); io.disconnect(); }
+    }, { threshold: 0.15 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return <li ref={ref} className="kw-reveal" data-shown={shown} data-fresh={fresh}>{children}</li>;
+}
+
 /** Own page for the open KW requests: the caller's clan request first, the others below. */
 export function KwOpenPage() {
   const { t, lang } = useI18n();
-  const { open, memberClan } = useKw();
+  const { open, memberClan, loaded } = useKw();
   const { own, others } = splitOwnFirst(open, memberClan?.id ?? null);
   const L = (ro: string, ru: string) => (lang === "ru" ? ru : ro);
+  // Requests present when the page opened are not "new"; ones arriving later glow once.
+  const seen = useRef<Set<string> | null>(null);
+  if (loaded && !seen.current) seen.current = new Set(open.map((w) => w.id));
+  const fresh = (id: string) => !!seen.current && !seen.current.has(id);
   return (
     <KwPage title={t("kwOpen")}>
       {own.length > 0 && (
-        <section className="soft-in space-y-2">
-          <h2 className="px-1 text-sm font-semibold uppercase tracking-wider text-primary">{L("Cererea ta", "Ваш запрос")}</h2>
-          <ul className="space-y-3">{own.map((w) => <li key={w.id}><KwOpenCard war={w} /></li>)}</ul>
+        <section className="space-y-2">
+          <h2 className="soft-in px-1 text-sm font-semibold uppercase tracking-wider text-primary">{L("Cererea ta", "Ваш запрос")}</h2>
+          <ul className="space-y-3">{own.map((w) => <KwReveal key={w.id} fresh={fresh(w.id)}><KwOpenCard war={w} /></KwReveal>)}</ul>
         </section>
       )}
-      <section className="soft-in space-y-2" style={{ ["--i" as string]: 1 }}>
-        {own.length > 0 && <h2 className="px-1 text-sm font-semibold uppercase tracking-wider text-secondary">{L("Alte cereri", "Другие запросы")}</h2>}
+      <section className="space-y-2">
+        {own.length > 0 && <h2 className="soft-in px-1 text-sm font-semibold uppercase tracking-wider text-secondary">{L("Alte cereri", "Другие запросы")}</h2>}
         {others.length ? (
-          <ul className="space-y-3">{others.map((w) => <li key={w.id}><KwOpenCard war={w} /></li>)}</ul>
+          <ul className="space-y-3">{others.map((w) => <KwReveal key={w.id} fresh={fresh(w.id)}><KwOpenCard war={w} /></KwReveal>)}</ul>
         ) : (
-          <p className="soft-card p-5 text-center text-sm text-muted-foreground">{own.length ? L("Nu sunt alte cereri deschise acum.", "Других открытых запросов сейчас нет.") : t("kwNoOpen")}</p>
+          <p className="soft-in soft-card p-5 text-center text-sm text-muted-foreground">{own.length ? L("Nu sunt alte cereri deschise acum.", "Других открытых запросов сейчас нет.") : t("kwNoOpen")}</p>
         )}
       </section>
     </KwPage>
