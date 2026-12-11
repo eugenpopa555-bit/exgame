@@ -3578,6 +3578,51 @@ export type Database = {
         }
         Relationships: []
       }
+      swing_sessions: {
+        Row: {
+          finished_at: string | null
+          id: string
+          real_prizes: boolean
+          score: number | null
+          seed: number
+          started_at: string
+          ticks: number | null
+          user_id: string
+          verified: boolean | null
+        }
+        ComputedFields: never
+        Insert: {
+          finished_at?: string | null
+          id?: string
+          real_prizes?: boolean
+          score?: number | null
+          seed: number
+          started_at?: string
+          ticks?: number | null
+          user_id: string
+          verified?: boolean | null
+        }
+        Update: {
+          finished_at?: string | null
+          id?: string
+          real_prizes?: boolean
+          score?: number | null
+          seed?: number
+          started_at?: string
+          ticks?: number | null
+          user_id?: string
+          verified?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "swing_sessions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       telegram_deliveries: {
         Row: {
           attempts: number
@@ -4638,6 +4683,15 @@ export type Database = {
         }
         Returns: Json
       }
+      settle_swing: {
+        Args: {
+          _caller: string
+          _score: number
+          _session: string
+          _ticks: number
+        }
+        Returns: Json
+      }
       shared_player_profile: {
         Args: { _uid: string }
         Returns: {
@@ -4721,6 +4775,7 @@ export type Database = {
       start_race_room: { Args: { _room: string }; Returns: string }
       start_racing_attempt: { Args: Record<PropertyKey, never>; Returns: Json }
       start_runner: { Args: Record<PropertyKey, never>; Returns: Json }
+      start_swing: { Args: Record<PropertyKey, never>; Returns: Json }
       start_verified_robot: {
         Args: { _caller: string; _initial: Json; _level?: string }
         Returns: Json
@@ -4733,6 +4788,7 @@ export type Database = {
         Args: { _admin: string; _code: string; _ticket: string }
         Returns: string
       }
+      swing_status: { Args: Record<PropertyKey, never>; Returns: Json }
       sync_verified_captain: {
         Args: { _captain: string; _clan: string }
         Returns: boolean

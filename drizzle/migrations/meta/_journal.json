@@ -1016,6 +1016,13 @@
       "when": 1796946861384,
       "tag": "0144_ex_dash_game",
       "breakpoints": true
+    },
+    {
+      "idx": 145,
+      "version": "7",
+      "when": 1796948051660,
+      "tag": "0145_ex_swing_game",
+      "breakpoints": true
     }
   ]
 }
