@@ -1042,15 +1042,19 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 .chat-share-play { position:absolute; z-index:2; inset:0; margin:auto; width:38px; height:38px; filter:drop-shadow(0 1px 4px rgb(0 0 0 / .6)); }
 .chat-share-kind { position:absolute; z-index:2; left:10px; bottom:10px; filter:drop-shadow(0 1px 3px rgb(0 0 0 / .6)); }
 
-.chat-viewer { position:fixed; inset:0; z-index:160; display:flex; flex-direction:column; gap:12px; background:var(--background); color:var(--foreground); padding:calc(.75rem + env(safe-area-inset-top)) 0 calc(.75rem + env(safe-area-inset-bottom)); }
-.chat-viewer-top { display:flex; align-items:center; gap:12px; padding:0 16px; }
+.chat-viewer { --viewer-media-black:oklch(0 0 0); position:fixed; inset:0; z-index:160; display:flex; flex-direction:column; gap:12px; background:var(--background); color:var(--foreground); padding:calc(.75rem + env(safe-area-inset-top)) 0 calc(.75rem + env(safe-area-inset-bottom)); overflow:hidden; }
+.chat-viewer-backdrop { position:absolute; z-index:0; inset:-48px; width:calc(100% + 96px); height:calc(100% + 96px); object-fit:cover; pointer-events:none; filter:blur(34px) saturate(.75); opacity:.42; transform:scale(1.08); }
+.chat-viewer-top { position:relative; z-index:2; display:flex; align-items:center; gap:12px; padding:0 16px; }
 .chat-viewer-top > button { display:grid; place-items:center; width:44px; height:44px; flex-shrink:0; }
 .chat-viewer-avatar { flex-shrink:0; }
-.chat-viewer-stage { position:relative; display:flex; flex:1; min-height:0; margin:0 16px; overflow:hidden; border-radius:22px; background:#000; cursor:pointer; }
+.chat-viewer-stage { position:relative; z-index:1; display:flex; flex:1; min-height:0; margin:0 16px; overflow:hidden; border-radius:22px; background:var(--viewer-media-black); cursor:pointer; touch-action:pan-y; transform:translateX(var(--viewer-drag-x, 0px)); transition:transform .22s ease, border-radius .22s ease; }
+.chat-viewer-stage.is-dragging { transition:none; }
+.chat-viewer.has-photo:not(.is-full) .chat-viewer-stage { background:color-mix(in oklab, var(--background) 18%, transparent); box-shadow:0 14px 44px rgb(0 0 0 / .12); }
 /* A photo is always shown whole; only a framed video fills the stage. */
-.chat-viewer-stage > img { width:100%; height:100%; object-fit:contain; }
+.chat-viewer-stage > img { position:relative; z-index:1; width:100%; height:100%; object-fit:contain; }
 .chat-viewer-stage > video { width:100%; height:100%; object-fit:cover; }
-.chat-viewer.is-full .chat-viewer-top, .chat-viewer.is-full .chat-viewer-reply { display:none; }
+.chat-viewer.is-full { background:var(--viewer-media-black); }
+.chat-viewer.is-full .chat-viewer-top, .chat-viewer.is-full .chat-viewer-reply, .chat-viewer.is-full .chat-viewer-backdrop { display:none; }
 .chat-viewer.is-full .chat-viewer-stage { position:fixed; inset:0; margin:0; border-radius:0; }
 .chat-viewer.is-full .chat-viewer-stage > img, .chat-viewer.is-full .chat-viewer-stage > video { object-fit:contain; }
 .chat-viewer-controls { position:absolute; inset:auto 0 0; display:flex; align-items:center; gap:14px; padding:36px 22px 18px; color:#fff; font-size:16px; cursor:default; background:linear-gradient(transparent, rgb(0 0 0 / .6)); }

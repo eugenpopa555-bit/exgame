@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Download, Pause, Play, Send, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useSignedUrl } from "@/lib/storage";
 import { chatStamp, isChatVideo, mediaClock } from "@/lib/chat-media";
+import { isChatPhotoSwipe } from "@/lib/chat-photo-gesture";
 
 /** Centered time between message groups. */
 export function ChatStamp({ iso }: { iso: string }) {
@@ -81,21 +82,62 @@ export function MediaViewer({ url, video, name, avatar, when, onClose, onReply }
   const [dur, setDur] = useState(0);
   const [reply, setReply] = useState("");
   const [sending, setSending] = useState(false);
+  const [dragX, setDragX] = useState(0);
+  const gesture = useRef<{ id: number; x: number; y: number; horizontal: boolean } | null>(null);
+  const suppressClick = useRef(false);
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [onClose]);
   const toggle = () => { const v = ref.current; if (!v) return; if (v.paused) void v.play().catch(() => {}); else v.pause(); };
+  const photoPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (video || (e.pointerType === "mouse" && e.button !== 0)) return;
+    gesture.current = { id: e.pointerId, x: e.clientX, y: e.clientY, horizontal: false };
+    suppressClick.current = false;
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* capture is optional on older browsers */ }
+  };
+  const photoPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const g = gesture.current;
+    if (!g || g.id !== e.pointerId) return;
+    const dx = e.clientX - g.x;
+    const dy = e.clientY - g.y;
+    if (!g.horizontal && Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
+      gesture.current = null;
+      setDragX(0);
+      return;
+    }
+    if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) g.horizontal = true;
+    setDragX(g.horizontal ? dx : 0);
+  };
+  const photoPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const g = gesture.current;
+    if (!g || g.id !== e.pointerId) return;
+    const dx = e.clientX - g.x;
+    const dy = e.clientY - g.y;
+    suppressClick.current = g.horizontal && Math.abs(dx) > 8;
+    if (g.horizontal && isChatPhotoSwipe(dx, dy)) setFull((f) => !f);
+    gesture.current = null;
+    setDragX(0);
+  };
+  const photoClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (suppressClick.current) { suppressClick.current = false; e.preventDefault(); return; }
+    setFull((f) => !f);
+  };
   return createPortal(
-    <div className={`chat-viewer ${full ? "is-full" : ""}`} role="dialog" aria-modal="true" aria-label={video ? "Video" : "Foto"}>
+    <div className={`chat-viewer ${full ? "is-full" : ""} ${!video ? "has-photo" : ""}`} role="dialog" aria-modal="true" aria-label={video ? "Video" : "Foto"}>
+      {url && !video && <img className="chat-viewer-backdrop" src={url} alt="" aria-hidden="true" draggable={false} />}
       <header className="chat-viewer-top">
         <button type="button" aria-label={ru ? "Закрыть" : "Închide"} onClick={onClose}><X size={30} /></button>
         <span className="chat-viewer-avatar">{avatar}</span>
         <span className="min-w-0 flex-1"><b className="block truncate text-lg leading-tight">{name}</b><span className="block text-sm text-muted-foreground">{when}</span></span>
         {url && <a href={`${url}${url.includes("?") ? "&" : "?"}download=`} aria-label={ru ? "Скачать" : "Descarcă"} className="grid h-11 w-11 place-items-center"><Download size={26} /></a>}
       </header>
-      <div className="chat-viewer-stage" onClick={() => setFull((f) => !f)} data-testid="chat-viewer-stage">
+      <div className={`chat-viewer-stage ${dragX ? "is-dragging" : ""}`}
+        style={{ "--viewer-drag-x": `${video ? 0 : dragX}px` } as CSSProperties}
+        onPointerDown={photoPointerDown} onPointerMove={photoPointerMove} onPointerUp={photoPointerUp}
+        onPointerCancel={() => { gesture.current = null; suppressClick.current = true; setDragX(0); }}
+        onClick={photoClick} data-testid="chat-viewer-stage">
         {!url ? <span className="m-auto animate-pulse text-muted-foreground">…</span> : video ? (
           <video ref={ref} src={url} autoPlay playsInline loop
             onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
