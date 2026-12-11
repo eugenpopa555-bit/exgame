@@ -1630,6 +1630,8 @@ export type Database = {
           id: string
           image_path: string | null
           user_id: string
+          voice_ms: number | null
+          voice_wave: string | null
           war_id: string
         }
         ComputedFields: never
@@ -1639,6 +1641,8 @@ export type Database = {
           id?: string
           image_path?: string | null
           user_id: string
+          voice_ms?: number | null
+          voice_wave?: string | null
           war_id: string
         }
         Update: {
@@ -1647,6 +1651,8 @@ export type Database = {
           id?: string
           image_path?: string | null
           user_id?: string
+          voice_ms?: number | null
+          voice_wave?: string | null
           war_id?: string
         }
         Relationships: [
@@ -1831,6 +1837,8 @@ export type Database = {
           pinned: boolean
           reply_to: string | null
           user_id: string
+          voice_ms: number | null
+          voice_wave: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1844,6 +1852,8 @@ export type Database = {
           pinned?: boolean
           reply_to?: string | null
           user_id: string
+          voice_ms?: number | null
+          voice_wave?: string | null
         }
         Update: {
           body?: string | null
@@ -1856,6 +1866,8 @@ export type Database = {
           pinned?: boolean
           reply_to?: string | null
           user_id?: string
+          voice_ms?: number | null
+          voice_wave?: string | null
         }
         Relationships: [
           {
@@ -4520,6 +4532,10 @@ export type Database = {
       }
       kw_lobby_send_photo: {
         Args: { _body?: string; _path: string; _war: string }
+        Returns: undefined
+      }
+      kw_lobby_send_voice: {
+        Args: { _ms: number; _path: string; _war: string; _wave: string }
         Returns: undefined
       }
       kw_lobby_set_closed: {

@@ -10,7 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
-import { prepareImage, uploadImage, uploadChatVideo } from "@/lib/storage";
+import { prepareImage, uploadImage, uploadChatVideo, uploadChatVoice } from "@/lib/storage";
 import { CHAT_VIDEO_MAX, chatVideoType, emojiOnly, looksLikeVideo, needsStamp } from "@/lib/chat-media";
 import { ChatMedia, ChatMediaViewer, ChatStamp, MediaTile, useLongPress } from "@/components/exg/ChatMedia";
 import { EmptyState } from "@/components/exg/AppFrame";
@@ -23,6 +23,8 @@ import { ReadFailure } from '@/components/exg/ReadFailure';
 import { checkedRead, commitRead } from '@/lib/checked-read';
 import { ImagePlus, Smile, Send } from "lucide-react";
 import { ChatComposer } from "@/components/exg/ChatComposer";
+import { VoiceBubble, type VoiceClip } from "@/components/exg/VoiceMessage";
+import { isChatVoice } from "@/lib/voice";
 import { ChatMessageMenu } from "@/components/exg/ChatMessageMenu";
 import { DmInbox, DmThread } from "@/components/exg/DirectMessages";
 import { ChatReportDialog, type ChatReportTarget } from '@/components/exg/ChatReports';
@@ -402,6 +404,28 @@ function ChatRoom({ clanId }: { clanId: string }) {
     }
   };
 
+  const onVoice = async (clip: VoiceClip) => {
+    if (!userId || sending) return;
+    setSending(true);
+    stick.current = true;
+    try {
+      const path = await uploadChatVoice(clanId, clip);
+      if (!path) throw new Error("upload");
+      const { data, error } = await supabase
+        .from("messages")
+        .insert({ clan_id: clanId, user_id: userId, image_path: path, voice_ms: clip.ms, voice_wave: clip.wave, reply_to: replyTo?.id ?? null })
+        .select()
+        .single();
+      if (error) throw error;
+      setMsgs((cur) => (cur.some((x) => x.id === data.id) ? cur : [...cur, data]));
+      setReplyTo(null);
+    } catch (e) {
+      toast.error(e instanceof Error && e.message.includes("rate_limited") ? t("rateLimited") : t("error"));
+    } finally {
+      setSending(false);
+    }
+  };
+
   const onVideo = async (f: File) => {
     const type = chatVideoType(f);
     if (!type || f.size > CHAT_VIDEO_MAX) {
@@ -456,7 +480,7 @@ function ChatRoom({ clanId }: { clanId: string }) {
       {(pinnedMsg || clan.announcement) && (
         <div className="border-b border-border bg-card/80 px-4 py-2 text-xs">
           <span className="text-primary">📌 {t("pinned")}: </span>
-          <span className="line-clamp-1">{pinnedMsg?.body ?? (pinnedMsg ? t("photo") : clan.announcement)}</span>
+          <span className="line-clamp-1">{pinnedMsg?.body ?? (pinnedMsg ? (isChatVoice(pinnedMsg.image_path) ? "🎤" : t("photo")) : clan.announcement)}</span>
         </div>
       )}
       <div
@@ -502,14 +526,14 @@ function ChatRoom({ clanId }: { clanId: string }) {
                   {m.edited_at && !m.deleted && <span className="chat-edited">{t("edited")}</span>}
                   {quoted && (
                     <p className="chat-quote line-clamp-2">
-                      <b>{authors[quoted.user_id]?.ff_nickname}</b> {quoted.deleted ? t("deletedMsg") : (quoted.body ?? t("photo"))}
+                      <b>{authors[quoted.user_id]?.ff_nickname}</b> {quoted.deleted ? t("deletedMsg") : (quoted.body ?? (isChatVoice(quoted.image_path) ? "🎤" : t("photo")))}
                     </p>
                   )}
                   {m.deleted ? (
                     <p className="chat-pill italic opacity-70">{t("deletedMsg")}</p>
                   ) : (
                     <>
-                      {m.image_path && <ChatMedia path={m.image_path} onOpen={() => setViewer(m)} />}
+                      {m.image_path && (isChatVoice(m.image_path) ? <VoiceBubble path={m.image_path} ms={m.voice_ms} wave={m.voice_wave} /> : <ChatMedia path={m.image_path} onOpen={() => setViewer(m)} />)}
                       {shared ? <SharedSocialCard body={m.body ?? ""} /> : music ? <div className="chat-pill"><SharedMusicCard body={m.body ?? ""} /></div> : !m.body ? null : emojiOnly(m.body) ? <p className="chat-emoji">{m.body}</p> : <p className={`chat-pill ${m.pinned ? "ring-1 ring-gold" : ""}`}>{m.body}</p>}
                     </>
                   )}
@@ -527,13 +551,13 @@ function ChatRoom({ clanId }: { clanId: string }) {
       {(replyTo || editing) && (
         <div className="flex items-center gap-2 border-t border-border bg-card px-4 py-2 text-xs">
           <span className="text-primary">{editing ? t("editing") : `${t("replyingTo")} ${authors[replyTo?.user_id ?? ""]?.ff_nickname ?? ""}`}</span>
-          <span className="min-w-0 flex-1 truncate text-muted-foreground">{(editing ?? replyTo)?.body ?? t("photo")}</span>
+          <span className="min-w-0 flex-1 truncate text-muted-foreground">{(editing ?? replyTo)?.body ?? (isChatVoice((editing ?? replyTo)?.image_path) ? "🎤" : t("photo"))}</span>
           <button onClick={() => (setReplyTo(null), setEditing(null), editing && setText(""))} aria-label={t("cancel")}>
             ✕
           </button>
         </div>
       )}
-      <ChatComposer value={text} onChange={setText} onSend={() => void send()} onPhoto={editing ? undefined : f => void onFile(f)} allowVideo uploadProgress={uploadProgress} disabled={sending || uploadProgress != null || !!pending} />
+      <ChatComposer value={text} onChange={setText} onSend={() => void send()} onPhoto={editing ? undefined : f => void onFile(f)} onVoice={editing ? undefined : onVoice} allowVideo uploadProgress={uploadProgress} disabled={sending || uploadProgress != null || !!pending} />
       {viewer?.image_path && (
         <ChatMediaViewer path={viewer.image_path} onClose={() => setViewer(null)}
           name={viewer.user_id === userId ? (lang === "ru" ? "Ты" : "Tu") : authors[viewer.user_id]?.ff_nickname ?? "EX"} when={`${day(viewer.created_at)}, ${time(viewer.created_at)}`}

@@ -7,11 +7,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { ChatComposer } from "@/components/exg/ChatComposer";
+import { VoiceBubble, type VoiceClip } from "@/components/exg/VoiceMessage";
+import { isChatVoice } from "@/lib/voice";
 import { useFfProfile } from "@/components/exg/FfProfile";
 import { BackButton } from "@/components/exg/BackButton";
 import { Button } from "@/components/ui/button";
 import { ChatPhoto } from "@/components/exg/ChatMessageMenu";
-import { prepareImage, uploadImage } from "@/lib/storage";
+import { prepareImage, uploadImage, uploadChatVoice } from "@/lib/storage";
 import { withChatSession, expiredChatSession } from "@/lib/chat-session";
 import { AlertDialog, AlertDialogPortal, AlertDialogOverlay, AlertDialogTitle, AlertDialogDescription, AlertDialogHeader, AlertDialogFooter, AlertDialogCancel } from '@/components/ui/alert-dialog';
 import { Content as AlertContent } from '@radix-ui/react-alert-dialog';
@@ -32,7 +34,7 @@ export const Route = createFileRoute("/kwchat/$id")({
   component: KwLobbyChat,
 });
 
-type LobbyMsg = { id: string; body: string; imagePath?: string | null; createdAt: string; userId: string; nickname: string | null; avatar: string | null; level: number | null };
+type LobbyMsg = { id: string; body: string; imagePath?: string | null; voiceMs?: number | null; voiceWave?: string | null; createdAt: string; userId: string; nickname: string | null; avatar: string | null; level: number | null };
 
 function KwLobbyChat() {
   const { id } = Route.useParams();
@@ -83,6 +85,18 @@ function KwLobbyChat() {
       await qc.invalidateQueries({ queryKey: ['kw-lobby', id] });
     } catch { showError({}); }
     finally { sending.current = false; setBusy(false); setUploadProgress(null); }
+  }
+  async function sendVoice(clip: VoiceClip) {
+    if (sending.current || !userId || !q.data?.open) return;
+    sending.current = true; setBusy(true);
+    try {
+      const path = await uploadChatVoice(`lobby/${id}/${userId}`, clip);
+      if (!path) throw new Error('Upload failed');
+      const { error } = await withChatSession(() => supabase.rpc('kw_lobby_send_voice', { _war: id, _path: path, _ms: clip.ms, _wave: clip.wave }));
+      if (error) { showError(error); return; }
+      await qc.invalidateQueries({ queryKey: ['kw-lobby', id] });
+    } catch { showError({}); }
+    finally { sending.current = false; setBusy(false); }
   }
   async function toggle() {
     if (busy) return;
@@ -137,8 +151,8 @@ function KwLobbyChat() {
             <div key={m.id} className={`flex items-end gap-1 ${mine ? "flex-row-reverse" : ""}`}>
               <div className={`dm-bubble min-w-0 max-w-[78%] rounded-2xl px-3.5 py-2 text-sm ${mine ? "bg-primary text-primary-foreground" : "border border-border bg-card"}`}>
                 <Button variant="ghost" className="h-auto max-w-full justify-start p-0 text-xs text-secondary" onClick={() => profile.open({ userId: m.userId, nickname: m.nickname })}>{m.nickname ?? "EX"}</Button>
-                {m.imagePath && <ChatPhoto path={m.imagePath} />}
-                <p className="whitespace-pre-wrap break-words">{m.body}</p>
+                {m.imagePath && (isChatVoice(m.imagePath) ? <VoiceBubble path={m.imagePath} ms={m.voiceMs ?? null} wave={m.voiceWave ?? null} /> : <ChatPhoto path={m.imagePath} />)}
+                {m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
                 <span className="block text-[10px] opacity-60">{new Date(m.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
               </div>
             </div>
@@ -150,7 +164,7 @@ function KwLobbyChat() {
         {d && !d.open ? (
           <p className="py-2 text-center text-sm text-muted-foreground">🔒 {L("Creatorul a închis chatul.", "Создатель закрыл чат.")}</p>
         ) : (
-          <ChatComposer value={body} onChange={setBody} onSend={() => void send()} onPhoto={f => { if (f) void send(f); }} uploadProgress={uploadProgress} disabled={busy || !userId || !d?.open} maxLength={1000} />
+          <ChatComposer value={body} onChange={setBody} onSend={() => void send()} onPhoto={f => { if (f) void send(f); }} onVoice={sendVoice} uploadProgress={uploadProgress} disabled={busy || !userId || !d?.open} maxLength={1000} />
         )}
       </footer>
       {profile.node}
