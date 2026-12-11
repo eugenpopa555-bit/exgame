@@ -1,0 +1,2 @@
+ALTER TABLE public.search_shortcuts DROP CONSTRAINT search_shortcuts_url_check;
+ALTER TABLE public.search_shortcuts ADD CONSTRAINT search_shortcuts_url_check CHECK (char_length(url) BETWEEN 12 AND 300 AND url ~ '^https://[^\s"''<>]+$');

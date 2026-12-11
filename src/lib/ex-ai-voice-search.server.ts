@@ -50,11 +50,11 @@ async function library(site: string, params: Record<string, string>): Promise<Re
 }
 
 /** Real photographs for the search from the public encyclopedia and its media library; `null` when none, 'unavailable' when it cannot be asked. */
-export async function findVoicePhotos(query: string): Promise<VoicePhoto[] | null | 'unavailable'> {
+export async function findVoicePhotos(query: string, max = 6): Promise<VoicePhoto[] | null | 'unavailable'> {
   const site = /[\u0400-\u04ff]/.test(query) ? 'ru.wikipedia.org' : 'en.wikipedia.org';
   const [articles, files] = await Promise.allSettled([
     library(site, { gsrsearch: query, gsrlimit: '6', prop: 'pageimages|info', inprop: 'url', piprop: 'thumbnail', pithumbsize: '800', pilicense: 'any' }),
-    library('commons.wikimedia.org', { gsrsearch: `${query} filetype:bitmap`, gsrnamespace: '6', gsrlimit: '8', prop: 'imageinfo', iiprop: 'url', iiurlwidth: '800' }),
+    library('commons.wikimedia.org', { gsrsearch: `${query} filetype:bitmap`, gsrnamespace: '6', gsrlimit: String(max + 2), prop: 'imageinfo', iiprop: 'url', iiurlwidth: '800' }),
   ]);
   if (articles.status === 'rejected' && files.status === 'rejected') return 'unavailable';
   const found: { url: unknown; title: unknown; page: unknown }[] = [];
@@ -62,7 +62,7 @@ export async function findVoicePhotos(query: string): Promise<VoicePhoto[] | nul
   const fromFiles = files.status === 'fulfilled' ? files.value.map((page) => { const info = (page['imageinfo'] as { thumburl?: unknown; descriptionurl?: unknown }[] | undefined)?.[0]; return { url: info?.thumburl, title: String(page['title'] ?? '').replace(/^File:/, '').replace(/\.[a-z0-9]+$/i, ''), page: info?.descriptionurl }; }) : [];
   // The best article picture leads, then the library's photographs, then the remaining article pictures.
   found.push(...fromArticles.slice(0, 2), ...fromFiles, ...fromArticles.slice(2));
-  const photos = voicePhotos(found);
+  const photos = voicePhotos(found, max);
   return photos.length ? photos : null;
 }
 

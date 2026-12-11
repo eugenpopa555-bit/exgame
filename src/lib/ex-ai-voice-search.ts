@@ -7,8 +7,8 @@ const IMAGE_HOST = /^https:\/\/(?:upload|thumb)\.wikimedia\.org\/[^\s"'<>?#]+\.(
 const clean = (value: unknown, max: number) => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 export const safeLink = (value: unknown) => (typeof value === 'string' && /^https:\/\/[^\s"'<>]{4,600}$/.test(value) ? value : '');
 
-/** Only real pictures from the public media library's own host, each once, at most six. */
-export function voicePhotos(list: unknown): VoicePhoto[] {
+/** Only real pictures from the public media library's own host, each once, at most six unless the caller asks for more. */
+export function voicePhotos(list: unknown, max = 6): VoicePhoto[] {
   const photos: VoicePhoto[] = [];
   for (const item of Array.isArray(list) ? list : []) {
     if (!item || typeof item !== 'object') continue;
@@ -18,7 +18,7 @@ export function voicePhotos(list: unknown): VoicePhoto[] {
     const url = IMAGE_HOST.test(address) ? address : '';
     if (!url || photos.some((photo) => photo.url === url)) continue;
     photos.push({ url, title: clean(row['title'], 120), page: safeLink(row['page']) });
-    if (photos.length >= 6) break;
+    if (photos.length >= max) break;
   }
   return photos;
 }

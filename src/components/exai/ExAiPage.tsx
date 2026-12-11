@@ -28,6 +28,8 @@ import { setVoiceChat, useVoiceLive } from '@/lib/ex-ai-voice-bridge';
 import { saveAiPicture } from '@/lib/ex-ai-save';
 import { aiVideoTracks } from '@/lib/ex-ai';
 import type { VoiceSavedMessage } from '@/lib/ex-ai-voice';
+import { ExSearch } from './ExSearch';
+import { useSideSwipe } from './use-side-swipe';
 
 /** Official brand glyphs for the platforms a shortcut can open. */
 const BRAND_MARKS: Record<string, string> = { instagram: siInstagram.path, youtube: siYoutube.path, tiktok: siTiktok.path, facebook: siFacebook.path, telegram: siTelegram.path, whatsapp: siWhatsapp.path, x: siX.path, discord: siDiscord.path, twitch: siTwitch.path, google: siGoogle.path };
@@ -160,6 +162,7 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
   const [lockedThread, setLockedThread] = useState<AiThread | null>(null);
   const [accessVersion, setAccessVersion] = useState(0);
   const [ideaTurn, setIdeaTurn] = useState(0);
+  const [searchOpen, setSearchOpen] = useState(false);
   // What the player asked before and the phone FF SENSI detected shape the start cards.
   const taste = useQuery({
     queryKey: ['ex-ai-taste', userId],
@@ -327,7 +330,7 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
 
   // The voice call lives above the pages; it learns here which conversation is open and where saved turns go.
   const voiceThread = lockedThread ? null : threadId;
-  const voiceLauncher = !side && !viewer && !rowMenu && !lockedThread;
+  const voiceLauncher = !side && !viewer && !rowMenu && !lockedThread && !searchOpen;
   useEffect(() => { setVoiceChat({ threadId: voiceThread, launcher: voiceLauncher, onSaved: voiceSaved }); }, [voiceThread, voiceLauncher, voiceSaved]);
   useEffect(() => () => setVoiceChat(null), []);
   const voiceLive = useVoiceLive();
@@ -368,7 +371,16 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
     <button type="button" className="exai-thread-more" aria-label={ru ? 'Действия' : 'Acțiuni'} aria-expanded={rowMenu === thread.id} onClick={() => setRowMenu(thread.id)}><MoreHorizontal /></button>
   </li>;
 
-  return <div className="exai" lang={lang}>
+  // Sideways swipes belong to this page, so the browser must not treat them as its own back/forward gesture.
+  useEffect(() => {
+    const root = document.documentElement; const before = root.style.overscrollBehaviorX;
+    root.style.overscrollBehaviorX = 'none';
+    return () => { root.style.overscrollBehaviorX = before; };
+  }, []);
+  // A swipe to the left over the chat opens EX Search; the chat stays as it is underneath.
+  const swipe = useSideSwipe((to) => { if (to === 'left' && !searchOpen && !side && !viewer && !rowMenu && !menu && !lockedThread) setSearchOpen(true); });
+
+  return <div className="exai" lang={lang} {...swipe}>
     <header className="exai-top">
       <button type="button" className="exai-round" aria-label={ru ? 'Чаты' : 'Conversații'} onClick={() => { setMenu(false); setSide(true); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16M4 15h10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></button>
       {view === 'images' && <h1 className="exai-title">{ru ? 'Изображения' : 'Imagini'}</h1>}
@@ -451,5 +463,6 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
     </aside>}
     {(rowMenu || lockedThread) && <AiThreadMenu key={rowMenu ?? lockedThread?.id} thread={lockedThread ?? threads.data?.find((thread) => thread.id === rowMenu) ?? null} userId={userId} ru={ru} initialUnlock={!!lockedThread} onClose={() => { setRowMenu(null); if (lockedThread) openThread(null); }} onOpen={(id) => { setLockedThread(null); setAccessVersion((v) => v + 1); openThread(id); }} onChanged={() => { void cache.invalidateQueries({ queryKey: threadsKey(userId) }); void cache.invalidateQueries({ queryKey: ['ai-gallery', userId] }); }} onDeleted={(id) => { if (id === threadId) openThread(null); }} onProtected={(id) => { if (id === threadId) { setMessages([]); openThread(null); } }} />}
     {viewer && <Viewer path={viewer} ru={ru} onClose={() => setViewer(null)} />}
+    {searchOpen && <ExSearch userId={userId} ru={ru} onClose={() => setSearchOpen(false)} onAsk={(question) => { setSearchOpen(false); setView('chat'); void send(question); }} onScan={(list) => { setSearchOpen(false); setView('chat'); setText((old) => old || (ru ? 'Что на этом фото? Найди информацию об этом.' : 'Ce este în această poză? Caută informații despre asta.')); void addFiles(list); }} />}
   </div>;
 }

@@ -1086,6 +1086,27 @@
       "when": 1797027094985,
       "tag": "0154_verified_diamond_racing",
       "breakpoints": true
+    },
+    {
+      "idx": 155,
+      "version": "7",
+      "when": 1797028529818,
+      "tag": "0155_ex_search_shortcuts",
+      "breakpoints": true
+    },
+    {
+      "idx": 156,
+      "version": "7",
+      "when": 1797028804670,
+      "tag": "0156_ex_search_shortcuts_guard_fix",
+      "breakpoints": true
+    },
+    {
+      "idx": 157,
+      "version": "7",
+      "when": 1797028861048,
+      "tag": "0157_ex_search_shortcuts_url_check",
+      "breakpoints": true
     }
   ]
 }
