@@ -638,8 +638,13 @@
 - [x] Decor cristalin static și simboluri căsuță/întoarcere/ușă pentru comenzile de dame; cont temporar: simboluri, suprafețe de 44px, ieșire pe două ecrane orizontale și X din rezultat verificate. Acțiunile și premiile rămân neschimbate; Android real neverificat.
 
 ## EX AI
-- [x] Buton EX AI (logoul trimis) în meniul cu pătrățele; pagină albă de chat cu conversații salvate, + Cameră/Poze/Fișiere, analiză de poze, imagini generate în chat, galerie, fixare/ștergere, X de ieșire, fără microfon. Probat cu cont temporar pe 430×932: mesaj, poză analizată, imagine generată, reîncărcare, meniu stânga, ștergere, intrare din meniu.
+- [x] Buton EX AI (logoul trimis) în meniul cu pătrățele; pagină albă de chat cu conversații salvate, + Cameră/Poze/Fișiere, analiză de poze, imagini generate în chat, galerie, fixare/ștergere, X de ieșire și microfon separat pentru voce. Probat cu cont temporar pe 430×932: mesaj, poză analizată, imagine generată, reîncărcare, meniu stânga, ștergere, intrare din meniu.
 - [x] Limite confirmate de proprietar (Dec 10): 2 imagini pe zi; mesaje 300 pe zi ca plafon de siguranță.
 
 ## Game difficulty check (Dec 11)
 - [x] Real results checked: EX PENGUIN DASH was the most-won skill game (6 of 20 finished runs reached 15,000). Made harder in its rules only (speed, earlier full difficulty, tighter rows, fewer hearts); goal/prize unchanged. 16 tests pass; simulated players of average reaction win about 3x less often. Not played by hand on a phone; takes effect after publishing.
+
+## EX AI voce naturală (Dec 11)
+- [x] Conversație vocală în EX AI: buton microfon, voce masculină calmă, RO/RU, captions, mute și oprire imediată la Stop/ieșire; pauza AI aleasă de proprietar este păstrată.
+- [x] 46 de teste EX AI, typecheck și build OK; buton verificat pe telefon cu cont temporar, fără conexiune vocală sau cost în pauza de credit.
+- [ ] Conversație audio reală pe telefon/preview/publicat: blocată de pauza de credit aleasă de proprietar; niciun apel plătit nu a fost pornit.

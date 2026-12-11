@@ -1,0 +1,1 @@
+CREATE INDEX ai_voice_tickets_user_id_idx ON public.ai_voice_tickets(user_id);

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { AI_TOPIC_IDS, aiTopicAnswer, aiTopicAsk, aiTopicMark, aiTopicName } from './ex-ai-topics';
 import { allowAction } from './rate-limit.server';
+import { AI_PAUSED_FOR_CREDITS } from './ex-ai';
 
 /**
  * Opens an EX AI conversation that explains the game or menu button the player held a finger on.
@@ -36,4 +37,18 @@ export const explainAiTopic = createServerFn({ method: 'POST' }).middleware([req
     ]);
     if (saveError) { await db.from('ai_threads').delete().eq('id', thread.id); return { error: 'failed' }; }
     return { threadId: thread.id };
+  });
+
+/** Issues a 60-second, single-use ticket for a voice call; the WebSocket consumes it before billing starts. */
+export const prepareAiVoice = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<{ token: string } | { error: 'credits' | 'failed' }> => {
+    if (AI_PAUSED_FOR_CREDITS) return { error: 'credits' };
+    const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
+    const userId = context.userId;
+    const { data: profile } = await db.from('profiles').select('banned').eq('id', userId).maybeSingle();
+    if (!profile || profile.banned) return { error: 'failed' };
+    await db.from('ai_voice_tickets').delete().lt('expires_at', new Date(Date.now() - 86400000).toISOString());
+    const { data: ticket, error } = await db.from('ai_voice_tickets').insert({ user_id: userId, expires_at: new Date(Date.now() + 60000).toISOString() }).select('token').single();
+    if (error || !ticket) return { error: 'failed' };
+    return { token: ticket.token };
   });

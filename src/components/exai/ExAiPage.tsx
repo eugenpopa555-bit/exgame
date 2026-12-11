@@ -24,6 +24,7 @@ import { aiIdeaBrand, aiIdeaCards, aiIdeaSets, aiInterests, aiPhoneName } from '
 import face from '@/assets/ex-ai-logo.webp.asset.json';
 import freefireMark from '@/assets/freefire-mark.webp.asset.json';
 import { AiVideoFavorite } from './AiVideoFavorite';
+import { AiVoiceButton } from './AiVoice';
 import { aiVideoTracks } from '@/lib/ex-ai';
 
 /** Official brand glyphs for the platforms a shortcut can open. */
@@ -362,7 +363,7 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
     <header className="exai-top">
       <button type="button" className="exai-round" aria-label={ru ? 'Чаты' : 'Conversații'} onClick={() => { setMenu(false); setSide(true); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16M4 15h10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></button>
       {view === 'images' && <h1 className="exai-title">{ru ? 'Изображения' : 'Imagini'}</h1>}
-      <button type="button" className="exai-round" aria-label={ru ? 'Выйти из EX AI' : 'Ieși din EX AI'} onClick={() => void go({ to: '/' })}><X /></button>
+      <div className="exai-top-actions"><AiVoiceButton ru={ru} /><button type="button" className="exai-round" aria-label={ru ? 'Выйти из EX AI' : 'Ieși din EX AI'} onClick={() => void go({ to: '/' })}><X /></button></div>
     </header>
 
     {view === 'images' ? <div className="exai-gallery">
