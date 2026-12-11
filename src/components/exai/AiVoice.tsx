@@ -256,7 +256,7 @@ export function AiVoiceButton({ ru, threadId = null, onSaved }: { ru: boolean; t
       <header className="exai-voice-top"><strong>EX AI</strong><span>NEURAL VOICE</span></header>
       <div className="exai-voice-body" onClick={() => setMode((old) => (old === 'visual' ? 'chat' : 'visual'))}>
         {mode === 'visual' ? <div className="exai-voice-stage" data-picture={picture !== null}>
-          <NeuralOrb phase={phase} levels={levels} />
+          <NeuralOrb phase={phase} levels={levels} bare={picture !== null} />
           {picture && <NeuralFrame picture={picture} ru={ru} onClose={() => setPicture(null)} />}
           {!picture && <h2>{status}</h2>}
           {!picture && captions.length > 0 && <p className="exai-voice-line" data-role={captions.at(-1)?.role} aria-live="polite">{(captions.at(-1)?.text ?? '').length > 150 ? `…${(captions.at(-1)?.text ?? '').slice(-150)}` : captions.at(-1)?.text}</p>}

@@ -17,10 +17,11 @@ type Mote = { thread: number; at: number; speed: number; down: boolean };
  * voice levels: speech waves around the sphere, a light pulse per spoken burst, sparks, soft rings and short
  * holographic shapes that seem to rise out of the web while EX AI builds a longer answer.
  */
-export function NeuralOrb({ phase, levels }: { phase: NeuralPhase; levels: NeuralLevels }) {
+/** `bare` leaves only the plasma inside the sphere: no ring and no hanging web, so the web window below owns the threads. */
+export function NeuralOrb({ phase, levels, bare = false }: { phase: NeuralPhase; levels: NeuralLevels; bare?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const live = useRef({ phase, levels });
-  live.current = { phase, levels };
+  const live = useRef({ phase, levels, bare });
+  live.current = { phase, levels, bare };
 
   useEffect(() => {
     const element = canvas.current;
@@ -141,6 +142,7 @@ export function NeuralOrb({ phase, levels }: { phase: NeuralPhase; levels: Neura
       ctx.restore();
 
       ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = ink; ctx.fillStyle = ink;
+      if (!live.current.bare) {
       // Rim and the wide outer ring, breathing with the voice.
       const breathe = 1 + 0.035 * voice + 0.008 * Math.sin(clock * 1.6);
       ctx.globalAlpha = power; ctx.lineWidth = R * 0.035; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
@@ -220,6 +222,8 @@ export function NeuralOrb({ phase, levels }: { phase: NeuralPhase; levels: Neura
         ctx.stroke(); ctx.restore();
       }
 
+      }
+
       // Glass highlight.
       ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = light;
       ctx.save(); ctx.translate(cx + R * 0.36, cy - R * 0.52); ctx.rotate(0.62);
@@ -245,5 +249,5 @@ export function NeuralOrb({ phase, levels }: { phase: NeuralPhase; levels: Neura
     };
   }, []);
 
-  return <canvas ref={canvas} className="exai-voice-orb" data-phase={phase} aria-hidden="true" />;
+  return <canvas ref={canvas} className="exai-voice-orb" data-phase={phase} data-bare={bare} aria-hidden="true" />;
 }

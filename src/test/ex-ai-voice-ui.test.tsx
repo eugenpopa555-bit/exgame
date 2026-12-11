@@ -198,6 +198,7 @@ describe('EX AI voice panel', () => {
     act(() => mocks.event?.({ type: 'app.connected' }));
     act(() => mocks.event?.({ type: 'app.video.pending' }));
     expect(screen.getByRole('status').textContent).toBe('EX AI caută pe YouTube…');
+    expect(document.querySelector('.exai-voice-orb')?.getAttribute('data-bare')).toBe('true');
     expect(screen.queryByText('Vorbește natural — te ascult')).toBeNull();
 
     act(() => mocks.event?.({ type: 'app.video.ready', videoId: 'not a video', title: 'x', threadId: null, message: null }));
