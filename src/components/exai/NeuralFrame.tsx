@@ -172,17 +172,29 @@ export function NeuralFrame({ picture, ru, onClose }: { picture: VoicePicture; r
   const url = picture.state === 'ready' ? picture.url : null;
   const video = picture.state === 'video' ? picture : null;
   const seeking = picture.state === 'pending' && picture.kind === 'video';
+  const searching = picture.state === 'pending' && picture.kind === 'search';
+  const photos = picture.state === 'photos' ? picture : null;
+  const info = picture.state === 'info' ? picture.info : null;
   return <div className="exai-voice-frame" data-state={picture.state}>
     <div ref={box} className="exai-voice-picture" data-shape={picture.shape} onClick={(event) => event.stopPropagation()}>
       {video
         ? <iframe src={`https://www.youtube-nocookie.com/embed/${video.videoId}?playsinline=1&rel=0`} title={video.title} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+        : photos
+        ? <div className="exai-voice-photos" role="group" aria-label={photos.title}>{photos.photos.map((photo, index) => <button key={photo.url} type="button" aria-label={`${ru ? 'Сохранить фото' : 'Salvează poza'} ${index + 1}${photo.title ? `: ${photo.title}` : ''}`} onClick={(event) => { event.stopPropagation(); void saveAiPicture(photo.url); }}><img src={photo.url} alt={photo.title} loading={index ? 'lazy' : 'eager'} referrerPolicy="no-referrer" /><em>{index + 1}/{photos.photos.length}{photo.title ? ` · ${photo.title}` : ''}</em></button>)}</div>
+        : info
+        ? <article className="exai-voice-info">
+          {info.title && <h3>{info.title}</h3>}
+          <ul>{info.points.map((point) => <li key={point}>{point}</li>)}</ul>
+          {info.sources.length > 0 && <p>{info.sources.map((source) => <a key={source.url} href={source.url} target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()}>{source.title}</a>)}</p>}
+        </article>
         : url
         ? <button type="button" aria-label={ru ? 'Скачать картинку' : 'Descarcă poza'} onClick={(event) => { event.stopPropagation(); void saveAiPicture(url); }}><img src={url} alt={ru ? 'Картинка, созданная EX AI' : 'Poza creată de EX AI'} /></button>
-        : <span role="status">{seeking ? (ru ? 'EX AI ищет на YouTube…' : 'EX AI caută pe YouTube…') : (ru ? 'EX AI создаёт картинку…' : 'EX AI creează poza…')}</span>}
+        : <span role="status">{searching ? (ru ? 'EX AI ищет в интернете…' : 'EX AI caută pe internet…') : seeking ? (ru ? 'EX AI ищет на YouTube…' : 'EX AI caută pe YouTube…') : (ru ? 'EX AI создаёт картинку…' : 'EX AI creează poza…')}</span>}
     </div>
     <canvas ref={canvas} aria-hidden="true" />
-    <button type="button" className="exai-voice-frame-close" aria-label={video ? (ru ? 'Закрыть видео' : 'Închide videoclipul') : (ru ? 'Закрыть картинку' : 'Închide poza')} onClick={(event) => { event.stopPropagation(); onClose(); }}><X /></button>
+    <button type="button" className="exai-voice-frame-close" aria-label={photos || info || searching ? (ru ? 'Закрыть результаты' : 'Închide rezultatele') : video ? (ru ? 'Закрыть видео' : 'Închide videoclipul') : (ru ? 'Закрыть картинку' : 'Închide poza')} onClick={(event) => { event.stopPropagation(); onClose(); }}><X /></button>
     {url && <small>{ru ? 'Нажми на картинку, чтобы скачать' : 'Atinge poza ca să o descarci'}</small>}
     {video && <small>{video.title}</small>}
+    {photos && <small>{ru ? 'Листай · нажми на фото, чтобы сохранить' : 'Glisează · atinge poza ca să o salvezi'}</small>}
   </div>;
 }

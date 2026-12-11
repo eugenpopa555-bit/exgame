@@ -7,6 +7,7 @@ import { prepareAiVoice, saveAiVoiceTurns } from '@/lib/ex-ai.functions';
 import { voiceTurns, voiceTurnsToSave, VOICE_TURNS_MAX, type VoiceFragment, type VoiceImageShape, type VoicePicture, type VoiceSavedMessage, type VoiceTurn } from '@/lib/ex-ai-voice';
 import { AI_ERRORS, isUuid, parseAttachments } from '@/lib/ex-ai';
 import { setVoiceLive } from '@/lib/ex-ai-voice-bridge';
+import { voiceInfo, voicePhotos } from '@/lib/ex-ai-voice-search';
 import { createNeuralLevels, NeuralVoiceDock, type NeuralPhase } from './NeuralVoiceDock';
 import { NeuralOrb } from './NeuralOrb';
 import { NeuralFrame } from './NeuralFrame';
@@ -116,6 +117,25 @@ export function AiVoiceButton({ ru, threadId = null, onSaved, launcher = true }:
         const videoId = event['videoId']; const thread = event['threadId']; const row = event['message'];
         if (typeof videoId !== 'string' || !/^[A-Za-z0-9_-]{11}$/.test(videoId)) { setPicture(null); return; }
         setPicture({ state: 'video', shape: 'wide', videoId, title: typeof event['title'] === 'string' ? event['title'].slice(0, 300) : 'YouTube' }); setMode('visual');
+        if (isUuid(thread) && row && typeof row === 'object') {
+          const saved = row as Record<string, unknown>;
+          if (typeof saved['id'] === 'string' && typeof saved['created_at'] === 'string' && typeof saved['body'] === 'string') {
+            target.current ??= thread;
+            latest.current.onSaved?.(thread, [{ id: saved['id'], role: 'assistant', body: saved['body'], created_at: saved['created_at'] }]);
+          }
+        }
+        return;
+      }
+      // Anything looked up on the internet by voice (photographs, an answer with sources) opens in the same web window.
+      if (event.type === 'app.search.pending') { setPicture({ state: 'pending', shape: 'square', kind: 'search' }); setMode('visual'); return; }
+      if (event.type === 'app.search.failed') { setPicture((old) => (old?.state === 'pending' && old.kind === 'search' ? null : old)); return; }
+      if (event.type === 'app.search.ready') {
+        const photos = voicePhotos(event['photos']); const info = voiceInfo(event['info']);
+        if (event['kind'] === 'photos' && photos.length) setPicture({ state: 'photos', shape: 'square', title: typeof event['title'] === 'string' ? event['title'].slice(0, 160) : '', photos });
+        else if (event['kind'] === 'info' && info) setPicture({ state: 'info', shape: 'square', info });
+        else { setPicture(null); return; }
+        setMode('visual');
+        const thread = event['threadId']; const row = event['message'];
         if (isUuid(thread) && row && typeof row === 'object') {
           const saved = row as Record<string, unknown>;
           if (typeof saved['id'] === 'string' && typeof saved['created_at'] === 'string' && typeof saved['body'] === 'string') {

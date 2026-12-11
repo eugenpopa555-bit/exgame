@@ -10,6 +10,7 @@ import { AI_APP_GUIDE } from "./ex-ai-guide.server";
 import { aiCreditsPaused } from "./ex-ai-credit.server";
 import { isUuid } from "./ex-ai";
 import { VOICE_IMAGE_TOOL, makeVoiceImage, parseVoiceImageArgs, reserveVoiceImage } from "./ex-ai-voice-image.server";
+import { VOICE_SEARCH_TOOL, findVoiceInfo, findVoicePhotos, parseVoiceSearchArgs, reserveVoiceSearch, saveVoiceSearch } from "./ex-ai-voice-search.server";
 import { loadVoiceMemory, voiceMemoryInput, voiceOpening, type VoiceMemory } from "./ex-ai-voice-memory.server";
 import { VOICE_VIDEO_TOOL, findVoiceVideo, parseVoiceVideoArgs, reserveVoiceVideo, saveVoiceVideo } from "./ex-ai-voice-video.server";
 
@@ -135,10 +136,10 @@ Răspunde pe scurt, cu pauze naturale. Poți purta conversații generale și po�
 Backchannel policy: Folosește rareori sunete scurte de ascultare, fără să acoperi vocea jucătorului.
 Interruption policy: Când jucătorul te întrerupe, oprește răspunsul și ascultă. Păstrează contextul pentru continuare.
 Delegation policy:
-Backend tools: Backendul are ghidul complet și actualizat EX GAMING, poate formula răspunsuri atente la întrebări, poate crea imagini și poate căuta pe YouTube videoclipuri, filme, trailere și melodii care apar direct pe ecranul jucătorului, în fereastra din pagina vocală.
-Delegate to the backend when: Jucătorul întreabă despre aplicație, reguli, premii, pagini, jocuri, are nevoie de un răspuns complex, corectează o întrebare deja în lucru sau cere o imagine, o poză, un desen, un logo, un avatar ori schimbarea imaginii create, sau cere să vadă, să caute, să pună ori să arate ceva de pe YouTube (film, trailer, videoclip, melodie, canal). Nu spune niciodată că nu poți crea imagini, că nu ai conexiune la YouTube sau că nu poți arăta un videoclip: deleagă cererea de fiecare dată, chiar dacă o cerere asemănătoare a eșuat mai devreme.
+Backend tools: Backendul are ghidul complet și actualizat EX GAMING, poate formula răspunsuri atente la întrebări, poate crea imagini, poate căuta pe YouTube videoclipuri, filme, trailere și melodii și poate căuta pe internet fotografii reale și informații (setări, știri, date despre filme, jocuri, persoane, telefoane); tot ce găsește apare direct pe ecranul jucătorului, în fereastra din pagina vocală.
+Delegate to the backend when: Jucătorul întreabă despre aplicație, reguli, premii, pagini, jocuri, are nevoie de un răspuns complex, corectează o întrebare deja în lucru sau cere o imagine, o poză, un desen, un logo, un avatar ori schimbarea imaginii create, sau cere să vadă, să caute, să pună ori să arate ceva de pe YouTube (film, trailer, videoclip, melodie, canal), sau cere să caute ceva pe internet ori pe Google: poze, fotografii, imagini existente, setări, informații, știri. Nu spune niciodată că nu poți crea imagini, că nu ai conexiune la YouTube sau la internet, că nu poți căuta pe Google sau că nu poți arăta un videoclip ori poze: deleagă cererea de fiecare dată, chiar dacă o cerere asemănătoare a eșuat mai devreme.
 Do not delegate to the backend when: Saluturi, conversație simplă, clarificări sau repetarea unui răspuns încă actual. Așteaptă rezultatul verificat al backendului înainte de a prezenta răspunsul lui.
-${config.memory?.length ? "Memorie: aceasta este continuarea unei conversații salvate cu același jucător; mesajele ei de până acum sunt în context. Ține minte tot ce s-a discutat, folosește-le când răspunzi, nu te prezenta din nou și nu o lua de la capăt.\n" : ""}Nu promite diamante, premii, plăți sau acțiuni în cont. În afară de crearea imaginilor și arătarea videoclipurilor YouTube prin backend, nu executa acțiuni; doar explică și ghidează. Cât se creează o imagine, continuă conversația normal.`;
+${config.memory?.length ? "Memorie: aceasta este continuarea unei conversații salvate cu același jucător; mesajele ei de până acum sunt în context. Ține minte tot ce s-a discutat, folosește-le când răspunzi, nu te prezenta din nou și nu o lua de la capăt.\n" : ""}Nu promite diamante, premii, plăți sau acțiuni în cont. În afară de crearea imaginilor, arătarea videoclipurilor YouTube și căutările pe internet prin backend, nu executa acțiuni; doar explică și ghidează. Cât se creează o imagine, continuă conversația normal.`;
 }
 
 function isListeningSound(text: string) {
@@ -154,6 +155,7 @@ async function answerQuestion(
   consumeInput: () => void,
   startImage: (rawArguments: string) => Promise<string>,
   showVideo: (rawArguments: string) => Promise<string>,
+  showSearch: (rawArguments: string) => Promise<string>,
 ) {
   for (let step = 0; ; step++) {
   signal.throwIfAborted();
@@ -166,8 +168,9 @@ async function answerQuestion(
 Transcrierile pot fi incomplete sau corectate; folosește cea mai recentă corectare. Nu anunța acțiuni neverificate și nu inventa date despre cont, sold, premii sau clasament. Explică pașii și pagina potrivită când ajută.
 Imagini: când jucătorul cere o imagine, o poză, un desen, un logo sau un avatar, apelează generate_image o singură dată pentru acea cerere și nu spune niciodată că nu poți crea imagini. Imaginea se creează în fundal și apare pe ecranul lui în pagina vocală; după apel spune doar ce ți-a întors funcția, pe scurt. Nu afirma că imaginea este gata până când nu primești confirmarea.
 YouTube: când jucătorul cere să vadă, să caute sau să pună ceva de pe YouTube (un film, un trailer, un videoclip, o melodie, un canal), apelează show_youtube_video o singură dată pentru acea cerere și nu spune niciodată că nu ai conexiune la YouTube sau că nu poți arăta videoclipuri: ai această funcție. Videoclipul găsit apare pe ecranul lui în pagina vocală și îl pornește el cu o atingere; spune pe scurt ce ai găsit, exact cum ți-a întors funcția, și nu inventa titluri. Filmele întregi sunt rar pe YouTube: dacă a apărut un trailer sau alt videoclip, spune asta deschis.
+Internet: când jucătorul cere să caute ceva pe internet sau pe Google — poze, fotografii ori imagini existente ale unui lucru, film, loc sau ale unei persoane (kind "photos"), sau setări, informații, știri, date despre ceva (kind "info") — apelează show_web_results o singură dată pentru acea cerere și nu spune niciodată că nu poți căuta pe internet. Rezultatul apare pe ecranul lui în fereastra din pagina vocală; spune pe scurt ce a apărut, exact cum ți-a întors funcția. Pentru o poză nouă, inventată, folosește generate_image; pentru poze care există deja, show_web_results.
 ${AI_APP_GUIDE}`,
-      tools: [VOICE_IMAGE_TOOL, VOICE_VIDEO_TOOL],
+      tools: [VOICE_IMAGE_TOOL, VOICE_VIDEO_TOOL, VOICE_SEARCH_TOOL],
       reasoning: { effort: "low", summary: "auto" },
       include: ["reasoning.encrypted_content"],
     },
@@ -187,16 +190,18 @@ ${AI_APP_GUIDE}`,
   }
   signal.throwIfAborted();
   if (incomplete || !completed || completed.status !== "completed") throw new Error("The backend response did not complete");
-  const calls: { call_id: string; arguments: string; video: boolean }[] = [];
+  const calls: { call_id: string; arguments: string; run: (rawArguments: string) => Promise<string> }[] = [];
+  const runners: Record<string, (rawArguments: string) => Promise<string>> = { [VOICE_IMAGE_TOOL.name]: startImage, [VOICE_VIDEO_TOOL.name]: showVideo, [VOICE_SEARCH_TOOL.name]: showSearch };
   for (const item of completed.output) {
-    if (item.type === "function_call" && (item.name === VOICE_IMAGE_TOOL.name || item.name === VOICE_VIDEO_TOOL.name)) calls.push({ call_id: item.call_id, arguments: item.arguments, video: item.name === VOICE_VIDEO_TOOL.name });
+    const run = item.type === "function_call" ? runners[item.name] : undefined;
+    if (item.type === "function_call" && run) calls.push({ call_id: item.call_id, arguments: item.arguments, run });
     else if (item.type !== "message" && item.type !== "reasoning") throw new Error("Unsupported backend output");
     messages.push(item);
   }
   if (calls.length) {
     // Every call gets its verified outcome before the model continues; a second picture in one step is refused.
     for (const [index, call] of calls.entries()) {
-      const output = index > 0 ? "Only one picture or video can be shown at a time." : call.video ? await showVideo(call.arguments) : await startImage(call.arguments);
+      const output = index > 0 ? "Only one picture, video or search can be shown at a time." : await call.run(call.arguments);
       messages.push({ type: "function_call_output", call_id: call.call_id, output });
     }
     if (step < 2) continue;
@@ -348,6 +353,49 @@ export function bindLiveConnection(
     return `This YouTube video is now on the player's screen, ready to be started with a tap: "${track.title}" from the channel "${track.channelTitle}". Tell the player briefly what appeared, using this real title, and that they tap it to play.`;
   }
 
+  /**
+   * Looks something up on the internet for a spoken request and puts it in the web window of the voice page:
+   * real photographs or a short answer with its sources. Only what was really found is shown and saved.
+   */
+  async function showSearch(rawArguments: string): Promise<string> {
+    const args = parseVoiceSearchArgs(rawArguments);
+    if (!args) return "The search was not understood. Ask the player what they want to look up.";
+    if (drawing) return "A picture is being created in the window right now. Tell the player to ask again once the picture is ready.";
+    let gate: Awaited<ReturnType<typeof reserveVoiceSearch>>;
+    try { gate = await reserveVoiceSearch(config.userId, args.kind); } catch { gate = "credits"; }
+    if (gate !== "ok") return gate === "limit"
+      ? "Nothing was searched: the player reached today's limit of internet searches by voice. Tell them they can ask again tomorrow."
+      : "Nothing was searched: internet answers are paused right now. Tell the player it is temporarily unavailable.";
+    emit({ type: "app.search.pending", kind: args.kind });
+    try {
+      const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+      if (args.kind === "photos") {
+        const photos = await findVoicePhotos(args.query);
+        if (photos === "unavailable" || !photos) {
+          emit({ type: "app.search.failed" });
+          return photos === null ? "No photographs were found for that search. Tell the player and suggest saying the exact name." : "Photo search is unavailable right now. Tell the player to try again a little later.";
+        }
+        const saved = await saveVoiceSearch(db, config.userId, config.threadId, startedAt, args.query, { photos }, config.ru).catch(() => null);
+        if (saved) config.threadId = saved.threadId;
+        emit({ type: "app.search.ready", kind: "photos", title: args.query, photos, threadId: saved?.threadId ?? null, message: saved?.message ?? null });
+        return `${photos.length} real photographs are now on the player's screen, which they can swipe through and tap to save: ${photos.map((photo) => `"${photo.title}"`).join(", ")}. They come from the public encyclopedia's photo library, not from Google Images. Tell the player briefly what appeared.`;
+      }
+      const info = await findVoiceInfo(args.query, config.ru);
+      if (!info) {
+        emit({ type: "app.search.failed" });
+        return "The internet search returned nothing usable. Tell the player and offer to try with other words.";
+      }
+      const saved = await saveVoiceSearch(db, config.userId, config.threadId, startedAt, args.query, { info }, config.ru).catch(() => null);
+      if (saved) config.threadId = saved.threadId;
+      emit({ type: "app.search.ready", kind: "info", info, threadId: saved?.threadId ?? null, message: saved?.message ?? null });
+      return `This answer from the internet is now written on the player's screen with its sources: ${info.points.join(" ")} Tell the player the essential part briefly, using only these facts.`;
+    } catch (error) {
+      console.error("EX AI voice search failed", error instanceof Error ? error.message : "unknown");
+      emit({ type: "app.search.failed" });
+      return "The internet search failed. Tell the player to try again a little later.";
+    }
+  }
+
   function emit(event: object) {
     if (browser.readyState !== 1) return;
     try {
@@ -481,6 +529,7 @@ export function bindLiveConnection(
         },
         startImage,
         showVideo,
+        showSearch,
       );
       if (closing || controller.signal.aborted) return;
       if (taskRevision !== revision) return;

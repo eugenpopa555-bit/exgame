@@ -5,10 +5,14 @@ export type VoiceSavedMessage = { id: string; role: 'user' | 'assistant'; body: 
 export type VoiceImageShape = 'square' | 'wide' | 'tall';
 /** A picture EX AI is making, or has made, during a spoken conversation. */
 export type VoicePicture =
-  | { state: 'pending'; shape: VoiceImageShape; kind?: 'video' }
+  | { state: 'pending'; shape: VoiceImageShape; kind?: 'video' | 'search' }
   | { state: 'ready'; shape: VoiceImageShape; url: string }
   /** A YouTube video EX AI found during the call; it plays inside the same web window. */
-  | { state: 'video'; shape: 'wide'; videoId: string; title: string };
+  | { state: 'video'; shape: 'wide'; videoId: string; title: string }
+  /** Real photographs found on the internet, to swipe through and save. */
+  | { state: 'photos'; shape: 'square'; title: string; photos: import('./ex-ai-voice-search').VoicePhoto[] }
+  /** A short answer found on the internet, with its sources. */
+  | { state: 'info'; shape: 'square'; info: import('./ex-ai-voice-search').VoiceInfo };
 
 export const VOICE_TURN_MAX = 6000;
 export const VOICE_TURNS_MAX = 12;

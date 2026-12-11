@@ -1,3 +1,7 @@
+# EX AI voice internet searches in the web window (Dec 11)
+- [x] Photographs and short answers with sources asked for by voice open in the web window and are saved in the chat; 3 rule tests and a panel test pass; photo search exercised on real searches (BMW M5, a Russian film title); phone-sized render of the real window checked for photos and an answer card.
+- [ ] Not checked: a real spoken search and the paid internet answer (no paid call was made). Photos come from the public encyclopedia library, not Google Images.
+
 # EX AI voice memory and small call (Dec 11)
 - [x] Voice started in a saved conversation receives its recent messages (own, unlocked only) and opens by continuing, not greeting; four rule tests pass and the read was exercised on the real database (owner gets the messages, another player and a code-locked chat get none).
 - [x] The call lives above the pages: a down-arrow makes it a floating button, it keeps running across the app and reopens on tap; the chat shows spoken words live until they are stored. Panel test passes; phone-sized signed-in check confirmed the launcher, the voice page on top, hiding under the chat panel and no button outside EX AI.

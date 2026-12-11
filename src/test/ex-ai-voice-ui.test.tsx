@@ -220,6 +220,29 @@ describe('EX AI voice panel', () => {
     expect(screen.getByText('Îți fac acum poza.')).toBeTruthy();
     expect(mocks.stop).not.toHaveBeenCalled();
   });
+  it('shows photographs and an internet answer asked for by voice in the web window while the call keeps running', async () => {
+    const onSaved = vi.fn();
+    render(<AiVoiceButton ru={false} onSaved={onSaved} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Vorbește cu EX AI' }));
+    await waitFor(() => expect(mocks.start).toHaveBeenCalled());
+    act(() => mocks.event?.({ type: 'app.connected' }));
+    act(() => mocks.event?.({ type: 'app.search.pending', kind: 'photos' }));
+    expect(screen.getByText('EX AI caută pe internet…')).toBeTruthy();
+    const photo = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/BMW_M5.jpg/960px-BMW_M5.jpg';
+    const message = { id: 'm-search', body: '🔎 BMW M5', created_at: '2026-12-11T21:00:00Z' };
+    act(() => mocks.event?.({ type: 'app.search.ready', kind: 'photos', title: 'BMW M5', photos: [{ url: photo, title: 'BMW M5', page: '' }, { url: 'https://evil.example/x.jpg', title: 'nu' }], threadId: '00000000-0000-4000-8000-0000000000aa', message }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvează poza 1: BMW M5' }));
+    expect(mocks.savePicture).toHaveBeenCalledWith(photo);
+    expect(screen.queryByRole('button', { name: /Salvează poza 2/ })).toBeNull();
+    expect(onSaved).toHaveBeenCalledWith('00000000-0000-4000-8000-0000000000aa', [expect.objectContaining({ id: 'm-search', role: 'assistant' })]);
+    act(() => mocks.event?.({ type: 'app.search.ready', kind: 'info', info: { title: 'Sensibilitate Free Fire', points: ['General 95'], sources: [{ title: 'Garena', url: 'https://ff.garena.com' }] }, threadId: null, message: null }));
+    expect(screen.getByText('General 95')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Garena' }).getAttribute('href')).toBe('https://ff.garena.com');
+    fireEvent.click(screen.getByRole('button', { name: 'Închide rezultatele' }));
+    expect(screen.queryByText('General 95')).toBeNull();
+    expect(mocks.stop).not.toHaveBeenCalled();
+  });
+
   it('shows a YouTube video asked for by voice in the web window while the call keeps running', async () => {
     const saved = vi.fn();
     render(<AiVoiceButton ru={false} threadId="00000000-0000-4000-8000-0000000000aa" onSaved={saved} />);
