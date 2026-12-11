@@ -1824,7 +1824,8 @@ html[data-keyboard] .app-nav { display: none; }
 .exai-topic figcaption { padding: 0 4px 2px; font-size: 13px; font-weight: 600; text-align: center; color: var(--foreground); }
 
 /* EX AI live voice: calm male conversation, captions and one-tap call controls. */
-.exai-voice-launcher { color: var(--primary); }
+.exai-voice-launcher { color: var(--foreground); background: var(--card); border: 1px solid var(--border); }
+.exai-round .exai-voice-symbol { width: 29px; height: 29px; }
 .exai-voice-launcher:disabled { opacity: .5; }
 .exai-voice-audio { position: fixed; left: -10px; bottom: 0; width: 1px; height: 1px; opacity: .01; pointer-events: none; }
 .exai-voice { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; overflow: hidden; background: radial-gradient(circle at 50% 30%, color-mix(in oklab, var(--primary) 12%, var(--background)), var(--background) 58%); animation: exai-voice-in .28s ease-out both; }

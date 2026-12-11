@@ -90,7 +90,7 @@ export function AiVoiceButton({ ru }: { ru: boolean }) {
             : (ru ? 'Vorbește natural — te ascult' : 'Vorbește natural — te ascult');
 
   return <>
-    <button type="button" className="exai-round exai-voice-launcher" aria-label={ru ? 'Vorbește cu EX AI' : 'Vorbește cu EX AI'} onClick={() => void begin()} disabled={preparing || !canStart}><Mic /></button>
+    <button type="button" className="exai-round exai-voice-launcher" aria-label={ru ? 'Vorbește cu EX AI' : 'Vorbește cu EX AI'} onClick={() => void begin()} disabled={preparing || !canStart}><svg className="exai-voice-symbol" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M7 13v6M13 5v22M19 9v14M25 13v6" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" /></svg></button>
     <audio ref={voice.audioRef} controls className="exai-voice-audio" aria-label={ru ? 'Vocea EX AI' : 'Vocea EX AI'} />
     {open && <div className="exai-voice" role="dialog" aria-modal="true" aria-label={ru ? 'Conversație vocală EX AI' : 'Conversație vocală EX AI'}>
       <header className="exai-voice-top"><strong>EX AI</strong><button type="button" className="exai-round" aria-label={ru ? 'Închide conversația vocală' : 'Închide conversația vocală'} onClick={close}><X /></button></header>
