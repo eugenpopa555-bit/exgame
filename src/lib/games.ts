@@ -32,6 +32,14 @@ export const GAME_CATALOG = [
     detailRu: '20 000 очков → 310 💎 · 1 попытка в день',
   },
   {
+    id: 'ex-dash',
+    to: '/gaming/ex-dash',
+    titleRo: 'EX PENGUIN DASH',
+    titleRu: 'EX PENGUIN DASH',
+    detailRo: '15.000 de puncte → 210 💎 · 1 încercare pe zi',
+    detailRu: '15 000 очков → 210 💎 · 1 попытка в день',
+  },
+  {
     id: 'piano-tiles',
     to: '/gaming/piano-tiles',
     titleRo: 'EX PIANO TILES',

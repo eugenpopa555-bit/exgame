@@ -110,7 +110,7 @@ export function WheelWinners({ guided = false }: { guided?: boolean }) {
                 </span>
               </Button>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-3 py-2 text-sm"><span className="text-secondary">{w.game === "wheel" ? L("Roata norocului", "Колесо удачи") : w.game === "demo-race" ? "EX VERSUS · DEMO" : w.game === "ex-runner" ? "EX RUNNER" : w.game === "ex-jump" ? "EX FLAME JUMP" : "EX DIAMOND RACING"}</span><b className="text-gold">{w.diamonds > 0 ? `${w.diamonds} 💎` : L("🏆 Victorie DEMO", "🏆 Победа DEMO")}</b></div>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-3 py-2 text-sm"><span className="text-secondary">{w.game === "wheel" ? L("Roata norocului", "Колесо удачи") : w.game === "demo-race" ? "EX VERSUS · DEMO" : w.game === "ex-runner" ? "EX RUNNER" : w.game === "ex-jump" ? "EX FLAME JUMP" : w.game === "ex-dash" ? "EX PENGUIN DASH" : "EX DIAMOND RACING"}</span><b className="text-gold">{w.diamonds > 0 ? `${w.diamonds} 💎` : L("🏆 Victorie DEMO", "🏆 Победа DEMO")}</b></div>
             {w.opponents.length > 0 && <p className="break-words px-3 pb-2 text-sm text-muted-foreground">VS · {w.opponents.join(" · ")}</p>}
             <p className="px-3 pb-2 text-xs text-muted-foreground">{new Date(w.spunAt).toLocaleString(lang === "ru" ? "ru-RU" : "ro-RO")}</p>
           </li>; })}</ul>}

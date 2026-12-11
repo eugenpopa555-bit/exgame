@@ -19,5 +19,5 @@ export function safePushDestination(path: unknown): string | null {
   if (typeof path !== 'string') return null;
   if (socialDestination(path)) return path;
   if (/^\/mesaje\?(?:tab=clan|(?:dm|kw)=[0-9a-f-]{36})$/i.test(path) || /^\/kwchat\/[0-9a-f-]{36}$/i.test(path)) return path;
-  return /^\/(?:$|mesaje$|notificari$|gaming$|gaming\/(?:roata-norocului|piano-tiles|diamond-racing|ex-runner|ex-jump)$|kwroom\/[0-9a-f-]{36}$)/i.test(path) ? path : null;
+  return /^\/(?:$|mesaje$|notificari$|gaming$|gaming\/(?:roata-norocului|piano-tiles|diamond-racing|ex-runner|ex-jump|ex-dash)$|kwroom\/[0-9a-f-]{36}$)/i.test(path) ? path : null;
 }
