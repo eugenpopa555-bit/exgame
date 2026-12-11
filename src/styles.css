@@ -1047,7 +1047,9 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 .chat-viewer-top > button { display:grid; place-items:center; width:44px; height:44px; flex-shrink:0; }
 .chat-viewer-avatar { flex-shrink:0; }
 .chat-viewer-stage { position:relative; display:flex; flex:1; min-height:0; margin:0 16px; overflow:hidden; border-radius:22px; background:#000; cursor:pointer; }
-.chat-viewer-stage > img, .chat-viewer-stage > video { width:100%; height:100%; object-fit:cover; }
+/* A photo is always shown whole; only a framed video fills the stage. */
+.chat-viewer-stage > img { width:100%; height:100%; object-fit:contain; }
+.chat-viewer-stage > video { width:100%; height:100%; object-fit:cover; }
 .chat-viewer.is-full .chat-viewer-top, .chat-viewer.is-full .chat-viewer-reply { display:none; }
 .chat-viewer.is-full .chat-viewer-stage { position:fixed; inset:0; margin:0; border-radius:0; }
 .chat-viewer.is-full .chat-viewer-stage > img, .chat-viewer.is-full .chat-viewer-stage > video { object-fit:contain; }

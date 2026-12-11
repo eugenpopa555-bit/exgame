@@ -12,7 +12,7 @@ import { isChatVoice } from "@/lib/voice";
 import { useFfProfile } from "@/components/exg/FfProfile";
 import { BackButton } from "@/components/exg/BackButton";
 import { Button } from "@/components/ui/button";
-import { ChatPhoto } from "@/components/exg/ChatMessageMenu";
+import { ChatMedia, ChatMediaViewer } from "@/components/exg/ChatMedia";
 import { prepareImage, uploadImage, uploadChatVoice } from "@/lib/storage";
 import { withChatSession, expiredChatSession } from "@/lib/chat-session";
 import { AlertDialog, AlertDialogPortal, AlertDialogOverlay, AlertDialogTitle, AlertDialogDescription, AlertDialogHeader, AlertDialogFooter, AlertDialogCancel } from '@/components/ui/alert-dialog';
@@ -47,6 +47,7 @@ function KwLobbyChat() {
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [viewer, setViewer] = useState<LobbyMsg | null>(null);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const sending = useRef(false);
   const end = useRef<HTMLDivElement>(null);
@@ -151,7 +152,7 @@ function KwLobbyChat() {
             <div key={m.id} className={`flex items-end gap-1 ${mine ? "flex-row-reverse" : ""}`}>
               <div className={`dm-bubble min-w-0 max-w-[78%] rounded-2xl px-3.5 py-2 text-sm ${mine ? "bg-primary text-primary-foreground" : "border border-border bg-card"}`}>
                 <Button variant="ghost" className="h-auto max-w-full justify-start p-0 text-xs text-secondary" onClick={() => profile.open({ userId: m.userId, nickname: m.nickname })}>{m.nickname ?? "EX"}</Button>
-                {m.imagePath && (isChatVoice(m.imagePath) ? <VoiceBubble path={m.imagePath} ms={m.voiceMs ?? null} wave={m.voiceWave ?? null} /> : <ChatPhoto path={m.imagePath} />)}
+                {m.imagePath && (isChatVoice(m.imagePath) ? <VoiceBubble path={m.imagePath} ms={m.voiceMs ?? null} wave={m.voiceWave ?? null} /> : <ChatMedia path={m.imagePath} onOpen={() => setViewer(m)} />)}
                 {m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
                 <span className="block text-[10px] opacity-60">{new Date(m.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
               </div>
@@ -167,6 +168,11 @@ function KwLobbyChat() {
           <ChatComposer value={body} onChange={setBody} onSend={() => void send()} onPhoto={f => { if (f) void send(f); }} onVoice={sendVoice} uploadProgress={uploadProgress} disabled={busy || !userId || !d?.open} maxLength={1000} />
         )}
       </footer>
+      {viewer?.imagePath && (
+        <ChatMediaViewer path={viewer.imagePath} onClose={() => setViewer(null)}
+          name={viewer.userId === userId ? L("Tu", "Ты") : viewer.nickname ?? "EX"}
+          when={new Date(viewer.createdAt).toLocaleString([], { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} />
+      )}
       {profile.node}
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <AlertDialogPortal>
