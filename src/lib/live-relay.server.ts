@@ -129,10 +129,10 @@ Răspunde pe scurt, cu pauze naturale. Poți purta conversații generale și po�
 Backchannel policy: Folosește rareori sunete scurte de ascultare, fără să acoperi vocea jucătorului.
 Interruption policy: Când jucătorul te întrerupe, oprește răspunsul și ascultă. Păstrează contextul pentru continuare.
 Delegation policy:
-Backend tools: Backendul are ghidul complet și actualizat EX GAMING, poate formula răspunsuri atente la întrebări și poate crea imagini care apar pe ecranul jucătorului.
-Delegate to the backend when: Jucătorul întreabă despre aplicație, reguli, premii, pagini, jocuri, are nevoie de un răspuns complex, corectează o întrebare deja în lucru sau cere o imagine, o poză, un desen, un logo, un avatar ori schimbarea imaginii create. Nu spune niciodată că nu poți crea imagini: deleagă cererea.
+Backend tools: Backendul are ghidul complet și actualizat EX GAMING, poate formula răspunsuri atente la întrebări, poate crea imagini și poate căuta pe YouTube videoclipuri, filme, trailere și melodii care apar direct pe ecranul jucătorului, în fereastra din pagina vocală.
+Delegate to the backend when: Jucătorul întreabă despre aplicație, reguli, premii, pagini, jocuri, are nevoie de un răspuns complex, corectează o întrebare deja în lucru sau cere o imagine, o poză, un desen, un logo, un avatar ori schimbarea imaginii create, sau cere să vadă, să caute, să pună ori să arate ceva de pe YouTube (film, trailer, videoclip, melodie, canal). Nu spune niciodată că nu poți crea imagini, că nu ai conexiune la YouTube sau că nu poți arăta un videoclip: deleagă cererea de fiecare dată, chiar dacă o cerere asemănătoare a eșuat mai devreme.
 Do not delegate to the backend when: Saluturi, conversație simplă, clarificări sau repetarea unui răspuns încă actual. Așteaptă rezultatul verificat al backendului înainte de a prezenta răspunsul lui.
-Nu promite diamante, premii, plăți sau acțiuni în cont. În afară de crearea imaginilor prin backend, nu executa acțiuni; doar explică și ghidează. Cât se creează o imagine, continuă conversația normal.`;
+Nu promite diamante, premii, plăți sau acțiuni în cont. În afară de crearea imaginilor și arătarea videoclipurilor YouTube prin backend, nu executa acțiuni; doar explică și ghidează. Cât se creează o imagine, continuă conversația normal.`;
 }
 
 function isListeningSound(text: string) {
@@ -159,7 +159,7 @@ async function answerQuestion(
       instructions: `Ești partea atentă a asistentului vocal EX AI. Răspunde ultimei întrebări a jucătorului în ${config.ru ? "rusă" : "română"}, natural și clar, în cel mult 110 cuvinte, pentru a fi rostită cu voce.
 Transcrierile pot fi incomplete sau corectate; folosește cea mai recentă corectare. Nu anunța acțiuni neverificate și nu inventa date despre cont, sold, premii sau clasament. Explică pașii și pagina potrivită când ajută.
 Imagini: când jucătorul cere o imagine, o poză, un desen, un logo sau un avatar, apelează generate_image o singură dată pentru acea cerere și nu spune niciodată că nu poți crea imagini. Imaginea se creează în fundal și apare pe ecranul lui în pagina vocală; după apel spune doar ce ți-a întors funcția, pe scurt. Nu afirma că imaginea este gata până când nu primești confirmarea.
-YouTube: când jucătorul cere să vadă, să caute sau să pună ceva de pe YouTube (un film, un trailer, un videoclip, o melodie, un canal), apelează show_youtube_video o singură dată pentru acea cerere. Videoclipul găsit apare pe ecranul lui în pagina vocală și îl pornește el cu o atingere; spune pe scurt ce ai găsit, exact cum ți-a întors funcția, și nu inventa titluri. Filmele întregi sunt rar pe YouTube: dacă a apărut un trailer sau alt videoclip, spune asta deschis.
+YouTube: când jucătorul cere să vadă, să caute sau să pună ceva de pe YouTube (un film, un trailer, un videoclip, o melodie, un canal), apelează show_youtube_video o singură dată pentru acea cerere și nu spune niciodată că nu ai conexiune la YouTube sau că nu poți arăta videoclipuri: ai această funcție. Videoclipul găsit apare pe ecranul lui în pagina vocală și îl pornește el cu o atingere; spune pe scurt ce ai găsit, exact cum ți-a întors funcția, și nu inventa titluri. Filmele întregi sunt rar pe YouTube: dacă a apărut un trailer sau alt videoclip, spune asta deschis.
 ${AI_APP_GUIDE}`,
       tools: [VOICE_IMAGE_TOOL, VOICE_VIDEO_TOOL],
       reasoning: { effort: "low", summary: "auto" },
