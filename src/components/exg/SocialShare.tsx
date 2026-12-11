@@ -42,7 +42,7 @@ export function SharedPostTile({ url, video, author, avatar, story }: { url: str
       {url && (video
         ? <video src={`${url}#t=0.1`} muted playsInline preload="metadata" tabIndex={-1} />
         : <img src={url} alt="" loading="lazy" draggable={false} />)}
-      <span className="chat-share-author">{avatar}<b>{author}</b></span>
+      <span className="chat-share-author"><span className="chat-share-avatar">{avatar}</span><b>{author}</b></span>
       {video && <Play className="chat-share-play" fill="currentColor" aria-hidden="true" />}
       <span className="chat-share-kind" aria-hidden="true">{story ? <CircleDashed size={20} /> : <svg viewBox="0 0 24 24" width="22" height="22"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5" fill="currentColor" /><path d="M10 8.2v7.6l6-3.8Z" fill="var(--background)" /></svg>}</span>
     </span>

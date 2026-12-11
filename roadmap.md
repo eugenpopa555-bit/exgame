@@ -1,3 +1,6 @@
+# Shared video author appearance (Dec 11)
+- [x] Original author’s round profile photo and name over the shared video, no separate box; shared private/clan component checked in an isolated 430×682 browser render. Two existing sharing tests pass. No real conversation or phone checked.
+
 # Hold a finger → EX AI explains (Dec 11)
 - [x] Holding a game in Jocuri or a button in the Home menu plays the EX AI intro (head, then wordmark to the right) and opens a chat showing the held picture and an app-written explanation in RO/RU for all 12 games and 8 menu buttons. Four rule tests pass; phone-sized signed-in check with a temporary player covered a game, a menu button, reuse of the same chat and that a normal tap still opens the game, with no page errors.
 - [ ] Not built: holding inside a running game (touches there are the game's controls). Not checked: a real phone's long-press feel and vibration.

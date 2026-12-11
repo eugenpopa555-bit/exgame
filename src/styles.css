@@ -1035,9 +1035,11 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 .chat-media-ring circle.arc { stroke:#fff; stroke-linecap:round; transition:stroke-dashoffset .3s; }
 
 .chat-share-tile { position:relative; display:block; width:min(40vw,172px); aspect-ratio:9/16; overflow:hidden; border-radius:18px; background:var(--muted); color:#fff; }
-.chat-share-tile img, .chat-share-tile video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; }
+.chat-share-tile > img, .chat-share-tile > video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; }
 .chat-share-tile::before { content:""; position:absolute; inset:0 0 auto; height:72px; z-index:1; background:linear-gradient(rgb(0 0 0 / .55), transparent); }
 .chat-share-author { position:absolute; z-index:2; top:10px; left:10px; right:10px; display:flex; align-items:center; gap:8px; font-size:14px; text-shadow:0 1px 3px rgb(0 0 0 / .7); }
+.chat-share-avatar { display:block; width:28px; height:28px; flex-shrink:0; border-radius:50%; overflow:hidden; }
+.chat-share-avatar > img, .chat-share-avatar > span { display:flex; align-items:center; justify-content:center; position:static; width:100%; height:100%; border:0; border-radius:50%; object-fit:cover; }
 .chat-share-author b { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .chat-share-play { position:absolute; z-index:2; inset:0; margin:auto; width:38px; height:38px; filter:drop-shadow(0 1px 4px rgb(0 0 0 / .6)); }
 .chat-share-kind { position:absolute; z-index:2; left:10px; bottom:10px; filter:drop-shadow(0 1px 3px rgb(0 0 0 / .6)); }
