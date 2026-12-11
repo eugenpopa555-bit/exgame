@@ -40,6 +40,14 @@ export const GAME_CATALOG = [
     detailRu: '15 000 очков → 210 💎 · 1 попытка в день',
   },
   {
+    id: 'ex-swing',
+    to: '/gaming/ex-swing',
+    titleRo: 'EX DRAGON SWING',
+    titleRu: 'EX DRAGON SWING',
+    detailRo: '15.000 de puncte → 210 💎 · 1 încercare pe zi',
+    detailRu: '15 000 очков → 210 💎 · 1 попытка в день',
+  },
+  {
     id: 'piano-tiles',
     to: '/gaming/piano-tiles',
     titleRo: 'EX PIANO TILES',

@@ -19,6 +19,7 @@ import { WheelWinners } from '@/components/exg/WheelWinners';
 import runnerCover from '@/assets/ex-runner-cover.webp.asset.json';
 import jumpCover from '@/assets/ex-jump-cover.webp.asset.json';
 import dashCover from '@/assets/ex-dash-cover.webp.asset.json';
+import swingCover from '@/assets/ex-swing-cover.webp.asset.json';
 import draughtsCover from '@/assets/draughts-cover.png.asset.json';
 
 export const Route = createFileRoute('/gaming/')({
@@ -49,6 +50,7 @@ function GamingCatalog() {
     'ex-runner': { src: runnerCover.url, ro: 'EX Runner: dragon violet care sare peste cristale', ru: 'EX Runner: фиолетовый дракон прыгает через кристаллы' },
     'ex-jump': { src: jumpCover.url, ro: 'EX Flame Jump: foculeț cu mâini și picioare care sare din treaptă în treaptă', ru: 'EX Flame Jump: огонёк с ручками и ножками прыгает по ступенькам' },
     'ex-dash': { src: dashCover.url, ro: 'EX Penguin Dash: pinguin cu fular violet care aleargă pe pârtie printre diamante și oameni de zăpadă', ru: 'EX Penguin Dash: пингвин в фиолетовом шарфе бежит по трассе среди алмазов и снеговиков' },
+    'ex-swing': { src: swingCover.url, ro: 'EX Dragon Swing: dragon violet care se leagănă pe o frânghie de lumină printre cristale și diamante', ru: 'EX Dragon Swing: фиолетовый дракон качается на световой верёвке среди кристаллов и алмазов' },
     'piano-tiles': { src: pianoCover.url, ro: 'Clape de pian, patru coloane și trei coroane', ru: 'Клавиши пианино, четыре дорожки и три короны' },
     'last-zone': { src: lastZoneCover.url, ro: 'EX Last Zone: portal luminos și arenă Battle Royale 3D', ru: 'EX Last Zone: сияющий портал и 3D-арена королевской битвы' },
     'combat-3d': { src: combatCover.url, ro: 'EX COMBAT 3D: soldat animat în arena de antrenament', ru: 'EX COMBAT 3D: боец на тренировочной арене' },

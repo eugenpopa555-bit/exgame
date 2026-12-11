@@ -45,6 +45,7 @@ import { Route as GamingDiamondRacingRouteImport } from './routes/gaming.diamond
 import { Route as GamingExDashRouteImport } from './routes/gaming.ex-dash'
 import { Route as GamingExJumpRouteImport } from './routes/gaming.ex-jump'
 import { Route as GamingExRunnerRouteImport } from './routes/gaming.ex-runner'
+import { Route as GamingExSwingRouteImport } from './routes/gaming.ex-swing'
 import { Route as GamingLastZoneRouteImport } from './routes/gaming.last-zone'
 import { Route as GamingPianoTilesRouteImport } from './routes/gaming.piano-tiles'
 import { Route as GamingRetakesIoRouteImport } from './routes/gaming.retakes-io'
@@ -254,6 +255,11 @@ const GamingExRunnerRoute = GamingExRunnerRouteImport.update({
   path: '/gaming/ex-runner',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GamingExSwingRoute = GamingExSwingRouteImport.update({
+  id: '/gaming/ex-swing',
+  path: '/gaming/ex-swing',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GamingLastZoneRoute = GamingLastZoneRouteImport.update({
   id: '/gaming/last-zone',
   path: '/gaming/last-zone',
@@ -431,6 +437,7 @@ export interface FileRoutesByFullPath {
   '/gaming/ex-dash': typeof GamingExDashRoute
   '/gaming/ex-jump': typeof GamingExJumpRoute
   '/gaming/ex-runner': typeof GamingExRunnerRoute
+  '/gaming/ex-swing': typeof GamingExSwingRoute
   '/gaming/last-zone': typeof GamingLastZoneRoute
   '/gaming/piano-tiles': typeof GamingPianoTilesRoute
   '/gaming/retakes-io': typeof GamingRetakesIoRoute
@@ -494,6 +501,7 @@ export interface FileRoutesByTo {
   '/gaming/ex-dash': typeof GamingExDashRoute
   '/gaming/ex-jump': typeof GamingExJumpRoute
   '/gaming/ex-runner': typeof GamingExRunnerRoute
+  '/gaming/ex-swing': typeof GamingExSwingRoute
   '/gaming/last-zone': typeof GamingLastZoneRoute
   '/gaming/piano-tiles': typeof GamingPianoTilesRoute
   '/gaming/retakes-io': typeof GamingRetakesIoRoute
@@ -560,6 +568,7 @@ export interface FileRoutesById {
   '/gaming/ex-dash': typeof GamingExDashRoute
   '/gaming/ex-jump': typeof GamingExJumpRoute
   '/gaming/ex-runner': typeof GamingExRunnerRoute
+  '/gaming/ex-swing': typeof GamingExSwingRoute
   '/gaming/last-zone': typeof GamingLastZoneRoute
   '/gaming/piano-tiles': typeof GamingPianoTilesRoute
   '/gaming/retakes-io': typeof GamingRetakesIoRoute
@@ -627,6 +636,7 @@ export interface FileRouteTypes {
     | '/gaming/ex-dash'
     | '/gaming/ex-jump'
     | '/gaming/ex-runner'
+    | '/gaming/ex-swing'
     | '/gaming/last-zone'
     | '/gaming/piano-tiles'
     | '/gaming/retakes-io'
@@ -690,6 +700,7 @@ export interface FileRouteTypes {
     | '/gaming/ex-dash'
     | '/gaming/ex-jump'
     | '/gaming/ex-runner'
+    | '/gaming/ex-swing'
     | '/gaming/last-zone'
     | '/gaming/piano-tiles'
     | '/gaming/retakes-io'
@@ -755,6 +766,7 @@ export interface FileRouteTypes {
     | '/gaming/ex-dash'
     | '/gaming/ex-jump'
     | '/gaming/ex-runner'
+    | '/gaming/ex-swing'
     | '/gaming/last-zone'
     | '/gaming/piano-tiles'
     | '/gaming/retakes-io'
@@ -820,6 +832,7 @@ export interface RootRouteChildren {
   GamingExDashRoute: typeof GamingExDashRoute
   GamingExJumpRoute: typeof GamingExJumpRoute
   GamingExRunnerRoute: typeof GamingExRunnerRoute
+  GamingExSwingRoute: typeof GamingExSwingRoute
   GamingLastZoneRoute: typeof GamingLastZoneRoute
   GamingPianoTilesRoute: typeof GamingPianoTilesRoute
   GamingRetakesIoRoute: typeof GamingRetakesIoRoute
@@ -1100,6 +1113,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GamingExRunnerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/gaming/ex-swing': {
+      id: '/gaming/ex-swing'
+      path: '/gaming/ex-swing'
+      fullPath: '/gaming/ex-swing'
+      preLoaderRoute: typeof GamingExSwingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/gaming/last-zone': {
       id: '/gaming/last-zone'
       path: '/gaming/last-zone'
@@ -1355,6 +1375,7 @@ const rootRouteChildren: RootRouteChildren = {
   GamingExDashRoute: GamingExDashRoute,
   GamingExJumpRoute: GamingExJumpRoute,
   GamingExRunnerRoute: GamingExRunnerRoute,
+  GamingExSwingRoute: GamingExSwingRoute,
   GamingLastZoneRoute: GamingLastZoneRoute,
   GamingPianoTilesRoute: GamingPianoTilesRoute,
   GamingRetakesIoRoute: GamingRetakesIoRoute,
