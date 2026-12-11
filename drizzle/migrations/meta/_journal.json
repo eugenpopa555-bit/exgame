@@ -1037,6 +1037,13 @@
       "when": 1796950609578,
       "tag": "0147_ex_puzzle_game",
       "breakpoints": true
+    },
+    {
+      "idx": 148,
+      "version": "7",
+      "when": 1796951955387,
+      "tag": "0148_ex_puzzle_picture_clocks",
+      "breakpoints": true
     }
   ]
 }

@@ -23,7 +23,23 @@ import p20 from '@/assets/puzzle/puzzle-autumn.webp.asset.json';
 import p21 from '@/assets/puzzle/puzzle-angel.webp.asset.json';
 import p22 from '@/assets/puzzle/puzzle-india.webp.asset.json';
 import p23 from '@/assets/puzzle/puzzle-android.webp.asset.json';
-export const PUZZLE_PICTURES: readonly string[] = [p0.url, p1.url, p2.url, p3.url, p4.url, p5.url, p6.url, p7.url, p8.url, p9.url, p10.url, p11.url, p12.url, p13.url, p14.url, p15.url, p16.url, p17.url, p18.url, p19.url, p20.url, p21.url, p22.url, p23.url];
+import p24 from '@/assets/puzzle/puzzle-bmw-blue.webp.asset.json';
+import p25 from '@/assets/puzzle/puzzle-bmw-night.webp.asset.json';
+import p26 from '@/assets/puzzle/puzzle-mercedes-silver.webp.asset.json';
+import p27 from '@/assets/puzzle/puzzle-mercedes-g.webp.asset.json';
+import p28 from '@/assets/puzzle/puzzle-supercar-red.webp.asset.json';
+import p29 from '@/assets/puzzle/puzzle-drift-orange.webp.asset.json';
+import p30 from '@/assets/puzzle/puzzle-classic-cabrio.webp.asset.json';
+import p31 from '@/assets/puzzle/puzzle-offroad-jungle.webp.asset.json';
+import p32 from '@/assets/puzzle/puzzle-superbike.webp.asset.json';
+import p33 from '@/assets/puzzle/puzzle-forest-autumn.webp.asset.json';
+import p34 from '@/assets/puzzle/puzzle-forest-lake.webp.asset.json';
+import p35 from '@/assets/puzzle/puzzle-waterfall.webp.asset.json';
+import p36 from '@/assets/puzzle/puzzle-winter-deer.webp.asset.json';
+import p37 from '@/assets/puzzle/puzzle-wolf.webp.asset.json';
+import p38 from '@/assets/puzzle/puzzle-tiger.webp.asset.json';
+import p39 from '@/assets/puzzle/puzzle-city-night.webp.asset.json';
+export const PUZZLE_PICTURES: readonly string[] = [p0.url, p1.url, p2.url, p3.url, p4.url, p5.url, p6.url, p7.url, p8.url, p9.url, p10.url, p11.url, p12.url, p13.url, p14.url, p15.url, p16.url, p17.url, p18.url, p19.url, p20.url, p21.url, p22.url, p23.url, p24.url, p25.url, p26.url, p27.url, p28.url, p29.url, p30.url, p31.url, p32.url, p33.url, p34.url, p35.url, p36.url, p37.url, p38.url, p39.url];
 
 const KEY = 'exg:puzzle-queue';
 function readQueue(): number[] {

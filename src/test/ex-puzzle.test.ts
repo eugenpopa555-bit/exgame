@@ -1,16 +1,18 @@
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { PUZZLE_GOAL, PUZZLE_LEVELS, PUZZLE_POINTS, PUZZLE_PRIZE, PUZZLE_TIME_MS, createPuzzle, movePuzzle, puzzlePlaced, puzzleSolved, replayPuzzle, validPuzzleEvents, type PuzzleEvent } from '@/game/puzzle/sim';
+import { PUZZLE_GOAL, PUZZLE_LEVELS, PUZZLE_POINTS, PUZZLE_PRIZE, PUZZLE_TOTAL_MS, createPuzzle, movePuzzle, puzzleNeighbours, puzzleNext, puzzlePlaced, puzzleSolved, puzzleTimeMs, replayPuzzle, validPuzzleEvents, type PuzzleEvent } from '@/game/puzzle/sim';
 
-/** Puts every piece in its slot from the first to the last, turning it when it lies upside down. */
+/** Walks every piece to its slot, first along its row and then up its column, one neighbour at a time, and turns it when it lies upside down. */
 function solve(seed: number, pictures: number = PUZZLE_LEVELS.length) {
   const s = createPuzzle(seed), events: PuzzleEvent[] = [];
-  const go = (a: number, b: number) => { events.push([a, b]); movePuzzle(s, a, b); };
+  const go = (a: number, b: number) => { events.push([a, b]); movePuzzle(s, a, b); if (events.length > 5000) throw new Error('solver is stuck'); };
   while (!s.won && s.level < pictures) {
     const level = s.level;
     for (let i = 0; i < s.piece.length && s.level === level; i++) {
-      if (s.piece[i] !== i) go(i, s.piece.indexOf(i));
+      let j = s.piece.indexOf(i);
+      while (s.level === level && j % s.cols !== i % s.cols) { const n = j % s.cols > i % s.cols ? j - 1 : j + 1; go(j, n); j = n; }
+      while (s.level === level && j !== i) { go(j, j - s.cols); j -= s.cols; }
       if (s.level === level && s.flip[i]) go(i, i);
     }
   }
@@ -18,11 +20,15 @@ function solve(seed: number, pictures: number = PUZZLE_LEVELS.length) {
 }
 
 describe('EX PUZZLE rules', () => {
-  it('pays 110 diamonds for all 10 pictures, 1,000 points each, inside 15 minutes', () => {
-    expect(PUZZLE_PRIZE).toBe(110); expect(PUZZLE_GOAL).toBe(10_000); expect(PUZZLE_LEVELS.length * PUZZLE_POINTS).toBe(PUZZLE_GOAL); expect(PUZZLE_TIME_MS).toBe(900_000);
+  it('pays 110 diamonds for all 10 pictures, 1,000 points each', () => {
+    expect(PUZZLE_PRIZE).toBe(110); expect(PUZZLE_GOAL).toBe(10_000); expect(PUZZLE_LEVELS.length * PUZZLE_POINTS).toBe(PUZZLE_GOAL);
   });
-  it('pictures grow from 12 to 48 pieces and no piece starts in its place', () => {
-    expect(PUZZLE_LEVELS[0].cols * PUZZLE_LEVELS[0].rows).toBe(12); expect(PUZZLE_LEVELS[9].cols * PUZZLE_LEVELS[9].rows).toBe(48);
+  it('every picture has its own time, from 45 seconds to 5 minutes, 23.5 minutes together', () => {
+    expect(puzzleTimeMs(0)).toBe(45_000); expect(puzzleTimeMs(9)).toBe(300_000); expect(PUZZLE_TOTAL_MS).toBe(1_410_000);
+    for (let i = 1; i < PUZZLE_LEVELS.length; i++) expect(puzzleTimeMs(i)).toBeGreaterThan(puzzleTimeMs(i - 1));
+  });
+  it('pictures grow from 9 to 30 pieces and no piece starts in its place', () => {
+    expect(PUZZLE_LEVELS[0].cols * PUZZLE_LEVELS[0].rows).toBe(9); expect(PUZZLE_LEVELS[9].cols * PUZZLE_LEVELS[9].rows).toBe(30);
     for (let seed = 1; seed < 60; seed++) for (let pics = 0; pics < 10; pics += 3) {
       const { s } = solve(seed, pics);
       expect(s.level).toBe(pics); expect(puzzlePlaced(s)).toBe(0);
@@ -44,19 +50,24 @@ describe('EX PUZZLE rules', () => {
     const { s, events } = solve(9, 9);
     expect(s.score).toBe(9000); expect(replayPuzzle(9, events).won).toBe(false);
   });
-  it('a piece in its place is locked, and a piece lying upside down in its place is not', () => {
-    const s = createPuzzle(3);
-    movePuzzle(s, 0, s.piece.indexOf(0));
-    expect(puzzleSolved(s, 0)).toBe(true); expect(s.hit).toBe(2);
-    const before = [...s.piece];
-    movePuzzle(s, 0, 5); expect(s.piece).toEqual(before); expect(s.hit).toBe(0);
+  it('a piece moves only into the slot next to it, never across the board or around a row end', () => {
+    const s = createPuzzle(3), before = [...s.piece];
+    for (const [a, b] of [[0, 2], [0, 4], [0, 8], [2, 3], [5, 6], [1, 7]] as const) {
+      expect(puzzleNeighbours(s, a, b)).toBe(false);
+      movePuzzle(s, a, b); expect(s.piece).toEqual(before); expect(s.hit).toBe(0); expect(s.moves).toBe(0);
+    }
+    movePuzzle(s, 0, 1); expect(s.piece[0]).toBe(before[1]); expect(s.piece[1]).toBe(before[0]); expect(s.moves).toBe(1);
+    movePuzzle(s, 4, 7); expect(s.piece[4]).toBe(before[7]); expect(s.moves).toBe(2);
+    expect(puzzleNext(s, 0, 0)).toBe(-1); expect(puzzleNext(s, 0, 3)).toBe(-1); expect(puzzleNext(s, 2, 1)).toBe(-1); expect(puzzleNext(s, 8, 2)).toBe(-1);
+    expect(puzzleNext(s, 4, 0)).toBe(1); expect(puzzleNext(s, 4, 1)).toBe(5); expect(puzzleNext(s, 4, 2)).toBe(7); expect(puzzleNext(s, 4, 3)).toBe(3);
+  });
+  it('a piece lying upside down in its place does not count until it is turned', () => {
     const { s: t } = solve(3, 1);
     expect(t.canFlip).toBe(true);
-    const from = t.flip.indexOf(true), home = t.piece[from] ?? -1;
-    expect(from).toBeGreaterThanOrEqual(0);
-    if (home !== from) movePuzzle(t, from, home);
-    expect(t.piece[home]).toBe(home); expect(puzzleSolved(t, home)).toBe(false);
-    movePuzzle(t, home, home); expect(puzzleSolved(t, home)).toBe(true);
+    const home = t.flip.indexOf(true); expect(home).toBeGreaterThanOrEqual(0);
+    const upright = t.piece[home] === home;
+    expect(puzzleSolved(t, home)).toBe(false);
+    movePuzzle(t, home, home); expect(t.flip[home]).toBe(false); expect(puzzleSolved(t, home)).toBe(upright);
   });
   it('the first picture has no upside-down pieces and turning does nothing there', () => {
     const s = createPuzzle(11);
@@ -64,8 +75,8 @@ describe('EX PUZZLE rules', () => {
     movePuzzle(s, 2, 2); expect(s.moves).toBe(0); expect(s.flip[2]).toBe(false);
   });
   it('rejects moves that are fractional, outside the board or malformed', () => {
-    expect(validPuzzleEvents([[0, 5], [47, 47]])).toBe(true);
-    expect(validPuzzleEvents([[0, 48]])).toBe(false);
+    expect(validPuzzleEvents([[0, 5], [29, 29]])).toBe(true);
+    expect(validPuzzleEvents([[0, 30]])).toBe(false);
     expect(validPuzzleEvents([[1.5, 2]])).toBe(false);
     expect(validPuzzleEvents([[-1, 2]])).toBe(false);
     expect(validPuzzleEvents([[1, 2, 3]])).toBe(false);
@@ -73,7 +84,7 @@ describe('EX PUZZLE rules', () => {
   });
 });
 
-describe('EX DRAGON PUZZLE attempts and prize', () => {
+describe('EX PUZZLE attempts and prize', () => {
   const db = new PGlite();
   const a = '11111111-1111-4111-8111-111111111111', b = '22222222-2222-4222-8222-222222222222';
   const sql = readFileSync('drizzle/migrations/0147_ex_puzzle_game.sql', 'utf8');
@@ -91,6 +102,8 @@ describe('EX DRAGON PUZZLE attempts and prize', () => {
       CREATE FUNCTION game_has_real_prizes(_game text) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER AS $$ SELECT coalesce((SELECT reward_mode='real' FROM public.game_schedules WHERE game=_game),false) $$;
       INSERT INTO profiles VALUES('${a}','12345678','Ana',false),('${b}','87654321','Boris',false);`);
     await db.exec(sql.slice(sql.indexOf('-- puzzle:begin'), sql.indexOf('-- puzzle:end')));
+    const clocks = readFileSync('drizzle/migrations/0148_ex_puzzle_picture_clocks.sql', 'utf8');
+    await db.exec(clocks.slice(clocks.indexOf('-- puzzle2:begin'), clocks.indexOf('-- puzzle2:end')));
   }, 60_000);
   afterAll(() => db.close());
   beforeEach(async () => {
@@ -123,9 +136,9 @@ describe('EX DRAGON PUZZLE attempts and prize', () => {
     expect(await settle(a, s.id!, 10_000, 300)).toEqual({ score: 0, verified: false, prize: false, test: false });
     expect(await prizes()).toEqual([]);
   });
-  it('a run reported after the 15 minutes is not counted', async () => {
+  it('a run reported after all the picture clocks together have passed is not counted', async () => {
     const s = await start();
-    await db.exec(`UPDATE puzzle_sessions SET started_at = now() - interval '16 minutes'`);
+    await db.exec(`UPDATE puzzle_sessions SET started_at = now() - interval '25 minutes'`);
     expect(await settle(a, s.id!, 10_000, 300)).toEqual({ score: 0, verified: false, prize: false, test: false });
     expect(await prizes()).toEqual([]);
   });

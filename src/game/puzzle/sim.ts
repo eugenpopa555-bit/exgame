@@ -6,25 +6,27 @@
 export const PUZZLE_GOAL = 10_000;
 export const PUZZLE_PRIZE = 110;
 export const PUZZLE_POINTS = 1000;
-/** The whole run, all pictures together, has this much real time. */
-export const PUZZLE_TIME_MS = 15 * 60 * 1000;
 export const PUZZLE_MAX_EVENTS = 8000;
-/** Columns, rows and the percentage of pieces dealt upside down for each picture. */
+/** Columns, rows, the percentage of pieces dealt upside down and the seconds allowed for each picture. */
 export const PUZZLE_LEVELS = [
-  { cols: 3, rows: 4, flip: 0 }, { cols: 3, rows: 4, flip: 34 }, { cols: 4, rows: 5, flip: 0 }, { cols: 4, rows: 5, flip: 30 }, { cols: 4, rows: 6, flip: 30 },
-  { cols: 5, rows: 6, flip: 0 }, { cols: 5, rows: 6, flip: 30 }, { cols: 5, rows: 7, flip: 30 }, { cols: 6, rows: 7, flip: 30 }, { cols: 6, rows: 8, flip: 35 },
+  { cols: 3, rows: 3, flip: 0, time: 45 }, { cols: 3, rows: 3, flip: 34, time: 60 }, { cols: 3, rows: 4, flip: 0, time: 75 }, { cols: 3, rows: 4, flip: 30, time: 90 }, { cols: 4, rows: 4, flip: 0, time: 120 },
+  { cols: 4, rows: 4, flip: 30, time: 135 }, { cols: 4, rows: 5, flip: 0, time: 165 }, { cols: 4, rows: 5, flip: 30, time: 180 }, { cols: 5, rows: 5, flip: 30, time: 240 }, { cols: 5, rows: 6, flip: 30, time: 300 },
 ] as const;
-export const PUZZLE_MAX_SLOTS = 48;
+/** Time for one picture; the clock of a picture starts when it is dealt and unused time is not carried over. */
+export const puzzleTimeMs = (level: number) => (PUZZLE_LEVELS[level]?.time ?? 0) * 1000;
+/** All picture clocks together: the server allows the whole run this much real time (plus a short grace). */
+export const PUZZLE_TOTAL_MS = PUZZLE_LEVELS.reduce((sum, l) => sum + l.time, 0) * 1000;
+export const PUZZLE_MAX_SLOTS = 30;
 
 export type PuzzleState = {
   rng: number; level: number; cols: number; rows: number; canFlip: boolean;
   /** piece[slot] is the piece lying in that slot; flip[slot] tells whether it lies upside down. */
   piece: number[]; flip: boolean[];
   moves: number; score: number; won: boolean;
-  /** What the last move did: 0 nothing, 1 moved, 2 a piece locked into place, 3 the picture is complete. */
+  /** What the last move did: 0 nothing, 1 moved, 2 a piece reached its place, 3 the picture is complete. */
   hit: 0 | 1 | 2 | 3;
 };
-/** [slot, slot]: two different slots swap their pieces, the same slot twice turns its piece around. */
+/** [slot, slot]: two slots that touch (left, right, above, below) swap their pieces, the same slot twice turns its piece around. */
 export type PuzzleEvent = [number, number];
 
 function rand(s: PuzzleState): number {
@@ -62,13 +64,28 @@ export function createPuzzle(seed: number): PuzzleState {
   return s;
 }
 
-/** Applies one move. Moves on locked pieces, outside the board or after the end do nothing. */
+/** True when two slots touch by a side. */
+export function puzzleNeighbours(s: PuzzleState, a: number, b: number) {
+  const d = a > b ? a - b : b - a;
+  return d === s.cols || (d === 1 && Math.floor(a / s.cols) === Math.floor(b / s.cols));
+}
+/** The slot next to this one in a direction (0 up, 1 right, 2 down, 3 left), or -1 at the edge. */
+export function puzzleNext(s: PuzzleState, slot: number, dir: 0 | 1 | 2 | 3) {
+  const c = slot % s.cols, r = Math.floor(slot / s.cols);
+  if (dir === 0) return r > 0 ? slot - s.cols : -1;
+  if (dir === 2) return r < s.rows - 1 ? slot + s.cols : -1;
+  if (dir === 1) return c < s.cols - 1 ? slot + 1 : -1;
+  return c > 0 ? slot - 1 : -1;
+}
+
+/** Applies one move. A piece moves only into a slot that touches its own; anything else, or a move after the end, does nothing. */
 export function movePuzzle(s: PuzzleState, a: number, b: number) {
   s.hit = 0;
   const n = s.piece.length;
-  if (s.won || !(a >= 0 && a < n && b >= 0 && b < n) || puzzleSolved(s, a) || puzzleSolved(s, b)) return;
+  if (s.won || !(a >= 0 && a < n && b >= 0 && b < n)) return;
   if (a === b) { if (!s.canFlip) return; s.flip[a] = !s.flip[a]; }
-  else swap(s, a, b);
+  else if (puzzleNeighbours(s, a, b)) swap(s, a, b);
+  else return;
   s.moves++;
   s.hit = puzzleSolved(s, a) || puzzleSolved(s, b) ? 2 : 1;
   if (puzzlePlaced(s) < n) return;

@@ -52,8 +52,8 @@ export const GAME_CATALOG = [
     to: '/gaming/ex-puzzle',
     titleRo: 'EX PUZZLE',
     titleRu: 'EX PUZZLE',
-    detailRo: '10 poze în 15 minute → 110 💎 · 1 încercare pe zi',
-    detailRu: '10 картинок за 15 минут → 110 💎 · 1 попытка в день',
+    detailRo: '10 poze cu timp → 110 💎 · 1 încercare pe zi',
+    detailRu: '10 картинок на время → 110 💎 · 1 попытка в день',
   },
   {
     id: 'piano-tiles',
