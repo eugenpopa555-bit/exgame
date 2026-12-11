@@ -16,11 +16,11 @@ describe('EX Search', () => {
       { title: 'Same page', url: 'https://www.example.com/a' },
       { title: 'Not safe', url: 'http://example.com/b' },
       { title: 'Script', url: 'javascript:alert(1)' },
-      { url: 'https://site.org/page' },
+      { url: 'https://site.org/page', snippet: '#### Game | | --- | Garena' },
     ]);
     expect(list).toEqual([
       { title: 'Free Fire & friends', url: 'https://www.example.com/a', host: 'example.com', snippet: 'Free Fire', date: '2026-12-01' },
-      { title: 'site.org', url: 'https://site.org/page', host: 'site.org', snippet: '', date: '' },
+      { title: 'site.org', url: 'https://site.org/page', host: 'site.org', snippet: 'Game Garena', date: '' },
     ]);
   });
 

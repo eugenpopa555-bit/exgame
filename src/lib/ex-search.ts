@@ -22,7 +22,7 @@ export function webResults(list: unknown, max = 12): WebResult[] {
     let host = '';
     try { host = new URL(url).hostname.replace(/^www\./, ''); } catch { continue; }
     const date = typeof row['date'] === 'string' && /^\d{4}-\d{2}-\d{2}/.test(row['date']) ? row['date'].slice(0, 10) : '';
-    results.push({ url, host, title: clean(row['title'], 140) || host, snippet: clean(row['snippet'], 320), date });
+    results.push({ url, host, title: clean(row['title'], 140) || host, snippet: clean(typeof row['snippet'] === 'string' ? row['snippet'].replace(/[|#*`]+|-{3,}|\[\.{3}\]/g, ' ') : '', 320), date });
     if (results.length >= max) break;
   }
   return results;
