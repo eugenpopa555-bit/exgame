@@ -15,6 +15,7 @@ import { prepareImage, uploadImage, useSignedUrl } from '@/lib/storage';
 import { useChatViewport } from '@/components/exg/ChatComposer';
 import { aiActions, aiFilms, aiPoster, aiPosterLookup, type AiFilm, aiPlatform, aiShownBody, aiVideos, AI_FALLBACK_IDEAS, AI_ATTACH_MAX, AI_BUCKET, AI_ERRORS, AI_FILE_MAX, AI_TEXT_MAX, fileType, parseAttachments, readEvents, type AiAttachment, type AiMessage, type AiThread } from '@/lib/ex-ai';
 import { AiThreadMenu } from './AiThreadMenu';
+import { AiCopyButton } from './AiCopyButton';
 import { visibleAiThreads } from '@/lib/ex-ai';
 import { aiIdeaBrand, aiIdeaCards, aiIdeaSets, aiInterests, aiPhoneName } from '@/lib/ex-ai-ideas';
 import face from '@/assets/ex-ai-logo.webp.asset.json';
@@ -376,7 +377,7 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
           {message.attachments.some((f) => f.kind === 'image') && <div className="exai-images">{message.attachments.filter((f) => f.kind === 'image').map((file) => <AiImage key={file.path} file={file} onOpen={setViewer} label={ru ? 'Открыть изображение' : 'Deschide imaginea'} />)}</div>}
           {message.attachments.filter((f) => f.kind === 'file').map((file) => <span key={file.path} className="exai-file"><FileText />{file.name}</span>)}
           {message.body && <MessageContent>{message.role === 'assistant' ? <MessageResponse components={AI_MARKDOWN}>{aiShownBody(message.body)}</MessageResponse> : <span className="whitespace-pre-wrap break-words">{message.body}</span>}</MessageContent>}
-          {message.role === 'assistant' && !(busy && message === messages.at(-1)) && <><AiFilms body={message.body} /><AiVideos body={message.body} ru={ru} /><AiShortcuts body={message.body} ru={ru} /></>}
+          {message.role === 'assistant' && !(busy && message === messages.at(-1)) && <><AiFilms body={message.body} /><AiVideos body={message.body} ru={ru} /><AiShortcuts body={message.body} ru={ru} />{message.body.trim() && <AiCopyButton body={message.body} ru={ru} />}</>}
         </Message>)}
         {status === 'submitted' && <Message from="assistant"><Shimmer className="exai-thinking">{ru ? 'Думаю…' : 'Mă gândesc…'}</Shimmer></Message>}
         {searching && !drawing && <Message from="assistant"><Shimmer className="exai-thinking">{ru ? 'Ищу в интернете…' : 'Caut pe internet…'}</Shimmer></Message>}

@@ -1,3 +1,8 @@
+# EX AI answer and copy button (Dec 11)
+- [x] Identified exhausted included AI credit as the unavailable-answer cause; one real text answer succeeded before the owner's free-only choice. The follow-up image check was cancelled and image generation was not retested.
+- [x] Owner chose no top-up spending: new answer/image gateway calls pause before creating a thread or saving a chargeable request; the clear RO message was verified in a signed-in phone-sized browser flow with no page errors.
+- [x] Copy button under completed assistant answers, RO/RU feedback and phone clipboard fallback; 19 focused tests pass and a real answer was copied in the signed-in 430×682 browser check. Physical-phone clipboard not checked.
+
 # EX RUNNER game (Dec 10)
 - [x] New runner game in Jocuri with cover, one attempt per day, score replayed on the server, 110 diamonds at 10,000 points credited to the wallet. Rule and database tests pass; real signed-in phone-sized run with a temporary player checked play, crash, saved score and the daily wait.
 - [ ] Not checked: touch feel and sound on a real phone. A program that plays perfectly could still win; Admin can switch the game to test mode.

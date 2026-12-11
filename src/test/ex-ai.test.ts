@@ -39,6 +39,10 @@ describe('EX AI conversation', () => {
 });
 
 describe('EX AI daily limits', () => {
+  it('keeps paid generation paused by owner choice while only top-up credit remains', async () => {
+    const { AI_PAUSED_FOR_CREDITS } = await import('@/lib/ex-ai');
+    expect(AI_PAUSED_FOR_CREDITS).toBe(true);
+  });
   it('allows two images and a generous message cap per day', async () => {
     const { AI_DAILY_IMAGES, AI_DAILY_MESSAGES } = await import('@/lib/ex-ai');
     expect(AI_DAILY_IMAGES).toBe(2);

@@ -6,6 +6,8 @@ export const AI_FILE_MAX = 8 * 1024 * 1024;
 /** Daily caps per player; the owner pays for every answer and image. */
 export const AI_DAILY_MESSAGES = 300;
 export const AI_DAILY_IMAGES = 2;
+/** Owner's choice on Dec 11: never spend top-up credits; pause generation while no included AI credit remains. */
+export const AI_PAUSED_FOR_CREDITS = true;
 export const AI_FILE_TYPES: Record<string, string> = { pdf: 'application/pdf', txt: 'text/plain', md: 'text/markdown', csv: 'text/csv', json: 'application/json', log: 'text/plain' };
 
 export type AiAttachment = { kind: 'image' | 'file'; path: string; name: string; mime: string; generated?: boolean; prompt?: string };
@@ -94,7 +96,7 @@ export function readEvents(buffer: string): { events: AiStreamEvent[]; rest: str
 export const AI_ERRORS: Record<AiErrorCode, [string, string]> = {
   limit: [`Ai atins limita de ${AI_DAILY_MESSAGES} de mesaje pe zi. Revino mâine.`, `Ты достиг лимита в ${AI_DAILY_MESSAGES} сообщений в день. Возвращайся завтра.`],
   image_limit: [`Ai atins limita de ${AI_DAILY_IMAGES} imagini pe zi. Încearcă din nou mâine.`, `Ты достиг лимита в ${AI_DAILY_IMAGES} изображений в день. Попробуй завтра.`],
-  credits: ['EX AI este indisponibil momentan. Încearcă mai târziu.', 'EX AI сейчас недоступен. Попробуй позже.'],
+  credits: ['EX AI este oprit temporar pentru a nu consuma credit suplimentar.', 'EX AI временно остановлен, чтобы не расходовать дополнительные кредиты.'],
   busy: ['EX AI este foarte ocupat acum. Încearcă din nou peste puțin timp.', 'EX AI сейчас очень занят. Попробуй чуть позже.'],
   refused: ['Nu pot ajuta cu această cerere.', 'Я не могу помочь с этим запросом.'],
   failed: ['Nu am putut răspunde. Încearcă din nou.', 'Не удалось ответить. Попробуй ещё раз.'],
