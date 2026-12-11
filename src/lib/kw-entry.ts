@@ -8,3 +8,8 @@ export function splitOwnFirst<T extends { from_clan_id: string }>(wars: readonly
   const others = clanId ? wars.filter((w) => w.from_clan_id !== clanId) : [...wars];
   return { own, others };
 }
+
+/** Any active clan member posts a KW request directly; no leader approval step. */
+export function newWarStatus(targeted: boolean): 'pending' | 'open' {
+  return targeted ? 'pending' : 'open';
+}

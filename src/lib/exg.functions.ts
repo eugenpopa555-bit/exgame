@@ -6,6 +6,7 @@ import { canRegisterGameClan, verifiedClanRank } from "./clan-rules";
 import { defaultAvatarPath, type AvatarChoice } from "./default-avatars";
 import { refreshGameAccount, saveGameAccount, syncGameClan } from "./clan-sync.server";
 import { seasonInput } from './season';
+import { newWarStatus } from './kw-entry';
 
 const clean = (s: unknown, max = 40) => String(s ?? "").trim().slice(0, max);
 const region = (s: unknown) => clean(s, 6).toUpperCase().replace(/[^A-Z]/g, "");
@@ -675,7 +676,7 @@ export const createWar = createServerFn({ method: "POST" })
     format: ["1v1", "2v2", "4v4", "6v6"].includes(d.format) ? d.format : "4v4",
   }))
   .handler(async ({ data, context }) => {
-    const { db, clan, leader } = await myKwClan(context.userId);
+    const { db, clan } = await myKwClan(context.userId);
     if (!clan) return { ok: false as const, error: "not_member" };
     if (data.rules.length < 3) return { ok: false as const, error: "rules" };
     if (data.toClanId === clan.id) return { ok: false as const, error: "invalid" };
@@ -687,7 +688,7 @@ export const createWar = createServerFn({ method: "POST" })
     }
     const ro = await resolveRoster(db, context.userId, data.players, Number(data.format.split("v")[0]));
     if (!ro.ok) return ro;
-    const status = !leader ? "awaiting_leader" : data.toClanId ? "pending" : "open";
+    const status = newWarStatus(!!data.toClanId);
     const { data: w, error } = await db
       .from("clan_wars")
       .insert({ from_clan_id: clan.id, to_clan_id: data.toClanId, rules: data.rules, format: data.format, status, requested_by: context.userId, roster: ro.players })
@@ -695,10 +696,6 @@ export const createWar = createServerFn({ method: "POST" })
       .single();
     if (error || !w) return { ok: false as const, error: "failed" };
     const { data: me } = await db.from("profiles").select("ff_nickname").eq("id", context.userId).single();
-    if (!leader) {
-      await db.from("notifications").insert({ user_id: clan.leader_id, type: "kw_member_request", war_id: w.id, clan_id: clan.id, actor_name: me?.ff_nickname ?? null, clan_name: clan.name });
-      return { ok: true as const, id: w.id, awaiting: true };
-    }
     if (target) await db.from("notifications").insert({ user_id: target.leader_id, type: "kw_challenge", war_id: w.id, clan_id: clan.id, actor_name: me?.ff_nickname ?? null, clan_name: clan.name });
     return { ok: true as const, id: w.id, awaiting: false };
   });

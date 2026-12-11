@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { kwPlusAction, splitOwnFirst } from '@/lib/kw-entry';
+import { kwPlusAction, newWarStatus, splitOwnFirst } from '@/lib/kw-entry';
 
 it('allows an ordinary clan member to open chat without their leader', () => {
   expect(kwPlusAction(false)).toBe('chat');
@@ -21,4 +21,9 @@ describe("open KW requests page order", () => {
     expect(own).toEqual([]);
     expect(others.map((w) => w.id)).toEqual(["a", "c", "b"].sort());
   });
+});
+
+it("publishes a member's KW request at once, without waiting for the leader", () => {
+  expect(newWarStatus(false)).toBe("open");
+  expect(newWarStatus(true)).toBe("pending");
 });

@@ -51,7 +51,7 @@ export function KwRequestPage() {
       const r = await create({ data: { toClanId: null, rules, format, players } });
       if (!r.ok) toast.error(r.error === "rules" ? t("kwRules") : errText(t, r.error));
       else {
-        toast.success(r.awaiting ? t("kwMemberSent") : t("inviteSent"));
+        toast.success(t("inviteSent"));
         void nav({ to: "/" });
       }
     } catch {
