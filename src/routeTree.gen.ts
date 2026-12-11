@@ -44,6 +44,7 @@ import { Route as GamingDameRouteImport } from './routes/gaming.dame'
 import { Route as GamingDiamondRacingRouteImport } from './routes/gaming.diamond-racing'
 import { Route as GamingExDashRouteImport } from './routes/gaming.ex-dash'
 import { Route as GamingExJumpRouteImport } from './routes/gaming.ex-jump'
+import { Route as GamingExPuzzleRouteImport } from './routes/gaming.ex-puzzle'
 import { Route as GamingExRunnerRouteImport } from './routes/gaming.ex-runner'
 import { Route as GamingExSwingRouteImport } from './routes/gaming.ex-swing'
 import { Route as GamingLastZoneRouteImport } from './routes/gaming.last-zone'
@@ -250,6 +251,11 @@ const GamingExJumpRoute = GamingExJumpRouteImport.update({
   path: '/gaming/ex-jump',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GamingExPuzzleRoute = GamingExPuzzleRouteImport.update({
+  id: '/gaming/ex-puzzle',
+  path: '/gaming/ex-puzzle',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GamingExRunnerRoute = GamingExRunnerRouteImport.update({
   id: '/gaming/ex-runner',
   path: '/gaming/ex-runner',
@@ -436,6 +442,7 @@ export interface FileRoutesByFullPath {
   '/gaming/diamond-racing': typeof GamingDiamondRacingRoute
   '/gaming/ex-dash': typeof GamingExDashRoute
   '/gaming/ex-jump': typeof GamingExJumpRoute
+  '/gaming/ex-puzzle': typeof GamingExPuzzleRoute
   '/gaming/ex-runner': typeof GamingExRunnerRoute
   '/gaming/ex-swing': typeof GamingExSwingRoute
   '/gaming/last-zone': typeof GamingLastZoneRoute
@@ -500,6 +507,7 @@ export interface FileRoutesByTo {
   '/gaming/diamond-racing': typeof GamingDiamondRacingRoute
   '/gaming/ex-dash': typeof GamingExDashRoute
   '/gaming/ex-jump': typeof GamingExJumpRoute
+  '/gaming/ex-puzzle': typeof GamingExPuzzleRoute
   '/gaming/ex-runner': typeof GamingExRunnerRoute
   '/gaming/ex-swing': typeof GamingExSwingRoute
   '/gaming/last-zone': typeof GamingLastZoneRoute
@@ -567,6 +575,7 @@ export interface FileRoutesById {
   '/gaming/diamond-racing': typeof GamingDiamondRacingRoute
   '/gaming/ex-dash': typeof GamingExDashRoute
   '/gaming/ex-jump': typeof GamingExJumpRoute
+  '/gaming/ex-puzzle': typeof GamingExPuzzleRoute
   '/gaming/ex-runner': typeof GamingExRunnerRoute
   '/gaming/ex-swing': typeof GamingExSwingRoute
   '/gaming/last-zone': typeof GamingLastZoneRoute
@@ -635,6 +644,7 @@ export interface FileRouteTypes {
     | '/gaming/diamond-racing'
     | '/gaming/ex-dash'
     | '/gaming/ex-jump'
+    | '/gaming/ex-puzzle'
     | '/gaming/ex-runner'
     | '/gaming/ex-swing'
     | '/gaming/last-zone'
@@ -699,6 +709,7 @@ export interface FileRouteTypes {
     | '/gaming/diamond-racing'
     | '/gaming/ex-dash'
     | '/gaming/ex-jump'
+    | '/gaming/ex-puzzle'
     | '/gaming/ex-runner'
     | '/gaming/ex-swing'
     | '/gaming/last-zone'
@@ -765,6 +776,7 @@ export interface FileRouteTypes {
     | '/gaming/diamond-racing'
     | '/gaming/ex-dash'
     | '/gaming/ex-jump'
+    | '/gaming/ex-puzzle'
     | '/gaming/ex-runner'
     | '/gaming/ex-swing'
     | '/gaming/last-zone'
@@ -831,6 +843,7 @@ export interface RootRouteChildren {
   GamingDiamondRacingRoute: typeof GamingDiamondRacingRoute
   GamingExDashRoute: typeof GamingExDashRoute
   GamingExJumpRoute: typeof GamingExJumpRoute
+  GamingExPuzzleRoute: typeof GamingExPuzzleRoute
   GamingExRunnerRoute: typeof GamingExRunnerRoute
   GamingExSwingRoute: typeof GamingExSwingRoute
   GamingLastZoneRoute: typeof GamingLastZoneRoute
@@ -1106,6 +1119,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GamingExJumpRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/gaming/ex-puzzle': {
+      id: '/gaming/ex-puzzle'
+      path: '/gaming/ex-puzzle'
+      fullPath: '/gaming/ex-puzzle'
+      preLoaderRoute: typeof GamingExPuzzleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/gaming/ex-runner': {
       id: '/gaming/ex-runner'
       path: '/gaming/ex-runner'
@@ -1374,6 +1394,7 @@ const rootRouteChildren: RootRouteChildren = {
   GamingDiamondRacingRoute: GamingDiamondRacingRoute,
   GamingExDashRoute: GamingExDashRoute,
   GamingExJumpRoute: GamingExJumpRoute,
+  GamingExPuzzleRoute: GamingExPuzzleRoute,
   GamingExRunnerRoute: GamingExRunnerRoute,
   GamingExSwingRoute: GamingExSwingRoute,
   GamingLastZoneRoute: GamingLastZoneRoute,

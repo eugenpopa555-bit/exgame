@@ -2607,6 +2607,51 @@ export type Database = {
           },
         ]
       }
+      puzzle_sessions: {
+        Row: {
+          finished_at: string | null
+          id: string
+          moves: number | null
+          real_prizes: boolean
+          score: number | null
+          seed: number
+          started_at: string
+          user_id: string
+          verified: boolean | null
+        }
+        ComputedFields: never
+        Insert: {
+          finished_at?: string | null
+          id?: string
+          moves?: number | null
+          real_prizes?: boolean
+          score?: number | null
+          seed: number
+          started_at?: string
+          user_id: string
+          verified?: boolean | null
+        }
+        Update: {
+          finished_at?: string | null
+          id?: string
+          moves?: number | null
+          real_prizes?: boolean
+          score?: number | null
+          seed?: number
+          started_at?: string
+          user_id?: string
+          verified?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "puzzle_sessions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       race_messages: {
         Row: {
           author_name: string | null
@@ -4528,6 +4573,7 @@ export type Database = {
           self: boolean
         }[]
       }
+      puzzle_status: { Args: Record<PropertyKey, never>; Returns: Json }
       queue_global_phone_push: {
         Args: { _event: string; _ro: string; _ru: string }
         Returns: number
@@ -4674,6 +4720,15 @@ export type Database = {
         }
         Returns: Json
       }
+      settle_puzzle: {
+        Args: {
+          _caller: string
+          _moves: number
+          _score: number
+          _session: string
+        }
+        Returns: Json
+      }
       settle_runner: {
         Args: {
           _caller: string
@@ -4772,6 +4827,7 @@ export type Database = {
       start_dash: { Args: Record<PropertyKey, never>; Returns: Json }
       start_jump: { Args: Record<PropertyKey, never>; Returns: Json }
       start_piano_attempt: { Args: Record<PropertyKey, never>; Returns: Json }
+      start_puzzle: { Args: Record<PropertyKey, never>; Returns: Json }
       start_race_room: { Args: { _room: string }; Returns: string }
       start_racing_attempt: { Args: Record<PropertyKey, never>; Returns: Json }
       start_runner: { Args: Record<PropertyKey, never>; Returns: Json }
