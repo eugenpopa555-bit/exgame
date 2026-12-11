@@ -1,0 +1,39 @@
+import { createServerFn } from '@tanstack/react-start';
+import { z } from 'zod';
+import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
+import { AI_TOPIC_IDS, aiTopicAnswer, aiTopicAsk, aiTopicMark, aiTopicName } from './ex-ai-topics';
+import { allowAction } from './rate-limit.server';
+
+/**
+ * Opens an EX AI conversation that explains the game or menu button the player held a finger on.
+ * Question and answer are fixed app text written by the server for the verified caller; no AI call is made.
+ */
+export const explainAiTopic = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .validator((value: unknown) => z.object({ topic: z.enum(AI_TOPIC_IDS), ru: z.boolean() }).parse(value))
+  .handler(async ({ data, context }): Promise<{ threadId: string } | { error: 'limit' | 'failed' }> => {
+    const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
+    const userId = context.userId;
+    const { data: profile } = await db.from('profiles').select('banned').eq('id', userId).maybeSingle();
+    if (!profile || profile.banned) return { error: 'failed' };
+    const ask = aiTopicAsk(data.topic, data.ru);
+
+    // The same explanation is reopened instead of filling the chat list with copies.
+    const { data: earlier } = await db.from('ai_messages').select('thread_id').eq('user_id', userId).eq('role', 'user').eq('body', ask).order('created_at', { ascending: false }).limit(5);
+    const ids = [...new Set((earlier ?? []).map((row) => row.thread_id))];
+    if (ids.length) {
+      const { data: open } = await db.from('ai_threads').select('id').in('id', ids).eq('user_id', userId).eq('locked', false).eq('archived', false).order('updated_at', { ascending: false }).limit(1);
+      const found = open?.[0]?.id;
+      if (found) { await db.from('ai_threads').update({ updated_at: new Date().toISOString() }).eq('id', found); return { threadId: found }; }
+    }
+
+    if (!(await allowAction(`ai-explain:${userId}`, 60, 86400))) return { error: 'limit' };
+    const { data: thread, error } = await db.from('ai_threads').insert({ user_id: userId, title: aiTopicName(data.topic, data.ru) }).select('id').single();
+    if (error || !thread) return { error: 'failed' };
+    const now = Date.now();
+    const { error: saveError } = await db.from('ai_messages').insert([
+      { thread_id: thread.id, user_id: userId, role: 'user', body: ask, attachments: [aiTopicMark(data.topic)], created_at: new Date(now).toISOString() },
+      { thread_id: thread.id, user_id: userId, role: 'assistant', body: aiTopicAnswer(data.topic, data.ru), attachments: [], created_at: new Date(now + 1000).toISOString() },
+    ]);
+    if (saveError) { await db.from('ai_threads').delete().eq('id', thread.id); return { error: 'failed' }; }
+    return { threadId: thread.id };
+  });

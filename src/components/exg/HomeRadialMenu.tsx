@@ -18,6 +18,7 @@ import sensiIcon from '@/assets/sensi-skull.png.asset.json';
 import calendarIcon from '@/assets/activity-calendar.asset.json';
 import postsIcon from '@/assets/social-entry.png.asset.json';
 import aiLogo from '@/assets/ex-ai-logo.webp.asset.json';
+import { AI_HOLD_MS, askExAi } from '@/components/exai/AiExplain';
 
 export const ACTIVITY_OPEN = 'exg:open-activity-calendar';
 
@@ -78,7 +79,9 @@ export function HomeRadialMenu() {
   const lastTouch = useRef(0);
   const frame = useRef(0);
   const tween = useRef<{ from: number; to: number; start: number; ms: number } | null>(null);
-  const drag = useRef<{ x: number; y: number; pos: number; lastY: number; lastT: number; moved: boolean; item: RadialId | null; backdrop: boolean } | null>(null);
+  const drag = useRef<{ x: number; y: number; pos: number; lastY: number; lastT: number; moved: boolean; item: RadialId | null; backdrop: boolean; held: boolean } | null>(null);
+  const holdTimer = useRef<number | null>(null);
+  const stopHold = () => { if (holdTimer.current !== null) { window.clearTimeout(holdTimer.current); holdTimer.current = null; } };
   const marks = useRef({ quarter: 0, center: 0 });
   // The launcher can be dragged anywhere; only its place on this device is remembered.
   const spotKey = `ex-radial-launcher-spot:${userId ?? ''}`;
@@ -223,7 +226,7 @@ export function HomeRadialMenu() {
     return () => { alive = false; cancelAnimationFrame(raf); window.removeEventListener('resize', measure); };
   }, [open]);
 
-  useEffect(() => () => suspendMenuSounds(), []);
+  useEffect(() => () => { suspendMenuSounds(); if (holdTimer.current !== null) window.clearTimeout(holdTimer.current); }, []);
 
   const names = useMemo(() => RADIAL_IDS.map((id) => NAMES[id][ru ? 1 : 0]), [ru]);
   if (!userId) return null;
@@ -240,12 +243,23 @@ export function HomeRadialMenu() {
     const item = target.closest<HTMLElement>('[data-radial]')?.dataset['radial'] as RadialId | undefined;
     cancelAnimationFrame(frame.current); tween.current = null;
     lastTouch.current = performance.now();
-    drag.current = { x: e.clientX, y: e.clientY, pos: pos.current, lastY: e.clientY, lastT: performance.now(), moved: false, item: item ?? null, backdrop: !item };
+    drag.current = { x: e.clientX, y: e.clientY, pos: pos.current, lastY: e.clientY, lastT: performance.now(), moved: false, item: item ?? null, backdrop: !item, held: false };
+    stopHold();
+    // Holding a finger on a button asks EX AI what it does instead of opening it.
+    if (item) holdTimer.current = window.setTimeout(() => {
+      holdTimer.current = null;
+      const d = drag.current; if (!d || d.moved || d.item !== item) return;
+      d.held = true;
+      try { navigator.vibrate?.(18); } catch { /* Vibration is optional. */ }
+      close(true);
+      askExAi(item);
+    }, AI_HOLD_MS);
     e.currentTarget.setPointerCapture(e.pointerId);
   };
   const move = (e: ReactPointerEvent<HTMLDivElement>) => {
     const d = drag.current, el = stage.current; if (!d || !el) return;
     if (!d.moved && isTap(e.clientX - d.x, e.clientY - d.y)) return;
+    stopHold();
     d.moved = true; manual.current = true;
     const slot = el.clientHeight * 0.29, now = performance.now();
     const next = d.pos - (e.clientY - d.y) / slot;
@@ -255,7 +269,8 @@ export function HomeRadialMenu() {
     draw();
   };
   const up = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const d = drag.current; drag.current = null; if (!d) return;
+    stopHold();
+    const d = drag.current; drag.current = null; if (!d || d.held) return;
     lastTouch.current = performance.now();
     if (!d.moved) { if (d.item) act(d.item); else if (e.type === 'pointerup') close(); return; }
     const stale = performance.now() - d.lastT > 90;

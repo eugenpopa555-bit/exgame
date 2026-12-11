@@ -22,6 +22,7 @@ import dashCover from '@/assets/ex-dash-cover.webp.asset.json';
 import swingCover from '@/assets/ex-swing-cover.webp.asset.json';
 import puzzleCover from '@/assets/ex-puzzle-cover.webp.asset.json';
 import draughtsCover from '@/assets/draughts-cover.png.asset.json';
+import { useAiHold } from '@/components/exai/AiExplain';
 
 export const Route = createFileRoute('/gaming/')({
   staticData: { sitemap: false },
@@ -43,6 +44,7 @@ function GamingCatalog() {
   const fetchCounts = useServerFn(getGamePlayCounts);
   const { data: counts } = useQuery({ queryKey: ['game-play-counts'], queryFn: () => fetchCounts(), enabled: !!userId, staleTime: 60_000 });
   const schedules = useGameSchedules(true);
+  const hold = useAiHold();
   const visibleGames = GAME_CATALOG.filter((game) => isGameVisible(schedules.data, game.id));
 
   const covers: Record<string, { src: string; ro: string; ru: string }> = {
@@ -76,9 +78,9 @@ function GamingCatalog() {
         ) : visibleGames.map((game, i) => {
           const cover = covers[game.id];
           const title = lang === 'ru' ? game.titleRu : game.titleRo;
-          return <Link key={game.id} to={game.to} className="game-tile" style={{ ['--i' as string]: i }} aria-label={L(`Deschide ${game.titleRo}`, `Открыть ${game.titleRu}`)}>
+          return <Link key={game.id} to={game.to} {...hold(game.id)} draggable={false} className="game-tile" style={{ ['--i' as string]: i }} aria-label={L(`Deschide ${game.titleRo}`, `Открыть ${game.titleRu}`)}>
             <span className="game-tile-cover">
-              {cover ? <img src={cover.src} alt={lang === 'ru' ? cover.ru : cover.ro} width={512} height={512} loading={i < 6 ? 'eager' : 'lazy'} /> : <span className="game-card-neutral" aria-hidden="true"><RotateCcw /></span>}
+              {cover ? <img src={cover.src} alt={lang === 'ru' ? cover.ru : cover.ro} width={512} height={512} loading={i < 6 ? 'eager' : 'lazy'} draggable={false} /> : <span className="game-card-neutral" aria-hidden="true"><RotateCcw /></span>}
             </span>
             <span className="game-tile-title">{title}</span>
             {counts && <span className="game-tile-count"><Users className="h-3 w-3 shrink-0" aria-hidden />{counts[game.id] ?? 0}</span>}

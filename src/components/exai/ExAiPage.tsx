@@ -17,6 +17,8 @@ import { aiActions, aiFilms, aiPoster, aiPosterLookup, type AiFilm, aiPlatform, 
 import { AiThreadMenu } from './AiThreadMenu';
 import { AiCopyButton } from './AiCopyButton';
 import { AiLikeButton, AiThanks } from './AiLikeButton';
+import { AiTopicCard } from './AiTopicCard';
+import { aiTopicOf } from '@/lib/ex-ai-topics';
 import { visibleAiThreads } from '@/lib/ex-ai';
 import { aiIdeaBrand, aiIdeaCards, aiIdeaSets, aiInterests, aiPhoneName } from '@/lib/ex-ai-ideas';
 import face from '@/assets/ex-ai-logo.webp.asset.json';
@@ -230,7 +232,7 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
       setLoading(false);
       if (error) { toast.error(ru ? 'Не удалось открыть чат.' : 'Conversația nu a putut fi deschisă.'); return; }
       if (!data.length) { void go({ to: '/ai', replace: true }); return; }
-      setMessages(data.map((row) => ({ id: row.id, role: row.role === 'assistant' ? 'assistant' : 'user', body: row.body, attachments: parseAttachments(row.attachments, userId), created_at: row.created_at, liked: row.liked })));
+      setMessages(data.map((row) => { const topic = aiTopicOf(row.attachments); return { id: row.id, role: row.role === 'assistant' ? 'assistant' as const : 'user' as const, body: row.body, attachments: parseAttachments(row.attachments, userId), created_at: row.created_at, liked: row.liked, ...(topic ? { topic } : {}) }; }));
     });
     })();
     return () => { alive = false; };
@@ -375,6 +377,7 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
       <ConversationContent className="exai-log-content">
         {loading && <p className="exai-note">{ru ? 'Загрузка…' : 'Se încarcă…'}</p>}
         {messages.map((message) => <Message key={message.id} from={message.role}>
+          {message.topic && <AiTopicCard id={message.topic} ru={ru} />}
           {message.attachments.some((f) => f.kind === 'image') && <div className="exai-images">{message.attachments.filter((f) => f.kind === 'image').map((file) => <AiImage key={file.path} file={file} onOpen={setViewer} label={ru ? 'Открыть изображение' : 'Deschide imaginea'} />)}</div>}
           {message.attachments.filter((f) => f.kind === 'file').map((file) => <span key={file.path} className="exai-file"><FileText />{file.name}</span>)}
           {message.body && <MessageContent>{message.role === 'assistant' ? <MessageResponse components={AI_MARKDOWN}>{aiShownBody(message.body)}</MessageResponse> : <span className="whitespace-pre-wrap break-words">{message.body}</span>}</MessageContent>}

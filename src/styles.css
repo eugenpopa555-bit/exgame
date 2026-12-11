@@ -561,7 +561,7 @@
 
 /* Gaming catalog: square covers stay primary; ornaments never intercept taps. */
 .game-catalog { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 14px; align-items: start; }
-.game-tile { display: grid; gap: 8px; min-width: 0; animation: soft-in .45s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 55ms); -webkit-tap-highlight-color: transparent; }
+.game-tile { display: grid; gap: 8px; min-width: 0; user-select: none; -webkit-touch-callout: none; animation: soft-in .45s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 55ms); -webkit-tap-highlight-color: transparent; }
 .game-tile-cover { position: relative; display: block; aspect-ratio: 1; overflow: hidden; border-radius: 24px; background: var(--muted); box-shadow: 0 8px 18px oklch(0.2 0.03 285 / 18%); transition: transform .15s ease; }
 .game-tile:active .game-tile-cover { transform: scale(.95); }
 .game-tile-cover > img { width: 100%; height: 100%; object-fit: cover; }
@@ -1798,3 +1798,24 @@ html[data-keyboard] .app-nav { display: none; }
 .draughts-voucher-won { padding: 0.5rem 0.65rem; border-radius: 0.85rem; border: 1px solid color-mix(in oklab, var(--gold) 45%, transparent); background: color-mix(in oklab, var(--gold) 9%, transparent); color: var(--foreground); }
 .draughts-voucher-go { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; }
 .draughts-voucher-go > p { flex: 1 1 11rem; min-width: 0; }
+
+/* EX AI long-press intro: the head pops in alone, then the wordmark slides out of it to the right. */
+.exai-intro { position: fixed; inset: 0; z-index: 400; display: grid; place-content: center; justify-items: center; gap: 18px; padding: 24px; background: oklch(1 0 0 / 88%); backdrop-filter: blur(14px); animation: exai-intro-shade .25s ease both; }
+.exai-intro-logo { width: min(78vw, 340px); aspect-ratio: 720 / 252; filter: drop-shadow(0 14px 28px oklch(0.5 0.25 300 / 35%)); }
+.exai-intro-logo img { width: 100%; height: 100%; transform-origin: 18.5% 50%; animation: exai-intro-logo 1.25s cubic-bezier(.2,.8,.2,1) both; }
+.exai-intro p { color: var(--foreground); font-size: 16px; text-align: center; opacity: 0; animation: exai-thanks-in .35s ease .75s both; }
+@keyframes exai-intro-shade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes exai-intro-logo {
+  0% { opacity: 0; transform: translateX(31.5%) scale(.2) rotate(-18deg); clip-path: inset(0 63% 0 0); }
+  24% { opacity: 1; transform: translateX(31.5%) scale(1.14) rotate(4deg); clip-path: inset(0 63% 0 0); }
+  36%, 48% { opacity: 1; transform: translateX(31.5%) scale(1) rotate(0); clip-path: inset(0 63% 0 0); }
+  100% { opacity: 1; transform: translateX(0) scale(1) rotate(0); clip-path: inset(0 0 0 0); }
+}
+@media (prefers-reduced-motion: reduce) { .exai-intro, .exai-intro-logo img, .exai-intro p { animation: none; opacity: 1; } }
+.exai-topic { align-self: flex-end; display: grid; gap: 6px; width: min(180px, 46vw); margin: 0; padding: 8px; border-radius: 22px; background: var(--secondary); animation: exai-thanks-in .3s ease both; }
+.exai-topic img, .exai-topic-icon { width: 100%; aspect-ratio: 1; border-radius: 16px; object-fit: cover; }
+.exai-topic[data-fit="contain"] img { object-fit: contain; padding: 10px; background: oklch(0.2 0.04 290); }
+.exai-topic-icon { display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #f59e0b, #b45309); }
+.exai-topic-icon[data-kind="music"] { background: linear-gradient(135deg, #ef4444, #991b1b); }
+.exai-topic-icon svg { width: 42%; height: 42%; }
+.exai-topic figcaption { padding: 0 4px 2px; font-size: 13px; font-weight: 600; text-align: center; color: var(--foreground); }

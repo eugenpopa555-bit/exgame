@@ -1,3 +1,7 @@
+# Hold a finger → EX AI explains (Dec 11)
+- [x] Holding a game in Jocuri or a button in the Home menu plays the EX AI intro (head, then wordmark to the right) and opens a chat showing the held picture and an app-written explanation in RO/RU for all 12 games and 8 menu buttons. Four rule tests pass; phone-sized signed-in check with a temporary player covered a game, a menu button, reuse of the same chat and that a normal tap still opens the game, with no page errors.
+- [ ] Not built: holding inside a running game (touches there are the game's controls). Not checked: a real phone's long-press feel and vibration.
+
 # EX AI own-message copy, likes and app knowledge (Dec 11)
 - [x] Copy button under the player's own messages; heart beside Copiază on answers with a saved like and an app-written RO/RU thank-you. Four focused tests pass; the saving rule was exercised in the database (owner allowed, another player refused); phone-sized render of the real controls checked.
 - [x] EX AI instructions now carry a full app guide and more in-app page buttons.
