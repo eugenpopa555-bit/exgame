@@ -13,7 +13,7 @@ import { RosterPicker, RosterView, rosterOf } from "./KwRoster";
 import { btnSm } from "./ui";
 import kwBg from "@/assets/kw-bg.jpg";
 import { Button } from "@/components/ui/button";
-import { ScanSearch, Swords } from "lucide-react";
+import { DoorOpen, ScanSearch, Swords } from "lucide-react";
 import { kwPlusAction } from "@/lib/kw-entry";
 
 export function useWars() {
@@ -126,10 +126,13 @@ export function KwSection() {
   const { open } = useKw();
 
   return (
-    <>
     <section className="kw-normal theme-dark soft-in relative overflow-hidden rounded-[28px] border border-border bg-card" style={{ ["--i" as string]: 1 }}>
       <img src={kwBg} alt="" loading="lazy" width={1280} height={720} className="absolute inset-0 h-full w-full object-cover" />
       <div className="absolute inset-0 bg-gradient-to-b from-background/60 via-background/75 to-background/90" />
+      <Link to="/kw-cereri" aria-label={t("kwOpen")} className="absolute right-3 top-3 z-10 grid h-12 w-12 place-items-center rounded-full border border-border bg-background/60 text-foreground shadow-glow backdrop-blur transition-transform active:scale-90">
+        <DoorOpen className="h-6 w-6" aria-hidden />
+        {open.length > 0 && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[11px] font-bold text-primary-foreground">{open.length}</span>}
+      </Link>
       <div className="relative space-y-4 px-6 py-8">
         <div className="text-center">
           <p className="font-display text-3xl italic tracking-wider text-glow">
@@ -149,14 +152,5 @@ export function KwSection() {
         </div>
       </div>
     </section>
-    <section className="soft-in space-y-2" style={{ ["--i" as string]: 2 }}>
-      <h3 className="px-1 text-sm font-semibold uppercase tracking-wider text-secondary">{t("kwOpen")}</h3>
-      {open.length ? (
-        <ul className="space-y-3">{open.map((w) => <li key={w.id}><KwOpenCard war={w} /></li>)}</ul>
-      ) : (
-        <p className="px-1 text-sm text-muted-foreground">{t("kwNoOpen")}</p>
-      )}
-    </section>
-    </>
   );
 }

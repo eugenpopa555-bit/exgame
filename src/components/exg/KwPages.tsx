@@ -7,6 +7,7 @@ import { useI18n } from "@/lib/i18n";
 import { createWar } from "@/lib/exg.functions";
 import { RosterPicker } from "./KwRoster";
 import { KwOpenCard, errText, useKw } from "./KwSection";
+import { splitOwnFirst } from "@/lib/kw-entry";
 
 const FORMATS = ["1v1", "2v2", "4v4", "6v6"] as const;
 const SCAN_MS = 1800;
@@ -157,6 +158,32 @@ export function KwSearchPage() {
           </ul>
         </section>
       )}
+    </KwPage>
+  );
+}
+
+/** Own page for the open KW requests: the caller's clan request first, the others below. */
+export function KwOpenPage() {
+  const { t, lang } = useI18n();
+  const { open, memberClan } = useKw();
+  const { own, others } = splitOwnFirst(open, memberClan?.id ?? null);
+  const L = (ro: string, ru: string) => (lang === "ru" ? ru : ro);
+  return (
+    <KwPage title={t("kwOpen")}>
+      {own.length > 0 && (
+        <section className="soft-in space-y-2">
+          <h2 className="px-1 text-sm font-semibold uppercase tracking-wider text-primary">{L("Cererea ta", "Ваш запрос")}</h2>
+          <ul className="space-y-3">{own.map((w) => <li key={w.id}><KwOpenCard war={w} /></li>)}</ul>
+        </section>
+      )}
+      <section className="soft-in space-y-2" style={{ ["--i" as string]: 1 }}>
+        {own.length > 0 && <h2 className="px-1 text-sm font-semibold uppercase tracking-wider text-secondary">{L("Alte cereri", "Другие запросы")}</h2>}
+        {others.length ? (
+          <ul className="space-y-3">{others.map((w) => <li key={w.id}><KwOpenCard war={w} /></li>)}</ul>
+        ) : (
+          <p className="soft-card p-5 text-center text-sm text-muted-foreground">{own.length ? L("Nu sunt alte cereri deschise acum.", "Других открытых запросов сейчас нет.") : t("kwNoOpen")}</p>
+        )}
+      </section>
     </KwPage>
   );
 }

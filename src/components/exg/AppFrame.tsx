@@ -98,7 +98,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
   if (path.startsWith("/turneu")) return <div className="mx-auto min-h-dvh max-w-md overflow-x-clip">{children}</div>;
   if (/^\/stiri\/(story|postare|comentarii)\//.test(path)) return <>{children}</>;
   if (path === '/sensi') return <>{children}</>;
-  if (path === '/kw-cerere' || path === '/kw-cauta') return <div className="mx-auto min-h-dvh max-w-md">{children}</div>;
+  if (path === '/kw-cerere' || path === '/kw-cauta' || path === '/kw-cereri') return <div className="mx-auto min-h-dvh max-w-md">{children}</div>;
   if (path === '/muzica') return <div className="mx-auto min-h-dvh max-w-md">{children}</div>;
   return (
     <div className="mx-auto min-h-dvh max-w-md pb-[calc(5.5rem+env(safe-area-inset-bottom))]">

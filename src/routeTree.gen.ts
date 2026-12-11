@@ -19,6 +19,7 @@ import { Route as ConfidentialitateRouteImport } from './routes/confidentialitat
 import { Route as DescarcaRouteImport } from './routes/descarca'
 import { Route as KwCautaRouteImport } from './routes/kw-cauta'
 import { Route as KwCerereRouteImport } from './routes/kw-cerere'
+import { Route as KwCereriRouteImport } from './routes/kw-cereri'
 import { Route as MesajeRouteImport } from './routes/mesaje'
 import { Route as MuzicaRouteImport } from './routes/muzica'
 import { Route as NotificariRouteImport } from './routes/notificari'
@@ -123,6 +124,11 @@ const KwCautaRoute = KwCautaRouteImport.update({
 const KwCerereRoute = KwCerereRouteImport.update({
   id: '/kw-cerere',
   path: '/kw-cerere',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KwCereriRoute = KwCereriRouteImport.update({
+  id: '/kw-cereri',
+  path: '/kw-cereri',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MesajeRoute = MesajeRouteImport.update({
@@ -419,6 +425,7 @@ export interface FileRoutesByFullPath {
   '/descarca': typeof DescarcaRoute
   '/kw-cauta': typeof KwCautaRoute
   '/kw-cerere': typeof KwCerereRoute
+  '/kw-cereri': typeof KwCereriRoute
   '/mesaje': typeof MesajeRoute
   '/muzica': typeof MuzicaRoute
   '/notificari': typeof NotificariRoute
@@ -485,6 +492,7 @@ export interface FileRoutesByTo {
   '/descarca': typeof DescarcaRoute
   '/kw-cauta': typeof KwCautaRoute
   '/kw-cerere': typeof KwCerereRoute
+  '/kw-cereri': typeof KwCereriRoute
   '/mesaje': typeof MesajeRoute
   '/muzica': typeof MuzicaRoute
   '/notificari': typeof NotificariRoute
@@ -552,6 +560,7 @@ export interface FileRoutesById {
   '/descarca': typeof DescarcaRoute
   '/kw-cauta': typeof KwCautaRoute
   '/kw-cerere': typeof KwCerereRoute
+  '/kw-cereri': typeof KwCereriRoute
   '/mesaje': typeof MesajeRoute
   '/muzica': typeof MuzicaRoute
   '/notificari': typeof NotificariRoute
@@ -621,6 +630,7 @@ export interface FileRouteTypes {
     | '/descarca'
     | '/kw-cauta'
     | '/kw-cerere'
+    | '/kw-cereri'
     | '/mesaje'
     | '/muzica'
     | '/notificari'
@@ -687,6 +697,7 @@ export interface FileRouteTypes {
     | '/descarca'
     | '/kw-cauta'
     | '/kw-cerere'
+    | '/kw-cereri'
     | '/mesaje'
     | '/muzica'
     | '/notificari'
@@ -753,6 +764,7 @@ export interface FileRouteTypes {
     | '/descarca'
     | '/kw-cauta'
     | '/kw-cerere'
+    | '/kw-cereri'
     | '/mesaje'
     | '/muzica'
     | '/notificari'
@@ -821,6 +833,7 @@ export interface RootRouteChildren {
   DescarcaRoute: typeof DescarcaRoute
   KwCautaRoute: typeof KwCautaRoute
   KwCerereRoute: typeof KwCerereRoute
+  KwCereriRoute: typeof KwCereriRoute
   MesajeRoute: typeof MesajeRoute
   MuzicaRoute: typeof MuzicaRoute
   NotificariRoute: typeof NotificariRoute
@@ -942,6 +955,13 @@ declare module '@tanstack/react-router' {
       path: '/kw-cerere'
       fullPath: '/kw-cerere'
       preLoaderRoute: typeof KwCerereRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/kw-cereri': {
+      id: '/kw-cereri'
+      path: '/kw-cereri'
+      fullPath: '/kw-cereri'
+      preLoaderRoute: typeof KwCereriRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mesaje': {
@@ -1371,6 +1391,7 @@ const rootRouteChildren: RootRouteChildren = {
   DescarcaRoute: DescarcaRoute,
   KwCautaRoute: KwCautaRoute,
   KwCerereRoute: KwCerereRoute,
+  KwCereriRoute: KwCereriRoute,
   MesajeRoute: MesajeRoute,
   MuzicaRoute: MuzicaRoute,
   NotificariRoute: NotificariRoute,
