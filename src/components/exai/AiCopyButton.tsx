@@ -25,7 +25,7 @@ export async function copyAiText(text: string): Promise<boolean> {
   return copied;
 }
 
-export function AiCopyButton({ body, ru }: { body: string; ru: boolean }) {
+export function AiCopyButton({ body, ru, own = false }: { body: string; ru: boolean; own?: boolean }) {
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
@@ -33,15 +33,17 @@ export function AiCopyButton({ body, ru }: { body: string; ru: boolean }) {
     if (timer.current) clearTimeout(timer.current);
     if (await copyAiText(body)) {
       setCopied(true);
-      toast.success(ru ? 'Ответ скопирован' : 'Răspuns copiat');
+      toast.success(own ? (ru ? 'Сообщение скопировано' : 'Mesaj copiat') : (ru ? 'Ответ скопирован' : 'Răspuns copiat'));
       timer.current = setTimeout(() => setCopied(false), 2000);
     } else {
       setCopied(false);
       toast.error(ru ? 'Не удалось скопировать. Выдели текст вручную.' : 'Nu am putut copia. Selectează textul manual.');
     }
   };
-  const label = copied ? (ru ? 'Ответ скопирован' : 'Mesaj copiat') : (ru ? 'Копировать ответ' : 'Copiază mesajul');
-  return <button type="button" className="exai-copy" aria-label={label} title={label} onClick={() => void copy()}>
+  const label = own
+    ? copied ? (ru ? 'Моё сообщение скопировано' : 'Mesajul meu copiat') : (ru ? 'Копировать моё сообщение' : 'Copiază mesajul meu')
+    : copied ? (ru ? 'Ответ скопирован' : 'Mesaj copiat') : (ru ? 'Копировать ответ' : 'Copiază mesajul');
+  return <button type="button" className={own ? 'exai-copy exai-copy-own' : 'exai-copy'} aria-label={label} title={label} onClick={() => void copy()}>
     {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
     <span>{copied ? (ru ? 'Скопировано' : 'Copiat') : (ru ? 'Копировать' : 'Copiază')}</span>
   </button>;

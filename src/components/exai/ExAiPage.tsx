@@ -16,6 +16,7 @@ import { useChatViewport } from '@/components/exg/ChatComposer';
 import { aiActions, aiFilms, aiPoster, aiPosterLookup, type AiFilm, aiPlatform, aiShownBody, aiVideos, AI_FALLBACK_IDEAS, AI_ATTACH_MAX, AI_BUCKET, AI_ERRORS, AI_FILE_MAX, AI_TEXT_MAX, fileType, parseAttachments, readEvents, type AiAttachment, type AiMessage, type AiThread } from '@/lib/ex-ai';
 import { AiThreadMenu } from './AiThreadMenu';
 import { AiCopyButton } from './AiCopyButton';
+import { AiLikeButton, AiThanks } from './AiLikeButton';
 import { visibleAiThreads } from '@/lib/ex-ai';
 import { aiIdeaBrand, aiIdeaCards, aiIdeaSets, aiInterests, aiPhoneName } from '@/lib/ex-ai-ideas';
 import face from '@/assets/ex-ai-logo.webp.asset.json';
@@ -224,12 +225,12 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
         if (alive && target) setLockedThread(target);
         return;
       }
-      return supabase.from('ai_messages').select('id, role, body, attachments, created_at').eq('thread_id', threadId).order('created_at').limit(400).then(({ data, error }) => {
+      return supabase.from('ai_messages').select('id, role, body, attachments, created_at, liked').eq('thread_id', threadId).order('created_at').limit(400).then(({ data, error }) => {
       if (!alive) return;
       setLoading(false);
       if (error) { toast.error(ru ? 'Не удалось открыть чат.' : 'Conversația nu a putut fi deschisă.'); return; }
       if (!data.length) { void go({ to: '/ai', replace: true }); return; }
-      setMessages(data.map((row) => ({ id: row.id, role: row.role === 'assistant' ? 'assistant' : 'user', body: row.body, attachments: parseAttachments(row.attachments, userId), created_at: row.created_at })));
+      setMessages(data.map((row) => ({ id: row.id, role: row.role === 'assistant' ? 'assistant' : 'user', body: row.body, attachments: parseAttachments(row.attachments, userId), created_at: row.created_at, liked: row.liked })));
     });
     })();
     return () => { alive = false; };
@@ -377,7 +378,8 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
           {message.attachments.some((f) => f.kind === 'image') && <div className="exai-images">{message.attachments.filter((f) => f.kind === 'image').map((file) => <AiImage key={file.path} file={file} onOpen={setViewer} label={ru ? 'Открыть изображение' : 'Deschide imaginea'} />)}</div>}
           {message.attachments.filter((f) => f.kind === 'file').map((file) => <span key={file.path} className="exai-file"><FileText />{file.name}</span>)}
           {message.body && <MessageContent>{message.role === 'assistant' ? <MessageResponse components={AI_MARKDOWN}>{aiShownBody(message.body)}</MessageResponse> : <span className="whitespace-pre-wrap break-words">{message.body}</span>}</MessageContent>}
-          {message.role === 'assistant' && !(busy && message === messages.at(-1)) && <><AiFilms body={message.body} /><AiVideos body={message.body} ru={ru} /><AiShortcuts body={message.body} ru={ru} />{message.body.trim() && <AiCopyButton body={message.body} ru={ru} />}</>}
+          {message.role === 'assistant' && !(busy && message === messages.at(-1)) && <><AiFilms body={message.body} /><AiVideos body={message.body} ru={ru} /><AiShortcuts body={message.body} ru={ru} />{message.body.trim() && <div className="exai-actions"><AiCopyButton body={message.body} ru={ru} /><AiLikeButton id={message.id} liked={message.liked === true} ru={ru} onChange={(liked) => setMessages((list) => list.map((item) => (item.id === message.id ? { ...item, liked } : item)))} /></div>}{message.liked === true && <AiThanks id={message.id} ru={ru} />}</>}
+          {message.role === 'user' && message.body.trim() && <AiCopyButton own body={message.body} ru={ru} />}
         </Message>)}
         {status === 'submitted' && <Message from="assistant"><Shimmer className="exai-thinking">{ru ? 'Думаю…' : 'Mă gândesc…'}</Shimmer></Message>}
         {searching && !drawing && <Message from="assistant"><Shimmer className="exai-thinking">{ru ? 'Ищу в интернете…' : 'Caut pe internet…'}</Shimmer></Message>}

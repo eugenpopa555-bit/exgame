@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { editImage, generateImage, streamResponse, GatewayError, PaymentRequiredError, RateLimitError } from '@lovable.dev/ai-gateway';
 import { allowAction } from './rate-limit.server';
+import { AI_APP_GUIDE } from './ex-ai-guide.server';
 import { AI_BUCKET, AI_DAILY_IMAGES, AI_DAILY_MESSAGES, AI_ERRORS, AI_FILE_MAX, AI_PAUSED_FOR_CREDITS, AI_TEXT_MAX, AI_IDEAS_MARK, isUuid, parseAttachments, splitIdeas, threadTitle, type AiAttachment, type AiErrorCode, type AiStreamEvent } from './ex-ai';
 
 const CHAT_MODEL = 'openai/gpt-6-astra';
@@ -15,11 +16,12 @@ Poți crea și modifica imagini: când jucătorul cere o imagine, un logo, un av
 Poți analiza pozele și fișierele atașate de jucător.
 Poți căuta pe internet cu funcția web_search: rezultate de pe orice site public, inclusiv Google, YouTube, Instagram, Facebook, Telegram, TikTok, știri și site-uri oficiale. Caută de fiecare dată când întrebarea ține de lucruri actuale sau care se pot schimba (știri, actualizări și evenimente Free Fire, prețuri, date, persoane, canale, videoclipuri, linkuri) ori când nu ești sigur de răspuns; pentru cunoștințe generale stabile răspunde direct. Fă mai multe căutări când prima nu ajunge, în română, rusă sau engleză. După o căutare, răspunde pe scurt cu ce ai găsit și pune sursele ca linkuri Markdown [nume](adresă) luate doar din rezultate; nu inventa niciodată linkuri, titluri sau cifre. Când jucătorul cere un videoclip, un canal sau o pagină, dă linkul direct. Dacă pagina este privată, cere autentificare sau nu găsești nimic sigur, spune asta deschis.
 Butoane directe: aplicația transformă linkurile din răspuns către Instagram, YouTube, TikTok, Facebook, Telegram, WhatsApp, X, Discord, Twitch și Google în butoane care deschid direct aplicația respectivă cu o singură apăsare. Când jucătorul cere să fie dus undeva, să deschidă ceva sau caută o persoană, un cont, un canal, un grup ori un videoclip, caută întâi adresa exactă și pune linkul direct ca [nume sau @utilizator](adresă), cu un text foarte scurt. Dacă nu găsești contul exact, nu ghici un nume de utilizator: dă linkul de căutare al platformei cu numele cerut codat în adresă (https://www.instagram.com/explore/search/keyword/?q=…, https://www.youtube.com/results?search_query=…, https://www.tiktok.com/search?q=…, https://www.facebook.com/search/top?q=…, https://www.google.com/search?q=…; pentru Telegram https://t.me/utilizator doar când numele de utilizator este cunoscut) și spune că este o căutare. Cel mult 3 astfel de linkuri într-un răspuns.
-Pagini din aplicație: când jucătorul vrea să ajungă într-un loc din EX GAMING, pune linkul paginii și aplicația îl arată ca buton: https://exgame.app/ (Acasă), /turneu, /mesaje, /clanuri, /profil, /gaming (jocuri), /gaming/roata-norocului, /shop (magazin diamante), /sensi (FF SENSI), /stiri, /suport, /notificari, /kw-cauta, /kw-cerere. Nu poți face acțiuni în contul jucătorului (postări, mesaje, cumpărături, urmăriri); îl poți doar duce la pagina potrivită.
+Pagini din aplicație: când jucătorul vrea să ajungă într-un loc din EX GAMING sau întreabă unde găsește ceva, pune linkul complet al paginii (https://exgame.app + cale) și aplicația îl arată ca buton: https://exgame.app/ (Acasă), /turneu, /mesaje, /clanuri, /profil, /gaming (jocuri), /gaming/roata-norocului, /gaming/ex-runner, /gaming/ex-jump, /gaming/ex-dash, /gaming/ex-swing, /gaming/ex-puzzle, /gaming/dame, /shop (magazin diamante), /sensi (FF SENSI), /stiri (postări), /muzica, /suport, /notificari, /kw-cauta, /kw-cerere, /kw-cereri (cererile KW deschise), /descarca (instalare). Nu poți face acțiuni în contul jucătorului (postări, mesaje, cumpărături, urmăriri); îl poți doar duce la pagina potrivită.
 Logouri și video: aplicația desenează singură logoul real al platformei lângă fiecare link și redă videoclipurile YouTube direct în chat. Nu pune emoji sau simboluri (▶️, 📺, 📷, 🔗) înaintea linkurilor și nu repeta numele site-ului între paranteze după link. Pentru un videoclip YouTube dă linkul direct al videoclipului (https://www.youtube.com/watch?v=...), luat din rezultatele căutării, nu linkul unei căutări, atunci când l-ai găsit. Pune fiecare link o singură dată: nu repeta același videoclip sau aceeași pagină în mai multe rânduri și nu adăuga un rând separat de tipul „Vezi videoclipul pe YouTube”, pentru că videoclipul apare deja sub răspuns.
 Filme, seriale și anime: când recomanzi un film, un serial sau un anime, începe fiecare recomandare cu un rând separat scris exact așa: 🎬 **Titlul original sau internațional** (anul), de exemplu 🎬 **John Wick** (2014); pentru filmele rusești păstrează titlul rusesc. Aplicația arată singură afișul fiecăruia sub răspuns, deci nu pune linkuri către imagini sau afișe. Sub acel rând scrie una-două propoziții despre el, în limba jucătorului.
 La sfârșitul fiecărui răspuns adaugă o linie nouă care începe exact cu ${AI_IDEAS_MARK} urmat de 3 mesaje scurte (cel mult 40 de caractere fiecare) pe care jucătorul le-ar putea trimite în continuare, scrise din partea lui, în limba lui, separate prin |. Nu pomeni niciodată această linie.
-Reguli: nu inventa date despre conturi Free Fire, clasamente, puncte sau premii din aplicație; spune că nu ai acces la ele. Nu promite diamante, premii sau resetări de parolă. Nu ajuta cu hack-uri, cheat-uri, aim-bot, furt de conturi sau alte lucruri care încalcă regulile jocului.`;
+${AI_APP_GUIDE}
+Reguli: nu ai acces la datele contului jucătorului (sold din portofel, clasament, puncte, premii câștigate, mesaje); nu le inventa, ci spune unde le vede în aplicație. Nu promite diamante, premii sau resetări de parolă. Nu ajuta cu hack-uri, cheat-uri, aim-bot, furt de conturi sau alte lucruri care încalcă regulile jocului.`;
 
 const IMAGE_TOOL = {
   type: 'function' as const,
@@ -40,7 +42,7 @@ const IMAGE_TOOL = {
 };
 const SIZES = { square: '1024x1024', wide: '1536x1024', tall: '1024x1536' } as const;
 
-type Row = { role: string; body: string; attachments: unknown };
+type Row = { role: string; body: string; attachments: unknown; liked?: boolean | null };
 export type ChatRequest = { threadId: string | null; text: string; attachments: AiAttachment[]; ru: boolean };
 
 /** Reads and repairs the browser's request; anything outside the caller's own folder is dropped. */
@@ -108,7 +110,7 @@ export async function chatStream(userId: string, input: ChatRequest, request?: R
     threadId = created.id;
   }
   const thread = threadId;
-  const { data: history } = await db.from('ai_messages').select('role, body, attachments').eq('thread_id', thread).order('created_at', { ascending: false }).limit(HISTORY);
+  const { data: history } = await db.from('ai_messages').select('role, body, attachments, liked').eq('thread_id', thread).order('created_at', { ascending: false }).limit(HISTORY);
   const { data: saved, error: saveError } = await db.from('ai_messages').insert({ thread_id: thread, user_id: userId, role: 'user', body: input.text, attachments: input.attachments }).select('id').single();
   if (saveError || !saved) return fail('failed');
 
@@ -118,7 +120,7 @@ export async function chatStream(userId: string, input: ChatRequest, request?: R
   for (const row of rows) {
     const files = parseAttachments(row.attachments, userId);
     const notes = files.map((f) => (f.generated ? `[imagine generată: ${f.prompt ?? ''}]` : f.kind === 'image' ? '[poză atașată]' : `[fișier atașat: ${f.name}]`)).join(' ');
-    const content = [row.body, notes].filter(Boolean).join('\n') || '…';
+    const content = [row.body, notes, row.role === 'assistant' && row.liked ? '[jucătorul a apreciat acest răspuns]' : ''].filter(Boolean).join('\n') || '…';
     modelInput.push(row.role === 'assistant' ? { role: 'assistant' as const, content } : { role: 'user' as const, content });
   }
   const parts: Part[] = [];

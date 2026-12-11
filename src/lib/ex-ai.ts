@@ -11,7 +11,7 @@ export const AI_PAUSED_FOR_CREDITS = true;
 export const AI_FILE_TYPES: Record<string, string> = { pdf: 'application/pdf', txt: 'text/plain', md: 'text/markdown', csv: 'text/csv', json: 'application/json', log: 'text/plain' };
 
 export type AiAttachment = { kind: 'image' | 'file'; path: string; name: string; mime: string; generated?: boolean; prompt?: string };
-export type AiMessage = { id: string; role: 'user' | 'assistant'; body: string; attachments: AiAttachment[]; created_at: string };
+export type AiMessage = { id: string; role: 'user' | 'assistant'; body: string; attachments: AiAttachment[]; created_at: string; liked?: boolean };
 export type AiThread = { id: string; title: string; pinned: boolean; archived: boolean; locked: boolean; updated_at: string };
 
 /** What the chat endpoint streams back, one JSON object per line. */
@@ -117,7 +117,7 @@ const AI_PLATFORMS: [RegExp, string][] = [
   [/(^|\.)(x\.com|twitter\.com)$/, 'X'], [/(^|\.)discord\.(gg|com)$/, 'Discord'], [/(^|\.)twitch\.tv$/, 'Twitch'], [/(^|\.)google\.com$/, 'Google'],
 ];
 /** App pages the assistant may send a player to; anything else on the app's address is ignored. */
-export const AI_APP_PAGES = { '/': ['Acasă', 'Главная'], '/turneu': ['Turneu', 'Турнир'], '/mesaje': ['Mesaje', 'Сообщения'], '/clanuri': ['Clanuri', 'Кланы'], '/profil': ['Profil', 'Профиль'], '/gaming': ['Jocuri', 'Игры'], '/gaming/roata-norocului': ['Roata norocului', 'Колесо удачи'], '/shop': ['Magazin', 'Магазин'], '/sensi': ['FF SENSI', 'FF SENSI'], '/stiri': ['Știri', 'Новости'], '/suport': ['Suport', 'Поддержка'], '/notificari': ['Notificări', 'Уведомления'], '/kw-cauta': ['Caută KW', 'Найти KW'], '/kw-cerere': ['Cerere KW', 'Заявка KW'] } as const;
+export const AI_APP_PAGES = { '/': ['Acasă', 'Главная'], '/turneu': ['Turneu', 'Турнир'], '/mesaje': ['Mesaje', 'Сообщения'], '/clanuri': ['Clanuri', 'Кланы'], '/profil': ['Profil', 'Профиль'], '/gaming': ['Jocuri', 'Игры'], '/gaming/roata-norocului': ['Roata norocului', 'Колесо удачи'], '/shop': ['Magazin', 'Магазин'], '/sensi': ['FF SENSI', 'FF SENSI'], '/stiri': ['Știri', 'Новости'], '/suport': ['Suport', 'Поддержка'], '/notificari': ['Notificări', 'Уведомления'], '/kw-cauta': ['Caută KW', 'Найти KW'], '/kw-cerere': ['Cerere KW', 'Заявка KW'], '/kw-cereri': ['Cereri KW deschise', 'Открытые запросы KW'], '/muzica': ['Muzică', 'Музыка'], '/descarca': ['Descarcă aplicația', 'Скачать приложение'], '/gaming/dame': ['EX Dame rusești', 'EX Русские шашки'], '/gaming/ex-runner': ['EX RUNNER', 'EX RUNNER'], '/gaming/ex-jump': ['EX FLAME JUMP', 'EX FLAME JUMP'], '/gaming/ex-dash': ['EX PENGUIN DASH', 'EX PENGUIN DASH'], '/gaming/ex-swing': ['EX DRAGON SWING', 'EX DRAGON SWING'], '/gaming/ex-puzzle': ['EX PUZZLE', 'EX PUZZLE'] } as const;
 export type AiAppPage = keyof typeof AI_APP_PAGES;
 const APP_HOSTS = new Set(['exgame.app', 'www.exgame.app']);
 
@@ -235,4 +235,17 @@ export function aiPoster(answer: unknown): string | null {
   }
   found.sort((a, b) => Number(b.upright) - Number(a.upright) || a.rank - b.rank);
   return found[0]?.source ?? null;
+}
+
+/** Thank-you shown when the player likes an answer; picked by the answer so it stays the same after reopening the chat. */
+const AI_THANKS: [string, string][] = [
+  ['Mulțumesc! ❤️ Mă bucur că te-am ajutat.', 'Спасибо! ❤️ Рад, что помог.'],
+  ['Mersi mult! 🙏 Sunt aici oricând ai nevoie.', 'Большое спасибо! 🙏 Я рядом, когда понадоблюсь.'],
+  ['Îți mulțumesc pentru apreciere! 💜 Hai să continuăm.', 'Спасибо за оценку! 💜 Давай продолжим.'],
+  ['Mulțumesc, contează mult pentru mine! 😊', 'Спасибо, для меня это важно! 😊'],
+];
+export function aiThanks(id: string, ru: boolean): string {
+  let sum = 0;
+  for (let i = 0; i < id.length; i++) sum += id.charCodeAt(i);
+  return (AI_THANKS[sum % AI_THANKS.length] ?? AI_THANKS[0]!)[ru ? 1 : 0];
 }

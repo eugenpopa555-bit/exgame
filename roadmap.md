@@ -1,3 +1,8 @@
+# EX AI own-message copy, likes and app knowledge (Dec 11)
+- [x] Copy button under the player's own messages; heart beside Copiază on answers with a saved like and an app-written RO/RU thank-you. Four focused tests pass; the saving rule was exercised in the database (owner allowed, another player refused); phone-sized render of the real controls checked.
+- [x] EX AI instructions now carry a full app guide and more in-app page buttons.
+- [ ] Not checked: a real AI answer using the guide — answers stay paused by the owner's no-top-up choice, so no paid call was made.
+
 # Unified voice send button (Dec 11)
 - [x] Private, clan, open-KW and photo replies reuse VoiceRecorderBar; matched its send button to the text chat's round blue upward arrow without changing recording or sending rules.
 - [x] Isolated browser check of the actual rendered controls at 430×682 confirms identical blue/white colours, upward arrow, round shape and 42px dimensions; eight focused tests pass. No real microphone or real-message delivery retested for this visual-only change.

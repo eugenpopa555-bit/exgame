@@ -152,6 +152,7 @@ export type Database = {
           body: string
           created_at: string
           id: string
+          liked: boolean
           role: string
           thread_id: string
           user_id: string
@@ -162,6 +163,7 @@ export type Database = {
           body?: string
           created_at?: string
           id?: string
+          liked?: boolean
           role: string
           thread_id: string
           user_id: string
@@ -171,6 +173,7 @@ export type Database = {
           body?: string
           created_at?: string
           id?: string
+          liked?: boolean
           role?: string
           thread_id?: string
           user_id?: string
@@ -4217,6 +4220,10 @@ export type Database = {
         Returns: Json
       }
       ai_file_can_read: { Args: { p_path: string }; Returns: boolean }
+      ai_message_like: {
+        Args: { p_liked: boolean; p_message: string }
+        Returns: boolean
+      }
       ai_thread_can_read: { Args: { p_thread: string }; Returns: boolean }
       ai_thread_code: {
         Args: { p_action: string; p_code?: string; p_thread: string }

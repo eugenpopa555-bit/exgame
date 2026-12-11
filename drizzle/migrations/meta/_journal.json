@@ -1051,6 +1051,13 @@
       "when": 1796956415369,
       "tag": "0149_clan_and_kw_lobby_voice_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 150,
+      "version": "7",
+      "when": 1796958614159,
+      "tag": "0150_ai_message_likes",
+      "breakpoints": true
     }
   ]
 }
