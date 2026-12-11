@@ -116,7 +116,9 @@ export function useLiveVoice(
     void controller.current?.resumePlayback();
   }, []);
 
-  return { ...call, audioRef, start, stop, setMuted, resumePlayback };
+  const streams = useCallback(() => controller.current?.streams() ?? { microphone: undefined, playback: undefined }, []);
+
+  return { ...call, audioRef, start, stop, setMuted, resumePlayback, streams };
 }
 
 type LiveOptions = {
@@ -396,5 +398,10 @@ function createLiveVoice(options: LiveOptions) {
     }
   }
 
-  return { start, stop, setMuted, resumePlayback };
+  /** Live capture and playback streams, for level meters only. */
+  function streams() {
+    return { microphone, playback };
+  }
+
+  return { start, stop, setMuted, resumePlayback, streams };
 }

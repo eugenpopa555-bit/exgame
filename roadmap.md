@@ -1,3 +1,9 @@
+# EX AI Neural Voice Pro (Dec 11)
+- [x] Dark neon voice page after the owner's picture: three round glass buttons (microphone, centre Stop square, red right button) joined by a live light web with rings; states for connecting, listening, thinking, speaking, muted and Stop. Five panel tests pass (mute, Stop closes the page, AI sound off/on, no hidden call, credit pause). Browser check at phone size with test tones confirmed the lights follow microphone and AI loudness, mute hides microphone energy, Stop fades everything, 60 frames per second.
+- [ ] Waiting on the owner: whether the right red button mutes EX AI's sound (built) or leaves the voice page.
+- [ ] Not checked: a real spoken conversation (paid voice stays paused by the owner) and real iPhone/Android phones.
+- [ ] Not built: starting images/documents by voice with a background task queue — voice only talks today, and Stop leaves text-chat work running.
+
 # Shared video author appearance (Dec 11)
 - [x] Original author’s round profile photo and name over the shared video, no separate box; shared private/clan component checked in an isolated 430×682 browser render. Two existing sharing tests pass. No real conversation or phone checked.
 

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { useServerFn } from '@tanstack/react-start';
-import { AudioLines, Mic, MicOff, PhoneOff, Play, RotateCcw, X } from 'lucide-react';
+import { AudioLines, Play, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLiveVoice, type LiveEvent } from '@/hooks/use-live-voice';
 import { prepareAiVoice } from '@/lib/ex-ai.functions';
 import { AI_ERRORS } from '@/lib/ex-ai';
 import face from '@/assets/ex-ai-logo.webp.asset.json';
+import { NeuralVoiceDock, type NeuralPhase } from './NeuralVoiceDock';
 
 type Fragment = { id: string; role: 'user' | 'assistant'; text: string; start: number; order: number };
 type VoicePosition = { x: number; y: number };
@@ -53,6 +54,9 @@ export function AiVoiceButton({ ru }: { ru: boolean }) {
   const [fragments, setFragments] = useState<Fragment[]>([]);
   const [position, setPosition] = useState<VoicePosition | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [soundOff, setSoundOff] = useState(false);
+  const leave = useRef<ReturnType<typeof setTimeout> | null>(null);
   const drag = useRef<{ id: number; startX: number; startY: number; originX: number; originY: number; moved: boolean } | null>(null);
   const suppressClick = useRef(false);
   const voice = useLiveVoice({
@@ -81,6 +85,12 @@ export function AiVoiceButton({ ru }: { ru: boolean }) {
     return () => window.removeEventListener('resize', fitToScreen);
   }, []);
 
+  useEffect(() => () => { if (leave.current) clearTimeout(leave.current); }, []);
+  useEffect(() => {
+    const audio = voice.audioRef.current;
+    if (audio) audio.muted = soundOff;
+  }, [soundOff, voice.audioRef]);
+
   useEffect(() => {
     if (!position) return;
     try { localStorage.setItem(VOICE_POSITION_KEY, JSON.stringify(position)); } catch { /* Dragging still works when storage is unavailable. */ }
@@ -100,6 +110,8 @@ export function AiVoiceButton({ ru }: { ru: boolean }) {
   const begin = async () => {
     if (preparing || !canStart) return;
     const current = ++attempt.current;
+    if (leave.current) { clearTimeout(leave.current); leave.current = null; }
+    setLeaving(false); setSoundOff(false);
     setPreparing(true); setOpen(true); setThinking(false); setSeconds(0); setFragments([]);
     try {
       const reply = await prepare();
@@ -118,13 +130,21 @@ export function AiVoiceButton({ ru }: { ru: boolean }) {
       if (current === attempt.current) setPreparing(false);
     }
   };
-  const close = () => { attempt.current++; voice.stop(); setPreparing(false); setOpen(false); };
+  /** Stop: voice, microphone and connection end at once; the lights fade out and the text chat returns. Text-chat work is untouched. */
+  const close = () => {
+    if (leaving) return;
+    attempt.current++; voice.stop(); setPreparing(false); setThinking(false); setLeaving(true);
+    leave.current = setTimeout(() => { leave.current = null; setLeaving(false); setSoundOff(false); setOpen(false); }, 480);
+  };
+  const phase: NeuralPhase = leaving || voice.status === 'stopping' ? 'off'
+    : preparing || voice.status === 'connecting' ? 'connecting'
+      : voice.status === 'connected' ? (thinking ? 'thinking' : 'live') : 'ended';
   const status = preparing ? (ru ? 'Подготавливаю разговор…' : 'Pregătesc conversația…')
     : voice.status === 'connecting' ? (ru ? 'Подключаюсь…' : 'Se conectează…')
       : voice.status === 'stopping' ? (ru ? 'Останавливаю…' : 'Se oprește…')
-        : voice.status === 'closed' ? (ru ? 'Conversația s-a încheiat' : 'Conversația s-a încheiat')
-          : thinking ? (ru ? 'EX AI se gândește…' : 'EX AI se gândește…')
-            : (ru ? 'Vorbește natural — te ascult' : 'Vorbește natural — te ascult');
+        : voice.status === 'closed' ? (ru ? 'Разговор завершён' : 'Conversația s-a încheiat')
+          : thinking ? (ru ? 'EX AI думает…' : 'EX AI se gândește…')
+            : voice.muted ? (ru ? 'Микрофон выключен' : 'Microfonul este oprit') : (ru ? 'Говори свободно — я слушаю' : 'Vorbește natural — te ascult');
 
   const startDrag = (event: ReactPointerEvent<HTMLButtonElement>) => {
     if (!position || event.button !== 0) return;
@@ -168,25 +188,32 @@ export function AiVoiceButton({ ru }: { ru: boolean }) {
       disabled={preparing || !canStart}
     ><svg className="exai-voice-symbol" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M7 13v6M13 5v22M19 9v14M25 13v6" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" /></svg></button>}
     <audio ref={voice.audioRef} controls className="exai-voice-audio" aria-label={ru ? 'Vocea EX AI' : 'Vocea EX AI'} />
-    {open && <div className="exai-voice" role="dialog" aria-modal="true" aria-label={ru ? 'Conversație vocală EX AI' : 'Conversație vocală EX AI'}>
-      <header className="exai-voice-top"><strong>EX AI</strong><button type="button" className="exai-round" aria-label={ru ? 'Închide conversația vocală' : 'Închide conversația vocală'} onClick={close}><X /></button></header>
+    {open && <div className="exai-voice" data-leaving={leaving} role="dialog" aria-modal="true" aria-label={ru ? 'Голосовой разговор EX AI' : 'Conversație vocală EX AI'}>
+      <header className="exai-voice-top"><strong>EX AI</strong><span>NEURAL VOICE</span></header>
       <div className="exai-voice-stage">
         <div className="exai-voice-orb" data-active={voice.status === 'connected'}><span /><span /><img src={face.url} alt="EX AI" width={720} height={252} /></div>
         <h2>{status}</h2>
         <p>{ru ? 'Спокойный мужской голос. Меня можно перебить в любой момент.' : 'Voce masculină, calmă. Mă poți întrerupe oricând.'}</p>
         {seconds > 0 && <small className="exai-voice-time"><AudioLines />{timeLabel(seconds)}</small>}
       </div>
-      {(captions.length > 0 || voice.error) && <div className="exai-voice-captions" aria-live="polite">
-        {captions.slice(-8).map((row) => <p key={row.id} data-role={row.role}><strong>{row.role === 'user' ? (ru ? 'Tu' : 'Tu') : 'EX AI'}</strong><span>{row.text}</span></p>)}
+      <div className="exai-voice-captions" aria-live="polite">
+        {captions.slice(-8).map((row) => <p key={row.id} data-role={row.role}><strong>{row.role === 'user' ? (ru ? 'Ты' : 'Tu') : 'EX AI'}</strong><span>{row.text}</span></p>)}
         {voice.error && <p role="alert" className="exai-voice-error">{errorText(voice.error, ru)}</p>}
-      </div>}
-      {voice.playbackBlocked && <button type="button" className="exai-voice-resume" onClick={voice.resumePlayback}><Play />{ru ? 'Redă vocea' : 'Redă vocea'}</button>}
+      </div>
+      {voice.playbackBlocked && <button type="button" className="exai-voice-resume" onClick={voice.resumePlayback}><Play />{ru ? 'Включить голос' : 'Redă vocea'}</button>}
+      {canStart && !preparing && !leaving && <button type="button" className="exai-voice-retry" onClick={() => void begin()}><RotateCcw />{ru ? 'Начать снова' : 'Pornește din nou'}</button>}
       <div className="exai-voice-controls">
-        {canStart ? <button type="button" className="exai-voice-retry" onClick={() => void begin()} disabled={preparing}><RotateCcw />{ru ? 'Pornește din nou' : 'Pornește din nou'}</button> : <>
-          <button type="button" className="exai-round" aria-label={voice.muted ? (ru ? 'Pornește microfonul' : 'Pornește microfonul') : (ru ? 'Oprește microfonul temporar' : 'Oprește microfonul temporar')} aria-pressed={voice.muted} disabled={voice.status !== 'connected'} onClick={() => voice.setMuted(!voice.muted)}>{voice.muted ? <MicOff /> : <Mic />}</button>
-          <button type="button" className="exai-voice-stop" aria-label={ru ? 'Încheie conversația' : 'Încheie conversația'} disabled={voice.status === 'stopping'} onClick={voice.stop}><PhoneOff /></button>
-          <span className="exai-voice-spacer" />
-        </>}
+        <NeuralVoiceDock phase={phase} micMuted={voice.muted} soundOff={soundOff} streams={voice.streams}>
+          <button type="button" className="neural-btn" data-kind="mic" aria-label={voice.muted ? (ru ? 'Включить микрофон' : 'Pornește microfonul') : (ru ? 'Временно выключить микрофон' : 'Oprește microfonul temporar')} aria-pressed={voice.muted} disabled={voice.status !== 'connected' || leaving} onClick={() => voice.setMuted(!voice.muted)}>
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="18" y="7" width="12" height="21" rx="6" /><path d="M12 22v2a12 12 0 0 0 24 0v-2M24 36v6M16.5 42h15" />{voice.muted && <path d="M9 8l30 32" />}</svg>
+            <small>{ru ? 'Микрофон' : 'Microfon'}</small>
+          </button>
+          <button type="button" className="neural-btn" data-kind="stop" aria-label={ru ? 'Завершить разговор' : 'Încheie conversația'} disabled={leaving} onClick={close}><i /></button>
+          <button type="button" className="neural-btn" data-kind="sound" aria-label={soundOff ? (ru ? 'Включить звук EX AI' : 'Pornește sunetul EX AI') : (ru ? 'Выключить звук EX AI' : 'Oprește sunetul EX AI')} aria-pressed={soundOff} disabled={voice.status !== 'connected' || leaving} onClick={() => setSoundOff((value) => !value)}>
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M27 15v-3a4 4 0 0 0-4-4H13a4 4 0 0 0-4 4v24a4 4 0 0 0 4 4h10a4 4 0 0 0 4-4v-3" /><path d="M19 24h20M32 16l8 8-8 8" />{soundOff && <path d="M9 8l30 32" />}</svg>
+            <small>{ru ? 'Звук AI' : 'Sunet AI'}</small>
+          </button>
+        </NeuralVoiceDock>
       </div>
     </div>}
   </>;
