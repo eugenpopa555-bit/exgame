@@ -754,7 +754,7 @@ body:not(.winter-app) .lucky-start:not(.winter-local *) { background: var(--prim
 :where(.winter-app) .winter-header .brand-text,
 :where(.winter-app) .winter-header .brand-text .text-primary {
   background: linear-gradient(180deg, oklch(0.99 0.01 230) 0%, oklch(0.9 0.06 230) 38%, oklch(0.72 0.13 240) 62%, oklch(0.95 0.04 225) 100%);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
+  background-clip: text; color: transparent;
   filter: drop-shadow(0 0 4px oklch(0.75 0.14 235 / .8)) drop-shadow(0 1px 0 oklch(0.4 0.1 250));
   text-shadow: none; font-style: normal; letter-spacing: .04em;
 }
@@ -1893,3 +1893,54 @@ html[data-keyboard] .app-nav { display: none; }
 @keyframes exai-voice-in { from { opacity: 0; transform: scale(1.02); } to { opacity: 1; transform: none; } }
 @media (max-height: 620px) { .exai-voice-top { padding-top: calc(env(safe-area-inset-top) + 8px); } .exai-voice-stage h2 { font-size: 16px; } .exai-voice-line { -webkit-line-clamp: 2; font-size: 14px; } .exai-voice-controls { padding-bottom: calc(env(safe-area-inset-bottom) + 8px); } }
 @media (prefers-reduced-motion: reduce) { .exai-voice, .exai-voice-stage, .exai-voice-captions, .exai-voice-frame, .exai-voice-picture img, .neural-btn[data-kind="stop"]::after { animation: none; } }
+
+/* Sign-in screen: aurora backdrop, floating emblem, soft glass card */
+.auth-next { position: relative; isolation: isolate; gap: 22px; overflow: clip; --auth-a: var(--primary); --auth-b: var(--secondary); --auth-grad: linear-gradient(120deg, var(--auth-a), var(--auth-b)); }
+.auth-aura { position: absolute; inset: -20% -30%; z-index: -1; pointer-events: none; background: radial-gradient(38% 30% at 22% 24%, color-mix(in oklch, var(--auth-a) 30%, transparent), transparent 70%), radial-gradient(40% 32% at 82% 34%, color-mix(in oklch, var(--auth-b) 28%, transparent), transparent 70%), radial-gradient(46% 30% at 50% 92%, color-mix(in oklch, var(--auth-a) 16%, transparent), transparent 72%); filter: blur(28px); animation: auth-aura 14s ease-in-out infinite alternate; }
+.auth-hero { display: grid; justify-items: center; gap: 6px; text-align: center; animation: auth-rise .6s cubic-bezier(.2,.8,.2,1) both; }
+.auth-hero h1 { margin-top: 12px; font-size: 28px; line-height: 1.2; background: var(--auth-grad); background-clip: text; color: transparent; }
+.auth-hero p { max-width: 280px; font-size: 14px; color: var(--muted-foreground); }
+.auth-emblem { position: relative; display: grid; place-items: center; width: 84px; height: 84px; border-radius: 28px; background: var(--auth-grad); box-shadow: 0 18px 38px -12px color-mix(in oklch, var(--auth-a) 70%, transparent), inset 0 2px 0 color-mix(in oklch, var(--primary-foreground) 45%, transparent); animation: auth-float 4.5s ease-in-out infinite; }
+.auth-emblem::before { content: ""; position: absolute; inset: -9px; border-radius: 36px; border: 1.5px solid color-mix(in oklch, var(--auth-a) 35%, transparent); animation: auth-ring 2.8s ease-out infinite; }
+.auth-emblem span { font-family: var(--font-display); font-size: 32px; font-style: italic; color: var(--primary-foreground); text-shadow: 0 3px 10px color-mix(in oklch, var(--foreground) 35%, transparent); }
+.auth-emblem i { position: absolute; width: 8px; height: 8px; border-radius: 999px; background: var(--auth-b); box-shadow: 0 0 12px var(--auth-b); animation: auth-spark 3s ease-in-out infinite; }
+.auth-emblem i:nth-of-type(1) { top: -6px; right: -14px; }
+.auth-emblem i:nth-of-type(2) { bottom: 6px; left: -18px; width: 6px; height: 6px; background: var(--auth-a); box-shadow: 0 0 12px var(--auth-a); animation-delay: 1s; }
+.auth-emblem i:nth-of-type(3) { top: 26px; right: -24px; width: 5px; height: 5px; background: var(--gold); box-shadow: 0 0 10px var(--gold); animation-delay: 2s; }
+body:not(.winter-app) .auth-next .glass-card { padding: 22px 20px; border: 1.5px solid transparent; border-radius: 32px; background: linear-gradient(var(--card), var(--card)) padding-box, linear-gradient(140deg, color-mix(in oklch, var(--auth-a) 55%, transparent), color-mix(in oklch, var(--auth-b) 25%, transparent) 45%, color-mix(in oklch, var(--auth-b) 60%, transparent)) border-box; box-shadow: 0 30px 60px -28px color-mix(in oklch, var(--auth-a) 55%, transparent), 0 10px 26px -18px color-mix(in oklch, var(--foreground) 30%, transparent); animation: auth-rise .7s cubic-bezier(.2,.8,.2,1) .08s both; }
+.auth-card-title { text-align: center; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted-foreground); }
+.auth-seg { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 999px; background: var(--muted); font-size: 15px; font-weight: 700; }
+.auth-seg::before { content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 999px; background: var(--auth-grad); box-shadow: 0 8px 18px -8px color-mix(in oklch, var(--auth-a) 80%, transparent); transition: transform .35s cubic-bezier(.3,1.3,.5,1); }
+.auth-seg[data-pos="1"]::before { transform: translateX(100%); }
+.auth-seg > button { position: relative; z-index: 1; min-height: 44px; border-radius: 999px; color: var(--muted-foreground); transition: color .25s ease; }
+.auth-seg > button[aria-pressed="true"] { color: var(--primary-foreground); }
+.auth-seg > button:disabled { opacity: .45; }
+.auth-seg-sm { font-size: 13px; }
+.auth-seg-sm > button { min-height: 36px; }
+.auth-field, .auth-saved { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 16px; border: 1.5px solid transparent; border-radius: 20px; background: var(--muted); color: var(--muted-foreground); transition: border-color .2s ease, box-shadow .2s ease, background .2s ease; }
+.auth-field:focus-within { border-color: var(--auth-a); background: var(--card); color: var(--auth-a); box-shadow: 0 0 0 5px color-mix(in oklch, var(--auth-a) 14%, transparent); }
+.auth-field > svg { flex-shrink: 0; }
+body:not(.winter-app) .auth-field > input { flex: 1; min-width: 0; height: 54px; border: 0; background: transparent; font-size: 16px; color: var(--foreground); outline: none; }
+.auth-eye { display: grid; flex-shrink: 0; place-items: center; width: 36px; height: 36px; margin-right: -6px; border-radius: 999px; color: var(--muted-foreground); }
+.auth-saved-icon { display: grid; flex-shrink: 0; place-items: center; width: 36px; height: 36px; border-radius: 999px; background: var(--auth-grad); color: var(--primary-foreground); }
+.auth-saved-id { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: var(--foreground); }
+.auth-saved > button { flex-shrink: 0; padding: 6px 12px; border-radius: 999px; background: var(--card); font-size: 12px; font-weight: 600; color: var(--auth-b); }
+body:not(.winter-app) .auth-next .glass-card input:not(.auth-field > input), body:not(.winter-app) .auth-next .glass-card select { min-height: 54px; border: 1.5px solid transparent; border-radius: 20px; background: var(--muted); font-size: 16px; }
+body:not(.winter-app) .auth-next .glass-card input:not(.auth-field > input):focus, body:not(.winter-app) .auth-next .glass-card select:focus { border-color: var(--auth-a); background: var(--card); box-shadow: 0 0 0 5px color-mix(in oklch, var(--auth-a) 14%, transparent); }
+.auth-go { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; overflow: hidden; border-radius: 999px; background: var(--auth-grad); color: var(--primary-foreground); font-size: 16px; font-weight: 700; box-shadow: 0 16px 30px -14px color-mix(in oklch, var(--auth-a) 85%, transparent); transition: transform .15s ease, opacity .2s ease; }
+.auth-go::before { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 35%, color-mix(in oklch, var(--primary-foreground) 38%, transparent) 50%, transparent 65%); transform: translateX(-100%); animation: auth-shine 3.2s ease-in-out infinite; pointer-events: none; }
+.auth-go:active { transform: scale(.97); }
+.auth-go:disabled { opacity: .55; }
+.auth-go > i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 999px; background: color-mix(in oklch, var(--primary-foreground) 22%, transparent); }
+.auth-links { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-top: 4px; }
+.auth-links > * { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 44px; padding: 0 10px; border-radius: 999px; background: color-mix(in oklch, var(--auth-b) 9%, transparent); font-size: 13px; font-weight: 600; color: var(--auth-b); transition: transform .15s ease; }
+.auth-links > *:active { transform: scale(.96); }
+@keyframes auth-aura { from { transform: translate3d(-3%, -2%, 0) rotate(-4deg); } to { transform: translate3d(3%, 3%, 0) rotate(5deg) scale(1.08); } }
+@keyframes auth-rise { from { opacity: 0; transform: translateY(22px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes auth-float { 50% { transform: translateY(-7px) rotate(-3deg); } }
+@keyframes auth-ring { from { opacity: .9; transform: scale(.92); } to { opacity: 0; transform: scale(1.28); } }
+@keyframes auth-spark { 50% { opacity: .25; transform: scale(.5) translateY(-6px); } }
+@keyframes auth-shine { 0%, 55% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+@media (max-height: 640px) { .auth-next { gap: 12px; } .auth-emblem { width: 60px; height: 60px; border-radius: 20px; } .auth-emblem span { font-size: 23px; } .auth-hero h1 { margin-top: 8px; font-size: 22px; } }
+@media (prefers-reduced-motion: reduce) { .auth-aura, .auth-hero, .auth-emblem, .auth-emblem::before, .auth-emblem i, .auth-go::before, .auth-next .glass-card { animation: none; } .auth-seg::before { transition: none; } }
+body:not(.winter-app) .auth-next .winter-avatar-choice img { border-radius: 22px; }
