@@ -1072,6 +1072,13 @@
       "when": 1797000699186,
       "tag": "0152_index_ex_ai_voice_ticket_owners",
       "breakpoints": true
+    },
+    {
+      "idx": 153,
+      "version": "7",
+      "when": 1797001416924,
+      "tag": "0153_admin_ai_credit_pause",
+      "breakpoints": true
     }
   ]
 }

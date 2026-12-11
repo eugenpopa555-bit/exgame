@@ -648,4 +648,5 @@
 - [x] Conversație vocală în EX AI: buton cu undă audio, voce masculină calmă, RO/RU, captions, mute și oprire imediată la Stop/ieșire; pauza AI aleasă de proprietar este păstrată.
 - [x] 46 de teste EX AI, typecheck și build OK; buton verificat pe telefon cu cont temporar, fără conexiune vocală sau cost în pauza de credit.
 - [x] Buton plutitor de cristal cu patru linii negre: tragere oriunde pe ecran, fără pornire accidentală a apelului, poziție salvată și limitată la ecran. Patru teste UI trec; tragere reală în browser la 430×700, efect de cristal și poziție după reload verificate, fără erori. Telefon fizic neverificat.
+- [x] Comutator persistent în Admin pentru pauza de credite EX AI, comun pentru mesaje, imagini și voce; doar superadmin verificat, audit și fail-closed la erori. 29 de teste trec; probă reală cu administrator temporar: activare/dezactivare, salvare după reload și refuz după retragerea rolului. Pauza a rămas activă; mesaj real oprit înainte de generare, zero apeluri AI plătite.
 - [ ] Conversație audio reală pe telefon/preview/publicat: blocată de pauza de credit aleasă de proprietar; niciun apel plătit nu a fost pornit.

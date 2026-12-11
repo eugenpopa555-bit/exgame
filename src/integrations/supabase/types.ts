@@ -3159,6 +3159,7 @@ export type Database = {
       }
       site_settings: {
         Row: {
+          ai_credit_pause: boolean
           announcement_ro: string
           announcement_ru: string
           hero_height: number | null
@@ -3173,6 +3174,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          ai_credit_pause?: boolean
           announcement_ro?: string
           announcement_ru?: string
           hero_height?: number | null
@@ -3186,6 +3188,7 @@ export type Database = {
           winter_enabled?: boolean
         }
         Update: {
+          ai_credit_pause?: boolean
           announcement_ro?: string
           announcement_ru?: string
           hero_height?: number | null

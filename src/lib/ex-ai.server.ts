@@ -2,7 +2,8 @@ import { createClient } from '@supabase/supabase-js';
 import { editImage, generateImage, streamResponse, GatewayError, PaymentRequiredError, RateLimitError } from '@lovable.dev/ai-gateway';
 import { allowAction } from './rate-limit.server';
 import { AI_APP_GUIDE } from './ex-ai-guide.server';
-import { AI_BUCKET, AI_DAILY_IMAGES, AI_DAILY_MESSAGES, AI_ERRORS, AI_FILE_MAX, AI_PAUSED_FOR_CREDITS, AI_TEXT_MAX, AI_IDEAS_MARK, isUuid, parseAttachments, splitIdeas, threadTitle, type AiAttachment, type AiErrorCode, type AiStreamEvent } from './ex-ai';
+import { aiCreditsPaused } from './ex-ai-credit.server';
+import { AI_BUCKET, AI_DAILY_IMAGES, AI_DAILY_MESSAGES, AI_ERRORS, AI_FILE_MAX, AI_TEXT_MAX, AI_IDEAS_MARK, isUuid, parseAttachments, splitIdeas, threadTitle, type AiAttachment, type AiErrorCode, type AiStreamEvent } from './ex-ai';
 
 const CHAT_MODEL = 'openai/gpt-6-astra';
 const IMAGE_MODEL = 'openai/gpt-image-2.5-sunburst';
@@ -93,8 +94,8 @@ export async function chatStream(userId: string, input: ChatRequest, request?: R
     if (error || allowed !== true) return new Response('Forbidden', { status: 403 });
   }
   const fail = (code: AiErrorCode) => new Response(`${JSON.stringify({ t: 'error', code } satisfies AiStreamEvent)}\n`, { headers: { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' } });
-  // Do not create a thread, save a chargeable request or call the gateway while the owner has paused paid AI.
-  if (AI_PAUSED_FOR_CREDITS) return fail('credits');
+  // Do not create a thread, save a chargeable request or call the gateway while the administrator has paused paid AI.
+  if (await aiCreditsPaused()) return fail('credits');
   if (!(await allowAction(`ai-msg:${userId}`, AI_DAILY_MESSAGES, DAY))) return fail('limit');
 
   let threadId = input.threadId;

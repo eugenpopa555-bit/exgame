@@ -6,8 +6,6 @@ export const AI_FILE_MAX = 8 * 1024 * 1024;
 /** Daily caps per player; the owner pays for every answer and image. */
 export const AI_DAILY_MESSAGES = 300;
 export const AI_DAILY_IMAGES = 2;
-/** Owner's choice on Dec 11: never spend top-up credits; pause generation while no included AI credit remains. */
-export const AI_PAUSED_FOR_CREDITS = true;
 export const AI_FILE_TYPES: Record<string, string> = { pdf: 'application/pdf', txt: 'text/plain', md: 'text/markdown', csv: 'text/csv', json: 'application/json', log: 'text/plain' };
 
 export type AiAttachment = { kind: 'image' | 'file'; path: string; name: string; mime: string; generated?: boolean; prompt?: string };

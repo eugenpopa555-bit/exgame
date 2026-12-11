@@ -3,7 +3,20 @@ import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { AI_TOPIC_IDS, aiTopicAnswer, aiTopicAsk, aiTopicMark, aiTopicName } from './ex-ai-topics';
 import { allowAction } from './rate-limit.server';
-import { AI_PAUSED_FOR_CREDITS } from './ex-ai';
+import { aiCreditsPaused } from './ex-ai-credit.server';
+
+/** Only a verified superadmin may enable or pause spending on EX AI. */
+export const adminSetAiCreditPause = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .validator((value: unknown) => z.object({ paused: z.boolean() }).parse(value))
+  .handler(async ({ data, context }) => {
+    const { data: isAdmin } = await context.supabase.rpc('has_role', { _user_id: context.userId, _role: 'superadmin' });
+    if (!isAdmin) throw new Error('forbidden');
+    const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
+    const { data: saved, error } = await db.from('site_settings').update({ ai_credit_pause: data.paused, updated_at: new Date().toISOString() }).eq('id', 1).select('ai_credit_pause').single();
+    if (error || !saved) throw new Error('Setting could not be saved');
+    await db.from('audit_logs').insert({ admin_id: context.userId, action: 'ai_credit_pause', target: null, details: { ai_credit_pause: saved.ai_credit_pause } });
+    return saved;
+  });
 
 /**
  * Opens an EX AI conversation that explains the game or menu button the player held a finger on.
@@ -42,7 +55,7 @@ export const explainAiTopic = createServerFn({ method: 'POST' }).middleware([req
 /** Issues a 60-second, single-use ticket for a voice call; the WebSocket consumes it before billing starts. */
 export const prepareAiVoice = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<{ token: string } | { error: 'credits' | 'failed' }> => {
-    if (AI_PAUSED_FOR_CREDITS) return { error: 'credits' };
+    if (await aiCreditsPaused()) return { error: 'credits' };
     const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
     const userId = context.userId;
     const { data: profile } = await db.from('profiles').select('banned').eq('id', userId).maybeSingle();

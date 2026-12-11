@@ -7,7 +7,8 @@ import {
   type ResponsesResponse,
 } from "@lovable.dev/ai-gateway";
 import { AI_APP_GUIDE } from "./ex-ai-guide.server";
-import { AI_PAUSED_FOR_CREDITS, isUuid } from "./ex-ai";
+import { aiCreditsPaused } from "./ex-ai-credit.server";
+import { isUuid } from "./ex-ai";
 
 const liveSettings = { liveModel: "openai/gpt-live-1.1", backendModel: "openai/gpt-6-astra" } as const;
 export const EX_AI_VOICE = "cedar";
@@ -51,7 +52,7 @@ export function getLiveConfig() {
 
 /** Consumes the signed-in player's short-lived ticket before any paid voice session can open. */
 export async function authenticateLiveRequest(request: Request): Promise<LiveConfig | null> {
-  if (AI_PAUSED_FOR_CREDITS) return null;
+  if (await aiCreditsPaused()) return null;
   const url = new URL(request.url);
   const token = url.searchParams.get("ticket") ?? "";
   if (!isUuid(token)) return null;

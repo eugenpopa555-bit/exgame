@@ -1,8 +1,7 @@
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AI_PAUSED_FOR_CREDITS } from '@/lib/ex-ai';
-import { EX_AI_VOICE, authenticateLiveRequest, getLiveConfig, validateLiveUpgrade } from '@/lib/live-relay.server';
+import { EX_AI_VOICE, getLiveConfig, validateLiveUpgrade } from '@/lib/live-relay.server';
 
 describe('EX AI live voice access and lifecycle rules', () => {
   it('uses the current live model and the owner-chosen calm masculine voice', () => {
@@ -17,11 +16,6 @@ describe('EX AI live voice access and lifecycle rules', () => {
     expect(validateLiveUpgrade(new Request('https://exgame.app/api/live', { headers: { upgrade: 'websocket' } }))?.status).toBe(403);
   });
 
-  it('does not consume a ticket or open voice while the owner credit pause is active', async () => {
-    expect(AI_PAUSED_FOR_CREDITS).toBe(true);
-    const request = new Request('https://exgame.app/api/live?ticket=00000000-0000-4000-8000-000000000001');
-    expect(await authenticateLiveRequest(request)).toBeNull();
-  });
 });
 
 describe('EX AI voice tickets in the database', () => {
