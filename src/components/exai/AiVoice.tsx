@@ -4,10 +4,11 @@ import { AudioLines, Play, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLiveVoice, type LiveEvent } from '@/hooks/use-live-voice';
 import { prepareAiVoice, saveAiVoiceTurns } from '@/lib/ex-ai.functions';
-import { voiceTurns, voiceTurnsToSave, VOICE_TURNS_MAX, type VoiceFragment, type VoiceSavedMessage, type VoiceTurn } from '@/lib/ex-ai-voice';
-import { AI_ERRORS } from '@/lib/ex-ai';
+import { voiceTurns, voiceTurnsToSave, VOICE_TURNS_MAX, type VoiceFragment, type VoiceImageShape, type VoicePicture, type VoiceSavedMessage, type VoiceTurn } from '@/lib/ex-ai-voice';
+import { AI_ERRORS, isUuid, parseAttachments } from '@/lib/ex-ai';
 import { createNeuralLevels, NeuralVoiceDock, type NeuralPhase } from './NeuralVoiceDock';
 import { NeuralOrb } from './NeuralOrb';
+import { NeuralFrame } from './NeuralFrame';
 
 type Fragment = VoiceFragment;
 type VoicePosition = { x: number; y: number };
@@ -40,6 +41,8 @@ function errorText(message: string, ru: boolean) {
   return ru ? 'Голосовой разговор прервался. Можно начать новый.' : 'Conversația vocală nu a putut continua. Poți porni una nouă.';
 }
 
+const pictureShape = (value: unknown): VoiceImageShape => (value === 'wide' || value === 'tall' ? value : 'square');
+
 function timeLabel(seconds: number) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
@@ -65,6 +68,7 @@ export function AiVoiceButton({ ru, threadId = null, onSaved }: { ru: boolean; t
   const [position, setPosition] = useState<VoicePosition | null>(null);
   const [dragging, setDragging] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [picture, setPicture] = useState<VoicePicture | null>(null);
   const leave = useRef<ReturnType<typeof setTimeout> | null>(null);
   const drag = useRef<{ id: number; startX: number; startY: number; originX: number; originY: number; moved: boolean } | null>(null);
   const suppressClick = useRef(false);
@@ -77,6 +81,27 @@ export function AiVoiceButton({ ru, threadId = null, onSaved }: { ru: boolean; t
       }
       if (event.type === 'app.delegation.pending') setThinking(true);
       if (event.type === 'app.closed') setThinking(false);
+      // A picture asked for by voice: the text makes room for the web window, and the call keeps running.
+      if (event.type === 'app.image.pending') { setPicture({ state: 'pending', shape: pictureShape(event['shape']) }); setMode('visual'); return; }
+      if (event.type === 'app.image.failed') {
+        setPicture(null);
+        const code = event['code'] === 'refused' ? 'refused' : 'failed';
+        toast.error(AI_ERRORS[code][latest.current.ru ? 1 : 0]);
+        return;
+      }
+      if (event.type === 'app.image.ready') {
+        const url = event['url']; const thread = event['threadId']; const row = event['message'];
+        if (typeof url !== 'string' || !/^https:\/\//.test(url)) { setPicture(null); return; }
+        setPicture({ state: 'ready', shape: pictureShape(event['shape']), url }); setMode('visual');
+        if (isUuid(thread) && row && typeof row === 'object') {
+          const saved = row as Record<string, unknown>;
+          if (typeof saved['id'] === 'string' && typeof saved['created_at'] === 'string') {
+            target.current ??= thread;
+            latest.current.onSaved?.(thread, [{ id: saved['id'], role: 'assistant', body: typeof saved['body'] === 'string' ? saved['body'] : '', created_at: saved['created_at'], attachments: parseAttachments(saved['attachments']) }]);
+          }
+        }
+        return;
+      }
       if (event.type !== 'session.input_transcript.delta' && event.type !== 'session.output_transcript.delta') return;
       const delta = typeof event['delta'] === 'string' ? event['delta'] : '';
       if (!delta) return;
@@ -131,7 +156,7 @@ export function AiVoiceButton({ ru, threadId = null, onSaved }: { ru: boolean; t
     if (leave.current) { clearTimeout(leave.current); leave.current = null; }
     setLeaving(false);
     stored.current = new Set(); target.current = latest.current.threadId;
-    setPreparing(true); setOpen(true); setMode('visual'); setThinking(false); setSeconds(0); setFragments([]);
+    setPreparing(true); setOpen(true); setMode('visual'); setThinking(false); setSeconds(0); setFragments([]); setPicture(null);
     try {
       const reply = await prepare();
       if (current !== attempt.current) return;
@@ -140,7 +165,7 @@ export function AiVoiceButton({ ru, threadId = null, onSaved }: { ru: boolean; t
         setOpen(false);
         return;
       }
-      voice.start(`/api/live?ticket=${encodeURIComponent(reply.token)}&lang=${ru ? 'ru' : 'ro'}`);
+      voice.start(`/api/live?ticket=${encodeURIComponent(reply.token)}&lang=${ru ? 'ru' : 'ro'}${isUuid(latest.current.threadId) ? `&thread=${latest.current.threadId}` : ''}`);
     } catch {
       if (current !== attempt.current) return;
       toast.error(AI_ERRORS.failed[ru ? 1 : 0]);
@@ -214,11 +239,12 @@ export function AiVoiceButton({ ru, threadId = null, onSaved }: { ru: boolean; t
     {open && <div className="exai-voice" data-leaving={leaving} data-mode={mode} role="dialog" aria-modal="true" aria-label={ru ? 'Голосовой разговор EX AI' : 'Conversație vocală EX AI'}>
       <header className="exai-voice-top"><strong>EX AI</strong><span>NEURAL VOICE</span></header>
       <div className="exai-voice-body" onClick={() => setMode((old) => (old === 'visual' ? 'chat' : 'visual'))}>
-        {mode === 'visual' ? <div className="exai-voice-stage">
+        {mode === 'visual' ? <div className="exai-voice-stage" data-picture={picture !== null}>
           <NeuralOrb phase={phase} levels={levels} />
-          <h2>{status}</h2>
-          {captions.length > 0 && <p className="exai-voice-line" data-role={captions.at(-1)?.role} aria-live="polite">{(captions.at(-1)?.text ?? '').length > 150 ? `…${(captions.at(-1)?.text ?? '').slice(-150)}` : captions.at(-1)?.text}</p>}
-          {seconds > 0 && <small className="exai-voice-time"><AudioLines />{timeLabel(seconds)}</small>}
+          {picture && <NeuralFrame picture={picture} ru={ru} onClose={() => setPicture(null)} />}
+          {!picture && <h2>{status}</h2>}
+          {!picture && captions.length > 0 && <p className="exai-voice-line" data-role={captions.at(-1)?.role} aria-live="polite">{(captions.at(-1)?.text ?? '').length > 150 ? `…${(captions.at(-1)?.text ?? '').slice(-150)}` : captions.at(-1)?.text}</p>}
+          {!picture && seconds > 0 && <small className="exai-voice-time"><AudioLines />{timeLabel(seconds)}</small>}
         </div> : <div ref={log} className="exai-voice-captions" aria-live="polite">
           <p className="exai-voice-status">{status}{seconds > 0 && <> · {timeLabel(seconds)}</>}</p>
           {captions.map((row) => <p key={row.id} data-role={row.role}><strong>{row.role === 'user' ? (ru ? 'Ты' : 'Tu') : 'EX AI'}</strong><span>{row.text}</span></p>)}

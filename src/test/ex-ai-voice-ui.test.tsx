@@ -22,12 +22,14 @@ const mocks = vi.hoisted(() => ({
   setMuted: vi.fn(),
   resumePlayback: vi.fn(),
   toast: vi.fn(),
+  savePicture: vi.fn(),
   event: undefined as undefined | ((event: { type: string; [key: string]: unknown }) => void),
   voice: { status: 'idle', error: null, muted: false, playbackBlocked: false },
 }));
 
 vi.mock('@tanstack/react-start', () => ({ useServerFn: (fn: { kind?: string }) => (fn.kind === 'save' ? mocks.save : mocks.prepare) }));
 vi.mock('@/lib/ex-ai.functions', () => ({ prepareAiVoice: { kind: 'prepare' }, saveAiVoiceTurns: { kind: 'save' } }));
+vi.mock('@/lib/ex-ai-save', () => ({ saveAiPicture: mocks.savePicture }));
 vi.mock('sonner', () => ({ toast: { error: mocks.toast } }));
 vi.mock('@/hooks/use-live-voice', () => ({
   useLiveVoice: (options: { onEvent: (event: { type: string; [key: string]: unknown }) => void }) => {
@@ -160,5 +162,32 @@ describe('EX AI voice panel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Încheie conversația' }));
     await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(2));
     expect(mocks.save.mock.calls[1]?.[0].data.threadId).toBe('thread-new');
+  });
+  it('makes a picture during the call: the text gives way to the web window, the picture saves on tap and the call keeps running', async () => {
+    const saved = vi.fn();
+    render(<AiVoiceButton ru={false} threadId="00000000-0000-4000-8000-0000000000aa" onSaved={saved} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Vorbește cu EX AI' }));
+    await waitFor(() => expect(mocks.start).toHaveBeenCalledWith('/api/live?ticket=00000000-0000-4000-8000-000000000001&lang=ro&thread=00000000-0000-4000-8000-0000000000aa'));
+    act(() => mocks.event?.({ type: 'app.connected' }));
+    act(() => mocks.event?.({ type: 'session.output_transcript.delta', delta: 'Îți fac acum poza.', start_ms: 1 }));
+    expect(screen.getByText('Îți fac acum poza.')).toBeTruthy();
+
+    act(() => mocks.event?.({ type: 'app.image.pending', shape: 'tall' }));
+    expect(screen.queryByText('Îți fac acum poza.')).toBeNull();
+    expect(screen.queryByText('Vorbește natural — te ascult')).toBeNull();
+    expect(screen.getByRole('status').textContent).toBe('EX AI creează poza…');
+
+    const attachment = { kind: 'image', path: 'player/gen-1.jpg', name: 'ex-ai.jpg', mime: 'image/jpeg', generated: true };
+    act(() => mocks.event?.({ type: 'app.image.ready', shape: 'tall', url: 'https://files.example/pic.jpg', threadId: '00000000-0000-4000-8000-0000000000aa', message: { id: 'img-1', role: 'assistant', body: 'Dragonul tău', created_at: '2026-12-11T20:00:00Z', attachments: [attachment] } }));
+    expect(saved).toHaveBeenCalledWith('00000000-0000-4000-8000-0000000000aa', [{ id: 'img-1', role: 'assistant', body: 'Dragonul tău', created_at: '2026-12-11T20:00:00Z', attachments: [attachment] }]);
+    fireEvent.click(screen.getByRole('button', { name: 'Descarcă poza' }));
+    expect(mocks.savePicture).toHaveBeenCalledWith('https://files.example/pic.jpg');
+    expect(mocks.stop).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Descarcă poza' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Închide poza' }));
+    expect(screen.queryByRole('button', { name: 'Descarcă poza' })).toBeNull();
+    expect(screen.getByText('Îți fac acum poza.')).toBeTruthy();
+    expect(mocks.stop).not.toHaveBeenCalled();
   });
 });

@@ -1,7 +1,10 @@
 /** Spoken EX AI conversation → chat history. Shared by the voice page and the server that stores the turns. */
 export type VoiceFragment = { id: string; role: 'user' | 'assistant'; text: string; start: number; order: number };
 export type VoiceTurn = { id: string; role: 'user' | 'assistant'; text: string };
-export type VoiceSavedMessage = { id: string; role: 'user' | 'assistant'; body: string; created_at: string };
+export type VoiceSavedMessage = { id: string; role: 'user' | 'assistant'; body: string; created_at: string; attachments?: import('./ex-ai').AiAttachment[] };
+export type VoiceImageShape = 'square' | 'wide' | 'tall';
+/** A picture EX AI is making, or has made, during a spoken conversation. */
+export type VoicePicture = { state: 'pending'; shape: VoiceImageShape } | { state: 'ready'; shape: VoiceImageShape; url: string };
 
 export const VOICE_TURN_MAX = 6000;
 export const VOICE_TURNS_MAX = 12;

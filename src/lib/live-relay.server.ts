@@ -9,6 +9,7 @@ import {
 import { AI_APP_GUIDE } from "./ex-ai-guide.server";
 import { aiCreditsPaused } from "./ex-ai-credit.server";
 import { isUuid } from "./ex-ai";
+import { VOICE_IMAGE_TOOL, makeVoiceImage, parseVoiceImageArgs, reserveVoiceImage } from "./ex-ai-voice-image.server";
 
 const liveSettings = { liveModel: "openai/gpt-live-1.1", backendModel: "openai/gpt-6-astra" } as const;
 export const EX_AI_VOICE = "cedar";
@@ -20,6 +21,8 @@ export type LiveConfig = {
   userId: string;
   nickname: string;
   ru: boolean;
+  /** The conversation open in the chat when the call started; ownership is rechecked before anything is written. */
+  threadId: string | null;
 };
 
 export type LiveSocket = {
@@ -73,6 +76,7 @@ export async function authenticateLiveRequest(request: Request): Promise<LiveCon
     userId: ticket.user_id,
     nickname: String(profile.ff_nickname ?? "").slice(0, 40),
     ru: url.searchParams.get("lang") === "ru",
+    threadId: isUuid(url.searchParams.get("thread")) ? url.searchParams.get("thread") : null,
     openingInstructions: url.searchParams.get("lang") === "ru"
       ? "Начни разговор сейчас. Спокойно поздоровайся как EX AI, спроси, чем можешь помочь, и слушай ответ."
       : "Începe conversația acum. Salută calm, ca EX AI, întreabă cu ce poți ajuta și apoi ascultă.",
@@ -124,10 +128,10 @@ Răspunde pe scurt, cu pauze naturale. Poți purta conversații generale și po�
 Backchannel policy: Folosește rareori sunete scurte de ascultare, fără să acoperi vocea jucătorului.
 Interruption policy: Când jucătorul te întrerupe, oprește răspunsul și ascultă. Păstrează contextul pentru continuare.
 Delegation policy:
-Backend tools: Backendul are ghidul complet și actualizat EX GAMING și poate formula răspunsuri atente la întrebări.
-Delegate to the backend when: Jucătorul întreabă despre aplicație, reguli, premii, pagini, jocuri, are nevoie de un răspuns complex sau corectează o întrebare deja în lucru.
+Backend tools: Backendul are ghidul complet și actualizat EX GAMING, poate formula răspunsuri atente la întrebări și poate crea imagini care apar pe ecranul jucătorului.
+Delegate to the backend when: Jucătorul întreabă despre aplicație, reguli, premii, pagini, jocuri, are nevoie de un răspuns complex, corectează o întrebare deja în lucru sau cere o imagine, o poză, un desen, un logo, un avatar ori schimbarea imaginii create. Nu spune niciodată că nu poți crea imagini: deleagă cererea.
 Do not delegate to the backend when: Saluturi, conversație simplă, clarificări sau repetarea unui răspuns încă actual. Așteaptă rezultatul verificat al backendului înainte de a prezenta răspunsul lui.
-Nu promite diamante, premii, plăți sau acțiuni în cont. Nu executa acțiuni; doar explică și ghidează.`;
+Nu promite diamante, premii, plăți sau acțiuni în cont. În afară de crearea imaginilor prin backend, nu executa acțiuni; doar explică și ghidează. Cât se creează o imagine, continuă conversația normal.`;
 }
 
 function isListeningSound(text: string) {
@@ -141,7 +145,9 @@ async function answerQuestion(
   correlation: { runID: string; sessionID: string; delegationID: string },
   signal: AbortSignal,
   consumeInput: () => void,
+  startImage: (rawArguments: string) => Promise<string>,
 ) {
+  for (let step = 0; ; step++) {
   signal.throwIfAborted();
   consumeInput();
   const stream = await streamResponse(
@@ -150,7 +156,9 @@ async function answerQuestion(
       input: messages,
       instructions: `Ești partea atentă a asistentului vocal EX AI. Răspunde ultimei întrebări a jucătorului în ${config.ru ? "rusă" : "română"}, natural și clar, în cel mult 110 cuvinte, pentru a fi rostită cu voce.
 Transcrierile pot fi incomplete sau corectate; folosește cea mai recentă corectare. Nu anunța acțiuni neverificate și nu inventa date despre cont, sold, premii sau clasament. Explică pașii și pagina potrivită când ajută.
+Imagini: când jucătorul cere o imagine, o poză, un desen, un logo sau un avatar, apelează generate_image o singură dată pentru acea cerere și nu spune niciodată că nu poți crea imagini. Imaginea se creează în fundal și apare pe ecranul lui în pagina vocală; după apel spune doar ce ți-a întors funcția, pe scurt. Nu afirma că imaginea este gata până când nu primești confirmarea.
 ${AI_APP_GUIDE}`,
+      tools: [VOICE_IMAGE_TOOL],
       reasoning: { effort: "low", summary: "auto" },
       include: ["reasoning.encrypted_content"],
     },
@@ -170,15 +178,27 @@ ${AI_APP_GUIDE}`,
   }
   signal.throwIfAborted();
   if (incomplete || !completed || completed.status !== "completed") throw new Error("The backend response did not complete");
+  const calls: { call_id: string; arguments: string }[] = [];
   for (const item of completed.output) {
-    if (item.type !== "message" && item.type !== "reasoning") throw new Error("Unsupported backend output");
+    if (item.type === "function_call" && item.name === VOICE_IMAGE_TOOL.name) calls.push({ call_id: item.call_id, arguments: item.arguments });
+    else if (item.type !== "message" && item.type !== "reasoning") throw new Error("Unsupported backend output");
     messages.push(item);
+  }
+  if (calls.length) {
+    // Every call gets its verified outcome before the model continues; a second picture in one step is refused.
+    for (const [index, call] of calls.entries()) {
+      const output = index === 0 ? await startImage(call.arguments) : "Only one picture can be created at a time.";
+      messages.push({ type: "function_call_output", call_id: call.call_id, output });
+    }
+    if (step < 2) continue;
+    throw new Error("The backend kept calling tools");
   }
   const answer = completed.output
     .flatMap((item) => item.type === "message" ? item.content.flatMap((part) => part.type === "output_text" ? [part.text] : []) : [])
     .join("\n");
   if (!answer.trim()) throw new Error("The backend response had no answer");
   return answer;
+  }
 }
 
 function* commentaryChunks(content: string) {
@@ -236,6 +256,58 @@ export function bindLiveConnection(
   }, 5000);
   const transcripts: Transcript[] = [];
   const delegations = new Set<string>();
+  const startedAt = new Date().toISOString();
+  let drawing = false;
+  let lastImagePath: string | null = null;
+
+  /**
+   * Starts one picture for this call. The paid drawing runs detached from the spoken answer and from Stop,
+   * so the player keeps talking meanwhile and the finished picture always reaches their chat.
+   */
+  async function startImage(rawArguments: string): Promise<string> {
+    const args = parseVoiceImageArgs(rawArguments);
+    if (!args) return "The picture request was not understood. Ask the player to describe the picture again.";
+    if (drawing) return "A picture is already being created and will appear on the player's screen soon. Do not start another one; tell the player to wait a little.";
+    drawing = true;
+    let gate: Awaited<ReturnType<typeof reserveVoiceImage>>;
+    try { gate = await reserveVoiceImage(config.userId); } catch { gate = "credits"; }
+    if (gate !== "ok") {
+      drawing = false;
+      return gate === "image_limit"
+        ? "No picture was started: the player reached today's limit of pictures. Tell them they can ask again tomorrow."
+        : "No picture was started: picture creation is paused right now. Tell the player it is temporarily unavailable.";
+    }
+    emit({ type: "app.image.pending", shape: args.shape });
+    execution.waitUntil((async () => {
+      let ready = false;
+      try {
+        const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+        const result = await makeVoiceImage(db, config.userId, config.threadId, startedAt, { prompt: args.prompt, caption: args.caption, shape: args.shape, editPath: args.edit ? lastImagePath : null }, config.ru);
+        if ("error" in result) emit({ type: "app.image.failed", code: result.error });
+        else {
+          ready = true;
+          lastImagePath = result.path;
+          config.threadId = result.threadId;
+          emit({ type: "app.image.ready", shape: args.shape, url: result.url, threadId: result.threadId, message: result.message });
+        }
+      } catch (error) {
+        console.error("EX AI voice picture failed", error instanceof Error ? error.message : "unknown");
+        emit({ type: "app.image.failed", code: "failed" });
+      } finally {
+        drawing = false;
+      }
+      if (closing) return;
+      sendGateway({
+        type: "session.commentary.append",
+        event_id: crypto.randomUUID(),
+        delegation_id: null,
+        content: ready
+          ? "The picture the player asked for is finished and is now visible on their screen. Tell them briefly, in their language, that it is ready and that tapping it downloads it."
+          : "The picture the player asked for could not be created. Tell them briefly, in their language, and offer to try again.",
+      });
+    })());
+    return "The picture is being created now and will appear on the player's screen in up to a minute. Tell the player briefly that you are creating it and that they can keep talking meanwhile. Do not say it is ready yet.";
+  }
 
   function emit(event: object) {
     if (browser.readyState !== 1) return;
@@ -368,6 +440,7 @@ export function bindLiveConnection(
           transcriptCursor = transcripts.length;
           taskRevision = revision;
         },
+        startImage,
       );
       if (closing || controller.signal.aborted) return;
       if (taskRevision !== revision) return;

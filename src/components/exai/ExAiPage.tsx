@@ -25,6 +25,7 @@ import face from '@/assets/ex-ai-logo.webp.asset.json';
 import freefireMark from '@/assets/freefire-mark.webp.asset.json';
 import { AiVideoFavorite } from './AiVideoFavorite';
 import { AiVoiceButton } from './AiVoice';
+import { saveAiPicture } from '@/lib/ex-ai-save';
 import { aiVideoTracks } from '@/lib/ex-ai';
 import type { VoiceSavedMessage } from '@/lib/ex-ai-voice';
 
@@ -121,17 +122,7 @@ function AiImage({ file, onOpen, label }: { file: AiAttachment; onOpen: (path: s
 
 function Viewer({ path, ru, onClose }: { path: string; ru: boolean; onClose: () => void }) {
   const url = useSignedUrl(AI_BUCKET, path);
-  const save = async () => {
-    if (!url) return;
-    try {
-      const blob = await (await fetch(url)).blob();
-      const file = new File([blob], 'ex-ai.jpg', { type: blob.type || 'image/jpeg' });
-      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return; }
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob); link.download = 'ex-ai.jpg'; link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 4000);
-    } catch { /* The player closed the share sheet. */ }
-  };
+  const save = async () => { if (url) await saveAiPicture(url); };
   return <div className="exai-viewer" role="dialog" aria-modal="true" aria-label={ru ? 'Изображение' : 'Imagine'} onClick={onClose}>
     {url && <img src={url} alt="" onClick={(e) => e.stopPropagation()} />}
     <div className="exai-viewer-bar" onClick={(e) => e.stopPropagation()}>
@@ -328,9 +319,10 @@ export function ExAiPage({ userId, threadId }: { userId: string; threadId: strin
   /** Spoken turns stored by the voice page join the open conversation, without touching an answer still being written. */
   const voiceSaved = useCallback((id: string, rows: VoiceSavedMessage[]) => {
     void cache.invalidateQueries({ queryKey: threadsKey(userId) });
+    if (rows.some((row) => row.attachments?.length)) void cache.invalidateQueries({ queryKey: ['ai-gallery', userId] });
     if (active.current && active.current !== id) return;
     if (!active.current) { live.current = id; active.current = id; void go({ to: '/ai/$threadId', params: { threadId: id }, replace: true }); }
-    setMessages((old) => [...old, ...rows.filter((row) => !old.some((item) => item.id === row.id)).map((row) => ({ id: row.id, role: row.role, body: row.body, attachments: [], created_at: row.created_at }))]);
+    setMessages((old) => [...old, ...rows.filter((row) => !old.some((item) => item.id === row.id)).map((row) => ({ id: row.id, role: row.role, body: row.body, attachments: row.attachments ?? [], created_at: row.created_at }))]);
   }, [cache, go, userId]);
 
   const openThread = (id: string | null) => {
