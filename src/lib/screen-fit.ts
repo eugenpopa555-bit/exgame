@@ -1,17 +1,21 @@
 import { useEffect } from 'react';
 
-// One phone-sized layout on every phone. The design is fluid between FIT_MIN and
-// FIT_MAX CSS px of screen short side; outside that range (changed DPI, "Smallest
-// width", display size, very small or very large phones) the whole page is scaled
-// uniformly so the layout width lands back inside it. Scaling goes through the
-// viewport tag, so vw/dvh units, media queries, safe areas and canvases all follow.
-export const FIT_MIN = 360;
-export const FIT_MAX = 448;
+// One phone-sized layout on every phone. The design is left alone only between
+// FIT_MIN and FIT_MAX CSS px of screen short side, a band narrow enough that nothing
+// re-flows inside it; everywhere else (narrower phones, changed DPI, "Smallest width",
+// display size) the whole page is scaled uniformly so the layout width lands on the
+// nearest edge of the band. Scaling goes through the viewport tag, so vw/dvh units,
+// media queries, safe areas and canvases all follow.
+export const FIT_MIN = 412;
+export const FIT_MAX = 430;
 export const FIT_WIDE = 430;
+// Any short side a phone can report, including extreme developer DPI values.
+export const FIT_LOW = 120;
+export const FIT_HIGH = 6000;
 
 /** Uniform page scale for a screen whose short side is `shortSide` CSS px. */
 export function fitScale(shortSide: number): number {
-  if (!Number.isFinite(shortSide) || shortSide < 200 || shortSide > 1400) return 1;
+  if (!Number.isFinite(shortSide) || shortSide < FIT_LOW || shortSide > FIT_HIGH) return 1;
   const target = shortSide < FIT_MIN ? FIT_MIN : shortSide > FIT_MAX ? FIT_WIDE : shortSide;
   return Math.round((shortSide / target) * 10000) / 10000;
 }
@@ -23,10 +27,19 @@ export function fitsPhone(userAgent: string): boolean {
 
 export const VIEWPORT_BASE = 'user-scalable=no, viewport-fit=cut, interactive-widget=resizes-content';
 
-// No width on purpose: with width=device-width a scale above 1 only zooms in,
-// while a bare initial-scale makes the layout width device-width / scale.
-export function fitViewport(scale: number): string {
-  return `initial-scale=${scale}, minimum-scale=${scale}, maximum-scale=${scale}, ${VIEWPORT_BASE}`;
+// On Android the tag names the layout width as well as the scale. A bare initial-scale
+// is enough for Chrome, but an Android WebView can keep its own layout width and treat
+// the scale as a zoom, which shows half the page and lets it be dragged sideways. iPhone
+// keeps the bare form: its screen.width does not follow rotation.
+export function fitViewport(scale: number, width = 0): string {
+  return `${width > 0 ? `width=${width}, ` : ''}initial-scale=${scale}, minimum-scale=${scale}, maximum-scale=${scale}, ${VIEWPORT_BASE}`;
+}
+
+export const VIEWPORT_PLAIN = `width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, ${VIEWPORT_BASE}`;
+
+/** True when the browser laid the page out at the width the scaled tag asked for. */
+export function fitHeld(innerWidth: number, expected: number): boolean {
+  return Math.abs(innerWidth - expected) <= Math.max(12, expected * 0.04);
 }
 
 // Runs in <head> before first paint. It adds its own viewport tag (never edits the
@@ -34,22 +47,37 @@ export function fitViewport(scale: number): string {
 // rendered again, because browsers apply the viewport tag they processed last.
 // Guarded to run once: the router may execute a head script again on the client, and
 // two copies would each re-add their tag in answer to the other, freezing the page.
+// On Android it checks twice that the layout really took the asked width; when it did
+// not (a WebView that only zooms, a pop-up window), it gives up for this page load and
+// puts the plain tag back, so the worst case is the unscaled layout, never a cut one.
 // Self-contained on purpose: function sources are renamed by the production build.
 export const SCREEN_FIT_SCRIPT = `(function(){try{
 if(!/Android|iPhone|iPod/i.test(navigator.userAgent))return;
 if(window.__screenFit)return;window.__screenFit=1;
-function scale(){var s=Math.min(screen.width,screen.height);if(!(s>=200&&s<=1400))return 1;
+var droid=/Android/i.test(navigator.userAgent);
+function scale(){var s=Math.min(screen.width,screen.height);if(!(s>=${FIT_LOW}&&s<=${FIT_HIGH}))return 1;
 var t=s<${FIT_MIN}?${FIT_MIN}:s>${FIT_MAX}?${FIT_WIDE}:s;return Math.round(s/t*10000)/10000}
-var own=null,last=1;
+var own=null,last=1,lastW=0,dead=0,misses=0,timer=0;
+function check(){timer=0;
+if(dead||!own||last===1)return;
+var iw=window.innerWidth,exp=screen.width/last;
+if(!iw){timer=setTimeout(check,600);return}
+if(Math.abs(iw-exp)<=Math.max(12,exp*0.04)){misses=0;return}
+misses++;
+if(misses<2){timer=setTimeout(check,600);return}
+dead=1;own.content='${VIEWPORT_PLAIN}';own.setAttribute('data-screen-fit','1');
+}
 function apply(force){
-var k=scale();
+if(dead)return;
+var k=scale(),w=droid?Math.round(screen.width/k):0;
 if(k===1&&!own)return;
-if(k===last&&own&&!force)return;
-last=k;
+if(k===last&&w===lastW&&own&&!force)return;
+last=k;lastW=w;
 if(own)own.remove();
 own=document.createElement('meta');own.name='viewport';own.setAttribute('data-screen-fit',String(k));
-own.content='initial-scale='+k+', minimum-scale='+k+', maximum-scale='+k+', ${VIEWPORT_BASE}';
+own.content=(w?'width='+w+', ':'')+'initial-scale='+k+', minimum-scale='+k+', maximum-scale='+k+', ${VIEWPORT_BASE}';
 document.head.appendChild(own);
+if(droid){misses=0;if(timer)clearTimeout(timer);timer=setTimeout(check,600)}
 }
 apply(false);
 new MutationObserver(function(list){for(var i=0;i<list.length;i++){var m=list[i];

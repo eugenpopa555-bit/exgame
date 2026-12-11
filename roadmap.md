@@ -63,6 +63,8 @@
 - [ ] KW request form with a real clan member and physical phones not checked.
 
 # Universal DPI / stable phone layout (Dec 10)
+- [x] Dec 12: owner reported Android showing half the app until dragged. Android viewport tag now names width + scale with a self-check fallback; all phones outside 412–430 scaled (limits 120–6000). Emulated Chrome at 200–2400 px, landscape and iPhone: layout 412/430, no sideways offset. Android Studio 2.2 (build 13) zip delivered, not compiled this time.
+- [ ] Owner publishes the site, then confirms on the real Android phone that the page sits centred; real WebView not tested here.
 - [x] Site: phones outside 360–448 px short side get a proportionally scaled phone layout through an added viewport tag; text-size-adjust 100%; bottom menu hidden while the keyboard is up.
 - [x] Android 2.1 (build 12): WebView honours the viewport scaling, text zoom pinned to 100. assembleDebug succeeded here (JDK 21, SDK 35).
 - [ ] Owner builds the signed Release APK, publishes it in Admin and tries Smallest width / text size / keyboard on a real phone; installed 1.9 apps keep the old behaviour until then.
