@@ -27,6 +27,7 @@ import {
   type RaceSettings,
   type RaceState,
 } from './rules';
+import { RACE_MAX_FRAMES, packRaceFrame, readRaceFrame } from './replay';
 import type { RaceAudio } from './audio';
 import { RaceCarVisual } from './cars';
 import type { RaceCar } from './rules';
@@ -59,6 +60,8 @@ interface SceneProps {
   beforeStep?: MutableRefObject<((state: RaceState, dt: number) => void) | null>;
   intro?: MutableRefObject<RaceCinematic | null>;
   onIntroDone?: () => void;
+  /** Solo DIAMOND: the frames of the running race, for the server's replay. */
+  record?: MutableRefObject<number[] | null>;
 }
 
 function makeAsphaltTexture() {
@@ -598,7 +601,7 @@ function Snow({ winter, quality }: { winter: boolean; quality: RaceSettings['qua
   </points>;
 }
 
-function Stepper({ game, input, keys, settings, audio, onHud, onReady, wrapper, player, snow, beforeStep, intro, onIntroDone }: SceneProps & {
+function Stepper({ game, input, keys, settings, audio, onHud, onReady, wrapper, player, snow, beforeStep, intro, onIntroDone, record }: SceneProps & {
   player: MutableRefObject<THREE.Group | null>;
   snow: MutableRefObject<THREE.Points | null>;
 }) {
@@ -620,7 +623,17 @@ function Stepper({ game, input, keys, settings, audio, onHud, onReady, wrapper, 
       onIntroDone?.();
     }
     const merged = mergeRaceInput(keys.current, input.current, settings.current.sensitivity);
-    const events = stepRace(state, merged, dt);
+    // A recorded race advances with the rounded frame values, exactly as the server replays them.
+    const log = record?.current;
+    let events: ReturnType<typeof stepRace> = [];
+    if (log && state.phase === 'running') {
+      const frame = packRaceFrame(dt, merged);
+      const step = readRaceFrame(frame);
+      if (step.time > 0) {
+        if (log.length <= RACE_MAX_FRAMES) log.push(frame);
+        events = stepRace(state, step.input, step.dt);
+      }
+    } else events = stepRace(state, merged, dt);
     for (const event of events) audio.current?.event(event);
     audio.current?.update(state.speed, merged.throttle);
 

@@ -221,6 +221,34 @@ export function createCourse(random: () => number = Math.random) {
   return { obstacles, diamonds, powerUps };
 }
 
+/** Small seeded generator (integer maths only) so the server can rebuild the same course. */
+export function seededRandom(seed: number) {
+  let value = seed | 0;
+  return () => {
+    value = (value + 0x6d2b79f5) | 0;
+    let mixed = Math.imul(value ^ (value >>> 15), 1 | value);
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Places the hidden fences of a fresh solo race from the seed the server issued for it. */
+export function seedCourse(state: RaceState, seed: number) {
+  const random = seededRandom(seed);
+  let index = 0;
+  for (const obstacle of state.obstacles) {
+    if (!obstacle.surprise) continue;
+    obstacle.progress = 235 + index * 205 + random() * 65;
+    index += 1;
+  }
+}
+
+// Verified races are replayed on the server, so the physics may only use arithmetic that every
+// JavaScript engine rounds identically: no Math.sin/cos/hypot. The heading stays within ±0.5 rad,
+// where these short series are exact to about 1e-12.
+const sinSmall = (x: number) => { const q = x * x; return x * (1 - q / 6 * (1 - q / 20 * (1 - q / 42 * (1 - q / 72 * (1 - q / 110))))); };
+const cosSmall = (x: number) => { const q = x * x; return 1 - q / 2 * (1 - q / 12 * (1 - q / 30 * (1 - q / 56 * (1 - q / 90)))); };
+
 export function createRaceState(mode: RaceMode = 'diamond'): RaceState {
   const course = createCourse();
   const versus = mode === 'versus';
@@ -384,7 +412,7 @@ function collectDiamonds(state: RaceState, dt: number) {
     if (state.magnetTime > 0 && ahead < MAGNET.reachAhead && ahead > -MAGNET.reachBehind) {
       // Pull the diamond toward the car so the attraction is visible.
       const dp = ahead, dl = diamond.lateral - state.lateral;
-      const dist = Math.hypot(dp, dl) || 1;
+      const dist = Math.sqrt(dp * dp + dl * dl) || 1;
       const move = Math.min(dist, (MAGNET.pull + state.speed) * dt);
       diamond.progress -= dp / dist * move;
       diamond.lateral -= dl / dist * move;
@@ -450,8 +478,8 @@ export function stepRace(state: RaceState, input: RaceInput, delta: number) {
   }
   state.magnetTime = Math.max(0, state.magnetTime - dt);
 
-  state.progress += Math.cos(state.heading) * state.speed * dt;
-  state.lateral += Math.sin(state.heading) * state.speed * dt;
+  state.progress += cosSmall(state.heading) * state.speed * dt;
+  state.lateral += sinSmall(state.heading) * state.speed * dt;
   bounceOffWalls(state);
 
   // A high-water mark survives every collision. Passed gems never return after a shove.

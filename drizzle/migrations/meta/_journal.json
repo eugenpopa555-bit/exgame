@@ -1079,6 +1079,13 @@
       "when": 1797001416924,
       "tag": "0153_admin_ai_credit_pause",
       "breakpoints": true
+    },
+    {
+      "idx": 154,
+      "version": "7",
+      "when": 1797027094985,
+      "tag": "0154_verified_diamond_racing",
+      "breakpoints": true
     }
   ]
 }

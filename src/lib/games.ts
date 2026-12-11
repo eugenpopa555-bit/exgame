@@ -12,8 +12,8 @@ export const GAME_CATALOG = [
     to: '/gaming/diamond-racing',
     titleRo: 'EX DIAMOND RACING',
     titleRu: 'EX DIAMOND RACING',
-    detailRo: '100–160 💎 · Livrare manuală de către EX GAMING',
-    detailRu: '100–160 💎 · Ручная доставка от EX GAMING',
+    detailRo: '100–160 💎 în portofel · 1 cursă pe zi',
+    detailRu: '100–160 💎 в кошелёк · 1 гонка в день',
   },
   {
     id: 'ex-runner',

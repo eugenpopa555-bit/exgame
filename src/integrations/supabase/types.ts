@@ -2905,6 +2905,51 @@ export type Database = {
         }
         Relationships: []
       }
+      racing_sessions: {
+        Row: {
+          collected: number | null
+          finished_at: string | null
+          id: string
+          real_prizes: boolean
+          seed: number
+          sim_ms: number | null
+          started_at: string
+          user_id: string
+          verified: boolean | null
+        }
+        ComputedFields: never
+        Insert: {
+          collected?: number | null
+          finished_at?: string | null
+          id?: string
+          real_prizes?: boolean
+          seed: number
+          sim_ms?: number | null
+          started_at?: string
+          user_id: string
+          verified?: boolean | null
+        }
+        Update: {
+          collected?: number | null
+          finished_at?: string | null
+          id?: string
+          real_prizes?: boolean
+          seed?: number
+          sim_ms?: number | null
+          started_at?: string
+          user_id?: string
+          verified?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "racing_sessions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rate_limit_hits: {
         Row: {
           bucket: string
@@ -4784,6 +4829,15 @@ export type Database = {
           _caller: string
           _moves: number
           _score: number
+          _session: string
+        }
+        Returns: Json
+      }
+      settle_racing: {
+        Args: {
+          _caller: string
+          _collected: number
+          _ms: number
           _session: string
         }
         Returns: Json
