@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { useServerFn } from '@tanstack/react-start';
 import { AudioLines, Mic, MicOff, PhoneOff, Play, RotateCcw, X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -8,6 +8,27 @@ import { AI_ERRORS } from '@/lib/ex-ai';
 import face from '@/assets/ex-ai-logo.webp.asset.json';
 
 type Fragment = { id: string; role: 'user' | 'assistant'; text: string; start: number; order: number };
+type VoicePosition = { x: number; y: number };
+const VOICE_POSITION_KEY = 'ex-ai-voice-position';
+const VOICE_BUTTON_SIZE = 46;
+
+function clampVoicePosition(x: number, y: number): VoicePosition {
+  return {
+    x: Math.round(Math.min(Math.max(8, x), Math.max(8, window.innerWidth - VOICE_BUTTON_SIZE - 8))),
+    y: Math.round(Math.min(Math.max(8, y), Math.max(8, window.innerHeight - VOICE_BUTTON_SIZE - 8))),
+  };
+}
+
+function savedVoicePosition(): VoicePosition {
+  const fallback = clampVoicePosition(window.innerWidth - VOICE_BUTTON_SIZE - 16, 72);
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(VOICE_POSITION_KEY) ?? 'null');
+    if (typeof value !== 'object' || value === null) return fallback;
+    const point = value as Record<string, unknown>;
+    if (typeof point['x'] !== 'number' || typeof point['y'] !== 'number' || !Number.isFinite(point['x']) || !Number.isFinite(point['y'])) return fallback;
+    return clampVoicePosition(point['x'], point['y']);
+  } catch { return fallback; }
+}
 
 function errorText(message: string, ru: boolean) {
   if (/permission|notallowed|microphone|denied/i.test(message)) return ru
@@ -30,6 +51,10 @@ export function AiVoiceButton({ ru }: { ru: boolean }) {
   const [thinking, setThinking] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [fragments, setFragments] = useState<Fragment[]>([]);
+  const [position, setPosition] = useState<VoicePosition | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const drag = useRef<{ id: number; startX: number; startY: number; originX: number; originY: number; moved: boolean } | null>(null);
+  const suppressClick = useRef(false);
   const voice = useLiveVoice({
     onEvent(event: LiveEvent) {
       if (event.type === 'gateway.session.created') setSeconds(15);
@@ -48,6 +73,18 @@ export function AiVoiceButton({ ru }: { ru: boolean }) {
       setFragments((old) => [...old, { id: crypto.randomUUID(), role, text: delta, start, order: Date.now() + Math.random() }].slice(-400));
     },
   });
+
+  useEffect(() => {
+    setPosition(savedVoicePosition());
+    const fitToScreen = () => setPosition((old) => old ? clampVoicePosition(old.x, old.y) : old);
+    window.addEventListener('resize', fitToScreen);
+    return () => window.removeEventListener('resize', fitToScreen);
+  }, []);
+
+  useEffect(() => {
+    if (!position) return;
+    try { localStorage.setItem(VOICE_POSITION_KEY, JSON.stringify(position)); } catch { /* Dragging still works when storage is unavailable. */ }
+  }, [position]);
 
   const captions = useMemo(() => {
     const rows: { id: string; role: 'user' | 'assistant'; text: string }[] = [];
@@ -89,8 +126,47 @@ export function AiVoiceButton({ ru }: { ru: boolean }) {
           : thinking ? (ru ? 'EX AI se gândește…' : 'EX AI se gândește…')
             : (ru ? 'Vorbește natural — te ascult' : 'Vorbește natural — te ascult');
 
+  const startDrag = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (!position || event.button !== 0) return;
+    drag.current = { id: event.pointerId, startX: event.clientX, startY: event.clientY, originX: position.x, originY: position.y, moved: false };
+    try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* Some browsers do not expose pointer capture. */ }
+  };
+  const moveDrag = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const current = drag.current;
+    if (!current || current.id !== event.pointerId) return;
+    const dx = event.clientX - current.startX;
+    const dy = event.clientY - current.startY;
+    if (!current.moved && Math.hypot(dx, dy) < 6) return;
+    current.moved = true;
+    setDragging(true);
+    setPosition(clampVoicePosition(current.originX + dx, current.originY + dy));
+    event.preventDefault();
+  };
+  const endDrag = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const current = drag.current;
+    if (!current || current.id !== event.pointerId) return;
+    suppressClick.current = current.moved;
+    drag.current = null;
+    setDragging(false);
+    try { event.currentTarget.releasePointerCapture(event.pointerId); } catch { /* Pointer capture may already be released. */ }
+  };
+  const cancelDrag = () => { drag.current = null; setDragging(false); };
+
   return <>
-    <button type="button" className="exai-round exai-voice-launcher" aria-label={ru ? 'Vorbește cu EX AI' : 'Vorbește cu EX AI'} onClick={() => void begin()} disabled={preparing || !canStart}><svg className="exai-voice-symbol" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M7 13v6M13 5v22M19 9v14M25 13v6" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" /></svg></button>
+    {!open && position && <button
+      type="button"
+      className="exai-round exai-voice-launcher"
+      aria-label="Vorbește cu EX AI"
+      title={ru ? 'Перетащи кнопку в удобное место' : 'Trage butonul unde vrei pe ecran'}
+      data-dragging={dragging}
+      style={{ left: position.x, top: position.y }}
+      onPointerDown={startDrag}
+      onPointerMove={moveDrag}
+      onPointerUp={endDrag}
+      onPointerCancel={cancelDrag}
+      onClick={(event) => { if (suppressClick.current) { suppressClick.current = false; event.preventDefault(); return; } void begin(); }}
+      disabled={preparing || !canStart}
+    ><svg className="exai-voice-symbol" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M7 13v6M13 5v22M19 9v14M25 13v6" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" /></svg></button>}
     <audio ref={voice.audioRef} controls className="exai-voice-audio" aria-label={ru ? 'Vocea EX AI' : 'Vocea EX AI'} />
     {open && <div className="exai-voice" role="dialog" aria-modal="true" aria-label={ru ? 'Conversație vocală EX AI' : 'Conversație vocală EX AI'}>
       <header className="exai-voice-top"><strong>EX AI</strong><button type="button" className="exai-round" aria-label={ru ? 'Închide conversația vocală' : 'Închide conversația vocală'} onClick={close}><X /></button></header>

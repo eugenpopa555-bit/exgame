@@ -2,6 +2,17 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AiVoiceButton } from '@/components/exai/AiVoice';
 
+class TestPointerEvent extends MouseEvent {
+  pointerId: number;
+  isPrimary: boolean;
+  constructor(type: string, init: PointerEventInit = {}) {
+    super(type, init);
+    this.pointerId = init.pointerId ?? 0;
+    this.isPrimary = init.isPrimary ?? true;
+  }
+}
+vi.stubGlobal('PointerEvent', TestPointerEvent);
+
 const mocks = vi.hoisted(() => ({
   prepare: vi.fn(),
   start: vi.fn(),
@@ -29,6 +40,7 @@ vi.mock('@/hooks/use-live-voice', () => ({
 describe('EX AI voice panel', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
     mocks.voice = { status: 'idle', error: null, muted: false, playbackBlocked: false };
     mocks.prepare.mockResolvedValue({ token: '00000000-0000-4000-8000-000000000001' });
     mocks.start.mockImplementation(() => { mocks.voice.status = 'connecting'; });
@@ -72,5 +84,28 @@ describe('EX AI voice panel', () => {
     await waitFor(() => expect(mocks.toast).toHaveBeenCalledOnce());
     expect(mocks.start).not.toHaveBeenCalled();
     expect(screen.queryByRole('dialog', { name: 'Conversație vocală EX AI' })).toBeNull();
+  });
+
+  it('moves by dragging without starting a call and remembers the chosen position', async () => {
+    const first = render(<AiVoiceButton ru={false} />);
+    const button = screen.getByRole('button', { name: 'Vorbește cu EX AI' });
+    const initialX = Number.parseFloat(button.style.left);
+    const initialY = Number.parseFloat(button.style.top);
+    const startX = initialX + 23;
+    const startY = initialY + 23;
+    fireEvent.pointerDown(button, { pointerId: 7, isPrimary: true, button: 0, clientX: startX, clientY: startY });
+    fireEvent.pointerMove(button, { pointerId: 7, isPrimary: true, clientX: startX - 180, clientY: startY + 120 });
+    fireEvent.pointerUp(button, { pointerId: 7, isPrimary: true, button: 0, clientX: startX - 180, clientY: startY + 120 });
+    fireEvent.click(button);
+    expect(mocks.prepare).not.toHaveBeenCalled();
+    expect(button.style.left).toBe(`${initialX - 180}px`);
+    expect(button.style.top).toBe(`${initialY + 120}px`);
+    first.unmount();
+    render(<AiVoiceButton ru={false} />);
+    await waitFor(() => {
+      const restored = screen.getByRole('button', { name: 'Vorbește cu EX AI' });
+      expect(restored.style.left).toBe(`${initialX - 180}px`);
+      expect(restored.style.top).toBe(`${initialY + 120}px`);
+    });
   });
 });

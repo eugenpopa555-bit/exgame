@@ -645,6 +645,7 @@
 - [x] Real results checked: EX PENGUIN DASH was the most-won skill game (6 of 20 finished runs reached 15,000). Made harder in its rules only (speed, earlier full difficulty, tighter rows, fewer hearts); goal/prize unchanged. 16 tests pass; simulated players of average reaction win about 3x less often. Not played by hand on a phone; takes effect after publishing.
 
 ## EX AI voce naturală (Dec 11)
-- [x] Conversație vocală în EX AI: buton microfon, voce masculină calmă, RO/RU, captions, mute și oprire imediată la Stop/ieșire; pauza AI aleasă de proprietar este păstrată.
+- [x] Conversație vocală în EX AI: buton cu undă audio, voce masculină calmă, RO/RU, captions, mute și oprire imediată la Stop/ieșire; pauza AI aleasă de proprietar este păstrată.
 - [x] 46 de teste EX AI, typecheck și build OK; buton verificat pe telefon cu cont temporar, fără conexiune vocală sau cost în pauza de credit.
+- [x] Buton plutitor de cristal cu patru linii negre: tragere oriunde pe ecran, fără pornire accidentală a apelului, poziție salvată și limitată la ecran. Patru teste UI trec; tragere reală în browser la 430×700, efect de cristal și poziție după reload verificate, fără erori. Telefon fizic neverificat.
 - [ ] Conversație audio reală pe telefon/preview/publicat: blocată de pauza de credit aleasă de proprietar; niciun apel plătit nu a fost pornit.
