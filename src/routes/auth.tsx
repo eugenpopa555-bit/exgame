@@ -13,8 +13,9 @@ import { btn, field } from "@/components/exg/ui";
 import { Button } from "@/components/ui/button";
 import { defaultAvatarUrl, type AvatarChoice } from "@/lib/default-avatars";
 import { takeRecoveryCodeIntent } from "@/lib/account-scan";
+import freeFireInk from "@/assets/free-fire-wordmark-ink.png.asset.json";
 
-const REGIONS = ["EU", "IND", "BR", "SG", "RU", "ID", "TW", "US", "VN", "TH", "ME", "PK", "CIS", "BD", "NA", "SAC"];
+const REGIONS = ["RU"];
 
 export const Route = createFileRoute("/auth")({
   staticData: { sitemap: false },
@@ -34,12 +35,13 @@ export const Route = createFileRoute("/auth")({
 });
 
 function AuthTitle({ text }: { text: string }) {
-  const cut = text.indexOf(" ");
+  const cut = text.toLowerCase().lastIndexOf("free fire");
+  if (cut < 0) return <h1>{text}</h1>;
   return (
-    <div>
-      <h1>{cut < 0 ? text : <>{text.slice(0, cut)} <b>{text.slice(cut + 1)}</b></>}</h1>
-      <div className="dl-sweep" aria-hidden="true"><span className="dl-slashes"><i /><i /><i /></span><span className="dl-sweep-bar" /></div>
-    </div>
+    <h1 aria-label={text}>
+      <span>{text.slice(0, cut).trim()}</span>
+      <img src={freeFireInk.url} alt="" width={900} height={147} />
+    </h1>
   );
 }
 
@@ -52,7 +54,7 @@ function AuthPage() {
   const [tab, setTab] = useState<"login" | "register" | "forgot">("login");
   const [savedUid, setSavedUid] = useState<string | null>(null);
   const [mode, setMode] = useState<"member" | "leader">("member");
-  const [region, setRegion] = useState("EU");
+  const [region, setRegion] = useState("RU");
   const [uid, setUid] = useState("");
   const [nickname, setNickname] = useState("");
   const [pw, setPw] = useState("");
@@ -144,11 +146,9 @@ function AuthPage() {
     <div className="auth-layout flex min-h-dvh flex-col">
       <PageHeader />
       <main className="winter-auth flex flex-1 flex-col justify-center px-4 py-8">
-        <div className="auth-window dl-intro-wrap" data-fx="on">
-          <span className="dl-slashes dl-intro-tag" aria-hidden="true"><i /><i /><i /></span>
+        <div className="auth-window dl-intro-wrap">
           <div className="dl-intro">
             <div className="dl-intro-panel">
-              <span className="dl-intro-glint" aria-hidden="true" />
         {tab === "forgot" ? (
           <ForgotPassword initialUid={uid} onBack={() => setTab("login")} />
         ) : tab === "login" ? (
@@ -279,7 +279,6 @@ function AuthPage() {
         )}
             </div>
           </div>
-          <span className="dl-slashes dl-intro-tag dl-intro-tag-end" aria-hidden="true"><i /><i /><i /></span>
         </div>
       </main>
     </div>

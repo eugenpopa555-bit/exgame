@@ -1900,5 +1900,5 @@ html[data-keyboard] .app-nav { display: none; }
 .auth-window .glass-card { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .auth-window .glass-card::before { content: none; }
 .auth-window h1 { font-size: 23px; font-style: italic; line-height: 1.15; text-transform: uppercase; color: var(--dl-ink); }
-.auth-window h1 b { font-weight: inherit; color: var(--primary); }
-.auth-window .dl-sweep { margin-top: 0.6rem; }
+.auth-window h1 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.auth-window h1 img { width: auto; height: 22px; }
