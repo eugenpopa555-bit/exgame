@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { ArrowUp, Camera, Image as ImageIcon, Mic, Plus, Smile } from 'lucide-react';
 import { toast } from 'sonner';
 import { useVoiceRecorder, VoiceRecorderBar, type VoiceClip } from './VoiceMessage';
@@ -38,7 +38,9 @@ export function useChatViewport() {
   }, []);
 }
 
-export function ChatComposer({ value, onChange, onSend, onPhoto, onVoice, uploadProgress, sendLabel, disabled = false, maxLength = 2000, allowVideo = false }: {
+export function ChatComposer({ value, onChange, onSend, onPhoto, onVoice, uploadProgress, sendLabel, disabled = false, maxLength = 2000, allowVideo = false, fieldRef }: {
+  /** Lets the chat focus the field when a reply starts. */
+  fieldRef?: RefObject<HTMLTextAreaElement | null> | undefined;
   value: string; onChange: (value: string) => void; onSend: () => void;
   onPhoto?: ((file: File | undefined) => void) | undefined; disabled?: boolean; maxLength?: number;
   uploadProgress?: number | null;
@@ -89,7 +91,7 @@ export function ChatComposer({ value, onChange, onSend, onPhoto, onVoice, upload
         <input ref={camera} hidden disabled={disabled} type="file" accept="image/*" capture="environment" onChange={e => { const photo = e.target.files?.[0]; if (photo) onPhoto(photo); e.target.value = ''; }} />
         <input ref={file} hidden disabled={disabled} type="file" accept={allowVideo ? "image/*,video/*" : "image/*"} onChange={e => { const photo = e.target.files?.[0]; if (photo) onPhoto(photo); e.target.value = ''; }} />
       </>}
-      <textarea ref={input} rows={1} value={value} disabled={disabled} maxLength={maxLength} placeholder={ru ? 'Сообщение…' : 'Mesaj…'} aria-label={ru ? 'Сообщение' : 'Mesaj'} onChange={e => onChange(e.target.value)} onFocus={() => { setEmoji(false); setMenu(false); }} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); onSend(); } }} />
+      <textarea ref={(el) => { input.current = el; if (fieldRef) fieldRef.current = el; }} rows={1} value={value} disabled={disabled} maxLength={maxLength} placeholder={ru ? 'Сообщение…' : 'Mesaj…'} aria-label={ru ? 'Сообщение' : 'Mesaj'} onChange={e => onChange(e.target.value)} onFocus={() => { setEmoji(false); setMenu(false); }} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); onSend(); } }} />
       {!sendLabel && !value.trim() && onVoice && <Button type="button" variant="ghost" size="icon" className="chat-mic" disabled={disabled} aria-label={ru ? 'Голосовое сообщение' : 'Mesaj vocal'} onContextMenu={e => e.preventDefault()} onPointerDown={e => { if (e.button) return; setMenu(false); setEmoji(false); hold(); }} onClick={e => { if (e.detail === 0) void voice.start(); }}><Mic /></Button>}
       {!sendLabel && !value.trim() && !onVoice && <Button type="button" variant="ghost" size="icon" disabled={disabled} aria-label="Emoji" aria-expanded={emoji} onClick={() => { setMenu(false); setEmoji(!emoji); }}><Smile /></Button>}
       {sendLabel ? <Button type="submit" disabled={disabled || !value.trim()} aria-label={ru ? 'Отправить' : 'Trimite'} className="chat-labeled-send">{sendLabel}</Button> : value.trim() && <Button type="submit" variant="ghost" size="icon" disabled={disabled} aria-label={ru ? 'Отправить' : 'Trimite'} className="chat-send"><ArrowUp /></Button>}

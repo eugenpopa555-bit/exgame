@@ -12,7 +12,8 @@ import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { prepareImage, uploadImage, uploadChatVideo, uploadChatVoice } from "@/lib/storage";
 import { CHAT_VIDEO_MAX, chatVideoType, emojiOnly, looksLikeVideo, needsStamp } from "@/lib/chat-media";
-import { ChatMedia, ChatMediaViewer, ChatStamp, MediaTile, useLongPress } from "@/components/exg/ChatMedia";
+import { ChatMedia, ChatMediaViewer, ChatReplyBar, ChatReplyQuote, ChatStamp, MediaTile, SwipeReplyRow, useLongPress } from "@/components/exg/ChatMedia";
+import { replyLabel } from "@/lib/chat-photo-gesture";
 import { EmptyState } from "@/components/exg/AppFrame";
 import { BackButton } from "@/components/exg/BackButton";
 import { ChatPlaneIcon } from "@/components/exg/icons";
@@ -297,6 +298,7 @@ function ChatRoom({ clanId }: { clanId: string }) {
   const [viewer, setViewer] = useState<Msg | null>(null);
   const [pending, setPending] = useState<{ url: string; pct: number } | null>(null);
   const press = useLongPress(setMenu);
+  const field = useRef<HTMLTextAreaElement | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const stick = useRef(true);
@@ -404,8 +406,8 @@ function ChatRoom({ clanId }: { clanId: string }) {
     }
   };
 
-  const onVoice = async (clip: VoiceClip) => {
-    if (!userId || sending) return;
+  const onVoice = async (clip: VoiceClip, replyId?: string) => {
+    if (!userId || sending) return false;
     setSending(true);
     stick.current = true;
     try {
@@ -413,14 +415,16 @@ function ChatRoom({ clanId }: { clanId: string }) {
       if (!path) throw new Error("upload");
       const { data, error } = await supabase
         .from("messages")
-        .insert({ clan_id: clanId, user_id: userId, image_path: path, voice_ms: clip.ms, voice_wave: clip.wave, reply_to: replyTo?.id ?? null })
+        .insert({ clan_id: clanId, user_id: userId, image_path: path, voice_ms: clip.ms, voice_wave: clip.wave, reply_to: replyId ?? replyTo?.id ?? null })
         .select()
         .single();
       if (error) throw error;
       setMsgs((cur) => (cur.some((x) => x.id === data.id) ? cur : [...cur, data]));
-      setReplyTo(null);
+      if (!replyId) setReplyTo(null);
+      return true;
     } catch (e) {
       toast.error(e instanceof Error && e.message.includes("rate_limited") ? t("rateLimited") : t("error"));
+      return false;
     } finally {
       setSending(false);
     }
@@ -457,7 +461,7 @@ function ChatRoom({ clanId }: { clanId: string }) {
   };
 
   const act = async (m: Msg, a: "reply" | "edit" | "delete" | "copy" | "pin" | "report") => {
-    if (a === "reply") setReplyTo(m), setEditing(null);
+    if (a === "reply") setReplyTo(m), setEditing(null), field.current?.focus();
     if (a === "edit") setEditing(m), setReplyTo(null), setText(m.body ?? "");
     if (a === "copy" && m.body) navigator.clipboard.writeText(m.body).then(() => toast.success(t("copied")));
     if (a === "delete") await supabase.from("messages").update({ deleted: true }).eq("id", m.id);
@@ -516,7 +520,7 @@ function ChatRoom({ clanId }: { clanId: string }) {
             <div key={m.id}>
               {stamp && <ChatStamp iso={m.created_at} />}
               {!mine && firstOfGroup && <button type="button" className="chat-name" onClick={openProfile}>{a?.ff_nickname ?? "…"}</button>}
-              <div className={`chat-row ${mine ? "mine" : ""} ${firstOfGroup && mine ? "mt-2" : ""}`}>
+              <SwipeReplyRow mine={mine} className={firstOfGroup && mine ? "mt-2" : ""} onReply={m.deleted ? undefined : () => void act(m, "reply")}>
                 {!mine && <span className="chat-row-avatar">{lastOfGroup && (
                   <button type="button" aria-label={a?.ff_nickname ?? "EX"} onClick={openProfile}>
                     <StoredAvatar bucket="avatars" path={a?.avatar_url ?? null} fallback={(a?.ff_nickname ?? "EX").slice(0, 2)} className="h-7 w-7 !rounded-full" />
@@ -524,11 +528,8 @@ function ChatRoom({ clanId }: { clanId: string }) {
                 )}</span>}
                 <div className="chat-stack" {...(m.deleted ? {} : press(m.id))} onDoubleClick={() => { if (!m.deleted) void like(m.id); }}>
                   {m.edited_at && !m.deleted && <span className="chat-edited">{t("edited")}</span>}
-                  {quoted && (
-                    <p className="chat-quote line-clamp-2">
-                      <b>{authors[quoted.user_id]?.ff_nickname}</b> {quoted.deleted ? t("deletedMsg") : (quoted.body ?? (isChatVoice(quoted.image_path) ? "🎤" : t("photo")))}
-                    </p>
-                  )}
+                  {quoted && !m.deleted && <ChatReplyQuote label={replyLabel(lang === "ru", mine, quoted.user_id === userId, authors[quoted.user_id]?.ff_nickname ?? "EX")}
+                    path={quoted.deleted ? null : quoted.image_path} text={quoted.deleted ? t("deletedMsg") : (quoted.body ?? "").slice(0, 120)} onOpen={() => setViewer(quoted)} />}
                   {m.deleted ? (
                     <p className="chat-pill italic opacity-70">{t("deletedMsg")}</p>
                   ) : (
@@ -541,7 +542,7 @@ function ChatRoom({ clanId }: { clanId: string }) {
                   {!m.deleted && <ChatMessageMenu open={menu === m.id} onOpenChange={(on) => setMenu(on ? m.id : null)} onReport={() => setReport({id:m.user_id,kind:'clan',message:m.id})} time={time(m.created_at)} mine={mine} canDelete={mine || isMod} canEdit={mine && !!m.body && !shared && !music}
                     onLike={() => void like(m.id)} onReply={() => void act(m, "reply")} onEdit={() => void act(m, "edit")} onDelete={() => void act(m, "delete")} />}
                 </div>
-              </div>
+              </SwipeReplyRow>
             </div>
           );
         })}
@@ -549,20 +550,15 @@ function ChatRoom({ clanId }: { clanId: string }) {
       </div>
 
       {(replyTo || editing) && (
-        <div className="flex items-center gap-2 border-t border-border bg-card px-4 py-2 text-xs">
-          <span className="text-primary">{editing ? t("editing") : `${t("replyingTo")} ${authors[replyTo?.user_id ?? ""]?.ff_nickname ?? ""}`}</span>
-          <span className="min-w-0 flex-1 truncate text-muted-foreground">{(editing ?? replyTo)?.body ?? (isChatVoice((editing ?? replyTo)?.image_path) ? "🎤" : t("photo"))}</span>
-          <button onClick={() => (setReplyTo(null), setEditing(null), editing && setText(""))} aria-label={t("cancel")}>
-            ✕
-          </button>
-        </div>
+        <ChatReplyBar title={editing ? t("editing") : `${t("replyingTo")} ${authors[replyTo?.user_id ?? ""]?.ff_nickname ?? ""}`} text={((editing ?? replyTo)?.body ?? "").slice(0, 80)} path={editing ? null : replyTo?.image_path}
+          onCancel={() => { setReplyTo(null); if (editing) { setEditing(null); setText(""); } }} />
       )}
-      <ChatComposer value={text} onChange={setText} onSend={() => void send()} onPhoto={editing ? undefined : f => void onFile(f)} onVoice={editing ? undefined : onVoice} allowVideo uploadProgress={uploadProgress} disabled={sending || uploadProgress != null || !!pending} />
+      <ChatComposer value={text} onChange={setText} onSend={() => void send()} onPhoto={editing ? undefined : f => void onFile(f)} onVoice={editing ? undefined : async (clip) => { await onVoice(clip); }} fieldRef={field} allowVideo uploadProgress={uploadProgress} disabled={sending || uploadProgress != null || !!pending} />
       {viewer?.image_path && (
         <ChatMediaViewer path={viewer.image_path} onClose={() => setViewer(null)}
           name={viewer.user_id === userId ? (lang === "ru" ? "Ты" : "Tu") : authors[viewer.user_id]?.ff_nickname ?? "EX"} when={`${day(viewer.created_at)}, ${time(viewer.created_at)}`}
           avatar={<StoredAvatar bucket="avatars" path={authors[viewer.user_id]?.avatar_url ?? null} fallback={(authors[viewer.user_id]?.ff_nickname ?? "EX").slice(0, 2)} className="h-11 w-11 !rounded-full" />}
-          onReply={(replyText) => send(undefined, replyText, viewer.id)} />
+          onReply={(replyText) => send(undefined, replyText, viewer.id)} onReplyVoice={(clip) => onVoice(clip, viewer.id)} />
       )}
       {profile.node}
     </div>

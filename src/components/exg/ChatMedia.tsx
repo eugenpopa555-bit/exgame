@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Download, Pause, Play, Send, X } from "lucide-react";
+import { Download, Pause, Play, Reply, X } from "lucide-react";
+import { ChatComposer } from "./ChatComposer";
+import type { VoiceClip } from "./VoiceMessage";
+import { isChatVoice } from "@/lib/voice";
 import { useI18n } from "@/lib/i18n";
 import { useSignedUrl } from "@/lib/storage";
 import { chatStamp, isChatVideo, mediaClock } from "@/lib/chat-media";
-import { isChatPhotoSwipe } from "@/lib/chat-photo-gesture";
+import { isChatPhotoSwipe, isSwipeReply, swipeReplyOffset } from "@/lib/chat-photo-gesture";
 
 /** Centered time between message groups. */
 export function ChatStamp({ iso }: { iso: string }) {
@@ -70,9 +73,10 @@ export function ChatMedia({ path, onOpen }: { path: string; onOpen: () => void }
  * Full viewer: one tap on the media fills the whole screen, another tap brings the framed view back.
  * The media element stays mounted across both states so playback never restarts.
  */
-export function MediaViewer({ url, video, name, avatar, when, onClose, onReply }: {
+export function MediaViewer({ url, video, name, avatar, when, onClose, onReply, onReplyVoice }: {
   url: string | null; video: boolean; name: string; avatar?: ReactNode; when: string; onClose: () => void;
   onReply?: ((text: string) => Promise<boolean>) | undefined;
+  onReplyVoice?: ((clip: VoiceClip) => Promise<boolean>) | undefined;
 }) {
   const ru = useI18n().lang === "ru";
   const ref = useRef<HTMLVideoElement>(null);
@@ -157,16 +161,16 @@ export function MediaViewer({ url, video, name, avatar, when, onClose, onReply }
         )}
       </div>
       {onReply && (
-        <form className="chat-viewer-reply" onSubmit={async (e) => {
-          e.preventDefault();
-          const text = reply.trim();
-          if (!text || sending) return;
-          setSending(true);
-          try { if (await onReply(text)) setReply(""); } finally { setSending(false); }
-        }}>
-          <input value={reply} maxLength={2000} disabled={sending} onChange={(e) => setReply(e.target.value)} placeholder={ru ? "Ответить…" : "Răspunde…"} aria-label={ru ? "Ответить" : "Răspunde"} />
-          {reply.trim() && <button type="submit" disabled={sending} aria-label={ru ? "Отправить" : "Trimite"}><Send size={22} /></button>}
-        </form>
+        <div className="chat-viewer-reply">
+          <ChatComposer value={reply} onChange={setReply} disabled={sending}
+            onSend={() => {
+              const text = reply.trim();
+              if (!text || sending) return;
+              setSending(true);
+              void onReply(text).then((ok) => { if (ok) { setReply(""); onClose(); } }).finally(() => setSending(false));
+            }}
+            onVoice={onReplyVoice ? async (clip) => { if (await onReplyVoice(clip)) onClose(); } : undefined} />
+        </div>
       )}
     </div>,
     document.body,
@@ -174,7 +178,95 @@ export function MediaViewer({ url, video, name, avatar, when, onClose, onReply }
 }
 
 /** Viewer for a stored chat photo or video. */
-export function ChatMediaViewer({ path, ...rest }: { path: string; name: string; avatar?: ReactNode; when: string; onClose: () => void; onReply?: ((text: string) => Promise<boolean>) | undefined }) {
+export function ChatMediaViewer({ path, ...rest }: { path: string; name: string; avatar?: ReactNode; when: string; onClose: () => void; onReply?: ((text: string) => Promise<boolean>) | undefined; onReplyVoice?: ((clip: VoiceClip) => Promise<boolean>) | undefined }) {
   const url = useSignedUrl("chat-images", path);
   return <MediaViewer url={url} video={isChatVideo(path)} {...rest} />;
+}
+
+function QuoteThumb({ path }: { path: string }) {
+  const url = useSignedUrl("chat-images", path);
+  if (!url) return <span className="chat-reply-wait" />;
+  return isChatVideo(path) ? <video src={`${url}#t=0.1`} muted playsInline preload="metadata" tabIndex={-1} /> : <img src={url} alt="" draggable={false} />;
+}
+
+/** The message being answered, shown above the reply: a faded picture for photos and videos, a short line otherwise. */
+export function ChatReplyQuote({ label, path, text, onOpen }: { label: string; path?: string | null | undefined; text: string; onOpen?: (() => void) | undefined }) {
+  const ru = useI18n().lang === "ru";
+  const media = !!path && !isChatVoice(path);
+  return (
+    <div className="chat-reply">
+      <span className="chat-reply-label">{label}</span>
+      {media
+        ? <button type="button" className="chat-reply-thumb" aria-label={ru ? "Открыть фото" : "Deschide fotografia"} onClick={(e) => { e.stopPropagation(); onOpen?.(); }}><QuoteThumb path={path} /></button>
+        : <p className="chat-reply-text">{text || (path ? (ru ? "🎤 Голосовое сообщение" : "🎤 Mesaj vocal") : "…")}</p>}
+    </div>
+  );
+}
+
+/** Bar above the composer while answering or editing a message. */
+export function ChatReplyBar({ title, text, path, onCancel }: { title: string; text: string; path?: string | null | undefined; onCancel: () => void }) {
+  const ru = useI18n().lang === "ru";
+  const media = !!path && !isChatVoice(path);
+  return (
+    <div className="chat-reply-bar">
+      <span className="min-w-0 flex-1">
+        <b className="block truncate">{title}</b>
+        <span className="block truncate">{text || (media ? (ru ? "Фото" : "Fotografie") : path ? (ru ? "Голосовое сообщение" : "Mesaj vocal") : "")}</span>
+      </span>
+      {media && <span className="chat-reply-bar-thumb"><QuoteThumb path={path} /></span>}
+      <button type="button" aria-label={ru ? "Отмена" : "Anulează"} onClick={onCancel}><X size={20} /></button>
+    </div>
+  );
+}
+
+/** Message row that follows a sideways drag (theirs to the right, mine to the left) and starts a reply on release. */
+export function SwipeReplyRow({ mine, className = "", onReply, children }: { mine: boolean; className?: string; onReply?: (() => void) | undefined; children: ReactNode }) {
+  const row = useRef<HTMLDivElement>(null);
+  const g = useRef<{ id: number; x: number; y: number; horizontal: boolean; armed: boolean } | null>(null);
+  const swallow = useRef(false);
+  const place = (px: number, live: boolean) => {
+    const el = row.current;
+    if (!el) return;
+    el.style.transition = live ? "none" : "";
+    el.style.transform = px ? `translateX(${px}px)` : "";
+    el.style.setProperty("--swipe", String(Math.min(1, Math.abs(px) / 56)));
+  };
+  if (!onReply) return <div className={`chat-row ${mine ? "mine" : ""} ${className}`}>{children}</div>;
+  return (
+    <div ref={row} className={`chat-row is-swipe ${mine ? "mine" : ""} ${className}`}
+      onPointerDown={(e) => {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        g.current = { id: e.pointerId, x: e.clientX, y: e.clientY, horizontal: false, armed: false };
+        swallow.current = false;
+      }}
+      onPointerMove={(e) => {
+        const s = g.current;
+        if (!s || s.id !== e.pointerId) return;
+        const dx = e.clientX - s.x, dy = e.clientY - s.y;
+        if (!s.horizontal) {
+          if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) { g.current = null; return; }
+          if (Math.abs(dx) < 12 || swipeReplyOffset(dx, mine) === 0) return;
+          s.horizontal = true;
+          try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* optional */ }
+        }
+        const armed = isSwipeReply(dx, dy, mine);
+        if (armed && !s.armed) { try { navigator.vibrate?.(10); } catch { /* unsupported */ } }
+        s.armed = armed;
+        place(swipeReplyOffset(dx, mine), true);
+      }}
+      onPointerUp={(e) => {
+        const s = g.current;
+        if (!s || s.id !== e.pointerId) return;
+        g.current = null;
+        if (!s.horizontal) return;
+        swallow.current = true;
+        place(0, false);
+        if (isSwipeReply(e.clientX - s.x, e.clientY - s.y, mine)) onReply();
+      }}
+      onPointerCancel={() => { if (g.current?.horizontal) place(0, false); g.current = null; }}
+      onClickCapture={(e) => { if (swallow.current) { swallow.current = false; e.preventDefault(); e.stopPropagation(); } }}>
+      <span className="chat-swipe-hint" aria-hidden="true"><Reply size={18} /></span>
+      {children}
+    </div>
+  );
 }

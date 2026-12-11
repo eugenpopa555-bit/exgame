@@ -21,7 +21,8 @@ import { prepareImage, uploadImage, uploadChatVideo, uploadChatVoice } from "@/l
 import { isChatVoice } from "@/lib/voice";
 import { VoiceBubble, type VoiceClip } from "./VoiceMessage";
 import { CHAT_VIDEO_MAX, chatVideoType, emojiOnly, looksLikeVideo, needsStamp } from "@/lib/chat-media";
-import { ChatMedia, ChatMediaViewer, ChatStamp, MediaTile, useLongPress } from "./ChatMedia";
+import { ChatMedia, ChatMediaViewer, ChatReplyBar, ChatReplyQuote, ChatStamp, MediaTile, SwipeReplyRow, useLongPress } from "./ChatMedia";
+import { replyLabel } from "@/lib/chat-photo-gesture";
 import { ChatMessageMenu } from "./ChatMessageMenu";
 import { ChatComposer } from "./ChatComposer";
 import { BackButton } from './BackButton';
@@ -256,15 +257,18 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
       setBody(""); setReplyTo(null); await refresh(); qc.invalidateQueries({ queryKey: ["dm-inbox"] });
     } catch { toast.error(w.error); } finally { setBusy(false); setPending(null); URL.revokeObjectURL(url); }
   }
-  async function onVoice(clip: VoiceClip) {
-    if (!userId) return;
+  async function onVoice(clip: VoiceClip, replyId?: string) {
+    if (!userId) return false;
+    const reply = replyId ?? replyTo?.id;
     try {
       const path = await uploadChatVoice(`dm/${userId}/${peerId}`, clip);
       if (!path) throw Error("upload");
-      const { error } = await supabase.rpc("dm_send_voice", { _to: peerId, _path: path, _ms: clip.ms, _wave: clip.wave, ...(replyTo ? { _reply: replyTo.id } : {}) });
+      const { error } = await supabase.rpc("dm_send_voice", { _to: peerId, _path: path, _ms: clip.ms, _wave: clip.wave, ...(reply ? { _reply: reply } : {}) });
       if (error) throw error;
-      setReplyTo(null); await refresh(); qc.invalidateQueries({ queryKey: ["dm-inbox"] });
-    } catch { toast.error(lang === "ru" ? "Голосовое сообщение не отправлено" : "Mesajul vocal nu a fost trimis"); }
+      if (!replyId) setReplyTo(null);
+      await refresh(); qc.invalidateQueries({ queryKey: ["dm-inbox"] });
+      return true;
+    } catch { toast.error(lang === "ru" ? "Голосовое сообщение не отправлено" : "Mesajul vocal nu a fost trimis"); return false; }
   }
   async function onPhoto(f: File | undefined) {
     if (!f || !userId || busy) return;
@@ -320,7 +324,7 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
           return (
             <div key={m.id}>{before.map(c => <CallRow key={c.id} c={c} />)}
             {needsStamp(prev?.created_at, m.created_at) && <ChatStamp iso={m.created_at} />}
-            <div className={`chat-row ${mine ? "mine" : ""}`}>
+            <SwipeReplyRow mine={mine} onReply={p?.allowed ? () => { setEditing(null); setReplyTo(m); input.current?.focus(); } : undefined}>
               {!mine && <span className="chat-row-avatar">{lastOfGroup && (
                 <button type="button" aria-label={nick(m.sender_id)} onClick={() => profile.open({ userId: m.sender_id, nickname: nick(m.sender_id) })}>
                   <StoredAvatar bucket="avatars" path={p?.avatar ?? null} fallback={nick(m.sender_id).slice(0, 2)} className="h-7 w-7 !rounded-full" />
@@ -328,11 +332,8 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
               )}</span>}
               <div className="chat-stack dm-bubble" {...press(m.id)} onClick={() => tap(m.id)}>
                 {m.edited_at && <span className="chat-edited">{w.edited}</span>}
-                {rep && (
-                  <div className="chat-quote">
-                    <b>{nick(rep.sender_id)}</b> {rep.deleted ? "…" : rep.body.slice(0, 60) || (isChatVoice(rep.image_path) ? "🎤" : "📷")}
-                  </div>
-                )}
+                {rep && <ChatReplyQuote label={replyLabel(lang === "ru", mine, rep.sender_id === userId, nick(rep.sender_id))}
+                  path={rep.deleted ? null : rep.image_path} text={rep.deleted ? "…" : rep.body.slice(0, 120)} onOpen={() => setViewer(rep)} />}
                 {m.image_path && (isChatVoice(m.image_path) ? <VoiceBubble path={m.image_path} ms={m.voice_ms} wave={m.voice_wave} /> : <ChatMedia path={m.image_path} onOpen={() => setViewer(m)} />)}
                 {shared ? <SharedSocialCard body={m.body} /> : music ? <div className="chat-pill"><SharedMusicCard body={m.body} /></div> : !m.body ? null : emojiOnly(m.body) ? <p className="chat-emoji">{m.body}</p> : <p className="chat-pill">{m.body}</p>}
                 {!!ls.length && <span className="chat-heart">❤️{ls.length > 1 ? ` ${ls.length}` : ""}</span>}
@@ -342,7 +343,7 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
                   onDelete={async () => { const { error } = await supabase.rpc("dm_delete", { _id: m.id }); if (error) toast.error(w.error); refresh(); }} />
                 {liked && <span className="sr-only">{w.like}</span>}
               </div>
-            </div></div>
+            </SwipeReplyRow></div>
           );
         })}
         {(() => { const ms = msgs.data?.list ?? []; const lastAt = ms.length ? ms[ms.length - 1]!.created_at : ''; return callLog.filter(c => c.at > lastAt).sort((a, b) => a.at.localeCompare(b.at)).map(c => <CallRow key={c.id} c={c} />); })()}
@@ -366,19 +367,15 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
       </main>
       <footer className="shrink-0 border-t border-border bg-background/95 px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2">
         {(replyTo || editing) && (
-          <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
-            <span className="truncate">
-              {editing ? <><Pencil size={12} className="mr-1 inline" />{w.editing}</> : <>↩ {w.replying} <b>{nick(replyTo?.sender_id ?? "")}</b>: {replyTo?.body.slice(0, 40)}</>}
-            </span>
-            <button aria-label={w.cancel} onClick={() => { setReplyTo(null); if (editing) { setEditing(null); setBody(""); } }}>
-              <X size={16} />
-            </button>
+          <div className="-mx-3 -mt-2 mb-2">
+            <ChatReplyBar title={editing ? w.editing : `${w.replying} ${nick(replyTo?.sender_id ?? "")}`} text={(editing ?? replyTo)?.body.slice(0, 80) ?? ""} path={editing ? null : replyTo?.image_path}
+              onCancel={() => { setReplyTo(null); if (editing) { setEditing(null); setBody(""); } }} />
           </div>
         )}
         {p && !p.allowed && !editing ? (
           <p className="py-2 text-center text-sm text-muted-foreground">{w.locked}</p>
         ) : (
-          <ChatComposer value={body} onChange={onType} onSend={() => void send()} onPhoto={editing ? undefined : f => void onPhoto(f)} onVoice={editing ? undefined : onVoice} allowVideo uploadProgress={uploadProgress} disabled={busy} />
+          <ChatComposer value={body} onChange={onType} onSend={() => void send()} onPhoto={editing ? undefined : f => void onPhoto(f)} onVoice={editing ? undefined : async (clip) => { await onVoice(clip); }} fieldRef={input} allowVideo uploadProgress={uploadProgress} disabled={busy} />
         )}
       </footer>
       <ChatReportDialog target={report} onClose={() => setReport(null)} />
@@ -391,7 +388,7 @@ export function DmThread({ peerId, onBack }: { peerId: string; onBack: () => voi
             if (error) { toast.error(w.error); return false; }
             void refresh(); qc.invalidateQueries({ queryKey: ["dm-inbox"] });
             return true;
-          } } : {})} />
+          }, onReplyVoice: (clip: VoiceClip) => onVoice(clip, viewer.id) } : {})} />
       )}
       {profile.node}
     </div>
