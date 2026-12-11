@@ -1846,6 +1846,9 @@ html[data-keyboard] .app-nav { display: none; }
 .exai-voice-picture[data-shape="wide"] { --ratio: 1.5; }
 .exai-voice-picture[data-shape="tall"] { --ratio: .6667; }
 .exai-voice-picture button { display: block; width: 100%; height: 100%; padding: 0; }
+.exai-voice-picture iframe { display: block; width: 100%; height: 100%; border: 0; animation: exai-voice-picture-in .8s ease-out both; }
+.exai-voice-frame[data-state="video"] .exai-voice-picture { --ratio: 1.7778; }
+.exai-voice-frame[data-state="video"] small { overflow: hidden; padding: 0 16px; text-overflow: ellipsis; white-space: nowrap; }
 .exai-voice-picture img { display: block; width: 100%; height: 100%; object-fit: cover; animation: exai-voice-picture-in .8s ease-out both; }
 .exai-voice-picture span { padding: 0 12px 14px; font-size: 13px; letter-spacing: .05em; color: var(--muted-foreground); }
 .exai-voice-frame small { position: absolute; left: 0; right: 0; bottom: 0; font-size: 12px; letter-spacing: .04em; color: var(--muted-foreground); pointer-events: none; }

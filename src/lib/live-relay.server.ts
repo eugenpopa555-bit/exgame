@@ -10,6 +10,7 @@ import { AI_APP_GUIDE } from "./ex-ai-guide.server";
 import { aiCreditsPaused } from "./ex-ai-credit.server";
 import { isUuid } from "./ex-ai";
 import { VOICE_IMAGE_TOOL, makeVoiceImage, parseVoiceImageArgs, reserveVoiceImage } from "./ex-ai-voice-image.server";
+import { VOICE_VIDEO_TOOL, findVoiceVideo, parseVoiceVideoArgs, reserveVoiceVideo, saveVoiceVideo } from "./ex-ai-voice-video.server";
 
 const liveSettings = { liveModel: "openai/gpt-live-1.1", backendModel: "openai/gpt-6-astra" } as const;
 export const EX_AI_VOICE = "cedar";
@@ -146,6 +147,7 @@ async function answerQuestion(
   signal: AbortSignal,
   consumeInput: () => void,
   startImage: (rawArguments: string) => Promise<string>,
+  showVideo: (rawArguments: string) => Promise<string>,
 ) {
   for (let step = 0; ; step++) {
   signal.throwIfAborted();
@@ -157,8 +159,9 @@ async function answerQuestion(
       instructions: `Ești partea atentă a asistentului vocal EX AI. Răspunde ultimei întrebări a jucătorului în ${config.ru ? "rusă" : "română"}, natural și clar, în cel mult 110 cuvinte, pentru a fi rostită cu voce.
 Transcrierile pot fi incomplete sau corectate; folosește cea mai recentă corectare. Nu anunța acțiuni neverificate și nu inventa date despre cont, sold, premii sau clasament. Explică pașii și pagina potrivită când ajută.
 Imagini: când jucătorul cere o imagine, o poză, un desen, un logo sau un avatar, apelează generate_image o singură dată pentru acea cerere și nu spune niciodată că nu poți crea imagini. Imaginea se creează în fundal și apare pe ecranul lui în pagina vocală; după apel spune doar ce ți-a întors funcția, pe scurt. Nu afirma că imaginea este gata până când nu primești confirmarea.
+YouTube: când jucătorul cere să vadă, să caute sau să pună ceva de pe YouTube (un film, un trailer, un videoclip, o melodie, un canal), apelează show_youtube_video o singură dată pentru acea cerere. Videoclipul găsit apare pe ecranul lui în pagina vocală și îl pornește el cu o atingere; spune pe scurt ce ai găsit, exact cum ți-a întors funcția, și nu inventa titluri. Filmele întregi sunt rar pe YouTube: dacă a apărut un trailer sau alt videoclip, spune asta deschis.
 ${AI_APP_GUIDE}`,
-      tools: [VOICE_IMAGE_TOOL],
+      tools: [VOICE_IMAGE_TOOL, VOICE_VIDEO_TOOL],
       reasoning: { effort: "low", summary: "auto" },
       include: ["reasoning.encrypted_content"],
     },
@@ -178,16 +181,16 @@ ${AI_APP_GUIDE}`,
   }
   signal.throwIfAborted();
   if (incomplete || !completed || completed.status !== "completed") throw new Error("The backend response did not complete");
-  const calls: { call_id: string; arguments: string }[] = [];
+  const calls: { call_id: string; arguments: string; video: boolean }[] = [];
   for (const item of completed.output) {
-    if (item.type === "function_call" && item.name === VOICE_IMAGE_TOOL.name) calls.push({ call_id: item.call_id, arguments: item.arguments });
+    if (item.type === "function_call" && (item.name === VOICE_IMAGE_TOOL.name || item.name === VOICE_VIDEO_TOOL.name)) calls.push({ call_id: item.call_id, arguments: item.arguments, video: item.name === VOICE_VIDEO_TOOL.name });
     else if (item.type !== "message" && item.type !== "reasoning") throw new Error("Unsupported backend output");
     messages.push(item);
   }
   if (calls.length) {
     // Every call gets its verified outcome before the model continues; a second picture in one step is refused.
     for (const [index, call] of calls.entries()) {
-      const output = index === 0 ? await startImage(call.arguments) : "Only one picture can be created at a time.";
+      const output = index > 0 ? "Only one picture or video can be shown at a time." : call.video ? await showVideo(call.arguments) : await startImage(call.arguments);
       messages.push({ type: "function_call_output", call_id: call.call_id, output });
     }
     if (step < 2) continue;
@@ -307,6 +310,35 @@ export function bindLiveConnection(
       });
     })());
     return "The picture is being created now and will appear on the player's screen in up to a minute. Tell the player briefly that you are creating it and that they can keep talking meanwhile. Do not say it is ready yet.";
+  }
+
+  /**
+   * Finds one YouTube video for a spoken request and puts it in the web window of the voice page.
+   * Only a verified search result is shown, and it is added to the caller's own chat.
+   */
+  async function showVideo(rawArguments: string): Promise<string> {
+    const args = parseVoiceVideoArgs(rawArguments);
+    if (!args) return "The search was not understood. Ask the player what they want to watch.";
+    if (drawing) return "A picture is being created in the window right now. Tell the player to ask for the video again once the picture is ready.";
+    if (!(await reserveVoiceVideo(config.userId))) return "No video was shown: the player reached today's limit of YouTube searches by voice. Tell them they can ask again tomorrow or search in the Muzică page.";
+    emit({ type: "app.video.pending" });
+    const track = await findVoiceVideo(args.query);
+    if (track === "unavailable" || !track) {
+      emit({ type: "app.video.failed" });
+      return track === null
+        ? "No playable YouTube video was found for that search. Tell the player and suggest saying the exact name."
+        : "YouTube search is unavailable right now. Tell the player to try again a little later.";
+    }
+    let saved: Awaited<ReturnType<typeof saveVoiceVideo>> = null;
+    try {
+      const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+      saved = await saveVoiceVideo(db, config.userId, config.threadId, startedAt, track, config.ru);
+    } catch (error) {
+      console.error("EX AI voice video was not saved", error instanceof Error ? error.message : "unknown");
+    }
+    if (saved) config.threadId = saved.threadId;
+    emit({ type: "app.video.ready", videoId: track.videoId, title: track.title, threadId: saved?.threadId ?? null, message: saved?.message ?? null });
+    return `This YouTube video is now on the player's screen, ready to be started with a tap: "${track.title}" from the channel "${track.channelTitle}". Tell the player briefly what appeared, using this real title, and that they tap it to play.`;
   }
 
   function emit(event: object) {
@@ -441,6 +473,7 @@ export function bindLiveConnection(
           taskRevision = revision;
         },
         startImage,
+        showVideo,
       );
       if (closing || controller.signal.aborted) return;
       if (taskRevision !== revision) return;

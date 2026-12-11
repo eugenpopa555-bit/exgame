@@ -102,6 +102,22 @@ export function AiVoiceButton({ ru, threadId = null, onSaved }: { ru: boolean; t
         }
         return;
       }
+      // A YouTube video asked for by voice appears in the same web window; the call keeps running.
+      if (event.type === 'app.video.pending') { setPicture({ state: 'pending', shape: 'wide', kind: 'video' }); setMode('visual'); return; }
+      if (event.type === 'app.video.failed') { setPicture((old) => (old?.state === 'pending' && old.kind === 'video' ? null : old)); return; }
+      if (event.type === 'app.video.ready') {
+        const videoId = event['videoId']; const thread = event['threadId']; const row = event['message'];
+        if (typeof videoId !== 'string' || !/^[A-Za-z0-9_-]{11}$/.test(videoId)) { setPicture(null); return; }
+        setPicture({ state: 'video', shape: 'wide', videoId, title: typeof event['title'] === 'string' ? event['title'].slice(0, 300) : 'YouTube' }); setMode('visual');
+        if (isUuid(thread) && row && typeof row === 'object') {
+          const saved = row as Record<string, unknown>;
+          if (typeof saved['id'] === 'string' && typeof saved['created_at'] === 'string' && typeof saved['body'] === 'string') {
+            target.current ??= thread;
+            latest.current.onSaved?.(thread, [{ id: saved['id'], role: 'assistant', body: saved['body'], created_at: saved['created_at'] }]);
+          }
+        }
+        return;
+      }
       if (event.type !== 'session.input_transcript.delta' && event.type !== 'session.output_transcript.delta') return;
       const delta = typeof event['delta'] === 'string' ? event['delta'] : '';
       if (!delta) return;

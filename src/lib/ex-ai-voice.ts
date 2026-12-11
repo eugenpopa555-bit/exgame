@@ -4,7 +4,11 @@ export type VoiceTurn = { id: string; role: 'user' | 'assistant'; text: string }
 export type VoiceSavedMessage = { id: string; role: 'user' | 'assistant'; body: string; created_at: string; attachments?: import('./ex-ai').AiAttachment[] };
 export type VoiceImageShape = 'square' | 'wide' | 'tall';
 /** A picture EX AI is making, or has made, during a spoken conversation. */
-export type VoicePicture = { state: 'pending'; shape: VoiceImageShape } | { state: 'ready'; shape: VoiceImageShape; url: string };
+export type VoicePicture =
+  | { state: 'pending'; shape: VoiceImageShape; kind?: 'video' }
+  | { state: 'ready'; shape: VoiceImageShape; url: string }
+  /** A YouTube video EX AI found during the call; it plays inside the same web window. */
+  | { state: 'video'; shape: 'wide'; videoId: string; title: string };
 
 export const VOICE_TURN_MAX = 6000;
 export const VOICE_TURNS_MAX = 12;

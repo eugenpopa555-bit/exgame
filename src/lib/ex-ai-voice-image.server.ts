@@ -54,7 +54,7 @@ export async function reserveVoiceImage(userId: string): Promise<'ok' | 'credits
 }
 
 /** The caller's own unlocked conversation for the picture: the open one, else the one this call is writing, else a new one. */
-async function voiceThread(db: Db, userId: string, threadId: string | null, since: string, title: string): Promise<string | null> {
+export async function voiceThread(db: Db, userId: string, threadId: string | null, since: string, title: string): Promise<string | null> {
   if (threadId) {
     const { data } = await db.from('ai_threads').select('id').eq('id', threadId).eq('user_id', userId).eq('locked', false).maybeSingle();
     if (data) return data.id;

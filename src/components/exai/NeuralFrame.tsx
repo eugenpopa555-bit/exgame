@@ -18,8 +18,8 @@ const mix = (a: Point, b: Point, f: number): Point => [a[0] + (b[0] - a[0]) * f,
 export function NeuralFrame({ picture, ru, onClose }: { picture: VoicePicture; ru: boolean; onClose: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const box = useRef<HTMLDivElement>(null);
-  const live = useRef(picture.state);
-  live.current = picture.state;
+  const live = useRef<'pending' | 'ready'>('pending');
+  live.current = picture.state === 'pending' ? 'pending' : 'ready';
 
   useEffect(() => {
     const element = canvas.current; const target = box.current;
@@ -170,14 +170,19 @@ export function NeuralFrame({ picture, ru, onClose }: { picture: VoicePicture; r
   }, []);
 
   const url = picture.state === 'ready' ? picture.url : null;
+  const video = picture.state === 'video' ? picture : null;
+  const seeking = picture.state === 'pending' && picture.kind === 'video';
   return <div className="exai-voice-frame" data-state={picture.state}>
-    <div ref={box} className="exai-voice-picture" data-shape={picture.shape}>
-      {url
+    <div ref={box} className="exai-voice-picture" data-shape={picture.shape} onClick={(event) => event.stopPropagation()}>
+      {video
+        ? <iframe src={`https://www.youtube-nocookie.com/embed/${video.videoId}?playsinline=1&rel=0`} title={video.title} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+        : url
         ? <button type="button" aria-label={ru ? 'Скачать картинку' : 'Descarcă poza'} onClick={(event) => { event.stopPropagation(); void saveAiPicture(url); }}><img src={url} alt={ru ? 'Картинка, созданная EX AI' : 'Poza creată de EX AI'} /></button>
-        : <span role="status">{ru ? 'EX AI создаёт картинку…' : 'EX AI creează poza…'}</span>}
+        : <span role="status">{seeking ? (ru ? 'EX AI ищет на YouTube…' : 'EX AI caută pe YouTube…') : (ru ? 'EX AI создаёт картинку…' : 'EX AI creează poza…')}</span>}
     </div>
     <canvas ref={canvas} aria-hidden="true" />
-    <button type="button" className="exai-voice-frame-close" aria-label={ru ? 'Закрыть картинку' : 'Închide poza'} onClick={(event) => { event.stopPropagation(); onClose(); }}><X /></button>
+    <button type="button" className="exai-voice-frame-close" aria-label={video ? (ru ? 'Закрыть видео' : 'Închide videoclipul') : (ru ? 'Закрыть картинку' : 'Închide poza')} onClick={(event) => { event.stopPropagation(); onClose(); }}><X /></button>
     {url && <small>{ru ? 'Нажми на картинку, чтобы скачать' : 'Atinge poza ca să o descarci'}</small>}
+    {video && <small>{video.title}</small>}
   </div>;
 }

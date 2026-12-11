@@ -190,4 +190,27 @@ describe('EX AI voice panel', () => {
     expect(screen.getByText('Îți fac acum poza.')).toBeTruthy();
     expect(mocks.stop).not.toHaveBeenCalled();
   });
+  it('shows a YouTube video asked for by voice in the web window while the call keeps running', async () => {
+    const saved = vi.fn();
+    render(<AiVoiceButton ru={false} threadId="00000000-0000-4000-8000-0000000000aa" onSaved={saved} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Vorbește cu EX AI' }));
+    await waitFor(() => expect(mocks.start).toHaveBeenCalled());
+    act(() => mocks.event?.({ type: 'app.connected' }));
+    act(() => mocks.event?.({ type: 'app.video.pending' }));
+    expect(screen.getByRole('status').textContent).toBe('EX AI caută pe YouTube…');
+    expect(screen.queryByText('Vorbește natural — te ascult')).toBeNull();
+
+    act(() => mocks.event?.({ type: 'app.video.ready', videoId: 'not a video', title: 'x', threadId: null, message: null }));
+    expect(screen.queryByTitle('x')).toBeNull();
+
+    const message = { id: 'vid-1', role: 'assistant', body: '[Avatar trailer](https://www.youtube.com/watch?v=dQw4w9WgXcQ)', created_at: '2026-12-11T20:30:00Z' };
+    act(() => mocks.event?.({ type: 'app.video.ready', videoId: 'dQw4w9WgXcQ', title: 'Avatar trailer', threadId: '00000000-0000-4000-8000-0000000000aa', message }));
+    expect(screen.getByTitle('Avatar trailer').getAttribute('src')).toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?playsinline=1&rel=0');
+    expect(saved).toHaveBeenCalledWith('00000000-0000-4000-8000-0000000000aa', [message]);
+    expect(mocks.stop).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Închide videoclipul' }));
+    expect(screen.queryByTitle('Avatar trailer')).toBeNull();
+    expect(mocks.stop).not.toHaveBeenCalled();
+  });
 });
