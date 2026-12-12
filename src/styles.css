@@ -2025,10 +2025,12 @@ html[data-keyboard] .app-nav { display: none; }
 @media (prefers-reduced-motion: reduce) { .exsearch, .exsearch-handle svg, .exsearch-wait li, .exsearch-field[data-hearing] { animation: none; } }
 
 /* Feedback window: the owner's framed picture in three slices, the middle one stretching with the composer. */
-.fb-gate { position: fixed; left: 0; right: 0; top: var(--chat-top, 0px); height: var(--chat-height, 100dvh); z-index: 300; display: grid; place-items: center; overflow-y: auto; padding: 12px 0; background: var(--background); }
+.fb-gate { --feedback-background: oklch(0.94 0.025 300); position: fixed; left: 0; right: 0; top: var(--chat-top, 0px); height: var(--chat-height, 100dvh); z-index: 300; display: grid; place-items: center; overflow-y: auto; padding: 12px 0; background: var(--feedback-background); }
 .fb-window { position: relative; width: min(100%, 440px); container-type: inline-size; animation: fb-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
 .fb-top { position: relative; }
 .fb-top img, .fb-bottom { display: block; width: 100%; height: auto; }
+.fb-top img { mix-blend-mode: multiply; mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent); }
+.fb-bottom { mix-blend-mode: multiply; mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent); }
 .fb-bottom { margin-top: -1px; }
 .fb-title { position: absolute; left: 21cqw; right: 6cqw; bottom: 2.4%; margin: 0; font-family: var(--font-display); font-size: 6.9cqw; font-style: italic; line-height: 1; letter-spacing: 0; text-transform: uppercase; white-space: nowrap; color: var(--foreground); }
 .fb-title span { color: var(--primary); }

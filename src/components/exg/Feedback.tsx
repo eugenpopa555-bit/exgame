@@ -89,7 +89,8 @@ export function ReviewCard({ onClose }: { onClose: () => void }) {
     setBusy(true);
     try {
       const saved = await send({ data: { stars, body: text, device: device() } });
-      if (saved.ok) client.setQueryData<FeedbackState>(['feedback-status', userId], (now) => ({ ask: now?.ask ?? false, rated: true }));
+      if (!saved.ok) { toast.error(L('Ai trimis deja multe recenzii azi. Încearcă mâine.', 'Сегодня уже отправлено много отзывов. Попробуй завтра.')); return; }
+      client.setQueryData<FeedbackState>(['feedback-status', userId], (now) => ({ ask: now?.ask ?? false, rated: true }));
       toast.success(L('Mulțumim pentru recenzie! 💜', 'Спасибо за отзыв! 💜'));
       onClose();
     } catch { toast.error(L('Recenzia nu a putut fi trimisă', 'Не удалось отправить отзыв')); }

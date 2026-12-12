@@ -4,6 +4,7 @@ import { useServerFn } from '@tanstack/react-start';
 import { Copy, MessageSquareText, RefreshCw, Star } from 'lucide-react';
 import { toast } from 'sonner';
 import { useI18n } from '@/lib/i18n';
+import { useAuth } from '@/lib/auth';
 import { adminAskFeedbackAgain, adminFeedback, type AdminFeedback } from '@/lib/feedback.functions';
 import { Button } from '@/components/ui/button';
 
@@ -22,11 +23,12 @@ const line = (row: AdminFeedback) => `${row.name} (ID ${row.uid}) · ${new Date(
 
 export function FeedbackAdmin() {
   const { lang } = useI18n();
+  const { userId } = useAuth();
   const L = (ro: string, ru: string) => (lang === 'ru' ? ru : ro);
   const read = useServerFn(adminFeedback);
   const again = useServerFn(adminAskFeedbackAgain);
   const client = useQueryClient();
-  const { data, isLoading, isError } = useQuery({ queryKey: ['admin-feedback'], queryFn: () => read() });
+  const { data, isLoading, isError, isFetching, refetch } = useQuery({ queryKey: ['admin-feedback', userId], queryFn: () => read(), enabled: !!userId, staleTime: 0, refetchOnMount: 'always', refetchOnWindowFocus: 'always', refetchInterval: 10_000 });
   const [busy, setBusy] = useState(false);
   const rows = data?.rows ?? [];
   const rated = rows.filter((row) => row.stars);
@@ -41,6 +43,7 @@ export function FeedbackAdmin() {
         <p className="text-sm text-muted-foreground">{rows.length} {L('mesaje', 'сообщений')}{rated.length > 0 && <> · <Star className="inline size-4 -translate-y-px fill-current text-gold" /> {average.toFixed(1)} ({rated.length})</>}</p></div>
     </div>
     <div className="flex flex-wrap gap-2">
+      <Button variant="outline" size="sm" className="rounded-full" disabled={isFetching} onClick={() => void refetch()}><RefreshCw className={`size-4 ${isFetching ? 'animate-spin' : ''}`} />{L('Actualizează mesajele', 'Обновить сообщения')}</Button>
       <Button variant="outline" size="sm" className="rounded-full" disabled={!rows.length} onClick={() => copy(rows.map(line).join('\n\n'))}><Copy className="size-4" />{L('Copiază tot', 'Скопировать всё')}</Button>
       <Button variant="outline" size="sm" className="rounded-full" disabled={busy} onClick={async () => {
         if (!window.confirm(L('Toți jucătorii vor primi din nou întrebarea la următoarea intrare. Continui?', 'Все игроки снова получат вопрос при следующем входе. Продолжить?'))) return;
