@@ -9,6 +9,8 @@ import android.os.Build;
 import android.os.Bundle;
 import android.content.Intent;
 import android.provider.MediaStore;
+import android.view.Display;
+import android.view.WindowManager;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
@@ -19,6 +21,7 @@ import androidx.activity.result.contract.ActivityResultContracts;
 
 public class MainActivity extends BridgeActivity {
     public static volatile boolean inForeground = false;
+    private static final float MAX_REFRESH_HZ = 144f;
     private ValueCallback<Uri[]> galleryCallback;
     private ActivityResultLauncher<Intent> galleryLauncher;
     @Override
@@ -85,7 +88,34 @@ public class MainActivity extends BridgeActivity {
                 return true;
             }
         });
+        preferSmoothDisplay();
         openMusicLink(getIntent());
+    }
+
+    /**
+     * Games draw once per screen refresh, so ask Android for the fastest mode of this screen,
+     * at the current resolution and never above 144 Hz. Phones without such a mode, battery
+     * saver and the system's own limits keep their say; nothing is forced.
+     */
+    private void preferSmoothDisplay() {
+        try {
+            Display display = Build.VERSION.SDK_INT >= 30 ? getDisplay() : getWindowManager().getDefaultDisplay();
+            if (display == null) return;
+            Display.Mode current = display.getMode();
+            Display.Mode best = null;
+            for (Display.Mode mode : display.getSupportedModes()) {
+                if (mode.getPhysicalWidth() != current.getPhysicalWidth() || mode.getPhysicalHeight() != current.getPhysicalHeight()) continue;
+                float hz = mode.getRefreshRate();
+                if (hz > MAX_REFRESH_HZ + 0.5f) continue;
+                if (best == null || hz > best.getRefreshRate()) best = mode;
+            }
+            if (best == null || best.getRefreshRate() < 61f) return;
+            WindowManager.LayoutParams params = getWindow().getAttributes();
+            params.preferredDisplayModeId = best.getModeId();
+            getWindow().setAttributes(params);
+        } catch (RuntimeException ignored) {
+            // Some vendor builds restrict display modes; the default refresh rate stays.
+        }
     }
 
     @Override
@@ -104,7 +134,7 @@ public class MainActivity extends BridgeActivity {
     }
 
     @Override
-    public void onResume() { super.onResume(); inForeground = true; }
+    public void onResume() { super.onResume(); inForeground = true; preferSmoothDisplay(); }
 
     @Override
     public void onPause() { inForeground = false; super.onPause(); }

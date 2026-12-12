@@ -97,7 +97,8 @@ export function stepFx(fx: RunnerFx, speed: number) {
   if (fx.flash > 0) fx.flash -= 1;
 }
 
-export function drawRunner(ctx: CanvasRenderingContext2D, s: RunnerState, fx: RunnerFx, time: number) {
+/** `lag` is how far the shown moment is behind the last rules step, in track units: obstacles are drawn that much further away. */
+export function drawRunner(ctx: CanvasRenderingContext2D, s: RunnerState, fx: RunnerFx, time: number, lag = 0) {
   const n = nightAmount(s.score), d = s.distance;
   ctx.save();
   if (fx.shake > 0) ctx.translate((Math.random() - 0.5) * fx.shake, (Math.random() - 0.5) * fx.shake);
@@ -151,7 +152,9 @@ export function drawRunner(ctx: CanvasRenderingContext2D, s: RunnerState, fx: Ru
     ctx.fillRect(i * 22 - d + hash(i) * 10, GROUND + 7 + Math.round(hash(i + 5) * 22), 3 + Math.round(v * 9), 2);
   }
 
+  ctx.save(); ctx.translate(lag, 0);
   s.obstacles.forEach((o) => { if (o.kind === 2) drawFlyer(ctx, o, time); else drawCrystals(ctx, o, Math.round(o.w * 13 + o.h)); });
+  ctx.restore();
 
   ctx.fillStyle = 'rgba(0,0,0,.28)';
   ctx.beginPath(); ctx.ellipse(RUNNER.playerX + 20, GROUND + 3, Math.max(6, 17 - s.y * 0.1), 3, 0, 0, Math.PI * 2); ctx.fill();

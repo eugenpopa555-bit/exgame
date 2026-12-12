@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { JUMP, JUMP_GOAL, type JumpState } from './sim';
 import { createAdaptiveRenderRatio } from '../render-quality';
+import { ease } from '../render-blend';
+
+const grey = new THREE.Color(0x64748b);
 
 /** Draws the rules' state in 3D. Nothing here feeds back into the rules. */
 export type JumpView = {
@@ -82,12 +85,12 @@ function buildFlame(glow: THREE.Texture) {
   return {
     root,
     kick() { squash = 1; },
-    update(s: JumpState, time: number, idle: boolean) {
+    update(s: JumpState, time: number, idle: boolean, dt = 1) {
       const t = time / 1000, vy = idle ? Math.sin(t * 3) * 3 : s.vy;
-      squash *= 0.86;
+      squash *= Math.pow(0.86, dt);
       const stretch = THREE.MathUtils.clamp(vy / 60, -0.12, 0.2) - squash * 0.3;
       body.scale.set(1 - stretch * 0.6, 1 + stretch + Math.sin(t * 13) * 0.03, 1 - stretch * 0.6);
-      lean += (THREE.MathUtils.clamp(-s.vx * 0.05, -0.32, 0.32) - lean) * 0.2;
+      lean += (THREE.MathUtils.clamp(-s.vx * 0.05, -0.32, 0.32) - lean) * ease(0.2, dt);
       root.rotation.z = lean;
       root.rotation.y = THREE.MathUtils.clamp(s.vx * 0.07, -0.5, 0.5);
       tongues.forEach((m, i) => { m.rotation.z = (i ? -1 : 1) * 0.35 + Math.sin(t * 11 + i * 2) * 0.22; m.scale.y = 1 + Math.sin(t * 17 + i) * 0.18; });
@@ -100,8 +103,8 @@ function buildFlame(glow: THREE.Texture) {
       mouth.scale.y = vy < -4 ? 1.25 : 0.5; mouth.scale.x = vy < -4 ? 0.9 : 1.2;
       halo.material.opacity = 0.45 + Math.sin(t * 9) * 0.08;
       // A soaked flame goes grey and shrinks away.
-      out += ((s.dead ? 1 : 0) - out) * (s.dead ? 0.08 : 1);
-      if (s.dead && s.soaked) { mats.forEach((m) => { m.emissiveIntensity *= 0.9; m.color.lerp(new THREE.Color(0x64748b), 0.08); }); halo.material.opacity *= 1 - out; }
+      out += ((s.dead ? 1 : 0) - out) * (s.dead ? ease(0.08, dt) : 1);
+      if (s.dead && s.soaked) { mats.forEach((m) => { m.emissiveIntensity *= Math.pow(0.9, dt); m.color.lerp(grey, ease(0.08, dt)); }); halo.material.opacity *= 1 - out; }
       root.scale.setScalar(SIZE * (1 - out * (s.soaked ? 0.75 : 0.2)));
     },
     reset() {
@@ -202,7 +205,7 @@ export function createJumpView(canvas: HTMLCanvasElement): JumpView {
     tint.set(color); col[i * 3] = tint.r; col[i * 3 + 1] = tint.g; col[i * 3 + 2] = tint.b;
   };
 
-  let camY = 200, viewH = 640, lastTick = -1, lastTime = 0, frame = 0;
+  let camY = 200, viewH = 640, lastTick = -1, lastTime = 0, frame = 0, trail = 0, puff = 0;
   const resize = () => {
     const w = canvas.clientWidth || 360, h = canvas.clientHeight || 640;
     renderer.setSize(w, h, false);
@@ -230,11 +233,13 @@ export function createJumpView(canvas: HTMLCanvasElement): JumpView {
       if (s.hit === 1 || s.hit === 2 || s.hit === 4) { if (s.tick !== lastTick) { flame.kick(); twin.kick(); } }
       lastTick = s.tick;
       const bob = idle ? Math.abs(Math.sin(time / 260)) * 26 : 0, fy = s.y + bob;
-      flame.root.position.set(s.x, fy, 0); flame.update(s, time, idle);
+      flame.root.position.set(s.x, fy, 0); flame.update(s, time, idle, dt);
       const near = s.x < 26 ? W : s.x > W - 26 ? -W : 0;
       twin.root.visible = near !== 0;
-      if (near) { twin.root.position.set(s.x + near, fy, 0); twin.update(s, time, idle); }
-      if (!s.dead && frame % 2 === 0) emit(s.x + (rnd(frame) - 0.5) * 16, fy + 30 + rnd(frame + 3) * 12, (rnd(frame + 7) - 0.5) * 0.8, 0.6 + rnd(frame + 9), frame % 4 ? 0xffb020 : 0xff5a1f, 22);
+      if (near) { twin.root.position.set(s.x + near, fy, 0); twin.update(s, time, idle, dt); }
+      // One ember every two rule steps, whatever the screen refresh rate.
+      trail += dt;
+      if (trail >= 2) { trail %= 2; puff += 1; if (!s.dead) emit(s.x + (rnd(frame) - 0.5) * 16, fy + 30 + rnd(frame + 3) * 12, (rnd(frame + 7) - 0.5) * 0.8, 0.6 + rnd(frame + 9), puff % 2 ? 0xffb020 : 0xff5a1f, 22); }
 
       let n = 0;
       for (const p of s.platforms) {

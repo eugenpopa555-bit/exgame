@@ -11,6 +11,7 @@ import { refreshPrizeQueries } from '@/lib/prize-rewards';
 import { finishDash, getDashStatus, startDash, type DashResult } from '@/lib/dash.functions';
 import { DASH, DASH_GOAL, DASH_HZ, DASH_MAX_EVENTS, DASH_MAX_TICKS, DASH_PRIZE, createDash, dashScoreText, replayDash, stepDash, type DashEvent, type DashState } from '@/game/dash/sim';
 import type { DashView } from '@/game/dash/render3d';
+import { createRenderBlend } from '@/game/render-blend';
 import { closeDashSound, dashSound } from '@/game/dash/audio';
 import '@/game/dash/dash.css';
 
@@ -101,6 +102,8 @@ function ExDashPage() {
     let raf = 0, last = performance.now(), acc = 0, view: DashView | null = null, gone = false, ready = false;
     const observer = new ResizeObserver(() => view?.resize());
     observer.observe(stage);
+    // Rules stay at 60 steps a second; the picture is blended between steps for 90-144 Hz screens.
+    const blend = createRenderBlend<DashState>(['dist', 'air'], 120, { air: 1.5 });
     const frame = (time: number) => {
       raf = requestAnimationFrame(frame);
       const dt = Math.min(100, time - last); last = time;
@@ -114,6 +117,7 @@ function ExDashPage() {
           const want = moves.current.shift();
           if (want && !full) { const lane = s.lane + want; if (lane >= 0 && lane < DASH.lanes) { move = want; events.current.push([s.tick + 1, want < 0 ? 1 : 2]); } }
           if (jumpWait.current > 0) { jumpWait.current -= 1; if (!full && s.air === 0) { jump = true; jumpWait.current = 0; events.current.push([s.tick + 1, 3]); } }
+          blend.mark(s);
           stepDash(s, move, jump);
           if (s.hit === 1) { sound('gem'); view?.burst(7, ICE, 3); }
           else if (s.hit === 2) { sound('heart'); view?.burst(20, [0xfb7185, 0xffffff, 0xfda4af], 4); }
@@ -139,9 +143,9 @@ function ExDashPage() {
         if (livesRef.current) livesRef.current.textContent = livesText(s.lives);
         if (gemsRef.current) gemsRef.current.textContent = String(s.gems);
         if (s.dead || s.won) void saveRef.current();
-      } else acc = 0;
+      } else { acc = 0; blend.rest(); }
       if (view && phaseRef.current !== 'paused') {
-        view.draw(s, time, s.tick === 0);
+        view.draw(blend.view(s, acc / STEP), time, s.tick === 0);
         if (!ready) { ready = true; stage.dataset['sceneReady'] = 'true'; }
       }
     };

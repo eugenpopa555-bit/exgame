@@ -11,6 +11,7 @@ import { refreshPrizeQueries } from '@/lib/prize-rewards';
 import { finishRunner, getRunnerStatus, startRunner, type RunnerResult } from '@/lib/runner.functions';
 import { RUNNER, RUNNER_GOAL, RUNNER_HZ, RUNNER_MAX_EVENTS, RUNNER_PRIZE, createRunner, replayRunner, runnerScoreText, stepRunner, type RunnerEvent, type RunnerState } from '@/game/runner/sim';
 import { GROUND, VIEW_H, VIEW_W, burst, createFx, drawRunner, stepFx } from '@/game/runner/render';
+import { createRenderBlend } from '@/game/render-blend';
 import { closeRunnerSound, runnerSound } from '@/game/runner/audio';
 import '@/game/runner/runner.css';
 
@@ -95,6 +96,8 @@ function ExRunnerPage() {
     const ratio = Math.min(2, window.devicePixelRatio || 1);
     canvas.width = VIEW_W * ratio; canvas.height = VIEW_H * ratio;
     let raf = 0, last = performance.now(), acc = 0;
+    // Rules stay at 60 steps a second; the picture is blended between steps for 90-144 Hz screens.
+    const blend = createRenderBlend<RunnerState>(['distance', 'y']);
     const frame = (time: number) => {
       raf = requestAnimationFrame(frame);
       const dt = Math.min(100, time - last); last = time;
@@ -111,6 +114,7 @@ function ExRunnerPage() {
             if (press) events.current.push([s.tick + 1, 1]);
             if (release) events.current.push([s.tick + 1, 0]);
           } else { press = false; release = s.held; if (release) events.current.push([s.tick + 1, 0]); }
+          blend.mark(s);
           stepRunner(s, press, release);
           stepFx(f, s.speed);
           if (s.jumped) { sound('jump'); burst(f, RUNNER.playerX + 12, GROUND - 2, 4, ['#c4b5fd', '#e9d5ff'], 1.4); }
@@ -128,9 +132,10 @@ function ExRunnerPage() {
         if (scoreRef.current) scoreRef.current.textContent = runnerScoreText(s.score);
         if (barRef.current) barRef.current.style.width = `${Math.min(100, (s.score / RUNNER_GOAL) * 100)}%`;
         if (s.dead || s.won) void saveRef.current();
-      } else { acc = 0; if (phaseRef.current !== 'paused') stepFx(f, 0); }
+      } else { acc = 0; blend.rest(); if (phaseRef.current !== 'paused') stepFx(f, 0); }
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-      drawRunner(ctx, s, f, time);
+      const shown = blend.view(s, acc / STEP);
+      drawRunner(ctx, shown, f, time, s.distance - shown.distance);
     };
     raf = requestAnimationFrame(frame);
     const hidden = () => { if (document.hidden && phaseRef.current === 'playing') { inputs.current = []; if (down.current) { down.current = false; inputs.current.push(0); } setPhase('paused'); } };

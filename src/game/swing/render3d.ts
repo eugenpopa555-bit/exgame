@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { SWING, SWING_GOAL, swingTarget, type SwingItem, type SwingState } from './sim';
 import { createAdaptiveRenderRatio } from '../render-quality';
+import { ease } from '../render-blend';
 
 /** Draws the rules' state in 3D. Nothing here feeds back into the rules. */
 export type SwingView = {
@@ -76,11 +77,11 @@ function buildDragon(glow: THREE.Texture) {
   return {
     root,
     /** `rope` is the world angle from the dragon to the crystal it hangs from, or null when flying. */
-    update(s: SwingState, time: number, idle: boolean, rope: number | null) {
+    update(s: SwingState, time: number, idle: boolean, rope: number | null, dt = 1) {
       const t = time / 1000, fury = s.fury > 0;
       const want = rope !== null ? rope - Math.PI / 2 : fury ? -0.2 : idle ? 0 : THREE.MathUtils.clamp(Math.atan2(s.vy, Math.max(4, s.vx)) * 0.7, -1, 1) - 0.25;
       let d = want - tilt; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
-      tilt += d * 0.25; rage += ((fury ? 1 : 0) - rage) * 0.12; reach += ((rope !== null ? 1 : 0) - reach) * 0.3;
+      tilt += d * ease(0.25, dt); rage += ((fury ? 1 : 0) - rage) * ease(0.12, dt); reach += ((rope !== null ? 1 : 0) - reach) * ease(0.3, dt);
       root.position.set(s.x, s.y + (idle ? Math.sin(t * 3) * 6 : 0), 0);
       root.rotation.z = tilt; root.scale.setScalar(1.65 + rage * 0.5);
       body.rotation.x = fury ? Math.sin(t * 18) * 0.35 : 0;
@@ -191,7 +192,7 @@ export function createSwingView(canvas: HTMLCanvasElement): SwingView {
     tint.set(color); col[i * 3] = tint.r; col[i * 3 + 1] = tint.g; col[i * 3 + 2] = tint.b;
   };
 
-  let camDist = 1100, camX = 150, camY = 520, quake = 0, lastTime = 0, lead = 150;
+  let camDist = 1100, camX = 150, camY = 520, quake = 0, lastTime = 0, lead = 150, trail = 0;
   const hand = new THREE.Vector3(), tip = new THREE.Vector3(), dir = new THREE.Vector3();
   const resize = () => {
     const w = canvas.clientWidth || 360, h = canvas.clientHeight || 640;
@@ -220,7 +221,7 @@ export function createSwingView(canvas: HTMLCanvasElement): SwingView {
       const dt = Math.min(3, (time - lastTime) / 16.67 || 1), t = time / 1000; lastTime = time;
       let anchor: SwingItem | null = null;
       if (s.hook) for (const it of s.items) if (it.id === s.hook) { anchor = it; break; }
-      const tilt = dragon.update(s, time, idle, anchor ? Math.atan2(anchor.y - s.y, anchor.x - s.x) : null);
+      const tilt = dragon.update(s, time, idle, anchor ? Math.atan2(anchor.y - s.y, anchor.x - s.x) : null, dt);
       px = s.x; py = dragon.root.position.y;
       if (anchor) {
         hand.set(px - Math.sin(tilt) * 40, py + Math.cos(tilt) * 40, 0); tip.set(anchor.x, anchor.y, 0); dir.subVectors(tip, hand);
@@ -257,7 +258,11 @@ export function createSwingView(canvas: HTMLCanvasElement): SwingView {
       for (const key of [0, 1, 2, 3, 4, 5]) { const list = pools[key]!; for (let i = used[key] ?? 0; i < list.length; i++) list[i]!.visible = false; }
 
       // Fire trail behind the dragon: a thin line when flying, a comet during the fury.
-      if (!idle && !s.dead && !s.won) {
+      // One puff per rule step, whatever the screen refresh rate.
+      trail += dt;
+      const puff = trail >= 1;
+      if (puff) trail %= 1;
+      if (puff && !idle && !s.dead && !s.won) {
         const fury = s.fury > 0, count = fury ? 5 : s.hook ? 0 : 1;
         for (let k = 0; k < count; k++) emit(px - 20 - rnd(frame + k) * 20, py + (rnd(frame * 3 + k) - 0.5) * (fury ? 46 : 14), -1 - rnd(frame + k * 7) * (fury ? 5 : 1.5), (rnd(frame * 5 + k) - 0.5) * 2, fury ? [0xfde047, 0xfb923c, 0xef4444][k % 3]! : 0xc084fc, fury ? 34 : 22);
       }
@@ -274,7 +279,7 @@ export function createSwingView(canvas: HTMLCanvasElement): SwingView {
       fog.color.copy(bg);
       abyssMat.color.set(s.fury > 0 ? 0xc2410c : 0x86198f).lerp(bg, 0.2 + Math.sin(t * 2) * 0.08);
 
-      quake *= 0.88;
+      quake *= Math.pow(0.88, dt);
       const wantY = THREE.MathUtils.clamp(330 + py * 0.42, 380, 720);
       camX += (px + lead - camX) * Math.min(1, 0.2 * dt); camY += (wantY - camY) * Math.min(1, 0.08 * dt);
       const jx = quake > 0.02 ? (rnd(frame) - 0.5) * quake * 40 : 0, jy = quake > 0.02 ? (rnd(frame + 5) - 0.5) * quake * 30 : 0;

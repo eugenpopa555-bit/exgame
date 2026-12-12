@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { DASH, DASH_GOAL, type DashState } from './sim';
 import { createAdaptiveRenderRatio } from '../render-quality';
+import { ease } from '../render-blend';
 
 /** Draws the rules' state in 3D. Nothing here feeds back into the rules. */
 export type DashView = {
@@ -86,14 +87,14 @@ function buildPenguin() {
   return {
     root,
     x: () => x,
-    update(s: DashState, time: number, idle: boolean) {
+    update(s: DashState, time: number, idle: boolean, dt = 1) {
       const t = time / 1000, run = idle ? t * 5 : s.dist / 15, target = (s.lane - 1) * LANE;
-      x += (target - x) * 0.3;
+      x += (target - x) * ease(0.3, dt);
       const p = s.air > 0 ? 1 - s.air / DASH.jumpTicks : 0, up = s.air > 0;
       const h = idle ? Math.abs(Math.sin(t * 3)) * 9 : 4 * 64 * p * (1 - p);
       const lean = THREE.MathUtils.clamp((target - x) / LANE, -1, 1);
-      turn += ((idle ? 0 : Math.PI) - turn) * 0.14;
-      fall += ((s.dead ? 1 : 0) - fall) * 0.12;
+      turn += ((idle ? 0 : Math.PI) - turn) * ease(0.14, dt);
+      fall += ((s.dead ? 1 : 0) - fall) * ease(0.12, dt);
       root.position.set(x, h, 0);
       root.rotation.y = turn - lean * 0.5;
       root.rotation.z = -lean * 0.3;
@@ -230,7 +231,7 @@ export function createDashView(canvas: HTMLCanvasElement): DashView {
       quality.frame(time);
       frame += 1;
       const dt = Math.min(3, (time - lastTime) / 16.67 || 1); lastTime = time;
-      penguin.update(s, time, idle);
+      penguin.update(s, time, idle, dt);
       px = penguin.x(); py = penguin.root.position.y;
       shadow.position.x = px; shadow.scale.setScalar(1 - Math.min(0.5, py / 160));
       const offset = track.offset; offset.y = (s.dist / 100) % 1;
@@ -273,7 +274,7 @@ export function createDashView(canvas: HTMLCanvasElement): DashView {
       const night = zone / (SKY.length - 1); hemi.intensity = 1.7 - night * 0.55; sun.intensity = 1.6 - night * 0.7;
       peaks.forEach((m, i) => { m.position.x = -1700 + i * 680 - camX * 0.3; });
 
-      quake *= 0.88;
+      quake *= Math.pow(0.88, dt);
       camX += (px * 0.5 - camX) * Math.min(1, 0.12 * dt);
       const jx = quake > 0.02 ? (rnd(frame) - 0.5) * quake * 22 : 0, jy = quake > 0.02 ? (rnd(frame + 5) - 0.5) * quake * 16 : 0;
       camera.position.set(camX + jx, camDist * 0.5 + 24 + jy, camDist * 0.86);

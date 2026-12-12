@@ -11,6 +11,7 @@ import { refreshPrizeQueries } from '@/lib/prize-rewards';
 import { finishSwing, getSwingStatus, startSwing, type SwingResult } from '@/lib/swing.functions';
 import { SWING, SWING_GOAL, SWING_HZ, SWING_MAX_EVENTS, SWING_MAX_TICKS, SWING_PRIZE, createSwing, replaySwing, stepSwing, swingScoreText, type SwingEvent, type SwingState } from '@/game/swing/sim';
 import type { SwingView } from '@/game/swing/render3d';
+import { createRenderBlend } from '@/game/render-blend';
 import { closeSwingSound, swingSound } from '@/game/swing/audio';
 import '@/game/swing/swing.css';
 
@@ -108,6 +109,8 @@ function ExSwingPage() {
       const pill = pillRef.current;
       if (pill) { pill.classList.remove('is-hurt'); void pill.offsetWidth; pill.classList.add('is-hurt'); }
     };
+    // Rules stay at 60 steps a second; the picture is blended between steps for 90-144 Hz screens.
+    const blend = createRenderBlend<SwingState>(['x', 'y']);
     const frame = (time: number) => {
       raf = requestAnimationFrame(frame);
       const dt = Math.min(100, time - last); last = time;
@@ -119,6 +122,7 @@ function ExSwingPage() {
           const want = fingers.current.size > 0 || keyDown.current;
           // When the recording is full the last told state stays, so the replay still matches.
           if (want !== told.current && events.current.length < SWING_MAX_EVENTS) { told.current = want; events.current.push([s.tick + 1, want ? 1 : 0]); }
+          blend.mark(s);
           stepSwing(s, told.current);
           if (s.hit === 1) { sound('gem'); view?.burst(7, ICE, 4); }
           else if (s.hit === 2) { sound('heart'); view?.burst(22, [0xfb7185, 0xffffff, 0xfda4af], 5); }
@@ -150,9 +154,9 @@ function ExSwingPage() {
         if (furyRef.current) furyRef.current.style.width = `${Math.min(100, (s.fury > 0 ? s.fury / SWING.furyTicks : s.charge / SWING.furyNeed) * 100)}%`;
         stage.classList.toggle('is-fury', s.fury > 0);
         if (s.dead || s.won) void saveRef.current();
-      } else acc = 0;
+      } else { acc = 0; blend.rest(); }
       if (view && phaseRef.current !== 'paused') {
-        view.draw(s, time, s.tick === 0);
+        view.draw(blend.view(s, acc / STEP), time, s.tick === 0);
         if (!ready) { ready = true; stage.dataset['sceneReady'] = 'true'; }
       }
     };
