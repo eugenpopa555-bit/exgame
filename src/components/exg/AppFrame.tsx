@@ -24,6 +24,7 @@ import { CallPermissionSettings } from './CallPermissions';
 import { PurchaseHistory } from './PurchaseHistory';
 import { ActivityEntry, useActivityTracker } from './ActivityCalendar';
 import { AccountSettings, SettingsLogout } from './AccountSettings';
+import { FeedbackSettings } from './Feedback';
 import { SensyBoosterButton } from '@/components/sensi/SensyBooster';
 import { KwHistory } from './KwHistory';
 import { GameVisibilityGate } from './GameVisibilityGate';
@@ -236,6 +237,7 @@ export function SettingsMenu({ children }: { children?: ReactNode }) {
               <CallPermissionSettings />
               </SettingsGroup>
               <SettingsGroup title={lang === 'ru' ? 'Аккаунт и безопасность' : 'Cont și securitate'}>
+              <FeedbackSettings />
               <AccountSettings />
               {children}
               </SettingsGroup>

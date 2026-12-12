@@ -53,6 +53,7 @@ import { FfKeysAdmin } from '@/components/exg/FfKeysAdmin';
 import { MediaServiceAdmin } from '@/components/exg/MediaServiceAdmin';
 import { TelegramGreetingAdmin } from '@/components/exg/TelegramGreetingAdmin';
 import { AiCreditAdmin } from '@/components/exg/AiCreditAdmin';
+import { FeedbackAdmin } from '@/components/exg/FeedbackAdmin';
 
 export const Route = createFileRoute("/admin")({
   staticData: { sitemap: false },
@@ -95,6 +96,7 @@ function Admin() {
           <h1 className="mb-3 text-2xl">{t("adminPanel")}</h1>
           <SeasonControl />
           <AiCreditAdmin />
+          <FeedbackAdmin />
           <nav className="mb-4 flex gap-2 overflow-x-auto pb-1">
             {TABS.map((k) => (
               <button key={k} onClick={() => setTab(k)} className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${tab === k ? "bg-primary text-primary-foreground" : "border border-border"}`}>

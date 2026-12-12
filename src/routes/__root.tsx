@@ -35,6 +35,7 @@ import { MusicDock, MusicProvider } from '../components/exg/MusicPlayer';
 import { DraughtsInvites } from '../components/exg/DraughtsInvites';
 import { DraughtsRoomReturn } from '../components/exg/DraughtsRoomReturn';
 import { PrizeWallet } from '../components/exg/PrizeWallet';
+import { FeedbackGate, ReviewPrompt } from '../components/exg/Feedback';
 
 function NotFoundComponent() {
   return (
@@ -184,6 +185,8 @@ function RootComponent() {
           <UploadProgressBanner />
           <AiExplainHost />
           <AiVoiceHost />
+          <FeedbackGate />
+          <ReviewPrompt />
           </TempPasswordGate>
           <Toaster position="top-center" />
           </MusicProvider>

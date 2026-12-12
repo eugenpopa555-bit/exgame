@@ -352,6 +352,48 @@ export type Database = {
         }
         Relationships: []
       }
+      app_feedback: {
+        Row: {
+          body: string
+          created_at: string
+          device: string | null
+          id: string
+          kind: string
+          round: number
+          stars: number | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string
+          created_at?: string
+          device?: string | null
+          id?: string
+          kind: string
+          round?: number
+          stars?: number | null
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          device?: string | null
+          id?: string
+          kind?: string
+          round?: number
+          stars?: number | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "app_feedback_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       app_online_sessions: {
         Row: {
           seen_at: string
@@ -3240,6 +3282,7 @@ export type Database = {
           ai_credit_pause: boolean
           announcement_ro: string
           announcement_ru: string
+          feedback_round: number
           hero_height: number | null
           hero_image_path: string | null
           hero_width: number | null
@@ -3255,6 +3298,7 @@ export type Database = {
           ai_credit_pause?: boolean
           announcement_ro?: string
           announcement_ru?: string
+          feedback_round?: number
           hero_height?: number | null
           hero_image_path?: string | null
           hero_width?: number | null
@@ -3269,6 +3313,7 @@ export type Database = {
           ai_credit_pause?: boolean
           announcement_ro?: string
           announcement_ru?: string
+          feedback_round?: number
           hero_height?: number | null
           hero_image_path?: string | null
           hero_width?: number | null

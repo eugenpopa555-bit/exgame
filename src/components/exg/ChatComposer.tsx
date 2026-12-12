@@ -38,7 +38,13 @@ export function useChatViewport() {
   }, []);
 }
 
-export function ChatComposer({ value, onChange, onSend, onPhoto, onVoice, uploadProgress, sendLabel, disabled = false, maxLength = 2000, allowVideo = false, fieldRef }: {
+export function ChatComposer({ value, onChange, onSend, onPhoto, onVoice, uploadProgress, sendLabel, disabled = false, maxLength = 2000, allowVideo = false, fieldRef, placeholder, sendAlways = false, maxHeight = 112 }: {
+  /** How tall the field may grow before it scrolls; the stylesheet must allow the same height. */
+  maxHeight?: number;
+  /** Replaces the default "Mesaj…" hint. */
+  placeholder?: string;
+  /** Keeps the send arrow visible (disabled while empty) and drops the emoji button. */
+  sendAlways?: boolean;
   /** Lets the chat focus the field when a reply starts. */
   fieldRef?: RefObject<HTMLTextAreaElement | null> | undefined;
   value: string; onChange: (value: string) => void; onSend: () => void;
@@ -73,8 +79,8 @@ export function ChatComposer({ value, onChange, onSend, onPhoto, onVoice, upload
     const field = input.current;
     if (!field) return;
     field.style.height = 'auto';
-    field.style.height = `${Math.min(field.scrollHeight, 112)}px`;
-  }, [value]);
+    field.style.height = `${Math.min(field.scrollHeight, maxHeight)}px`;
+  }, [value, maxHeight]);
   return <div className="chat-composer-wrap">
     {uploadProgress != null && createPortal(<div className="fixed inset-0 z-[200] grid place-items-center bg-background/90" role="status" aria-live="polite"><div role="progressbar" aria-label={ru ? 'Загрузка фото' : 'Încărcare poză'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={uploadProgress} className="relative grid h-28 w-28 place-items-center"><svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" strokeWidth="5" className="text-muted"/><circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" strokeWidth="5" strokeDasharray="276.46" strokeDashoffset={276.46 * (1 - uploadProgress / 100)} className="text-primary"/></svg><strong className="text-xl">{uploadProgress}%</strong></div></div>, document.body)}
     {emoji && <div className="flex flex-wrap gap-1 pb-2">{['😀','😂','❤️','👍','🔥','🤝','💎','🎮'].map(e => <Button key={e} variant="ghost" size="icon" type="button" onClick={() => { onChange(value + e); input.current?.focus(); }}>{e}</Button>)}</div>}
@@ -91,10 +97,10 @@ export function ChatComposer({ value, onChange, onSend, onPhoto, onVoice, upload
         <input ref={camera} hidden disabled={disabled} type="file" accept="image/*" capture="environment" onChange={e => { const photo = e.target.files?.[0]; if (photo) onPhoto(photo); e.target.value = ''; }} />
         <input ref={file} hidden disabled={disabled} type="file" accept={allowVideo ? "image/*,video/*" : "image/*"} onChange={e => { const photo = e.target.files?.[0]; if (photo) onPhoto(photo); e.target.value = ''; }} />
       </>}
-      <textarea ref={(el) => { input.current = el; if (fieldRef) fieldRef.current = el; }} rows={1} value={value} disabled={disabled} maxLength={maxLength} placeholder={ru ? 'Сообщение…' : 'Mesaj…'} aria-label={ru ? 'Сообщение' : 'Mesaj'} onChange={e => onChange(e.target.value)} onFocus={() => { setEmoji(false); setMenu(false); }} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); onSend(); } }} />
+      <textarea ref={(el) => { input.current = el; if (fieldRef) fieldRef.current = el; }} rows={1} value={value} disabled={disabled} maxLength={maxLength} placeholder={placeholder ?? (ru ? 'Сообщение…' : 'Mesaj…')} aria-label={ru ? 'Сообщение' : 'Mesaj'} onChange={e => onChange(e.target.value)} onFocus={() => { setEmoji(false); setMenu(false); }} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); onSend(); } }} />
       {!sendLabel && !value.trim() && onVoice && <Button type="button" variant="ghost" size="icon" className="chat-mic" disabled={disabled} aria-label={ru ? 'Голосовое сообщение' : 'Mesaj vocal'} onContextMenu={e => e.preventDefault()} onPointerDown={e => { if (e.button) return; setMenu(false); setEmoji(false); hold(); }} onClick={e => { if (e.detail === 0) void voice.start(); }}><Mic /></Button>}
-      {!sendLabel && !value.trim() && !onVoice && <Button type="button" variant="ghost" size="icon" disabled={disabled} aria-label="Emoji" aria-expanded={emoji} onClick={() => { setMenu(false); setEmoji(!emoji); }}><Smile /></Button>}
-      {sendLabel ? <Button type="submit" disabled={disabled || !value.trim()} aria-label={ru ? 'Отправить' : 'Trimite'} className="chat-labeled-send">{sendLabel}</Button> : value.trim() && <Button type="submit" variant="ghost" size="icon" disabled={disabled} aria-label={ru ? 'Отправить' : 'Trimite'} className="chat-send"><ArrowUp /></Button>}
+      {!sendLabel && !sendAlways && !value.trim() && !onVoice && <Button type="button" variant="ghost" size="icon" disabled={disabled} aria-label="Emoji" aria-expanded={emoji} onClick={() => { setMenu(false); setEmoji(!emoji); }}><Smile /></Button>}
+      {sendLabel ? <Button type="submit" disabled={disabled || !value.trim()} aria-label={ru ? 'Отправить' : 'Trimite'} className="chat-labeled-send">{sendLabel}</Button> : (sendAlways || value.trim()) && <Button type="submit" variant="ghost" size="icon" disabled={disabled || !value.trim()} aria-label={ru ? 'Отправить' : 'Trimite'} className="chat-send"><ArrowUp /></Button>}
     </form>}
   </div>;
 }
