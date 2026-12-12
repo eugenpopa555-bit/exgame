@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { SWING_MAX_EVENTS, SWING_MAX_TICKS, replaySwing, validSwingEvents, type SwingEvent } from '@/game/swing/sim';
+import { SWING_MAX_EVENTS, SWING_MAX_TICKS, hardSwingSeed, replaySwing, validSwingEvents, type SwingEvent } from '@/game/swing/sim';
 
 export type SwingStatus = { serverNow: string; closed: boolean; realPrizes: boolean; nextAt: string | null; best: number };
 export type SwingStart = { allowed: boolean; closed: boolean; id: string | null; seed: number; realPrizes: boolean; nextAt: string | null };
@@ -21,7 +21,18 @@ export const startSwing = createServerFn({ method: 'POST' }).middleware([require
   const { data, error } = await context.supabase.rpc('start_swing');
   if (error) throw new Error('Swing unavailable');
   const v = record(data);
-  return { allowed: v['allowed'] === true, closed: v['closed'] === true, id: text(v['id']), seed: Number(v['seed']) || 0, realPrizes: v['realPrizes'] === true, nextAt: text(v['nextAt']) };
+  const id = text(v['id']);
+  let seed = Number(v['seed']) || 0;
+  if (v['allowed'] === true && id) {
+    // Only the server marks this just-issued, caller-owned attempt as hard.
+    // Older clients and in-flight positive-seed attempts retain their exact old replay.
+    seed = hardSwingSeed(seed);
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    const saved = await supabaseAdmin.from('swing_sessions').update({ seed })
+      .eq('id', id).eq('user_id', context.userId).is('finished_at', null).select('id').single();
+    if (saved.error || !saved.data) throw new Error('Swing unavailable');
+  }
+  return { allowed: v['allowed'] === true, closed: v['closed'] === true, id, seed, realPrizes: v['realPrizes'] === true, nextAt: text(v['nextAt']) };
 });
 
 const finishInput = z.object({

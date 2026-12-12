@@ -1,3 +1,7 @@
+# EX DRAGON SWING difficulty (Dec 12)
+- [x] Hard rules with shorter reach, more mines, faster unstable crystals and reduced fury; preserve prize and original session replays.
+- [x] 39 simulation/reward/explanation tests pass; real start with temporary player confirmed negative hard seed, input and 3D rendering, no page errors. No physical-phone difficulty check.
+
 # Smooth games on slower phones (Dec 12)
 - [x] Replaced the water drops' full-scene transmission pass with a lightweight translucent material; rules, controls, scoring and prizes are unchanged.
 - [x] Flame Jump, Penguin Dash and Dragon Swing now cap high-DPI rendering at 1.5x and lower only rendering resolution after sustained slow frames; 50 focused tests pass.

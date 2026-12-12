@@ -1,7 +1,7 @@
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { SWING, SWING_GOAL, SWING_PRIZE, createSwing, replaySwing, stepSwing, swingTarget, validSwingEvents, type SwingEvent, type SwingState } from '@/game/swing/sim';
+import { SWING, SWING_GOAL, SWING_PRIZE, hardSwingSeed, createSwing, replaySwing, stepSwing, swingTarget, validSwingEvents, type SwingEvent, type SwingState } from '@/game/swing/sim';
 
 const clone = (s: SwingState): SwingState => ({ ...s, items: s.items.map((i) => ({ ...i })) });
 /** Holds while falling toward a crystal ahead and lets go on the way up past it. */
@@ -27,7 +27,7 @@ function carefulRun(seed: number) {
   }
   return { s, events };
 }
-const quiet = (seed: number) => { const s = createSwing(seed); s.items = []; s.nextX = 1e12; return s; };
+const quiet = (seed: number) => { const s = createSwing(hardSwingSeed(seed)); s.items = []; s.nextX = 1e12; return s; };
 const thing = (x: number, y: number, kind: 0 | 1 | 2 | 3 | 4 | 5, id: number) => ({ id, x, y, base: y, kind, hp: SWING.crackTicks, gone: false });
 
 describe('EX DRAGON SWING rules', () => {
@@ -36,7 +36,7 @@ describe('EX DRAGON SWING rules', () => {
     const run = replaySwing(5, [], 108_000);
     expect(run.dead).toBe(true); expect(run.lives).toBe(0); expect(run.won).toBe(false); expect(run.score).toBeLessThan(1000);
   });
-  it('a careful run reaches exactly 15,000 and the replay from the same seed and inputs agrees', () => {
+  it('a legacy careful run still reaches exactly 15,000 and the replay from the same seed and inputs agrees', () => {
     const { s, events } = carefulRun(1);
     expect(s.won).toBe(true); expect(s.score).toBe(15_000); expect(s.lives).toBeGreaterThan(0);
     const again = replaySwing(1, events, s.tick);
@@ -45,6 +45,59 @@ describe('EX DRAGON SWING rules', () => {
     expect(replaySwing(2, events, s.tick).won).toBe(false);
     expect(replaySwing(1, events, 6000).score).toBeLessThan(5000);
   }, 60_000);
+  it('new server seeds select hard rules while existing seeds retain the original rules', () => {
+    expect(hardSwingSeed(0)).toBe(-1);
+    expect(hardSwingSeed(2147483646)).toBe(-2147483647);
+    expect(hardSwingSeed(-123)).toBe(-123);
+    expect(createSwing(123).hard).toBe(false);
+    expect(createSwing(hardSwingSeed(123)).hard).toBe(true);
+    const s = quiet(12); s.charge = 14;
+    s.items.push(thing(s.x + s.vx, s.y + s.vy, 2, 50));
+    stepSwing(s, false);
+    expect(s.fury).toBe(0);
+    expect(s.charge).toBe(15);
+  });
+  it('hard skies have substantially more mines and unstable anchors, with a clear opening', () => {
+    const count = (hard: boolean) => {
+      const s = createSwing(123); s.hard = hard;
+      s.items = []; s.nextX = 240;
+      let mines = 0, unstable = 0, anchors = 0;
+      for (let x = 0; x < 180000; x += 1500) {
+        s.far = x; stepSwing(s, false);
+        for (const i of s.items) {
+          if (i.kind === 4) mines++;
+          if (i.kind === 1 || i.kind === 5) unstable++;
+          if (i.kind === 0 || i.kind === 1 || i.kind === 5) anchors++;
+        }
+        s.items = [];
+      }
+      return { mines, unstable, anchors };
+    };
+    const old = count(false), hard = count(true);
+    expect(hard.mines).toBeGreaterThan(old.mines * 1.7);
+    expect(hard.unstable / hard.anchors).toBeGreaterThan(old.unstable / old.anchors * 1.5);
+    for (let seed = 0; seed < 20; seed++) {
+      const s = createSwing(hardSwingSeed(seed));
+      expect(s.items.some(i => i.kind === 4)).toBe(false);
+      expect(swingTarget(s)).not.toBeNull();
+    }
+  });
+  it('hard protection lasts 0.75 seconds and a held cracked anchor breaks in 0.8 seconds', () => {
+    expect(SWING.safeTicks).toBe(45);
+    const s = quiet(8); s.items = [thing(200, 700, 1, 1)];
+    for (let i = 0; i < 47; i++) stepSwing(s, true);
+    expect(s.items[0]?.gone).toBe(false);
+    stepSwing(s, true);
+    expect(s.items[0]?.gone).toBe(true);
+  });
+  it('hard recorded play remains deterministic and blind holding cannot win', () => {
+    for (let seed = 0; seed < 10; seed++) {
+      const run = replaySwing(hardSwingSeed(seed), [[1, 1]], 10000);
+      expect(run.won).toBe(false);
+      const again = replaySwing(hardSwingSeed(seed), [[1, 1]], 10000);
+      expect(again).toEqual(run);
+    }
+  });
   it('holding hooks the crystal ahead and keeps the dragon within the rope; letting go frees it', () => {
     const s = quiet(3); s.items = [thing(200, 700, 0, 1)];
     stepSwing(s, true);
@@ -76,7 +129,7 @@ describe('EX DRAGON SWING rules', () => {
     mine(); expect(s.lives).toBe(2); expect(s.safe).toBeGreaterThan(0);
     mine(); expect(s.lives).toBe(2);
   });
-  it('a diamond adds 5 points, and the 15th diamond in a row starts the fury that smashes mines', () => {
+  it('a diamond adds 5 points, and the 25th diamond in a row starts the fury that smashes mines', () => {
     const s = quiet(7); s.charge = SWING.furyNeed - 1;
     s.items.push(thing(s.x + s.vx, s.y + s.vy, 2, 50));
     stepSwing(s, false);

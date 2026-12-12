@@ -67,7 +67,7 @@ function ExSwingPage() {
   const stageRef = useRef<HTMLDivElement>(null), canvasRef = useRef<HTMLCanvasElement>(null);
   const scoreRef = useRef<HTMLDivElement>(null), barRef = useRef<HTMLElement>(null), livesRef = useRef<HTMLSpanElement>(null), gemsRef = useRef<HTMLSpanElement>(null), pillRef = useRef<HTMLDivElement>(null);
   const furyRef = useRef<HTMLElement>(null), shoutRef = useRef<HTMLDivElement>(null);
-  const game = useRef<SwingState>(createSwing(1));
+  const game = useRef<SwingState>(createSwing(-2));
   const events = useRef<SwingEvent[]>([]);
   /** Fingers and keys that are down now, and what the rules were last told. */
   const fingers = useRef(new Set<number>()), keyDown = useRef(false), told = useRef(false);
@@ -254,12 +254,13 @@ function ExSwingPage() {
     {(phase === 'ready' || phase === 'starting') && <div className="swing-panel">
       <section className="swing-card">
         <h2>EX DRAGON SWING</h2>
+        <div className="swing-chips"><span>{L('DIFICULTATE EXTREMĂ', 'ЭКСТРЕМАЛЬНАЯ СЛОЖНОСТЬ')}</span></div>
         <p>{L('Dragonul zboară peste prăpastie agățat de o frânghie de lumină. Tu alegi clipa în care o aruncă și clipa în care îi dă drumul.', 'Дракон летит над пропастью на световой верёвке. Ты решаешь, когда её бросить и когда отпустить.')}</p>
         <ul className="swing-how">
           <li><span>👆</span><span>{L('Ține apăsat: frânghia se prinde de cristalul cu inel alb și dragonul se leagănă.', 'Зажми: верёвка цепляется за кристалл с белым кольцом, и дракон качается.')}</span></li>
           <li><span>🚀</span><span>{L('Ridică degetul când urcă: zboară înainte spre următorul cristal.', 'Отпусти на подъёме: он полетит вперёд к следующему кристаллу.')}</span></li>
           <li><span>🔥</span><span>{L(`${SWING.furyNeed} diamante la rând pornesc Furia dragonului: zboară ca o cometă și sparge tot.`, `${SWING.furyNeed} алмазов подряд включают Ярость дракона: он летит кометой и крушит всё.`)}</span></li>
-          <li><span>💣</span><span>{L('Ferește-te de minele cu țepi și nu cădea în prăpastie. Ai 3 inimi; cristalele portocalii se sparg repede.', 'Берегись шипастых мин и не падай в пропасть. У тебя 3 сердца; оранжевые кристаллы быстро ломаются.')}</span></li>
+          <li><span>💣</span><span>{L('Ai 3 inimi. Mine mai dese, cristale mobile mai rapide și frânghie mai scurtă. Cristalele portocalii țin doar 0,8 secunde; Furia durează 2,5 secunde.', 'У тебя 3 сердца. Мин больше, подвижные кристаллы быстрее, верёвка короче. Оранжевые кристаллы держат лишь 0,8 секунды; Ярость длится 2,5 секунды.')}</span></li>
         </ul>
         <div className="swing-prize">15 000 = {SWING_PRIZE} 💎</div>
         <div className="swing-chips">
