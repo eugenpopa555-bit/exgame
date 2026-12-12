@@ -10,6 +10,9 @@ import android.os.Bundle;
 import android.content.Intent;
 import android.provider.MediaStore;
 import android.view.Display;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import android.view.WindowManager;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -89,6 +92,7 @@ public class MainActivity extends BridgeActivity {
             }
         });
         preferSmoothDisplay();
+        hideStatusBar();
         openMusicLink(getIntent());
     }
 
@@ -118,6 +122,28 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
+    /**
+     * Only the app on screen: the clock/signal bar stays hidden everywhere in the app and
+     * slides in for a moment when the player swipes down from the top edge, then hides
+     * again by itself. The navigation bar is left alone so Back and Home keep working.
+     */
+    private void hideStatusBar() {
+        try {
+            WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+            bars.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            bars.hide(WindowInsetsCompat.Type.statusBars());
+        } catch (RuntimeException ignored) {
+            // A vendor build that refuses keeps its normal status bar.
+        }
+    }
+
+    /** Android shows the bar again after the keyboard, a dialog or another app; hide it on return. */
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) hideStatusBar();
+    }
+
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
@@ -134,7 +160,7 @@ public class MainActivity extends BridgeActivity {
     }
 
     @Override
-    public void onResume() { super.onResume(); inForeground = true; preferSmoothDisplay(); }
+    public void onResume() { super.onResume(); inForeground = true; preferSmoothDisplay(); hideStatusBar(); }
 
     @Override
     public void onPause() { inForeground = false; super.onPause(); }
