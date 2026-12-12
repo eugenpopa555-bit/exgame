@@ -1121,6 +1121,13 @@
       "when": 1797056681147,
       "tag": "0159_app_releases_channel",
       "breakpoints": true
+    },
+    {
+      "idx": 160,
+      "version": "7",
+      "when": 1797099710213,
+      "tag": "0160_daily_prize_follows_the_allowed_start",
+      "breakpoints": true
     }
   ]
 }

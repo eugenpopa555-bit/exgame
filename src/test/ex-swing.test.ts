@@ -166,6 +166,16 @@ describe('EX DRAGON SWING attempts and prize', () => {
     expect((await start()).allowed).toBe(false);
     expect(await prizes()).toHaveLength(1);
   });
+  it('an attempt the daily limit allowed to start is paid even when yesterday\'s prize is not yet 24 hours old', async () => {
+    await db.exec(readFileSync('drizzle/migrations/0160_daily_prize_follows_the_allowed_start.sql', 'utf8'));
+    const day1 = await start(); await finishedLongAgo(); expect((await settle(a, day1.id!, 15_000, 29_000)).prize).toBe(true);
+    // Yesterday's attempt started 24 h 5 min ago, its prize was recorded 23 h 55 min ago.
+    await db.exec(`UPDATE swing_sessions SET started_at = now() - interval '24 hours 5 minutes'; UPDATE game_prizes SET created_at = now() - interval '23 hours 55 minutes'`);
+    const day2 = await start(); expect(day2.allowed).toBe(true); await finishedLongAgo();
+    expect((await settle(a, day2.id!, 15_000, 29_000)).prize).toBe(true);
+    expect((await start()).allowed).toBe(false);
+    expect(await prizes()).toHaveLength(2);
+  });
   it('players cannot settle a run themselves, use another player\'s run or read it', async () => {
     const s = await start(); await finishedLongAgo();
     await expect(settle(b, s.id!, 15_000, 29_000)).rejects.toThrow('Session unavailable');
