@@ -682,3 +682,4 @@
 - [x] Dec 12: Android app hides the phone status bar (shows briefly on swipe down). Android Studio 2.4 (build 15) zip delivered; not compiled here, not seen on a real phone, camera-notch phones unchecked.
 - [x] Dec 12: feedback page uses one pale-violet background with blended artwork; Admin messages refresh automatically and manually. Browser checked with a temporary administrator: real player message visible, test submission received, copy all verified. Real Android not checked.
 - [x] Dec 12: feedback frame slices blend together beneath the composer, removing separate blend boundaries; empty/expanded windows checked in RO and RU with a temporary player. Physical phone unchecked.
+- [x] Dec 12: separate computer (BlueStacks) Android project 2.4-pc: upright phone window, wide only for sideways games, 240 Hz ceiling, no live blur, no update prompt. Not compiled here, not run in BlueStacks.

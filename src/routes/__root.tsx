@@ -26,6 +26,7 @@ import { KwInvitePopup } from "../components/exg/KwInvitePopup";
 import { RaceInvitePopup } from "../components/exg/RaceInvitePopup";
 import { PhonePush } from "../components/exg/PhonePush";
 import { AppUpdateGate } from "../components/exg/AppUpdate";
+import { usePcApp } from "../lib/pc-app";
 import { SeasonProvider } from '../lib/season-provider';
 import { isModuleLoadError, recoverModuleLoad } from '../lib/module-recovery';
 import { AppStartup } from '../components/exg/AppLoading';
@@ -154,6 +155,7 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const publicLegalPage = useRouterState({ select: state => state.location.pathname === '/confidentialitate' || state.location.pathname === '/termeni' || state.location.pathname === '/stergere-cont' || state.location.pathname === '/descarca' || state.location.pathname === '/скачать' || state.location.pathname === '/skachat' || state.location.pathname === '/suport' || state.location.pathname.startsWith('/piesa/') });
+  usePcApp(useRouterState({ select: state => state.location.pathname }));
   const racing = useRouterState({ select: state => state.location.pathname === '/gaming/diamond-racing' || state.location.pathname === '/gaming/piano-tiles' || state.location.pathname === '/gaming/ex-runner' || state.location.pathname === '/gaming/ex-jump' || state.location.pathname === '/gaming/ex-dash' || state.location.pathname === '/gaming/ex-swing' || state.location.pathname === '/gaming/ex-puzzle' || state.location.pathname === '/gaming/last-zone' || state.location.pathname === '/gaming/combat-3d' || state.location.pathname === '/gaming/dame' || state.location.pathname.startsWith('/gaming/race-room/') });
 
   if (publicLegalPage) return <QueryClientProvider client={queryClient}><I18nProvider><Outlet /></I18nProvider></QueryClientProvider>;

@@ -25,6 +25,9 @@ import androidx.activity.result.contract.ActivityResultContracts;
 public class MainActivity extends BridgeActivity {
     public static volatile boolean inForeground = false;
     private static final float MAX_REFRESH_HZ = 144f;
+    private static final float MAX_REFRESH_HZ_PC = 240f;
+    /** True only in the separate computer (BlueStacks) build, see res/values/exgame_build.xml. */
+    private boolean pcBuild = false;
     private ValueCallback<Uri[]> galleryCallback;
     private ActivityResultLauncher<Intent> galleryLauncher;
     @Override
@@ -59,6 +62,13 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(app.exgame.android.sensi.PhoneInfoPlugin.class);
         registerPlugin(app.exgame.android.booster.SensyBoosterPlugin.class);
         registerPlugin(app.exgame.android.account.DeviceAccountPlugin.class);
+        pcBuild = getResources().getBoolean(R.bool.exgame_pc);
+        if (pcBuild) {
+            // Phone-shaped window on a computer; the site widens it only for sideways games.
+            registerPlugin(app.exgame.android.pc.PcScreenPlugin.class);
+            try { setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT); }
+            catch (RuntimeException ignored) { /* the emulator keeps its own window */ }
+        }
         super.onCreate(savedInstanceState);
         // Stable screen: the site scales itself to one phone-sized layout through its
         // viewport tag, which the WebView only honours with a wide viewport. Text zoom is
@@ -98,7 +108,7 @@ public class MainActivity extends BridgeActivity {
 
     /**
      * Games draw once per screen refresh, so ask Android for the fastest mode of this screen,
-     * at the current resolution and never above 144 Hz. Phones without such a mode, battery
+     * at the current resolution and never above 144 Hz (240 Hz in the computer build). Phones without such a mode, battery
      * saver and the system's own limits keep their say; nothing is forced.
      */
     private void preferSmoothDisplay() {
@@ -107,10 +117,11 @@ public class MainActivity extends BridgeActivity {
             if (display == null) return;
             Display.Mode current = display.getMode();
             Display.Mode best = null;
+            float ceiling = pcBuild ? MAX_REFRESH_HZ_PC : MAX_REFRESH_HZ;
             for (Display.Mode mode : display.getSupportedModes()) {
                 if (mode.getPhysicalWidth() != current.getPhysicalWidth() || mode.getPhysicalHeight() != current.getPhysicalHeight()) continue;
                 float hz = mode.getRefreshRate();
-                if (hz > MAX_REFRESH_HZ + 0.5f) continue;
+                if (hz > ceiling + 0.5f) continue;
                 if (best == null || hz > best.getRefreshRate()) best = mode;
             }
             if (best == null || best.getRefreshRate() < 61f) return;
