@@ -2059,3 +2059,7 @@ html[data-keyboard] .app-nav { display: none; }
 @keyframes fb-in { from { opacity: 0; transform: translateY(14px) scale(0.96); } to { opacity: 1; transform: none; } }
 /* Computer (BlueStacks) build: live background blur is the costliest effect in an emulator. */
 html[data-pc-app] *, html[data-pc-app] *::before, html[data-pc-app] *::after { backdrop-filter: none !important; }
+/* Computer build: decorative glows and shines that repaint every frame stay still. */
+html[data-pc-app] :is(.prize-amount, .gem, .kw-found, .ff-avatar-ring, .home-card-cta, .radial-launcher-button, .winter-snow-cap) { animation: none !important; }
+html[data-pc-app] .radial-shine::before, html[data-pc-app] .radial-item.radial-shine::after, html[data-pc-app] .winter-product::after, html[data-pc-app] .booster-entry-skull::after, html[data-pc-app] .soft-radar::before, html[data-pc-app] .kw-chat-btn::after { display: none !important; }
+html[data-pc-app] .lucky-wheel::before { animation: none !important; }
