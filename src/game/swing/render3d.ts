@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { SWING, SWING_GOAL, swingTarget, type SwingItem, type SwingState } from './sim';
+import { createAdaptiveRenderRatio } from '../render-quality';
 
 /** Draws the rules' state in 3D. Nothing here feeds back into the rules. */
 export type SwingView = {
@@ -100,7 +101,7 @@ function buildDragon(glow: THREE.Texture) {
 
 export function createSwingView(canvas: HTMLCanvasElement): SwingView {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  const quality = createAdaptiveRenderRatio(renderer);
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
   const scene = new THREE.Scene(), bg = SKY[0]!.clone();
   const fog = new THREE.Fog(bg.getHex(), 1500, 5200);
@@ -214,6 +215,7 @@ export function createSwingView(canvas: HTMLCanvasElement): SwingView {
       }
     },
     draw(s, time, idle) {
+      quality.frame(time);
       frame += 1;
       const dt = Math.min(3, (time - lastTime) / 16.67 || 1), t = time / 1000; lastTime = time;
       let anchor: SwingItem | null = null;

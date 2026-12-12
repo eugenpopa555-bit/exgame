@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { JUMP, JUMP_GOAL, type JumpState } from './sim';
+import { createAdaptiveRenderRatio } from '../render-quality';
 
 /** Draws the rules' state in 3D. Nothing here feeds back into the rules. */
 export type JumpView = {
@@ -111,9 +112,14 @@ function buildFlame(glow: THREE.Texture) {
   };
 }
 
+export function waterDropMaterial() {
+  // Physical transmission redraws the whole scene a second time on every frame.
+  return new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.12, metalness: 0.18, transparent: true, opacity: 0.9, emissive: 0x0369a1, emissiveIntensity: 0.5 });
+}
+
 export function createJumpView(canvas: HTMLCanvasElement): JumpView {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  const quality = createAdaptiveRenderRatio(renderer);
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
   const scene = new THREE.Scene(), bg = new THREE.Color(SKY[0]);
   const fog = new THREE.Fog(bg, 500, 1500);
@@ -146,7 +152,7 @@ export function createJumpView(canvas: HTMLCanvasElement): JumpView {
     return { g, bar, top, spring, crack };
   });
 
-  const dropMat = new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, roughness: 0.08, transmission: 0.35, transparent: true, opacity: 0.9, emissive: 0x0369a1, emissiveIntensity: 0.5 });
+  const dropMat = waterDropMaterial();
   const dropGeo = teardrop([[0, -14], [8, -12], [13, -6], [14, 0], [11, 7], [6, 14], [2.5, 19], [0, 23]]);
   const eyeW = new THREE.MeshBasicMaterial({ color: 0xffffff }), eyeB = new THREE.MeshBasicMaterial({ color: 0x0b1020 });
   const drops = Array.from({ length: 8 }, () => {
@@ -217,6 +223,7 @@ export function createJumpView(canvas: HTMLCanvasElement): JumpView {
       }
     },
     draw(s, time, idle) {
+      quality.frame(time);
       frame += 1;
       const dt = Math.min(3, (time - lastTime) / 16.67 || 1); lastTime = time;
       if (s.tick < lastTick) { flame.reset(); twin.reset(); camY = s.cam + viewH / 2; }

@@ -1,3 +1,8 @@
+# Smooth games on slower phones (Dec 12)
+- [x] Replaced the water drops' full-scene transmission pass with a lightweight translucent material; rules, controls, scoring and prizes are unchanged.
+- [x] Flame Jump, Penguin Dash and Dragon Swing now cap high-DPI rendering at 1.5x and lower only rendering resolution after sustained slow frames; 50 focused tests pass.
+- [x] Same signed-in phone-sized scene with eight water drops at 3x device density: about 6 fps before and 60 fps after, zero page errors; visual checked. Actual play in all three games kept controls and simulation running with no page errors; physical phones not tested.
+
 # EX AI voice internet searches in the web window (Dec 11)
 - [x] Photographs and short answers with sources asked for by voice open in the web window and are saved in the chat; 3 rule tests and a panel test pass; photo search exercised on real searches (BMW M5, a Russian film title); phone-sized render of the real window checked for photos and an answer card.
 - [ ] Not checked: a real spoken search and the paid internet answer (no paid call was made). Photos come from the public encyclopedia library, not Google Images.

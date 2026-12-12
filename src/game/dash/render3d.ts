@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { DASH, DASH_GOAL, type DashState } from './sim';
+import { createAdaptiveRenderRatio } from '../render-quality';
 
 /** Draws the rules' state in 3D. Nothing here feeds back into the rules. */
 export type DashView = {
@@ -120,7 +121,7 @@ function angryEyes(g: THREE.Group, y: number, z: number, gap: number, size: numb
 
 export function createDashView(canvas: HTMLCanvasElement): DashView {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  const quality = createAdaptiveRenderRatio(renderer);
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
   const scene = new THREE.Scene(), bg = SKY[0]!.clone();
   const fog = new THREE.Fog(bg.getHex(), 900, 2000);
@@ -226,6 +227,7 @@ export function createDashView(canvas: HTMLCanvasElement): DashView {
       }
     },
     draw(s, time, idle) {
+      quality.frame(time);
       frame += 1;
       const dt = Math.min(3, (time - lastTime) / 16.67 || 1); lastTime = time;
       penguin.update(s, time, idle);
