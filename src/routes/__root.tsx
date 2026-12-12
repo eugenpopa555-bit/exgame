@@ -158,7 +158,8 @@ function RootComponent() {
   usePcApp(useRouterState({ select: state => state.location.pathname }));
   const racing = useRouterState({ select: state => state.location.pathname === '/gaming/diamond-racing' || state.location.pathname === '/gaming/piano-tiles' || state.location.pathname === '/gaming/ex-runner' || state.location.pathname === '/gaming/ex-jump' || state.location.pathname === '/gaming/ex-dash' || state.location.pathname === '/gaming/ex-swing' || state.location.pathname === '/gaming/ex-puzzle' || state.location.pathname === '/gaming/last-zone' || state.location.pathname === '/gaming/combat-3d' || state.location.pathname === '/gaming/dame' || state.location.pathname.startsWith('/gaming/race-room/') });
 
-  if (publicLegalPage) return <QueryClientProvider client={queryClient}><I18nProvider><Outlet /></I18nProvider></QueryClientProvider>;
+  const recoveryPage = useRouterState({ select: state => state.location.pathname === '/reset-password' });
+  if (publicLegalPage || recoveryPage) return <QueryClientProvider client={queryClient}><I18nProvider><Outlet /><Toaster position="top-center" /></I18nProvider></QueryClientProvider>;
 
   return (
     <QueryClientProvider client={queryClient}>
