@@ -17,8 +17,8 @@ export const termsSections = [
     ru: { title: '4. Поведение', text: 'Уважай других игроков. Запрещены оскорбления, угрозы, обман, незаконный контент, фальшивые аккаунты, попытки входа в чужие аккаунты и программы, подделывающие результаты. Аккаунты, нарушающие правила, могут быть ограничены или заблокированы.' },
   },
   {
-    ro: { title: '5. Jocuri și premii', text: 'Jocurile din aplicație sunt gratuite. Nu există pariuri și nici mize între jucători. Premiile sunt oferite de EX GAMING, în limitele afișate în aplicație, și se livrează manual; modurile DEMO și de antrenament nu aduc premii reale. Premiile obținute prin înșelăciune pot fi anulate.' },
-    ru: { title: '5. Игры и призы', text: 'Игры в приложении бесплатны. Ставок и пари между игроками нет. Призы предоставляет EX GAMING в пределах, указанных в приложении, и выдаёт вручную; режимы DEMO и тренировки не приносят реальных призов. Призы, полученные обманом, могут быть аннулированы.' },
+    ro: { title: '5. Jocuri și premii', text: 'Jocurile din aplicație sunt gratuite. Nu există pariuri și nici mize între jucători. Premiile sunt oferite de EX GAMING, în limitele afișate în aplicație, intră automat în portofelul din aplicație și se retrag de acolo în pachete fixe; modurile DEMO și de antrenament nu aduc premii reale. Premiile obținute prin înșelăciune pot fi anulate.' },
+    ru: { title: '5. Игры и призы', text: 'Игры в приложении бесплатны. Ставок и пари между игроками нет. Призы предоставляет EX GAMING в пределах, указанных в приложении, они сразу попадают в кошелёк приложения и выводятся оттуда фиксированными пакетами; режимы DEMO и тренировки не приносят реальных призов. Призы, полученные обманом, могут быть аннулированы.' },
   },
   {
     ro: { title: '6. Conținutul tău', text: 'Răspunzi pentru mesajele, fotografiile și videoclipurile pe care le trimiți sau publici. Nu publica materiale care nu îți aparțin sau care încalcă drepturile altor persoane. Poți raporta conținut din aplicație.' },

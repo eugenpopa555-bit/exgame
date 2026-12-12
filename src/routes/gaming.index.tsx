@@ -28,7 +28,7 @@ export const Route = createFileRoute('/gaming/')({
   staticData: { sitemap: false },
   head: () => ({ meta: [
     { title: 'Jocuri | EX GAMING' },
-    { name: 'description', content: 'Jocuri EX GAMING cu participare gratuită, câștigători și premii Free Fire livrate manual.' },
+    { name: 'description', content: 'Jocuri EX GAMING cu participare gratuită, câștigători și premii Free Fire care intră automat în portofel.' },
     { property: 'og:title', content: 'Jocuri | EX GAMING' },
     { property: 'og:description', content: 'Descoperă jocurile EX GAMING și deschide Roata norocului din cartonașul său de cristal.' },
     { property: 'og:type', content: 'website' },

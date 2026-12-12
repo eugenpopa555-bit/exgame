@@ -33,7 +33,6 @@ import { TempPasswordAdmin } from "@/components/exg/TempPasswordAdmin";
 import { ShopAdmin } from "@/components/exg/ShopAdmin";
 import { PurchaseHistory } from '@/components/exg/PurchaseHistory';
 import { GameScheduleAdmin } from "@/components/exg/GameScheduleAdmin";
-import { GameRewardAdmin } from '@/components/exg/GameRewardAdmin';
 import { WheelAdmin } from '@/components/exg/WheelAdmin';
 import { SocialModeration } from '@/components/exg/SocialModeration';
 import { ChatReportsAdmin } from '@/components/exg/ChatReports';
@@ -120,7 +119,7 @@ function Admin() {
           {tab === "admin_sponsors" && <SponsorsAdmin />}
           {tab === "admin_shop" && <ShopAdmin />}
           {tab === 'admin_transactions' && <PurchaseHistory admin />}
-          {tab === "admin_games" && <><WheelAdmin /><GameRewardAdmin /><GameScheduleAdmin /></>}
+          {tab === "admin_games" && <><WheelAdmin /><GameScheduleAdmin /></>}
           {tab === 'admin_activity' && <ActivityAdmin />}
           {tab === 'admin_prizes' && <><WalletAuditAdmin /><GamePrizesAdmin /></>}
           {tab === 'admin_ffkeys' && <FfKeysAdmin />}

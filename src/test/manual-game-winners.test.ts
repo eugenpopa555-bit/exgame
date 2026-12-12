@@ -9,7 +9,6 @@ vi.mock('@/integrations/supabase/auth-middleware', () => ({ requireSupabaseAuth:
 vi.mock('@/lib/ff.server', () => ({ lookupProfile: vi.fn(), lookupAccount: vi.fn() }));
 vi.mock('@/integrations/supabase/client.server', () => ({ supabaseAdmin: { from: mocks.from } }));
 import { listWheelWinners } from '@/lib/players.functions';
-import { getMyGameRewards } from '@/lib/game-rewards.functions';
 
 const prize = { id: 'existing-prize', user_id: 'winner', game: 'diamond-racing', diamonds: 106, created_at: '2026-11-19T10:57:38Z', status: 'pending' };
 beforeEach(() => {
@@ -26,10 +25,4 @@ it('shows the recorded 106-diamond racing win before manual delivery', async () 
   expect(result.winners).toHaveLength(1);
   expect(result.winners[0]).toMatchObject({ diamonds: 106, game: 'diamond-race', player: { uid: '7617180887' } });
   expect(mocks.from).not.toHaveBeenCalledWith('lucky_wheel_spins');
-});
-it('reads caller-owned pending manual prizes instead of supplier orders', async () => {
-  const call = getMyGameRewards as unknown as (args: unknown) => Promise<unknown>;
-  expect(await call({ context: { userId: 'winner', supabase: { from: mocks.from } } })).toEqual([prize]);
-  expect(mocks.from).toHaveBeenCalledWith('game_prizes');
-  expect(mocks.from).not.toHaveBeenCalledWith('game_reward_orders');
 });

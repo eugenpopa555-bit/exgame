@@ -8,7 +8,7 @@ import { useI18n } from '@/lib/i18n';
 import { StoredAvatar } from './Img';
 import { WalletWithdrawalsAdmin } from './WalletWithdrawalsAdmin';
 
-/** Manual diamond and voucher delivery list; RLS limits rows to superadmin. */
+/** Manual voucher delivery list (diamonds go to the wallet only); RLS limits rows to superadmin. */
 export function GamePrizesAdmin() {
   const { lang } = useI18n();
   const L = (a: string, b: string) => (lang === 'ru' ? b : a);
@@ -38,7 +38,7 @@ export function GamePrizesAdmin() {
   };
   return <section className="space-y-4">
     <WalletWithdrawalsAdmin />
-    <h2>{L('Câștigători jocuri · premii de livrat', 'Победители игр · призы к доставке')}</h2>
+    <h2>{L('Câștigători jocuri · vouchere de livrat', 'Победители игр · ваучеры к доставке')}</h2>
     {q.isError && <p className="text-destructive">{L('Lista nu este disponibilă', 'Список недоступен')}</p>}
     {q.isSuccess && !q.data.length && <p className="text-muted-foreground">{L('Niciun câștigător încă', 'Пока нет победителей')}</p>}
     {q.data?.map(p => {
@@ -54,7 +54,7 @@ export function GamePrizesAdmin() {
         {p.ff_uid && <Button variant="ghost" size="icon" className="col-start-3 row-start-1" aria-label={L('Copiază ID', 'Копировать ID')} onClick={() => { if(p.ff_uid) void copy(p.ff_uid); }}><Copy /></Button>}
         {p.status === 'delivered'
           ? <span className="col-span-3 text-sm text-primary">{L('Trimis ✓', 'Отправлено ✓')}</span>
-          : <Button size="sm" className="col-span-3 justify-self-start" disabled={!p.ff_uid} onClick={() => deliver(p.id, p.diamonds, p.ff_uid, p.prize_label)}>{L('Am trimis', 'Отправил')}</Button>}
+          : !p.prize_label ? <span className="col-span-3 text-sm text-muted-foreground">{L('Intră în portofel', 'Поступает в кошелёк')}</span> : <Button size="sm" className="col-span-3 justify-self-start" disabled={!p.ff_uid} onClick={() => deliver(p.id, p.diamonds, p.ff_uid, p.prize_label)}>{L('Am trimis', 'Отправил')}</Button>}
       </article>;
     })}
   </section>;
