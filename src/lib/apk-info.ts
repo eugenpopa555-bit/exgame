@@ -104,6 +104,13 @@ export function validRelease(versionName: string, versionCode: number): boolean 
   return /^[0-9A-Za-z][0-9A-Za-z._-]{0,19}$/.test(versionName.trim()) && Number.isInteger(versionCode) && versionCode > 0 && versionCode < 2_000_000_000;
 }
 
+export type ApkChannel = 'phone' | 'pc';
+/** The computer (BlueStacks) build names itself with a -pc version; everything else is the phone installer. */
+export function apkChannel(versionName: string): ApkChannel {
+  return /-pc$/i.test(versionName.trim()) ? 'pc' : 'phone';
+}
+export const PC_APK_FILE = 'Exgame-BlueStacks.apk';
+
 export const APK_BUCKET = 'app-releases';
 export const APK_PATH = /^android\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.apk$/;
 export const APK_MIME = 'application/vnd.android.package-archive';

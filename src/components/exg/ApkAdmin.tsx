@@ -2,10 +2,10 @@ import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { Download, Smartphone, Trash2, UploadCloud } from 'lucide-react';
+import { Download, Monitor, Smartphone, Trash2, UploadCloud } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { fmtDate } from '@/lib/data';
-import { APK_BUCKET, APK_MAX_BYTES, APK_MIME, looksLikeApk, readApkInfo, validRelease } from '@/lib/apk-info';
+import { APK_BUCKET, APK_MAX_BYTES, APK_MIME, PC_APK_FILE, apkChannel, looksLikeApk, readApkInfo, validRelease } from '@/lib/apk-info';
 import { apkReleasePublish, apkReleaseRemove, apkReleaseStatus } from '@/lib/apk-release.functions';
 import { resumableUpload } from '@/lib/resumable-upload';
 import { btn, btnGhost, btnSm, field } from '@/components/exg/ui';
@@ -29,6 +29,8 @@ export function ApkAdmin() {
   const [removing, setRemoving] = useState(false);
   const busy = percent !== null;
   const live = current.data?.current ?? null;
+  const livePc = current.data?.pc ?? null;
+  const forPc = !!file && apkChannel(name) === 'pc';
   const ready = !!file && validRelease(name, Number(code));
 
   async function pick(next: File | null) {
@@ -55,7 +57,7 @@ export function ApkAdmin() {
       await resumableUpload(APK_BUCKET, path, file, APK_MIME, setPercent);
       const r = await publish({ data: { path, versionName: name.trim(), versionCode: Number(code) } });
       if (r.ok) {
-        toast.success(r.announced ? (ru ? `Версия ${name} опубликована. Уведомление отправлено: ${r.announced} игрокам.` : `Versiunea ${name} este publicată. Notificare trimisă la ${r.announced} jucători.`) : (ru ? `Версия ${name} опубликована. Уведомление не отправлялось.` : `Versiunea ${name} este publicată. Nu s-a trimis notificare.`));
+        toast.success(r.channel === 'pc' ? (ru ? `Версия ${name} для BlueStacks опубликована на странице скачивания.` : `Versiunea ${name} pentru BlueStacks este publicată pe pagina de descărcare.`) : r.announced ? (ru ? `Версия ${name} опубликована. Уведомление отправлено: ${r.announced} игрокам.` : `Versiunea ${name} este publicată. Notificare trimisă la ${r.announced} jucători.`) : (ru ? `Версия ${name} опубликована. Уведомление не отправлялось.` : `Versiunea ${name} este publicată. Nu s-a trimis notificare.`));
         setFile(null); setName(''); setCode(''); setDetected(false);
         if (input.current) input.current.value = '';
         await client.invalidateQueries({ queryKey: ['admin-apk'] });
@@ -67,9 +69,14 @@ export function ApkAdmin() {
   }
 
   async function drop() {
-    try { await remove(); toast.success(ru ? 'Удалено. Страница отдаёт встроенную версию.' : 'Șters. Pagina oferă versiunea inclusă.'); await client.invalidateQueries({ queryKey: ['admin-apk'] }); }
+    try { await remove({ data: { channel: 'phone' } }); toast.success(ru ? 'Удалено. Страница отдаёт встроенную версию.' : 'Șters. Pagina oferă versiunea inclusă.'); await client.invalidateQueries({ queryKey: ['admin-apk'] }); }
     catch { toast.error(ru ? 'Ошибка' : 'Eroare'); }
     finally { setRemoving(false); }
+  }
+
+  async function dropPc() {
+    try { await remove({ data: { channel: 'pc' } }); toast.success(ru ? 'Версия для BlueStacks удалена.' : 'Versiunea pentru BlueStacks a fost ștearsă.'); await client.invalidateQueries({ queryKey: ['admin-apk'] }); }
+    catch { toast.error(ru ? 'Ошибка' : 'Eroare'); }
   }
 
   return (
@@ -104,6 +111,21 @@ export function ApkAdmin() {
         </div>}
       </div>
 
+      <div className="rounded-xl border border-border bg-card p-3">
+        <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-wide text-muted-foreground"><Monitor className="h-3.5 w-3.5" />{ru ? 'BlueStacks (компьютер)' : 'BlueStacks (calculator)'}</p>
+        {livePc ? <div className="mt-1 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+            <div className="min-w-0">
+              <p className="truncate font-display text-lg">{ru ? 'Версия' : 'Versiunea'} {livePc.versionName} <span className="text-xs text-muted-foreground">· build {livePc.versionCode}</span></p>
+              <p className="truncate text-xs text-muted-foreground">{mb(livePc.sizeBytes)} · {fmtDate(livePc.createdAt, lang)}</p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <a className={btnGhost} href="/Exgame-PC.apk" download={PC_APK_FILE} aria-label={ru ? 'Скачать версию для BlueStacks' : 'Descarcă versiunea pentru BlueStacks'}><Download className="h-3.5 w-3.5" /></a>
+              <button type="button" className={btnGhost} disabled={busy} onClick={() => void dropPc()} aria-label={ru ? 'Удалить версию для BlueStacks' : 'Șterge versiunea pentru BlueStacks'}><Trash2 className="h-3.5 w-3.5" /></button>
+            </div>
+          </div>
+          : <p className="mt-1 text-sm text-muted-foreground">{ru ? 'Ещё не загружено. Загрузи ниже APK с версией, которая заканчивается на «-pc» — он появится отдельной кнопкой и не заменит телефонный.' : 'Încă nu ai încărcat. Încarcă mai jos APK-ul cu versiunea terminată în „-pc”: apare ca buton separat și nu îl înlocuiește pe cel de telefon.'}</p>}
+      </div>
+
       <div className="space-y-3">
         <input ref={input} type="file" className="sr-only" id="apk-file" disabled={busy} onChange={(e) => void pick(e.target.files?.[0] ?? null)} />
         <label htmlFor="apk-file" className={`flex cursor-pointer flex-col items-center gap-1 rounded-xl border border-dashed px-4 py-5 text-center text-sm ${file ? 'border-primary bg-primary/10' : 'border-border'} ${busy ? 'pointer-events-none opacity-60' : ''}`}>
@@ -124,12 +146,13 @@ export function ApkAdmin() {
             {detected ? (ru ? 'Версия прочитана из файла автоматически.' : 'Versiunea a fost citită automat din fișier.') : (ru ? 'Версию не удалось прочитать — впиши её вручную.' : 'Versiunea nu a putut fi citită: scrie-o tu.')}
             {' '}{ru ? 'Собирай APK на том же компьютере, что и раньше, иначе игрокам придётся удалить старое приложение.' : 'Construiește APK-ul pe același calculator ca până acum, altfel jucătorii trebuie să dezinstaleze aplicația veche.'}
           </p>
+          {forPc && <p role="note" className="rounded-lg border border-primary/40 bg-primary/10 p-2 text-xs">{ru ? 'Это APK для BlueStacks: он появится отдельной кнопкой на странице скачивания, телефонный APK не изменится, уведомление игрокам не отправляется.' : 'Acesta este APK-ul pentru BlueStacks: apare ca buton separat pe pagina de descărcare, APK-ul de telefon rămâne neschimbat și nu se trimite notificare jucătorilor.'}</p>}
           {busy && <div className="space-y-1" role="status">
             <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${percent}%` }} /></div>
             <p className="text-xs text-muted-foreground">{percent! < 100 ? `${ru ? 'Загрузка' : 'Se încarcă'} ${percent}%` : ru ? 'Публикация…' : 'Se publică…'}</p>
           </div>}
           <button type="button" className={btn} disabled={!ready || busy} onClick={() => void run()}>
-            {live ? (ru ? 'Заменить и опубликовать' : 'Înlocuiește și publică') : ru ? 'Опубликовать' : 'Publică'}
+            {(forPc ? livePc : live) ? (ru ? 'Заменить и опубликовать' : 'Înlocuiește și publică') : ru ? 'Опубликовать' : 'Publică'}
           </button>
         </>}
       </div>

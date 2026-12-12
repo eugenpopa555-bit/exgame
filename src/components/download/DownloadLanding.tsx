@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { Check, Compass, Copy, Download, ExternalLink, Globe, PlusSquare, Share, ShieldCheck, Smartphone } from 'lucide-react';
+import { Check, Compass, Copy, Download, ExternalLink, Globe, Monitor, PlusSquare, Share, ShieldCheck, Smartphone } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { useServerFn } from '@tanstack/react-start';
+import { pcApkAvailable } from '@/lib/apk-release.functions';
+import { PC_APK_FILE } from '@/lib/apk-info';
 import poster from '@/assets/free-fire-poster.jpg.asset.json';
 import posterWide from '@/assets/free-fire-poster-panorama-v4.jpg.asset.json';
 import { useI18n } from '@/lib/i18n';
@@ -47,6 +51,8 @@ export function DownloadLanding({ lang }: { lang: DownloadLang }) {
   const [android, setAndroid] = useState(false);
   const [pageCopied, setPageCopied] = useState(false);
   useEffect(() => { setHostApp(inAppBrowser(navigator.userAgent)); setAndroid(/Android/i.test(navigator.userAgent)); }, []);
+  const pcCheck = useServerFn(pcApkAvailable);
+  const pc = useQuery({ queryKey: ['pc-apk'], queryFn: () => pcCheck(), staleTime: 5 * 60_000, retry: false }).data?.versionName ?? null;
   const pageUrl = `https://exgame.app${DOWNLOAD_PATHS[lang]}`;
   const copyPage = async () => {
     try { await navigator.clipboard.writeText(pageUrl); setPageCopied(true); setTimeout(() => setPageCopied(false), 2000); } catch { setPageCopied(false); }
@@ -226,6 +232,13 @@ export function DownloadLanding({ lang }: { lang: DownloadLang }) {
                 <Download className="h-5 w-5" />
                 {ru ? 'Скачать для Android (APK)' : 'Descarcă pentru Android (APK)'}
               </a>
+              {pc && <>
+                <a href="/Exgame-PC.apk" download={PC_APK_FILE} className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-white/30 px-3 text-sm font-semibold">
+                  <Monitor className="h-5 w-5" />
+                  {ru ? 'Скачать для BlueStacks (ПК)' : 'Descarcă pentru BlueStacks (PC)'}
+                </a>
+                <p className="mt-2 text-center text-xs opacity-70">{ru ? `Версия ${pc} — только для эмулятора на компьютере, не для телефона.` : `Versiunea ${pc} — doar pentru emulator pe calculator, nu pentru telefon.`}</p>
+              </>}
               <span className="dl-glare" aria-hidden />
             </article>
             </div>

@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ExgamePCDotapkRouteImport } from './routes/Exgame-PC[.]apk'
 import { Route as ExgameDotapkRouteImport } from './routes/Exgame[.]apk'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AiRouteImport } from './routes/ai'
@@ -79,6 +80,11 @@ import { Route as ApiPublicXsollaWebhookRouteImport } from './routes/api/public/
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExgamePCDotapkRoute = ExgamePCDotapkRouteImport.update({
+  id: '/Exgame-PC.apk',
+  path: '/Exgame-PC.apk',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExgameDotapkRoute = ExgameDotapkRouteImport.update({
@@ -416,6 +422,7 @@ const ApiPublicXsollaWebhookRoute = ApiPublicXsollaWebhookRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/Exgame-PC.apk': typeof ExgamePCDotapkRoute
   '/Exgame.apk': typeof ExgameDotapkRoute
   '/admin': typeof AdminRoute
   '/ai': typeof AiRouteWithChildren
@@ -484,6 +491,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/Exgame-PC.apk': typeof ExgamePCDotapkRoute
   '/Exgame.apk': typeof ExgameDotapkRoute
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
@@ -551,6 +559,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/Exgame-PC.apk': typeof ExgamePCDotapkRoute
   '/Exgame.apk': typeof ExgameDotapkRoute
   '/admin': typeof AdminRoute
   '/ai': typeof AiRouteWithChildren
@@ -621,6 +630,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/Exgame-PC.apk'
     | '/Exgame.apk'
     | '/admin'
     | '/ai'
@@ -689,6 +699,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/Exgame-PC.apk'
     | '/Exgame.apk'
     | '/admin'
     | '/auth'
@@ -755,6 +766,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/Exgame-PC.apk'
     | '/Exgame.apk'
     | '/admin'
     | '/ai'
@@ -824,6 +836,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ExgamePCDotapkRoute: typeof ExgamePCDotapkRoute
   ExgameDotapkRoute: typeof ExgameDotapkRoute
   AdminRoute: typeof AdminRoute
   AiRoute: typeof AiRouteWithChildren
@@ -892,6 +905,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/Exgame-PC.apk': {
+      id: '/Exgame-PC.apk'
+      path: '/Exgame-PC.apk'
+      fullPath: '/Exgame-PC.apk'
+      preLoaderRoute: typeof ExgamePCDotapkRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/Exgame.apk': {
@@ -1382,6 +1402,7 @@ const StiriRouteWithChildren = StiriRoute._addFileChildren(StiriRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ExgamePCDotapkRoute: ExgamePCDotapkRoute,
   ExgameDotapkRoute: ExgameDotapkRoute,
   AdminRoute: AdminRoute,
   AiRoute: AiRouteWithChildren,

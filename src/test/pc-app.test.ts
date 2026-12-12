@@ -16,3 +16,13 @@ describe('computer build screen', () => {
     expect(isPcApp()).toBe(false);
   });
 });
+
+import { apkChannel } from '@/lib/apk-info';
+describe('installer channel', () => {
+  it('sends only the -pc build to the computer slot', () => {
+    expect(apkChannel('2.4-pc')).toBe('pc');
+    expect(apkChannel(' 2.5-PC ')).toBe('pc');
+    expect(apkChannel('2.4')).toBe('phone');
+    expect(apkChannel('2.4-pc1')).toBe('phone');
+  });
+});

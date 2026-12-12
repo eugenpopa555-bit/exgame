@@ -1,0 +1,2 @@
+ALTER TABLE public.app_releases ADD COLUMN channel text NOT NULL DEFAULT 'phone' CHECK (channel IN ('phone','pc'));
+CREATE INDEX app_releases_channel_created_idx ON public.app_releases (channel, created_at DESC);

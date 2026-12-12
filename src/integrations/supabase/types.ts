@@ -423,6 +423,7 @@ export type Database = {
       }
       app_releases: {
         Row: {
+          channel: string
           created_at: string
           id: string
           path: string
@@ -433,6 +434,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          channel?: string
           created_at?: string
           id?: string
           path: string
@@ -442,6 +444,7 @@ export type Database = {
           version_name: string
         }
         Update: {
+          channel?: string
           created_at?: string
           id?: string
           path?: string

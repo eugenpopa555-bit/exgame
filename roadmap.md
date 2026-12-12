@@ -684,3 +684,4 @@
 - [x] Dec 12: feedback frame slices blend together beneath the composer, removing separate blend boundaries; empty/expanded windows checked in RO and RU with a temporary player. Physical phone unchecked.
 - [x] Dec 12: separate computer (BlueStacks) Android project 2.4-pc: upright phone window, wide only for sideways games, 240 Hz ceiling, no live blur, no update prompt. Not compiled here, not run in BlueStacks.
 - [x] Dec 12: computer build also holds always-on decorative glows/shines still (site-side, no new APK). Not measured in BlueStacks.
+- [x] Dec 12: Admin upload recognises the -pc installer and keeps it in its own slot; download page shows a BlueStacks button when one is published. No real APK uploaded in the check.
