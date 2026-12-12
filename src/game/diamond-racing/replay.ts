@@ -33,9 +33,9 @@ export function validRaceFrames(frames: readonly number[]) {
 
 export type RaceReplay = { phase: RacePhase; collected: number; prize: number; ms: number };
 
-export function replayRace(seed: number, frames: readonly number[]): RaceReplay {
+export function replayRace(seed: number, frames: readonly number[], rulesVersion = 0): RaceReplay {
   const state = createRaceState('diamond');
-  seedCourse(state, seed);
+  seedCourse(state, seed, rulesVersion);
   startRace(state);
   let units = 0;
   for (const frame of frames) {

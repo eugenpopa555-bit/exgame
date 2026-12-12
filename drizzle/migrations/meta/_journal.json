@@ -1142,6 +1142,20 @@
       "when": 1797100030621,
       "tag": "0162_manual_delivery_only_for_vouchers",
       "breakpoints": true
+    },
+    {
+      "idx": 163,
+      "version": "7",
+      "when": 1797113313021,
+      "tag": "0163_score_game_rules_versions",
+      "breakpoints": true
+    },
+    {
+      "idx": 164,
+      "version": "7",
+      "when": 1797113530532,
+      "tag": "0164_new_score_attempts_extreme_default",
+      "breakpoints": true
     }
   ]
 }

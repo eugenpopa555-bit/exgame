@@ -1,0 +1,12 @@
+ALTER TABLE public.runner_sessions ADD COLUMN rules_version integer NOT NULL DEFAULT 0 CHECK (rules_version IN (0,2));
+ALTER TABLE public.jump_sessions ADD COLUMN rules_version integer NOT NULL DEFAULT 0 CHECK (rules_version IN (0,2));
+ALTER TABLE public.dash_sessions ADD COLUMN rules_version integer NOT NULL DEFAULT 0 CHECK (rules_version IN (0,2));
+ALTER TABLE public.swing_sessions ADD COLUMN rules_version integer NOT NULL DEFAULT 0 CHECK (rules_version IN (0,2));
+ALTER TABLE public.puzzle_sessions ADD COLUMN rules_version integer NOT NULL DEFAULT 0 CHECK (rules_version IN (0,2));
+ALTER TABLE public.racing_sessions ADD COLUMN rules_version integer NOT NULL DEFAULT 0 CHECK (rules_version IN (0,2));
+COMMENT ON COLUMN public.runner_sessions.rules_version IS 'Server-issued gameplay version; zero preserves old replays, two is extreme.';
+COMMENT ON COLUMN public.jump_sessions.rules_version IS 'Server-issued gameplay version; zero preserves old replays, two is extreme.';
+COMMENT ON COLUMN public.dash_sessions.rules_version IS 'Server-issued gameplay version; zero preserves old replays, two is extreme.';
+COMMENT ON COLUMN public.swing_sessions.rules_version IS 'Server-issued gameplay version; zero preserves old seed-versioned replays, two is extreme.';
+COMMENT ON COLUMN public.puzzle_sessions.rules_version IS 'Server-issued gameplay version; zero preserves old replays, two is extreme.';
+COMMENT ON COLUMN public.racing_sessions.rules_version IS 'Server-issued gameplay version; zero preserves old replays, two is extreme.';

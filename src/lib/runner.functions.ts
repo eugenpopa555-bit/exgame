@@ -4,7 +4,7 @@ import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { RUNNER_MAX_EVENTS, RUNNER_MAX_TICKS, replayRunner, validRunnerEvents, type RunnerEvent } from '@/game/runner/sim';
 
 export type RunnerStatus = { serverNow: string; closed: boolean; realPrizes: boolean; nextAt: string | null; best: number };
-export type RunnerStart = { allowed: boolean; closed: boolean; id: string | null; seed: number; realPrizes: boolean; nextAt: string | null };
+export type RunnerStart = { allowed: boolean; closed: boolean; id: string | null; seed: number; rulesVersion: number; realPrizes: boolean; nextAt: string | null };
 export type RunnerResult = { score: number; verified: boolean; prize: boolean; test: boolean };
 
 const record = (value: unknown) => (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
@@ -21,7 +21,10 @@ export const startRunner = createServerFn({ method: 'POST' }).middleware([requir
   const { data, error } = await context.supabase.rpc('start_runner');
   if (error) throw new Error('Runner unavailable');
   const v = record(data);
-  return { allowed: v['allowed'] === true, closed: v['closed'] === true, id: text(v['id']), seed: Number(v['seed']) || 0, realPrizes: v['realPrizes'] === true, nextAt: text(v['nextAt']) };
+  const id = text(v['id']);
+  const { markExtremeAttempt } = await import('./game-rules-version.server');
+  const rulesVersion = v['allowed'] === true && id ? await markExtremeAttempt('runner_sessions', id, context.userId) : 0;
+  return { allowed: v['allowed'] === true, closed: v['closed'] === true, id, seed: Number(v['seed']) || 0, rulesVersion, realPrizes: v['realPrizes'] === true, nextAt: text(v['nextAt']) };
 });
 
 const finishInput = z.object({
@@ -35,10 +38,10 @@ export const finishRunner = createServerFn({ method: 'POST' }).middleware([requi
   .validator((value: z.input<typeof finishInput>) => finishInput.parse(value))
   .handler(async ({ data, context }): Promise<RunnerResult> => {
     // Caller-owned read (RLS) is the authorization before the privileged settle.
-    const session = await context.supabase.from('runner_sessions').select('id,seed').eq('id', data.id).eq('user_id', context.userId).maybeSingle();
+    const session = await context.supabase.from('runner_sessions').select('id,seed,rules_version').eq('id', data.id).eq('user_id', context.userId).maybeSingle();
     if (session.error || !session.data) throw new Error('Runner unavailable');
     const events = data.events as RunnerEvent[];
-    const run = validRunnerEvents(events) ? replayRunner(session.data.seed, events, data.ticks) : null;
+    const run = validRunnerEvents(events) ? replayRunner(session.data.seed, events, data.ticks, session.data.rules_version) : null;
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const settled = await supabaseAdmin.rpc('settle_runner', { _caller: context.userId, _session: session.data.id, _score: run ? run.score : -1, _ticks: run ? run.tick : 0 });
     if (settled.error) throw new Error('Runner unavailable');

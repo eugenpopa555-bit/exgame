@@ -97,6 +97,7 @@ export function raceIntroStage(elapsedMs: number, racerCount: number): RaceIntro
 }
 
 export interface RaceState {
+  extreme?: boolean;
   mode: RaceMode;
   wallBounce: number;
   phase: RacePhase;
@@ -233,7 +234,12 @@ export function seededRandom(seed: number) {
 }
 
 /** Places the hidden fences of a fresh solo race from the seed the server issued for it. */
-export function seedCourse(state: RaceState, seed: number) {
+export function seedCourse(state: RaceState, seed: number, rulesVersion = 0) {
+  state.extreme = state.mode === 'diamond' && rulesVersion === 2;
+  if (state.extreme) {
+    for (const diamond of state.diamonds) diamond.lateral *= 1.15;
+    state.obstacles.push(...Array.from({ length: 8 }, (_, i) => ({ progress: 185 + i * 155, lateral: i % 2 ? -3.5 : 3.5 })));
+  }
   const random = seededRandom(seed);
   let index = 0;
   for (const obstacle of state.obstacles) {
@@ -374,8 +380,8 @@ function takePowerUps(state: RaceState) {
   for (const power of state.powerUps) {
     if (!power.taken && Math.abs(power.progress - state.progress) < 2.8 && Math.abs(power.lateral - state.lateral) < 1.6) {
       power.taken = true;
-      if (power.kind === 'boost') state.boostTime = BOOST_SECONDS;
-      else state.magnetTime = MAGNET_SECONDS;
+      if (power.kind === 'boost') state.boostTime = state.extreme ? 2 : BOOST_SECONDS;
+      else state.magnetTime = state.extreme ? 1.1 : MAGNET_SECONDS;
       state.events.push(power.kind);
     }
   }
@@ -409,7 +415,7 @@ function collectDiamonds(state: RaceState, dt: number) {
   for (const diamond of state.diamonds) {
     if (diamond.collected || diamond.missed) continue;
     const ahead = diamond.progress - state.progress;
-    if (state.magnetTime > 0 && ahead < MAGNET.reachAhead && ahead > -MAGNET.reachBehind) {
+    if (state.magnetTime > 0 && ahead < (state.extreme ? 22 : MAGNET.reachAhead) && ahead > -MAGNET.reachBehind) {
       // Pull the diamond toward the car so the attraction is visible.
       const dp = ahead, dl = diamond.lateral - state.lateral;
       const dist = Math.sqrt(dp * dp + dl * dl) || 1;
@@ -417,7 +423,7 @@ function collectDiamonds(state: RaceState, dt: number) {
       diamond.progress -= dp / dist * move;
       diamond.lateral -= dl / dist * move;
     }
-    if (!diamond.collected && Math.abs(diamond.progress - state.progress) < 3 && Math.abs(diamond.lateral - state.lateral) < 1.45) {
+    if (!diamond.collected && Math.abs(diamond.progress - state.progress) < 3 && Math.abs(diamond.lateral - state.lateral) < (state.extreme ? 1.05 : 1.45)) {
       diamond.collected = true;
       state.collected += 1;
       state.events.push('diamond');

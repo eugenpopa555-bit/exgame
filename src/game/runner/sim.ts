@@ -19,6 +19,7 @@ export const RUNNER = {
 /** kind 0 = small crystals, 1 = tall crystals, 2 = flyer. `y` is the bottom edge above the ground. */
 export type RunnerObstacle = { x: number; w: number; h: number; y: number; kind: 0 | 1 | 2; n: number };
 export type RunnerState = {
+  extreme: boolean;
   rng: number; tick: number; speed: number; distance: number; score: number;
   y: number; vy: number; air: boolean; held: boolean; buffer: number;
   gap: number; obstacles: RunnerObstacle[]; dead: boolean; won: boolean;
@@ -35,9 +36,9 @@ function rand(s: RunnerState): number {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
-export function createRunner(seed: number): RunnerState {
+export function createRunner(seed: number, rulesVersion = 0): RunnerState {
   return {
-    rng: seed | 0, tick: 0, speed: RUNNER.startSpeed, distance: 0, score: 0,
+    extreme: rulesVersion === 2, rng: seed | 0, tick: 0, speed: rulesVersion === 2 ? 7 : RUNNER.startSpeed, distance: 0, score: 0,
     y: 0, vy: 0, air: false, held: false, buffer: 0,
     gap: RUNNER.firstGap, obstacles: [], dead: false, won: false, jumped: false, landed: false,
   };
@@ -48,7 +49,7 @@ const FLY_ALTITUDES = [4, 28, 62] as const;
 function spawn(s: RunnerState) {
   const r = rand(s);
   let o: RunnerObstacle;
-  if (s.speed >= 8.5 && r < 0.22) {
+  if (s.speed >= 8.5 && r < (s.extreme ? 0.4 : 0.22)) {
     const alt = FLY_ALTITUDES[Math.floor(rand(s) * 3)] ?? 4;
     o = { x: RUNNER.spawnX, w: 42, h: 26, y: alt, kind: 2, n: 1 };
   } else {
@@ -57,8 +58,8 @@ function spawn(s: RunnerState) {
     o = tall ? { x: RUNNER.spawnX, w: 25 * n, h: 48, y: 0, kind: 1, n } : { x: RUNNER.spawnX, w: 17 * n, h: 35, y: 0, kind: 0, n };
   }
   s.obstacles.push(o);
-  const minGap = Math.round(o.w * s.speed + (o.kind === 2 ? 170 : 150));
-  s.gap = o.w + minGap + Math.floor(rand(s) * (minGap * 0.5 + 1));
+  const minGap = s.extreme ? Math.max(320, Math.round(s.speed * 37)) : Math.round(o.w * s.speed + (o.kind === 2 ? 170 : 150));
+  s.gap = o.w + minGap + Math.floor(rand(s) * (minGap * (s.extreme ? 0.2 : 0.5) + 1));
 }
 
 function takeOff(s: RunnerState) { s.air = true; s.vy = RUNNER.jump; s.buffer = 0; s.jumped = true; }
@@ -79,7 +80,8 @@ export function stepRunner(s: RunnerState, press: boolean, release: boolean) {
     }
   }
   if (s.buffer > 0) s.buffer -= 1;
-  if (s.speed < RUNNER.maxSpeed) s.speed = Math.min(RUNNER.maxSpeed, s.speed + RUNNER.accel);
+  const maxSpeed = s.extreme ? 14 : RUNNER.maxSpeed;
+  if (s.speed < maxSpeed) s.speed = Math.min(maxSpeed, s.speed + (s.extreme ? 0.002 : RUNNER.accel));
   s.distance += s.speed;
   const left = RUNNER.playerX + 8, right = RUNNER.playerX + RUNNER.playerW - 8;
   const bottom = s.y + 2, top = s.y + RUNNER.playerH - 6;
@@ -107,8 +109,8 @@ export function validRunnerEvents(events: unknown): events is RunnerEvent[] {
 }
 
 /** Re-runs a whole attempt from its seed and taps; stops at the crash, the goal or the reported end. */
-export function replayRunner(seed: number, events: RunnerEvent[], ticks: number): RunnerState {
-  const s = createRunner(seed);
+export function replayRunner(seed: number, events: RunnerEvent[], ticks: number, rulesVersion = 0): RunnerState {
+  const s = createRunner(seed, rulesVersion);
   const limit = Math.max(0, Math.min(Math.floor(ticks), RUNNER_MAX_TICKS));
   let i = 0;
   while (!s.dead && !s.won && s.tick < limit) {

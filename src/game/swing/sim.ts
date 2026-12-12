@@ -34,12 +34,14 @@ export const SWING = {
   safeTicks: 45, crackTicks: 48,
   furyNeed: 25, furyTicks: 150, magnet: 105, mine: 48,
 } as const;
-const rules = (s: SwingState) => s.hard ? SWING : LEGACY_SWING;
+export const EXTREME_SWING = { ...SWING, lives: 2, reach: 410, safeTicks: 25, crackTicks: 36, furyNeed: 35, furyTicks: 105, mine: 52 } as const;
+const rules = (s: SwingState) => s.extreme ? EXTREME_SWING : s.hard ? SWING : LEGACY_SWING;
 
 /** 0 crystal, 1 cracked crystal (breaks), 2 diamond, 3 heart, 4 spiked mine, 5 crystal that floats up and down. */
 export type SwingKind = 0 | 1 | 2 | 3 | 4 | 5;
 export type SwingItem = { id: number; x: number; y: number; base: number; kind: SwingKind; hp: number; gone: boolean };
 export type SwingState = {
+  extreme: boolean;
   hard: boolean; rng: number; tick: number; ids: number;
   x: number; y: number; vx: number; vy: number;
   /** Id of the crystal the rope holds, 0 when flying free. */
@@ -67,7 +69,7 @@ const isAnchor = (k: SwingKind) => k === 0 || k === 1 || k === 5;
 const item = (s: SwingState, x: number, y: number, kind: SwingKind): SwingItem => ({ id: ++s.ids, x, y, base: y, kind, hp: rules(s).crackTicks, gone: false });
 
 function addCrystal(s: SwingState) {
-  const x = s.nextX, d = level(x);
+  const x = s.nextX, d = s.extreme ? Math.min(1, 0.55 + level(x)) : level(x);
   const gap = s.hard ? 315 + 90 * d + rand(s) * 60 : 300 + 80 * d + rand(s) * 70;
   const spread = s.hard ? 80 + 110 * d : 50 + 100 * d;
   let y = 640 + (rand(s) * 2 - 1) * spread;
@@ -90,10 +92,10 @@ function addCrystal(s: SwingState) {
   s.nextX = x + gap;
 }
 
-export function createSwing(seed: number): SwingState {
+export function createSwing(seed: number, rulesVersion = 0): SwingState {
   const s: SwingState = {
-    hard: seed < 0, rng: seed | 0, tick: 0, ids: 0, x: 0, y: 520, vx: 6, vy: 3, hook: 0, len: 0, hold: false,
-    far: 0, lives: SWING.lives, safe: 0, charge: 0, fury: 0, gems: 0, bonus: 0, score: 0, nextX: 240, lastKind: 0,
+    hard: seed < 0, extreme: rulesVersion === 2, rng: seed | 0, tick: 0, ids: 0, x: 0, y: 520, vx: 6, vy: 3, hook: 0, len: 0, hold: false,
+    far: 0, lives: rulesVersion === 2 ? EXTREME_SWING.lives : SWING.lives, safe: 0, charge: 0, fury: 0, gems: 0, bonus: 0, score: 0, nextX: 240, lastKind: 0,
     items: [], dead: false, won: false, hit: 0,
   };
   while (s.nextX < SWING.view) addCrystal(s);
@@ -121,9 +123,9 @@ export function stepSwing(s: SwingState, hold: boolean) {
   // Floating crystals move on a triangle wave.
   for (const it of s.items) {
     if (it.kind !== 5) continue;
-    const period = s.hard ? 180 : 240, half = period / 2;
+    const period = s.extreme ? 150 : s.hard ? 180 : 240, half = period / 2;
     const p = (s.tick + it.id * 37) % period, t = p < half ? p / half : 2 - p / half;
-    it.y = it.base + (s.hard ? 110 : 80) * (2 * t - 1);
+    it.y = it.base + (s.extreme ? 120 : s.hard ? 110 : 80) * (2 * t - 1);
   }
   let anchor: SwingItem | null = null;
   if (s.hook) { for (const it of s.items) if (it.id === s.hook && !it.gone) { anchor = it; break; } if (!anchor) s.hook = 0; }
@@ -218,8 +220,8 @@ export function validSwingEvents(events: unknown): events is SwingEvent[] {
 }
 
 /** Re-runs a whole attempt from its seed and inputs; stops at the last fall, the goal or the reported end. */
-export function replaySwing(seed: number, events: SwingEvent[], ticks: number): SwingState {
-  const s = createSwing(seed);
+export function replaySwing(seed: number, events: SwingEvent[], ticks: number, rulesVersion = 0): SwingState {
+  const s = createSwing(seed, rulesVersion);
   const limit = Math.max(0, Math.min(Math.floor(ticks), SWING_MAX_TICKS));
   let i = 0, hold = false;
   while (!s.dead && !s.won && s.tick < limit) {

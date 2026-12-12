@@ -244,7 +244,7 @@ function DiamondRacingPage() {
       // A fresh race on the server's course, recorded from its first step.
       game.current = createRaceState();
       game.current.car = car;
-      seedCourse(game.current, attempt.seed);
+      seedCourse(game.current, attempt.seed, attempt.rulesVersion);
       session.current = attempt.id;
       record.current = attempt.id ? [] : null;
     } catch { setCarPicker(null); return; }
@@ -372,6 +372,7 @@ function DiamondRacingPage() {
     {hud.phase === 'ready' && landscape && !introActive && !carPicker && !controlPrompt && !editingControls && <section className="race-start-panel">
       <p className="race-kicker">EX GAMING · WINTERLANDS</p>
       <h1>EX DIAMOND<br /><span>RACING</span></h1>
+      <p className="race-demo-note">{L('DIFICULTATE EXTREMĂ · DIAMOND', 'ЭКСТРЕМАЛЬНАЯ СЛОЖНОСТЬ · DIAMOND')}</p>
       <p className="race-start-copy">{L(`60 secunde. Colectează minimum ${MIN_PRIZE_DIAMONDS} din ${DIAMOND_COUNT} de diamante și ajunge la finiș. Sub 100 primești 0.`, `60 секунд. Собери минимум ${MIN_PRIZE_DIAMONDS} из ${DIAMOND_COUNT} алмазов и финишируй. Меньше 100 — приз 0.`)}</p>
       <p className="race-demo-note">{realPrizes ? L('DIAMOND: premii reale de 100–160 💎. La finiș cursa este verificată, iar diamantele intră automat în portofelul tău. DEMO cu prietenii rămâne fără premii reale.', 'DIAMOND: реальные призы 100–160 💎. На финише гонка проверяется, и алмазы автоматически попадают в твой кошелёк. ДЕМО с друзьями остаётся без реальных призов.') : L('DOAR DE PROBĂ: diamantele sunt un rezultat de joc, nu un premiu real. Fără notificări de joc pe Telegram.', 'ТОЛЬКО ПРОБА: алмазы — игровой результат, не реальный приз. Без игровых уведомлений в Telegram.')}</p>
       {(hasSavedSteering === false || showSteeringSetup) && <SteeringPicker value={settings.current.steering} onChange={steering => updateSettings({ steering })} lang={lang} />}

@@ -893,6 +893,7 @@ export type Database = {
           finished_at: string | null
           id: string
           real_prizes: boolean
+          rules_version: number
           score: number | null
           seed: number
           started_at: string
@@ -905,6 +906,7 @@ export type Database = {
           finished_at?: string | null
           id?: string
           real_prizes?: boolean
+          rules_version?: number
           score?: number | null
           seed: number
           started_at?: string
@@ -916,6 +918,7 @@ export type Database = {
           finished_at?: string | null
           id?: string
           real_prizes?: boolean
+          rules_version?: number
           score?: number | null
           seed?: number
           started_at?: string
@@ -1664,6 +1667,7 @@ export type Database = {
           finished_at: string | null
           id: string
           real_prizes: boolean
+          rules_version: number
           score: number | null
           seed: number
           started_at: string
@@ -1676,6 +1680,7 @@ export type Database = {
           finished_at?: string | null
           id?: string
           real_prizes?: boolean
+          rules_version?: number
           score?: number | null
           seed: number
           started_at?: string
@@ -1687,6 +1692,7 @@ export type Database = {
           finished_at?: string | null
           id?: string
           real_prizes?: boolean
+          rules_version?: number
           score?: number | null
           seed?: number
           started_at?: string
@@ -2706,6 +2712,7 @@ export type Database = {
           id: string
           moves: number | null
           real_prizes: boolean
+          rules_version: number
           score: number | null
           seed: number
           started_at: string
@@ -2718,6 +2725,7 @@ export type Database = {
           id?: string
           moves?: number | null
           real_prizes?: boolean
+          rules_version?: number
           score?: number | null
           seed: number
           started_at?: string
@@ -2729,6 +2737,7 @@ export type Database = {
           id?: string
           moves?: number | null
           real_prizes?: boolean
+          rules_version?: number
           score?: number | null
           seed?: number
           started_at?: string
@@ -2956,6 +2965,7 @@ export type Database = {
           finished_at: string | null
           id: string
           real_prizes: boolean
+          rules_version: number
           seed: number
           sim_ms: number | null
           started_at: string
@@ -2968,6 +2978,7 @@ export type Database = {
           finished_at?: string | null
           id?: string
           real_prizes?: boolean
+          rules_version?: number
           seed: number
           sim_ms?: number | null
           started_at?: string
@@ -2979,6 +2990,7 @@ export type Database = {
           finished_at?: string | null
           id?: string
           real_prizes?: boolean
+          rules_version?: number
           seed?: number
           sim_ms?: number | null
           started_at?: string
@@ -3056,6 +3068,7 @@ export type Database = {
           finished_at: string | null
           id: string
           real_prizes: boolean
+          rules_version: number
           score: number | null
           seed: number
           started_at: string
@@ -3068,6 +3081,7 @@ export type Database = {
           finished_at?: string | null
           id?: string
           real_prizes?: boolean
+          rules_version?: number
           score?: number | null
           seed: number
           started_at?: string
@@ -3079,6 +3093,7 @@ export type Database = {
           finished_at?: string | null
           id?: string
           real_prizes?: boolean
+          rules_version?: number
           score?: number | null
           seed?: number
           started_at?: string
@@ -3805,6 +3820,7 @@ export type Database = {
           finished_at: string | null
           id: string
           real_prizes: boolean
+          rules_version: number
           score: number | null
           seed: number
           started_at: string
@@ -3817,6 +3833,7 @@ export type Database = {
           finished_at?: string | null
           id?: string
           real_prizes?: boolean
+          rules_version?: number
           score?: number | null
           seed: number
           started_at?: string
@@ -3828,6 +3845,7 @@ export type Database = {
           finished_at?: string | null
           id?: string
           real_prizes?: boolean
+          rules_version?: number
           score?: number | null
           seed?: number
           started_at?: string

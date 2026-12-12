@@ -4,7 +4,7 @@ import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { SWING_MAX_EVENTS, SWING_MAX_TICKS, hardSwingSeed, replaySwing, validSwingEvents, type SwingEvent } from '@/game/swing/sim';
 
 export type SwingStatus = { serverNow: string; closed: boolean; realPrizes: boolean; nextAt: string | null; best: number };
-export type SwingStart = { allowed: boolean; closed: boolean; id: string | null; seed: number; realPrizes: boolean; nextAt: string | null };
+export type SwingStart = { allowed: boolean; closed: boolean; id: string | null; seed: number; rulesVersion: number; realPrizes: boolean; nextAt: string | null };
 export type SwingResult = { score: number; verified: boolean; prize: boolean; test: boolean };
 
 const record = (value: unknown) => (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
@@ -32,7 +32,9 @@ export const startSwing = createServerFn({ method: 'POST' }).middleware([require
       .eq('id', id).eq('user_id', context.userId).is('finished_at', null).select('id').single();
     if (saved.error || !saved.data) throw new Error('Swing unavailable');
   }
-  return { allowed: v['allowed'] === true, closed: v['closed'] === true, id, seed, realPrizes: v['realPrizes'] === true, nextAt: text(v['nextAt']) };
+  const { markExtremeAttempt } = await import('./game-rules-version.server');
+  const rulesVersion = v['allowed'] === true && id ? await markExtremeAttempt('swing_sessions', id, context.userId) : 0;
+  return { allowed: v['allowed'] === true, closed: v['closed'] === true, id, seed, rulesVersion, realPrizes: v['realPrizes'] === true, nextAt: text(v['nextAt']) };
 });
 
 const finishInput = z.object({
@@ -46,10 +48,10 @@ export const finishSwing = createServerFn({ method: 'POST' }).middleware([requir
   .validator((value: z.input<typeof finishInput>) => finishInput.parse(value))
   .handler(async ({ data, context }): Promise<SwingResult> => {
     // Caller-owned read (RLS) is the authorization before the privileged settle.
-    const session = await context.supabase.from('swing_sessions').select('id,seed').eq('id', data.id).eq('user_id', context.userId).maybeSingle();
+    const session = await context.supabase.from('swing_sessions').select('id,seed,rules_version').eq('id', data.id).eq('user_id', context.userId).maybeSingle();
     if (session.error || !session.data) throw new Error('Swing unavailable');
     const events = data.events as SwingEvent[];
-    const run = validSwingEvents(events) ? replaySwing(session.data.seed, events, data.ticks) : null;
+    const run = validSwingEvents(events) ? replaySwing(session.data.seed, events, data.ticks, session.data.rules_version) : null;
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const settled = await supabaseAdmin.rpc('settle_swing', { _caller: context.userId, _session: session.data.id, _score: run ? run.score : -1, _ticks: run ? run.tick : 0 });
     if (settled.error) throw new Error('Swing unavailable');

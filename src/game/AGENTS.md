@@ -23,3 +23,5 @@
 - Score games keep their rules at 60 steps a second; the picture alone is blended between the last two steps (`render-blend.ts`), and view easings and particle emitters scale by elapsed steps, never by drawn frames; why: 90-144 Hz screens get smoother motion while replays, scores and prizes stay identical.
 
 - Dragon Swing encodes the rules version in its server-owned seed: negative seeds use hard rules, nonnegative seeds retain the original replay; only startSwing may mark its just-issued caller-owned unfinished session before returning the seed. Why: older open clients and existing attempts must not lose valid scores when difficulty changes.
+
+- New prize-game starts carry server-written rules_version=2, passed through the browser simulation and server replay; version zero preserves original simulations (including seed-versioned Swing). Only the caller-owned unfinished start may be marked by game-rules-version.server.ts. Why: difficulty updates must never invalidate existing attempts or let a player select easier prize rules.

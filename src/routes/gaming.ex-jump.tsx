@@ -158,7 +158,7 @@ function ExJumpPage() {
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     const hook = { state: () => game.current, phase: () => phaseRef.current, seed: () => seed.current,
-      finish: (inputs: JumpEvent[], ticks: number) => { events.current = inputs; game.current = replayJump(seed.current, inputs, ticks); return saveRef.current(); } };
+      finish: (inputs: JumpEvent[], ticks: number) => { events.current = inputs; game.current = replayJump(seed.current, inputs, ticks, game.current.extreme ? 2 : 0); return saveRef.current(); } };
     (window as unknown as { __jump?: typeof hook }).__jump = hook;
     return () => { delete (window as unknown as { __jump?: typeof hook }).__jump; };
   }, []);
@@ -218,7 +218,7 @@ function ExJumpPage() {
       }
       session.current = granted.id; setNextAt(granted.nextAt); setRealRun(granted.realPrizes);
       seed.current = granted.seed;
-      game.current = createJump(granted.seed);
+      game.current = createJump(granted.seed, granted.rulesVersion);
       events.current = []; pointers.current.clear(); keys.current = { left: false, right: false }; wantDir.current = 0; wantJump.current = false; marks.current = 0;
       if (scoreRef.current) scoreRef.current.textContent = jumpScoreText(0);
       if (barRef.current) barRef.current.style.height = '0%';
@@ -270,6 +270,7 @@ function ExJumpPage() {
         </ul>
         <div className="jump-prize">20 000 = {JUMP_PRIZE} 💎</div>
         <div className="jump-chips">
+          <span>{L('DIFICULTATE EXTREMĂ', 'ЭКСТРЕМАЛЬНАЯ СЛОЖНОСТЬ')}</span>
           <span>{L('1 încercare pe zi', '1 попытка в день')}</span>
           <span>{L('Record', 'Рекорд')}: {jumpScoreText(best)}</span>
           {status.data && !live && <span>{L('Mod de probă · fără premii', 'Пробный режим · без призов')}</span>}

@@ -23,6 +23,7 @@ export type JumpPlatform = { id: number; x: number; y: number; w: number; kind: 
 /** A water drop: touching it from the side or below puts the flame out, landing on it bounces. */
 export type JumpDrop = { id: number; x: number; y: number; vx: number; gone: boolean };
 export type JumpState = {
+  extreme: boolean;
   rng: number; tick: number; ids: number;
   x: number; y: number; vx: number; vy: number; dir: -1 | 0 | 1; spare: boolean;
   top: number; cam: number; score: number; nextY: number; lastX: number;
@@ -44,9 +45,9 @@ function rand(s: JumpState): number {
 function level(y: number) { const d = y / (JUMP_GOAL * JUMP.unitsPerPoint); return d > 1 ? 1 : d < 0 ? 0 : d; }
 
 function addRow(s: JumpState) {
-  const d = level(s.nextY), w = Math.floor(72 - 26 * d), margin = w / 2 + 6;
+  const d = s.extreme ? Math.min(1, 0.55 + level(s.nextY)) : level(s.nextY), w = Math.floor((s.extreme ? 54 : 72) - 26 * d), margin = w / 2 + 6;
   // The next step is always within a normal bounce, and never further sideways than a flame can drift.
-  const reach = 150 + 40 * d;
+  const reach = s.extreme ? 175 : 150 + 40 * d;
   let x = s.lastX + (rand(s) * 2 - 1) * reach;
   if (x < margin) x = margin + (margin - x) * 0.5;
   if (x > JUMP.width - margin) x = JUMP.width - margin - (x - (JUMP.width - margin)) * 0.5;
@@ -55,28 +56,28 @@ function addRow(s: JumpState) {
   const r = rand(s);
   let kind: JumpPlatformKind = 0, vx = 0;
   if (s.nextY > 600) {
-    if (r < 0.05) kind = 3;
-    else if (r < 0.05 + 0.4 * d) { kind = 1; vx = (rand(s) < 0.5 ? -1 : 1) * (0.7 + 1.5 * d); }
+    if (r < (s.extreme ? 0.015 : 0.05)) kind = 3;
+    else if (r < 0.05 + 0.4 * d) { kind = 1; vx = (rand(s) < 0.5 ? -1 : 1) * (s.extreme ? 1.5 + 1.8 * d : 0.7 + 1.5 * d); }
     else if (r < 0.1 + 0.62 * d) kind = 4;
   }
   s.platforms.push({ id: ++s.ids, x, y: s.nextY, w, kind, vx, gone: false });
   s.lastX = x;
-  const gap = 58 + 62 * d + rand(s) * (26 + 22 * d);
+  const gap = s.extreme ? 118 + rand(s) * 38 : 58 + 62 * d + rand(s) * (26 + 22 * d);
   // Decoys and water drops sit between real steps, off to the side of the way up.
   const extra = rand(s);
   if (s.nextY > 1500 && extra < 0.1 + 0.3 * d) {
     let dx = x + (rand(s) < 0.5 ? -1 : 1) * (110 + rand(s) * 60);
     if (dx < 0) dx += JUMP.width; else if (dx > JUMP.width) dx -= JUMP.width;
     if (dx > margin && dx < JUMP.width - margin) s.platforms.push({ id: ++s.ids, x: dx, y: s.nextY + gap * 0.5, w, kind: 2, vx: 0, gone: false });
-  } else if (s.nextY > 4000 && extra > 0.93 - 0.2 * d) {
-    s.drops.push({ id: ++s.ids, x: 30 + rand(s) * (JUMP.width - 60), y: s.nextY + gap * 0.5 + 34, vx: (rand(s) < 0.5 ? -1 : 1) * (0.5 + 1.1 * d), gone: false });
+  } else if (s.nextY > 4000 && extra > (s.extreme ? 0.55 : 0.93 - 0.2 * d)) {
+    s.drops.push({ id: ++s.ids, x: 30 + rand(s) * (JUMP.width - 60), y: s.nextY + gap * 0.5 + 34, vx: (rand(s) < 0.5 ? -1 : 1) * (s.extreme ? 1.3 + 1.1 * d : 0.5 + 1.1 * d), gone: false });
   }
   s.nextY += gap;
 }
 
-export function createJump(seed: number): JumpState {
+export function createJump(seed: number, rulesVersion = 0): JumpState {
   const s: JumpState = {
-    rng: seed | 0, tick: 0, ids: 0, x: JUMP.width / 2, y: 0, vx: 0, vy: JUMP.bounce, dir: 0, spare: true,
+    extreme: rulesVersion === 2, rng: seed | 0, tick: 0, ids: 0, x: JUMP.width / 2, y: 0, vx: 0, vy: JUMP.bounce, dir: 0, spare: true,
     top: 0, cam: -JUMP.fallLine, score: 0, nextY: 70, lastX: JUMP.width / 2,
     platforms: [{ id: 0, x: JUMP.width / 2, y: 0, w: JUMP.width, kind: 0, vx: 0, gone: false }], drops: [],
     dead: false, won: false, hit: 0, soaked: false,
@@ -145,8 +146,8 @@ export function validJumpEvents(events: unknown): events is JumpEvent[] {
 }
 
 /** Re-runs a whole attempt from its seed and inputs; stops at the fall, the goal or the reported end. */
-export function replayJump(seed: number, events: JumpEvent[], ticks: number): JumpState {
-  const s = createJump(seed);
+export function replayJump(seed: number, events: JumpEvent[], ticks: number, rulesVersion = 0): JumpState {
+  const s = createJump(seed, rulesVersion);
   const limit = Math.max(0, Math.min(Math.floor(ticks), JUMP_MAX_TICKS));
   let i = 0;
   while (!s.dead && !s.won && s.tick < limit) {

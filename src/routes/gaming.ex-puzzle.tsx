@@ -60,7 +60,7 @@ function ExPuzzlePage() {
   const [now, setNow] = useState(() => Date.now());
   const [, setRev] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
-  const [left, setLeft] = useState(puzzleTimeMs(0));
+  const [left, setLeft] = useState(puzzleTimeMs(0, true));
   const [pictures, setPictures] = useState<string[]>([]);
   const [firstReady, setFirstReady] = useState(false);
   /** The picture just completed, shown whole for a moment. */
@@ -120,7 +120,7 @@ function ExPuzzlePage() {
     if (phase !== 'playing') return;
     const tick = () => {
       if (busy.current) return;
-      const rest = puzzleTimeMs(game.current.level) - (Date.now() - startedAt.current);
+      const rest = puzzleTimeMs(game.current.level, game.current.extreme) - (Date.now() - startedAt.current);
       setLeft(rest);
       const sec = Math.ceil(rest / 1000);
       if (sec <= 10 && sec > 0 && sec !== lastTick.current) { lastTick.current = sec; sound('tick'); }
@@ -142,7 +142,7 @@ function ExPuzzlePage() {
     else {
       sound(s.won ? 'win' : 'done');
       busy.current = true; setShown(picture);
-      window.setTimeout(() => { busy.current = false; setShown(null); if (game.current.won) { void saveRef.current(); return; } startedAt.current = Date.now(); lastTick.current = 0; setLeft(puzzleTimeMs(game.current.level)); }, s.won ? 1400 : 1000);
+      window.setTimeout(() => { busy.current = false; setShown(null); if (game.current.won) { void saveRef.current(); return; } startedAt.current = Date.now(); lastTick.current = 0; setLeft(puzzleTimeMs(game.current.level, game.current.extreme)); }, s.won ? 1400 : 1000);
     }
     setRev((v) => v + 1);
   }, [pictures, sound]);
@@ -151,7 +151,7 @@ function ExPuzzlePage() {
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     const hook = { state: () => game.current, phase: () => phaseRef.current, seed: () => seed.current,
-      finish: (moves: PuzzleEvent[]) => { events.current = moves; game.current = replayPuzzle(seed.current, moves); setRev((v) => v + 1); return saveRef.current(); } };
+      finish: (moves: PuzzleEvent[]) => { events.current = moves; game.current = replayPuzzle(seed.current, moves, game.current.extreme ? 2 : 0); setRev((v) => v + 1); return saveRef.current(); } };
     (window as unknown as { __puzzle?: typeof hook }).__puzzle = hook;
     return () => { delete (window as unknown as { __puzzle?: typeof hook }).__puzzle; };
   }, []);
@@ -210,10 +210,10 @@ function ExPuzzlePage() {
       }
       session.current = granted.id; setNextAt(granted.nextAt); setRealRun(granted.realPrizes);
       seed.current = granted.seed;
-      game.current = createPuzzle(granted.seed);
+      game.current = createPuzzle(granted.seed, granted.rulesVersion);
       events.current = []; busy.current = false; lastTick.current = 0; startedAt.current = Date.now();
       rotatePuzzlePictures(COUNT);
-      setSelected(null); setShown(null); setTimedOut(false); setLeft(puzzleTimeMs(0));
+      setSelected(null); setShown(null); setTimedOut(false); setLeft(puzzleTimeMs(0, true));
       setPhase('playing');
     } catch {
       setNotice(L('Jocul nu a pornit. Verifică internetul și încearcă din nou.', 'Игра не запустилась. Проверь интернет и попробуй снова.'));
@@ -243,7 +243,7 @@ function ExPuzzlePage() {
       <header className="pz-top">
         <Link to="/gaming" className="pz-icon" aria-label={L('Înapoi la jocuri', 'Назад к играм')}><ArrowLeft className="h-5 w-5" aria-hidden /></Link>
         <div className="pz-hud">
-          <div className={`pz-clock${inGame && left < 15_000 ? ' is-low' : ''}`} data-testid="puzzle-clock">{puzzleClock(inGame ? left : puzzleTimeMs(0))}</div>
+          <div className={`pz-clock${inGame && left < 15_000 ? ' is-low' : ''}`} data-testid="puzzle-clock">{puzzleClock(inGame ? left : puzzleTimeMs(0, true))}</div>
           <div className="pz-sub">{L('POZA', 'КАРТИНКА')} <b data-testid="puzzle-level">{level + 1}/{COUNT}</b> · <b data-testid="puzzle-score">{points(s.score, ru)}</b> {L('puncte', 'очков')}</div>
         </div>
         <button type="button" className="pz-icon" onClick={toggleMute} aria-label={muted ? L('Pornește sunetul', 'Включить звук') : L('Oprește sunetul', 'Выключить звук')}>{muted ? <VolumeX className="h-5 w-5" aria-hidden /> : <Volume2 className="h-5 w-5" aria-hidden />}</button>
@@ -280,11 +280,12 @@ function ExPuzzlePage() {
         <ul className="pz-how">
           <li><span>👆</span><span>{L('Glisează o piesă în sus, în jos, la stânga sau la dreapta: își schimbă locul cu piesa de lângă ea. Nu poate sări peste alte piese.', 'Смахни кусочек вверх, вниз, влево или вправо: он меняется местами с соседним. Перепрыгивать через другие нельзя.')}</span></li>
           <li><span>🔄</span><span>{L('De la poza 2, unele piese sunt cu capul în jos: apasă piesa, apoi Întoarce.', 'Со второй картинки некоторые кусочки перевёрнуты: нажми на кусочек, затем «Повернуть».')}</span></li>
-          <li><span>⏱️</span><span>{L('Fiecare poză are timpul ei, de la 45 de secunde la 5 minute. Dacă timpul se termină, ai pierdut. Ceasul nu se oprește nici dacă ieși din joc.', 'У каждой картинки своё время: от 45 секунд до 5 минут. Время вышло — ты проиграл. Часы идут, даже если выйти из игры.')}</span></li>
+          <li><span>⏱️</span><span>{L('Fiecare poză are timpul ei, de la 31 de secunde la 3 minute și 30 de secunde. Dacă timpul se termină, ai pierdut. Ceasul nu se oprește nici dacă ieși din joc.', 'У каждой картинки своё время: от 31 секунды до 3 минут 30 секунд. Время вышло — ты проиграл. Часы идут, даже если выйти из игры.')}</span></li>
           <li><span>👁️</span><span>{L('Ține apăsat pe Poza ca să vezi cum trebuie să arate.', 'Зажми «Образец», чтобы увидеть, как должна выглядеть картинка.')}</span></li>
         </ul>
         <div className="pz-prize">{COUNT} {L('poze', 'картинок')} = {points(PUZZLE_GOAL, ru)} = {PUZZLE_PRIZE} 💎</div>
         <div className="pz-chips">
+          <span>{L('DIFICULTATE EXTREMĂ', 'ЭКСТРЕМАЛЬНАЯ СЛОЖНОСТЬ')}</span>
           <span>{L('1 încercare pe zi', '1 попытка в день')}</span>
           <span>{L('Record', 'Рекорд')}: {points(best, ru)}</span>
           {status.data && !live && <span>{L('Mod de probă · fără premii', 'Пробный режим · без призов')}</span>}

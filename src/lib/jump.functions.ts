@@ -4,7 +4,7 @@ import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { JUMP_MAX_EVENTS, JUMP_MAX_TICKS, replayJump, validJumpEvents, type JumpEvent } from '@/game/jump/sim';
 
 export type JumpStatus = { serverNow: string; closed: boolean; realPrizes: boolean; nextAt: string | null; best: number };
-export type JumpStart = { allowed: boolean; closed: boolean; id: string | null; seed: number; realPrizes: boolean; nextAt: string | null };
+export type JumpStart = { allowed: boolean; closed: boolean; id: string | null; seed: number; rulesVersion: number; realPrizes: boolean; nextAt: string | null };
 export type JumpResult = { score: number; verified: boolean; prize: boolean; test: boolean };
 
 const record = (value: unknown) => (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
@@ -21,7 +21,10 @@ export const startJump = createServerFn({ method: 'POST' }).middleware([requireS
   const { data, error } = await context.supabase.rpc('start_jump');
   if (error) throw new Error('Jump unavailable');
   const v = record(data);
-  return { allowed: v['allowed'] === true, closed: v['closed'] === true, id: text(v['id']), seed: Number(v['seed']) || 0, realPrizes: v['realPrizes'] === true, nextAt: text(v['nextAt']) };
+  const id = text(v['id']);
+  const { markExtremeAttempt } = await import('./game-rules-version.server');
+  const rulesVersion = v['allowed'] === true && id ? await markExtremeAttempt('jump_sessions', id, context.userId) : 0;
+  return { allowed: v['allowed'] === true, closed: v['closed'] === true, id, seed: Number(v['seed']) || 0, rulesVersion, realPrizes: v['realPrizes'] === true, nextAt: text(v['nextAt']) };
 });
 
 const finishInput = z.object({
@@ -35,10 +38,10 @@ export const finishJump = createServerFn({ method: 'POST' }).middleware([require
   .validator((value: z.input<typeof finishInput>) => finishInput.parse(value))
   .handler(async ({ data, context }): Promise<JumpResult> => {
     // Caller-owned read (RLS) is the authorization before the privileged settle.
-    const session = await context.supabase.from('jump_sessions').select('id,seed').eq('id', data.id).eq('user_id', context.userId).maybeSingle();
+    const session = await context.supabase.from('jump_sessions').select('id,seed,rules_version').eq('id', data.id).eq('user_id', context.userId).maybeSingle();
     if (session.error || !session.data) throw new Error('Jump unavailable');
     const events = data.events as JumpEvent[];
-    const run = validJumpEvents(events) ? replayJump(session.data.seed, events, data.ticks) : null;
+    const run = validJumpEvents(events) ? replayJump(session.data.seed, events, data.ticks, session.data.rules_version) : null;
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const settled = await supabaseAdmin.rpc('settle_jump', { _caller: context.userId, _session: session.data.id, _score: run ? run.score : -1, _ticks: run ? run.tick : 0 });
     if (settled.error) throw new Error('Jump unavailable');

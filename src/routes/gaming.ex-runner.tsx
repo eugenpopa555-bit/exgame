@@ -147,7 +147,7 @@ function ExRunnerPage() {
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     const hook = { state: () => game.current, phase: () => phaseRef.current, seed: () => seed.current,
-      finish: (taps: RunnerEvent[], ticks: number) => { events.current = taps; game.current = replayRunner(seed.current, taps, ticks); return saveRef.current(); } };
+      finish: (taps: RunnerEvent[], ticks: number) => { events.current = taps; game.current = replayRunner(seed.current, taps, ticks, game.current.extreme ? 2 : 0); return saveRef.current(); } };
     (window as unknown as { __runner?: typeof hook }).__runner = hook;
     return () => { delete (window as unknown as { __runner?: typeof hook }).__runner; };
   }, []);
@@ -183,7 +183,7 @@ function ExRunnerPage() {
       }
       session.current = granted.id; setNextAt(granted.nextAt); setRealRun(granted.realPrizes);
       seed.current = granted.seed;
-      game.current = createRunner(granted.seed); fx.current = createFx();
+      game.current = createRunner(granted.seed, granted.rulesVersion); fx.current = createFx();
       events.current = []; inputs.current = []; down.current = false; hundreds.current = 0;
       if (scoreRef.current) scoreRef.current.textContent = runnerScoreText(0);
       if (barRef.current) barRef.current.style.width = '0%';
@@ -232,6 +232,7 @@ function ExRunnerPage() {
         <p>{L('Aleargă, sari peste cristale și ferește-te de liliecii roșii. Ajungi la 10.000 de puncte și premiul intră singur în portofel.', 'Беги, прыгай через кристаллы и уворачивайся от красных летучих мышей. Набери 10 000 очков — и приз сам попадёт в кошелёк.')}</p>
         <div className="runner-prize">10 000 = {RUNNER_PRIZE} 💎</div>
         <div className="runner-chips">
+          <span>{L('DIFICULTATE EXTREMĂ', 'ЭКСТРЕМАЛЬНАЯ СЛОЖНОСТЬ')}</span>
           <span>{L('1 încercare pe zi', '1 попытка в день')}</span>
           <span>{L('Record', 'Рекорд')}: {runnerScoreText(best)}</span>
           {status.data && !live && <span>{L('Mod de probă · fără premii', 'Пробный режим · без призов')}</span>}

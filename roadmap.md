@@ -1,3 +1,8 @@
+# Extreme difficulty for six new games (Dec 12)
+- [x] Version new starts without changing existing attempts or prizes; stored default covers direct starts too.
+- [x] Harder Runner, Flame Jump, Penguin Dash, Dragon Swing, Puzzle and solo Diamond Racing; DEMO untouched.
+- [x] 112 focused simulation/replay/reward/version tests passed across the final runs; actual caller-owned starts checked for all six with a temporary player. Full real-player win rates and physical-phone play were not measured.
+
 # EX DRAGON SWING difficulty (Dec 12)
 - [x] Hard rules with shorter reach, more mines, faster unstable crystals and reduced fury; preserve prize and original session replays.
 - [x] 39 simulation/reward/explanation tests pass; real start with temporary player confirmed negative hard seed, input and 3D rendering, no page errors. No physical-phone difficulty check.

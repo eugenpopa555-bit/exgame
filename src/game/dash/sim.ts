@@ -25,6 +25,7 @@ export const DASH = {
 export type DashKind = 0 | 1 | 2 | 3 | 4;
 export type DashItem = { id: number; z: number; lane: number; kind: DashKind; gone: boolean };
 export type DashState = {
+  extreme: boolean;
   rng: number; tick: number; ids: number;
   lane: number; air: number; dist: number; speed: number; lives: number; safe: number;
   gems: number; bonus: number; score: number; nextZ: number; path: number; lastLog: boolean;
@@ -49,8 +50,8 @@ function rand(s: DashState): number {
 function level(z: number) { const d = z / (DASH_GOAL * DASH.unitsPerPoint * 0.55); return d > 1 ? 1 : d < 0 ? 0 : d; }
 
 function addRow(s: DashState) {
-  const z = s.nextZ, d = level(z);
-  const gap = 305 - 55 * d + rand(s) * 60;
+  const z = s.nextZ, d = s.extreme ? Math.min(1, 0.6 + level(z)) : level(z);
+  const gap = s.extreme ? 235 + rand(s) * 35 : 305 - 55 * d + rand(s) * 60;
   const r = rand(s);
   if (z > 2000 && !s.lastLog && r < 0.1 + 0.1 * d) {
     s.items.push({ id: ++s.ids, z, lane: -1, kind: 1, gone: false });
@@ -61,7 +62,7 @@ function addRow(s: DashState) {
     const turn = rand(s);
     let path = s.path + (turn < 0.34 ? -1 : turn < 0.67 ? 0 : 1);
     if (path < 0) path = 1; else if (path > 2) path = 1;
-    const both = rand(s) < 0.3 + 0.55 * d, pick = rand(s) < 0.5, kind: DashKind = rand(s) < 0.6 ? 0 : 4;
+    const both = rand(s) < (s.extreme ? 0.94 : 0.3 + 0.55 * d), pick = rand(s) < 0.5, kind: DashKind = rand(s) < 0.6 ? 0 : 4;
     let first = true;
     for (let lane = 0; lane < DASH.lanes; lane++) {
       if (lane === path) continue;
@@ -69,7 +70,7 @@ function addRow(s: DashState) {
       first = false;
     }
     const gift = rand(s);
-    if (gift < 0.008) s.items.push({ id: ++s.ids, z, lane: path, kind: 3, gone: false });
+    if (gift < (s.extreme ? 0.001 : 0.008)) s.items.push({ id: ++s.ids, z, lane: path, kind: 3, gone: false });
     else if (gift < 0.62) s.items.push({ id: ++s.ids, z, lane: path, kind: 2, gone: false });
     s.path = path;
   }
@@ -78,9 +79,9 @@ function addRow(s: DashState) {
   s.nextZ = z + gap;
 }
 
-export function createDash(seed: number): DashState {
+export function createDash(seed: number, rulesVersion = 0): DashState {
   const s: DashState = {
-    rng: seed | 0, tick: 0, ids: 0, lane: 1, air: 0, dist: 0, speed: DASH.startSpeed, lives: DASH.lives, safe: 0,
+    extreme: rulesVersion === 2, rng: seed | 0, tick: 0, ids: 0, lane: 1, air: 0, dist: 0, speed: DASH.startSpeed, lives: rulesVersion === 2 ? 2 : DASH.lives, safe: 0,
     gems: 0, bonus: 0, score: 0, nextZ: 900, path: 1, lastLog: false, items: [], dead: false, won: false, hit: 0,
   };
   while (s.nextZ < DASH.view) addRow(s);
@@ -96,9 +97,9 @@ export function stepDash(s: DashState, move: -1 | 0 | 1, jump: boolean) {
     if (lane >= 0 && lane < DASH.lanes) { s.lane = lane; s.hit = 5; }
   }
   if (s.air > 0) s.air -= 1;
-  else if (jump) { s.air = DASH.jumpTicks; s.hit = 3; }
+  else if (jump) { s.air = s.extreme ? 24 : DASH.jumpTicks; s.hit = 3; }
   if (s.safe > 0) s.safe -= 1;
-  s.speed = DASH.startSpeed + (DASH.topSpeed - DASH.startSpeed) * level(s.dist);
+  s.speed = s.extreme ? 8 + 4 * Math.min(1, level(s.dist) * 2) : DASH.startSpeed + (DASH.topSpeed - DASH.startSpeed) * level(s.dist);
   const before = s.dist;
   s.dist += s.speed;
   for (const it of s.items) {
@@ -108,9 +109,9 @@ export function stepDash(s: DashState, move: -1 | 0 | 1, jump: boolean) {
     if (it.z + half < before) continue;
     if (it.lane >= 0 && it.lane !== s.lane) continue;
     if (it.kind === 2) { it.gone = true; s.gems += 1; s.bonus += DASH.gemPoints; s.hit = 1; }
-    else if (it.kind === 3) { it.gone = true; if (s.lives < DASH.lives) s.lives += 1; else s.bonus += DASH.heartPoints; s.hit = 2; }
+    else if (it.kind === 3) { it.gone = true; if (s.lives < (s.extreme ? 2 : DASH.lives)) s.lives += 1; else s.bonus += DASH.heartPoints; s.hit = 2; }
     else if (s.safe === 0 && !(it.kind === 1 && s.air > 0)) {
-      it.gone = true; s.lives -= 1; s.safe = DASH.safeTicks; s.hit = 4;
+      it.gone = true; s.lives -= 1; s.safe = s.extreme ? 25 : DASH.safeTicks; s.hit = 4;
       if (s.lives <= 0) { s.dead = true; break; }
     }
   }
@@ -133,8 +134,8 @@ export function validDashEvents(events: unknown): events is DashEvent[] {
 }
 
 /** Re-runs a whole attempt from its seed and inputs; stops at the last crash, the goal or the reported end. */
-export function replayDash(seed: number, events: DashEvent[], ticks: number): DashState {
-  const s = createDash(seed);
+export function replayDash(seed: number, events: DashEvent[], ticks: number, rulesVersion = 0): DashState {
+  const s = createDash(seed, rulesVersion);
   const limit = Math.max(0, Math.min(Math.floor(ticks), DASH_MAX_TICKS));
   let i = 0;
   while (!s.dead && !s.won && s.tick < limit) {

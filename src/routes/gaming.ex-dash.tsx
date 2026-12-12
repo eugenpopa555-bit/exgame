@@ -43,7 +43,7 @@ function waitText(nextAt: string | null, offset: number, now: number, ru: boolea
   const total = Math.max(1, Math.round(left / 60_000)), h = Math.floor(total / 60), m = total % 60;
   return ru ? `${h} ч ${m} мин` : `${h} h ${m} min`;
 }
-const livesText = (lives: number) => '❤️'.repeat(Math.max(0, lives)) + '🤍'.repeat(Math.max(0, DASH.lives - lives));
+const livesText = (lives: number, total: number = DASH.lives) => '❤️'.repeat(Math.max(0, lives)) + '🤍'.repeat(Math.max(0, total - lives));
 
 function ExDashPage() {
   const { lang } = useI18n();
@@ -140,7 +140,7 @@ function ExDashPage() {
         }
         if (scoreRef.current) scoreRef.current.textContent = dashScoreText(s.score);
         if (barRef.current) barRef.current.style.height = `${Math.min(100, (s.score / DASH_GOAL) * 100)}%`;
-        if (livesRef.current) livesRef.current.textContent = livesText(s.lives);
+        if (livesRef.current) livesRef.current.textContent = livesText(s.lives, s.extreme ? 2 : 3);
         if (gemsRef.current) gemsRef.current.textContent = String(s.gems);
         if (s.dead || s.won) void saveRef.current();
       } else { acc = 0; blend.rest(); }
@@ -164,7 +164,7 @@ function ExDashPage() {
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     const hook = { state: () => game.current, phase: () => phaseRef.current, seed: () => seed.current,
-      finish: (inputs: DashEvent[], ticks: number) => { events.current = inputs; game.current = replayDash(seed.current, inputs, ticks); return saveRef.current(); } };
+      finish: (inputs: DashEvent[], ticks: number) => { events.current = inputs; game.current = replayDash(seed.current, inputs, ticks, game.current.extreme ? 2 : 0); return saveRef.current(); } };
     (window as unknown as { __dash?: typeof hook }).__dash = hook;
     return () => { delete (window as unknown as { __dash?: typeof hook }).__dash; };
   }, []);
@@ -221,7 +221,7 @@ function ExDashPage() {
       }
       session.current = granted.id; setNextAt(granted.nextAt); setRealRun(granted.realPrizes);
       seed.current = granted.seed;
-      game.current = createDash(granted.seed);
+      game.current = createDash(granted.seed, granted.rulesVersion);
       events.current = []; pointers.current.clear(); moves.current = []; jumpWait.current = 0; marks.current = 0;
       if (scoreRef.current) scoreRef.current.textContent = dashScoreText(0);
       if (barRef.current) barRef.current.style.height = '0%';
@@ -253,7 +253,7 @@ function ExDashPage() {
         <button type="button" className="dash-icon" onClick={toggleMute} aria-label={muted ? L('Pornește sunetul', 'Включить звук') : L('Oprește sunetul', 'Выключить звук')}>{muted ? <VolumeX className="h-5 w-5" aria-hidden /> : <Volume2 className="h-5 w-5" aria-hidden />}</button>
       </header>
       <div className="dash-climb" aria-hidden><i ref={barRef} /><b>💎</b><span>{DASH_PRIZE}</span></div>
-      {inGame && <div ref={pillRef} className="dash-spare is-on" data-testid="dash-lives"><span ref={livesRef}>{livesText(DASH.lives)}</span><span>💎 <span ref={gemsRef}>0</span></span></div>}
+      {inGame && <div ref={pillRef} className="dash-spare is-on" data-testid="dash-lives"><span ref={livesRef}>{livesText(game.current.lives, game.current.extreme ? 2 : 3)}</span><span>💎 <span ref={gemsRef}>0</span></span></div>}
       {phase === 'armed' && <div className="dash-tap">{L('ATINGE CA SĂ PORNEȘTI', 'НАЖМИ, ЧТОБЫ НАЧАТЬ')}</div>}
       {phase === 'paused' && <div className="dash-tap">{L('PAUZĂ · ATINGE CA SĂ CONTINUI', 'ПАУЗА · НАЖМИ, ЧТОБЫ ПРОДОЛЖИТЬ')}</div>}
     </div>
@@ -265,10 +265,11 @@ function ExDashPage() {
         <ul className="dash-how">
           <li><span>↔️</span><span>{L('Atinge stânga sau dreapta (ori glisează) ca să schimbi banda.', 'Нажми слева или справа (или проведи), чтобы сменить дорожку.')}</span></li>
           <li><span>⬆️</span><span>{L('Glisează în sus ca să sari peste bușteanul de gheață.', 'Проведи вверх, чтобы перепрыгнуть ледяное бревно.')}</span></li>
-          <li><span>⛄</span><span>{L('Ocolește oamenii de zăpadă și țepii de gheață. Ai 3 inimi; diamantele arată drumul liber.', 'Обходи снеговиков и ледяные шипы. У тебя 3 сердца; алмазы показывают свободный путь.')}</span></li>
+          <li><span>⛄</span><span>{L('Ocolește oamenii de zăpadă și țepii de gheață. Ai 2 inimi; diamantele arată drumul liber.', 'Обходи снеговиков и ледяные шипы. У тебя 2 сердца; алмазы показывают свободный путь.')}</span></li>
         </ul>
         <div className="dash-prize">15 000 = {DASH_PRIZE} 💎</div>
         <div className="dash-chips">
+          <span>{L('DIFICULTATE EXTREMĂ', 'ЭКСТРЕМАЛЬНАЯ СЛОЖНОСТЬ')}</span>
           <span>{L('1 încercare pe zi', '1 попытка в день')}</span>
           <span>{L('Record', 'Рекорд')}: {dashScoreText(best)}</span>
           {status.data && !live && <span>{L('Mod de probă · fără premii', 'Пробный режим · без призов')}</span>}

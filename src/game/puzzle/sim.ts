@@ -13,12 +13,18 @@ export const PUZZLE_LEVELS = [
   { cols: 4, rows: 4, flip: 30, time: 135 }, { cols: 4, rows: 5, flip: 0, time: 165 }, { cols: 4, rows: 5, flip: 30, time: 180 }, { cols: 5, rows: 5, flip: 30, time: 240 }, { cols: 5, rows: 6, flip: 30, time: 300 },
 ] as const;
 /** Time for one picture; the clock of a picture starts when it is dealt and unused time is not carried over. */
-export const puzzleTimeMs = (level: number) => (PUZZLE_LEVELS[level]?.time ?? 0) * 1000;
+export const puzzleTimeMs = (level: number, extreme = false) => Math.floor((PUZZLE_LEVELS[level]?.time ?? 0) * (extreme ? 0.7 : 1)) * 1000;
+/** Server ceiling is versioned too; completed reports remain idempotent. */
+export function puzzleAttemptWithinTime(rulesVersion: number, startedAt: number, finished: boolean, now: number) {
+  const deadline = PUZZLE_LEVELS.reduce((sum, _, i) => sum + puzzleTimeMs(i, true), 0) + 30_000;
+  return rulesVersion !== 2 || finished || (Number.isFinite(startedAt) && now - startedAt <= deadline);
+}
 /** All picture clocks together: the server allows the whole run this much real time (plus a short grace). */
 export const PUZZLE_TOTAL_MS = PUZZLE_LEVELS.reduce((sum, l) => sum + l.time, 0) * 1000;
 export const PUZZLE_MAX_SLOTS = 30;
 
 export type PuzzleState = {
+  extreme: boolean;
   rng: number; level: number; cols: number; rows: number; canFlip: boolean;
   /** piece[slot] is the piece lying in that slot; flip[slot] tells whether it lies upside down. */
   piece: number[]; flip: boolean[];
@@ -53,13 +59,13 @@ function deal(s: PuzzleState) {
   s.piece = []; s.flip = [];
   for (let i = 0; i < n; i++) { s.piece.push(i); s.flip.push(false); }
   for (let i = n - 1; i > 0; i--) swap(s, i, Math.floor(rand(s) * (i + 1)));
-  for (let i = 0; i < n; i++) s.flip[i] = lvl.flip > 0 && Math.floor(rand(s) * 100) < lvl.flip;
+  for (let i = 0; i < n; i++) s.flip[i] = lvl.flip > 0 && Math.floor(rand(s) * 100) < (s.extreme ? 60 : lvl.flip);
   // No piece starts in its place: a piece that would is exchanged with its neighbour.
   for (let i = 0; i < n; i++) if (puzzleSolved(s, i)) swap(s, i, (i + 1) % n);
 }
 
-export function createPuzzle(seed: number): PuzzleState {
-  const s: PuzzleState = { rng: seed | 0, level: 0, cols: 0, rows: 0, canFlip: false, piece: [], flip: [], moves: 0, score: 0, won: false, hit: 0 };
+export function createPuzzle(seed: number, rulesVersion = 0): PuzzleState {
+  const s: PuzzleState = { extreme: rulesVersion === 2, rng: seed | 0, level: 0, cols: 0, rows: 0, canFlip: false, piece: [], flip: [], moves: 0, score: 0, won: false, hit: 0 };
   deal(s);
   return s;
 }
@@ -102,8 +108,8 @@ export function validPuzzleEvents(value: unknown): value is PuzzleEvent[] {
   return true;
 }
 
-export function replayPuzzle(seed: number, events: PuzzleEvent[]): PuzzleState {
-  const s = createPuzzle(seed);
+export function replayPuzzle(seed: number, events: PuzzleEvent[], rulesVersion = 0): PuzzleState {
+  const s = createPuzzle(seed, rulesVersion);
   for (const [a, b] of events) movePuzzle(s, a, b);
   s.hit = 0;
   return s;
