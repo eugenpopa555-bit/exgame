@@ -45,7 +45,7 @@
 - First-time guides read and save acknowledgement through `src/lib/guide-seen.ts` under their existing per-guide keys, saving on the acknowledge press itself. Why: a guide must never reappear because an optional checkbox was left unticked, and earlier confirmations stay valid.
 
 ## Soft surfaces
-- Feedback uses one scoped page-background token and blended artwork; the administrator list is account-keyed, refreshes only while visible and offers manual retry. Why: avoid mismatched page colors and stale or cross-account private feedback.
+- Feedback blends its three decorative slices as one background layer beneath the live composer, using one scoped page color; the administrator list is account-keyed, refreshes only while visible and offers manual retry. Why: avoid slice seams, mismatched colors and stale or cross-account private feedback.
 - Header, bottom menu, player search, Home notice and the KW request/search pages use the `soft-*` classes and tokens in styles.css, never the winter frame classes; entrances are CSS-only (`soft-in` with `--i` stagger). Why: seasonal selectors must not re-frame them and late-loaded rows must not stay hidden.
 - KW state for Home and the KW pages comes from `useKw` and `KwOpenCard` in KwSection.tsx; why: one accept/chat path for every list of open requests.
 

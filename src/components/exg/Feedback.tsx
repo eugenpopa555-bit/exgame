@@ -51,16 +51,20 @@ export function FeedbackWindow({ gate, onSent, onClose }: { gate: boolean; onSen
   };
   return createPortal(<div className="fb-gate" role="dialog" aria-modal="true" aria-label={L('Spune problema', 'Опиши проблему')}>
     <div className="fb-window">
+      <div className="fb-art" aria-hidden="true">
+        <img className="fb-art-top" src={topArt.url} alt="" />
+        <div className="fb-art-middle" style={{ backgroundImage: `url(${midArt.url})` }} />
+        <img className="fb-art-bottom" src={bottomArt.url} alt="" />
+      </div>
       {onClose && <button type="button" className="fb-close" aria-label={L('Închide', 'Закрыть')} onClick={onClose}><X /></button>}
       <div className="fb-top">
-        <img src={topArt.url} alt="" width={1100} height={510} />
         <h2 className="fb-title">{L('Spune', 'Опиши')} <span>{L('problema', 'проблему')}</span></h2>
       </div>
-      <div className="fb-body" style={{ backgroundImage: `url(${midArt.url})` }}>
+      <div className="fb-body">
         <div className="fb-line" aria-hidden="true" />
         <ChatComposer value={text} onChange={setText} onSend={submit} disabled={busy} maxLength={1000} maxHeight={176} sendAlways placeholder={L('Scrie problema...', 'Напиши проблему...')} />
       </div>
-      <img className="fb-bottom" src={bottomArt.url} alt="" width={1100} height={116} />
+      <div className="fb-bottom" aria-hidden="true" />
     </div>
   </div>, document.body);
 }
