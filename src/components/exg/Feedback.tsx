@@ -11,9 +11,9 @@ import { cleanFeedback, isGamePath, reviewDue, type FeedbackState } from '@/lib/
 import { feedbackStatus, sendAppReview, sendFeedback } from '@/lib/feedback.functions';
 import { Button } from '@/components/ui/button';
 import { ChatComposer } from './ChatComposer';
-import topArt from '@/assets/feedback-window-top.webp.asset.json';
-import midArt from '@/assets/feedback-window-mid.webp.asset.json';
-import bottomArt from '@/assets/feedback-window-bot.webp.asset.json';
+import topArt from '@/assets/feedback-glass-top.webp.asset.json';
+import midArt from '@/assets/feedback-glass-mid.webp.asset.json';
+import bottomArt from '@/assets/feedback-glass-bot.webp.asset.json';
 
 const REVIEW_ASKED_KEY = 'ex-review-asked';
 const device = () => (typeof navigator === 'undefined' ? undefined : navigator.userAgent.slice(0, 200));
@@ -52,16 +52,17 @@ export function FeedbackWindow({ gate, onSent, onClose }: { gate: boolean; onSen
   return createPortal(<div className="fb-gate" role="dialog" aria-modal="true" aria-label={L('Spune problema', 'Опиши проблему')}>
     <div className="fb-window">
       <div className="fb-art" aria-hidden="true">
-        <img className="fb-art-top" src={topArt.url} alt="" />
+        <img className="fb-art-top" src={topArt.url} alt="" fetchPriority="high" decoding="async" />
         <div className="fb-art-middle" style={{ backgroundImage: `url(${midArt.url})` }} />
         <img className="fb-art-bottom" src={bottomArt.url} alt="" />
       </div>
+      <div className="fb-shine" aria-hidden="true" />
       {onClose && <button type="button" className="fb-close" aria-label={L('Închide', 'Закрыть')} onClick={onClose}><X /></button>}
       <div className="fb-top">
         <h2 className="fb-title">{L('Spune', 'Опиши')} <span>{L('problema', 'проблему')}</span></h2>
+        <div className="fb-line" aria-hidden="true" />
       </div>
       <div className="fb-body">
-        <div className="fb-line" aria-hidden="true" />
         <ChatComposer value={text} onChange={setText} onSend={submit} disabled={busy} maxLength={1000} maxHeight={176} sendAlways placeholder={L('Scrie problema...', 'Напиши проблему...')} />
       </div>
       <div className="fb-bottom" aria-hidden="true" />

@@ -2025,25 +2025,30 @@ html[data-keyboard] .app-nav { display: none; }
 @media (prefers-reduced-motion: reduce) { .exsearch, .exsearch-handle svg, .exsearch-wait li, .exsearch-field[data-hearing] { animation: none; } }
 
 /* Feedback window: the owner's framed picture in three slices, the middle one stretching with the composer. */
-.fb-gate { --feedback-background: oklch(0.94 0.025 300); position: fixed; left: 0; right: 0; top: var(--chat-top, 0px); height: var(--chat-height, 100dvh); z-index: 300; display: grid; place-items: center; overflow-y: auto; padding: 12px 0; background: var(--feedback-background); }
+.fb-gate { --feedback-background: #18062c; --feedback-glow: color-mix(in oklch, var(--primary) 70%, oklch(1 0 0)); position: fixed; left: 0; right: 0; top: var(--chat-top, 0px); height: var(--chat-height, 100dvh); z-index: 300; display: grid; place-items: center; overflow-y: auto; padding: 12px 0; background: var(--feedback-background); }
 .fb-window { position: relative; width: min(100%, 440px); container-type: inline-size; animation: fb-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
-.fb-art { position: absolute; inset: 0; display: flex; flex-direction: column; pointer-events: none; mix-blend-mode: multiply; mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent); }
-.fb-art-top { display: block; width: 100%; height: 46.364cqw; flex: none; }
-.fb-art-middle { flex: 1; min-height: 0; margin-block: -1px; background: center / 100% 100% no-repeat; }
-.fb-art-bottom { display: block; width: 100%; height: 10.545cqw; flex: none; }
-.fb-top { position: relative; height: 46.364cqw; }
-.fb-bottom { position: relative; height: 10.545cqw; }
-.fb-title { position: absolute; left: 21cqw; right: 6cqw; bottom: 2.4%; margin: 0; font-family: var(--font-display); font-size: 6.9cqw; font-style: italic; line-height: 1; letter-spacing: 0; text-transform: uppercase; white-space: nowrap; color: var(--foreground); }
+.fb-art { position: absolute; inset: 0; display: flex; flex-direction: column; pointer-events: none; }
+.fb-art-top { display: block; width: 100%; height: 50.484cqw; flex: none; }
+.fb-art-middle { flex: 1; min-height: 0; background: center / 100% 100% no-repeat; }
+.fb-art-bottom { display: block; width: 100%; height: 13.001cqw; flex: none; }
+.fb-shine { position: absolute; left: 8.6cqw; right: 4cqw; top: 45.5cqw; bottom: 13cqw; pointer-events: none; background: linear-gradient(112deg, transparent 22%, oklch(1 0 0 / 0.5) 31%, oklch(1 0 0 / 0.08) 37%, transparent 44%, transparent 60%, oklch(1 0 0 / 0.32) 66%, transparent 72%) 0 0 / 220% 100% no-repeat; mask-image: linear-gradient(to bottom, transparent, black 30%, black 70%, transparent); animation: fb-glint 7s ease-in-out infinite; }
+.fb-top { position: relative; height: 50.484cqw; }
+.fb-bottom { position: relative; height: 10.9cqw; }
+.fb-title { position: absolute; left: 21cqw; right: 6cqw; top: 38.9cqw; margin: 0; font-family: var(--font-display); font-size: 7.1cqw; font-style: italic; line-height: 1; letter-spacing: 0; text-transform: uppercase; white-space: nowrap; color: #14121f; }
 .fb-title span { color: var(--primary); }
-.fb-body { position: relative; padding: 1.3cqw 6.4cqw 0 10.6cqw; }
-.fb-line { position: relative; width: 52cqw; height: 1.1cqw; margin: 0 0 3.2cqw 16cqw; border-radius: 999px; background: linear-gradient(90deg, var(--primary), color-mix(in oklch, var(--primary) 62%, oklch(1 0 0))); box-shadow: 0 0 10px color-mix(in oklch, var(--primary) 50%, transparent); }
-.fb-line::after { content: ""; position: absolute; right: -1px; top: 50%; width: 1.8cqw; height: 1.8cqw; border-radius: 999px; background: oklch(1 0 0); box-shadow: 0 0 8px 2px color-mix(in oklch, var(--primary) 65%, oklch(1 0 0)); transform: translateY(-50%); }
+.fb-body { position: relative; padding: 1.73cqw 6.3cqw 0 10.4cqw; }
+.fb-line { position: absolute; left: 26.6cqw; top: 47.6cqw; width: 52cqw; height: 1.2cqw; border-radius: 999px; background: linear-gradient(90deg, var(--primary), color-mix(in oklch, var(--primary) 62%, oklch(1 0 0))); box-shadow: 0 0 10px color-mix(in oklch, var(--primary) 50%, transparent); }
+.fb-line::after { content: ""; position: absolute; right: -1px; top: 50%; width: 1.9cqw; height: 1.9cqw; border-radius: 999px; background: oklch(1 0 0); box-shadow: 0 0 8px 2px color-mix(in oklch, var(--primary) 65%, oklch(1 0 0)); transform: translateY(-50%); }
 .fb-window .chat-composer-wrap { padding: 0; background: transparent; }
-.fb-window .chat-composer { min-height: 58px; border: 2px solid color-mix(in oklch, var(--primary) 78%, oklch(1 0 0)); background: color-mix(in oklch, var(--card) 94%, var(--primary)); box-shadow: 0 0 0 3px color-mix(in oklch, oklch(1 0 0) 75%, transparent), 0 0 18px color-mix(in oklch, var(--primary) 42%, transparent); }
-.fb-window .chat-composer textarea { max-height: 176px; padding-left: 14px; font-style: italic; }
+.fb-window .chat-composer { position: relative; min-height: 58px; border: 1.5px solid var(--feedback-glow); background: linear-gradient(180deg, oklch(1 0 0 / 0.82), oklch(0.97 0.02 300 / 0.5) 55%, oklch(0.93 0.05 300 / 0.62)); backdrop-filter: blur(14px) saturate(160%); box-shadow: inset 0 1.5px 0 oklch(1 0 0 / 0.95), inset 0 -12px 18px -12px color-mix(in oklch, var(--primary) 38%, transparent), 0 0 0 3px oklch(1 0 0 / 0.55), 0 0 16px color-mix(in oklch, var(--primary) 45%, transparent), 0 16px 26px -12px color-mix(in oklch, var(--primary) 70%, transparent); }
+.fb-window .chat-composer::before { content: ""; position: absolute; left: 14px; right: 14px; top: 3px; height: 18px; border-radius: 999px; background: linear-gradient(180deg, oklch(1 0 0 / 0.85), transparent); pointer-events: none; }
+.fb-window .chat-composer textarea { position: relative; max-height: 176px; padding-left: 14px; font-style: italic; color: #14121f; }
+.fb-window .chat-composer textarea::placeholder { color: #5b5670; }
 .fb-window .chat-composer[data-open="false"] textarea:not(:focus) { text-align: left; }
-.fb-window .chat-composer .chat-send { box-shadow: 0 0 12px color-mix(in oklch, var(--soft-action) 55%, transparent); }
-.fb-window .chat-composer .chat-send:disabled { opacity: 0.55; }
+.fb-window .chat-composer .chat-send, .fb-window .chat-composer .chat-send:hover { position: relative; background: radial-gradient(circle at 34% 24%, oklch(0.9 0.07 225), var(--soft-action) 52%, oklch(0.5 0.19 258)); box-shadow: inset 0 2px 3px oklch(1 0 0 / 0.75), inset 0 -4px 7px oklch(0.4 0.18 262 / 0.5), 0 0 0 1.5px oklch(1 0 0 / 0.6), 0 0 14px color-mix(in oklch, var(--soft-action) 65%, transparent); }
+.fb-window .chat-composer .chat-send:disabled { opacity: 0.6; }
+@keyframes fb-glint { 0%, 100% { background-position: 0 0; } 50% { background-position: 100% 0; } }
+@media (prefers-reduced-motion: reduce) { .fb-shine { animation: none; } }
 .fb-close { position: absolute; top: 4px; right: 10px; z-index: 2; display: grid; width: 40px; height: 40px; place-items: center; border-radius: 999px; background: var(--card); border: 1px solid var(--border); color: var(--foreground); box-shadow: var(--soft-shadow); }
 .fb-close svg { width: 20px; height: 20px; }
 .fb-review-shade { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; padding: 16px; background: color-mix(in oklch, var(--foreground) 45%, transparent); }
