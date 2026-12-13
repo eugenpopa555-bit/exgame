@@ -141,7 +141,7 @@ export function EntrySpinGate() {
   return createPortal(<div className="es-gate" role="dialog" aria-modal="true" aria-label={L('Roata zilnică', 'Ежедневное вращение')} style={{ backgroundImage: `url(${bgArt.url})` }}>
     <div className="es-stage" data-phase={phase}>
       {reel && <div className="es-spin">
-        {paid && <p className="es-offer">{L('Mai învârți o dată?', 'Крутить ещё раз?')}<span>{L(`Costă ${cost} 💎 din portofel · ai ${status.data?.balance ?? 0} 💎`, `Стоит ${cost} 💎 из кошелька · у тебя ${status.data?.balance ?? 0} 💎`)}</span></p>}
+        {paid && <p className="es-offer">{L('Mai învârți o dată?', 'Крутить ещё раз?')}</p>}
         <div className="es-reel">
           <img className="es-frame" src={frameArt.url} alt="" draggable={false} fetchPriority="high" />
           <div className="es-window">
@@ -150,7 +150,8 @@ export function EntrySpinGate() {
             </div>
           </div>
         </div>
-        <ArtButton long={paid} label={paid ? `${L('ÎNVÂRTE', 'КРУТИТЬ')} · ${cost} 💎` : L('ÎNVÂRTE', 'КРУТИТЬ')} disabled={busy || phase !== 'idle'} onClick={() => void spin()} />
+        <ArtButton long={paid} label={paid ? `${L('ÎNVÂRTE CU', 'КРУТИТЬ ЗА')} ${cost} 💎` : L('ÎNVÂRTE', 'КРУТИТЬ')} disabled={busy || phase !== 'idle'} onClick={() => void spin()} />
+        {paid && <div className="es-wallet"><span>{L('Portofelul meu', 'Мой кошелёк')}</span><b>{status.data?.balance ?? 0} 💎</b></div>}
         {paid && phase === 'idle' && <button type="button" className="es-skip" disabled={busy} onClick={() => void skip()}>{L('SKIP', 'ПРОПУСТИТЬ')}<span aria-hidden="true">››</span></button>}
       </div>}
 
