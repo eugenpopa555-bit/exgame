@@ -1,7 +1,7 @@
 # Daily entry spin (Dec 13)
 - [x] Entry reel after the owner's picture, RO/RU; 0/1/5/10 💎 or footballer box; once per day; optional 100 💎 second spin with SKIP; chances and on/off in Admin.
 - [x] 14 rule and database tests pass; phone-sized run with a simulated account covered spin, prize, paid offer, box opening, equip and closing in RO and RU. No real account or physical phone checked.
-- [ ] Waiting on the owner: which footballer photos to use (free-licence real photos are in use meanwhile).
+- [x] Owner confirmed real free-licence footballer photos.
 
 # Extreme difficulty for six new games (Dec 12)
 - [x] Version new starts without changing existing attempts or prizes; stored default covers direct starts too.
