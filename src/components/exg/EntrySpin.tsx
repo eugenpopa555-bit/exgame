@@ -8,7 +8,7 @@ import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { isGamePath } from '@/lib/feedback';
 import { equipAvatar } from '@/lib/avatar-selection';
-import { entryStage, reelStrip, type EntryOutcome, type EntryResult, type EntryStatus } from '@/lib/entry-spin';
+import { entryStage, reelStrip, placeReelOutcome, type EntryOutcome, type EntryResult, type EntryStatus } from '@/lib/entry-spin';
 import { footballCard, footballCardPath } from '@/lib/football-cards';
 import { VerifiedSeal, VipSeal } from './PlayerBadges';
 import bgArt from '@/assets/entry-spin/spin-bg.webp.asset.json';
@@ -38,7 +38,7 @@ function asResult(value: unknown): EntryResult | null {
 }
 
 function Symbol({ kind }: { kind: EntryOutcome }) {
-  if (kind === 'none') return <img className="es-sym es-sym-none" src={noneArt.url} alt="" width={840} height={752} draggable={false} />;
+  if (kind === 'none') return <span className="es-sym es-sym-none es-none-glass"><img src={noneArt.url} alt="" width={840} height={752} draggable={false} /></span>;
   if (kind === 'box') return <img className="es-sym es-sym-box" src={boxArt.url} alt="" draggable={false} />;
   if (kind === 'd10') return <img className="es-sym es-sym-pile" src={pileArt.url} alt="" draggable={false} />;
   return <img className={`es-sym ${kind === 'd5' ? 'es-sym-big' : 'es-sym-small'}`} src={diamondArt.url} alt="" draggable={false} />;
@@ -112,7 +112,7 @@ export function EntrySpinGate() {
       setStatus(round === 'paid' ? { paidDone: true, balance: won.balance } : { freeDone: true, balance: won.balance });
       void client.invalidateQueries({ queryKey: ['prize-wallet', userId] });
       if (won.badge) void client.invalidateQueries({ queryKey: ['own-ff-profile', userId] });
-      setStrip((now) => { const next = [...now]; next[STOP] = won.outcome; return next; });
+      setStrip((now) => placeReelOutcome(now, won.outcome, STOP));
       setPhase('spinning');
       requestAnimationFrame(() => requestAnimationFrame(() => setAt(STOP)));
       later(SPIN_MS + 500, () => setPhase(won.outcome === 'box' ? 'box' : 'prize'));
@@ -151,7 +151,7 @@ export function EntrySpinGate() {
           <img className="es-frame" src={frameArt.url} alt="" draggable={false} fetchPriority="high" />
           <div className="es-window">
             <div className="es-strip" style={{ '--at': at, transitionDuration: phase === 'spinning' ? `${SPIN_MS}ms` : '0ms' } as CSSProperties}>
-              {strip.map((kind, index) => <div key={index} className="es-cell" data-win={phase === 'spinning' && index === STOP}><Symbol kind={kind} /></div>)}
+              {strip.map((kind, index) => <div key={index} className="es-cell" data-symbol={kind} data-win={phase === 'spinning' && index === STOP}><Symbol kind={kind} /></div>)}
             </div>
           </div>
         </div>
@@ -171,7 +171,10 @@ export function EntrySpinGate() {
           <h2 className="es-amount">+{result.diamonds} 💎</h2>
           <p className="es-note">{L('Diamantele au intrat în portofelul tău', 'Алмазы уже в твоём кошельке')}</p>
         </> : <>
-          <img className="es-empty" src={noneArt.url} alt={L('Fără câștig', 'Без выигрыша')} width={840} height={752} draggable={false} />
+          <div className="es-empty es-none-glass">
+            <img src={noneArt.url} alt={L('Fără câștig', 'Без выигрыша')} width={840} height={752} draggable={false} />
+            <span className="es-none-shine" aria-hidden="true" />
+          </div>
           <h2 className="es-amount es-amount-none">{L('HM, nu ai câștigat nimic', 'ХМ, ты ничего не выиграл')}</h2>
           <p className="es-note">{L('Încearcă mâine', 'Попробуй завтра')}</p>
         </>}

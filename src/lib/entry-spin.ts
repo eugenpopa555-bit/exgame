@@ -32,10 +32,27 @@ export function entryStage(s: EntryStatus | null | undefined): 'free' | 'offer' 
   return !s.paidDone && s.balance >= s.cost ? 'offer' : null;
 }
 
-/** The reel strip: random symbols with the decided outcome at the stop position. */
+const reelGroup = (kind: EntryOutcome | undefined) => kind === 'd1' || kind === 'd5' ? 'diamond' : kind;
+
+/** Keep the server's stop symbol and separate identical-looking neighbours, including the two single diamonds. */
+export function placeReelOutcome(symbols: EntryOutcome[], outcome: EntryOutcome, stop: number, random: () => number = Math.random): EntryOutcome[] {
+  const pool: EntryOutcome[] = ['d1', 'box', 'd5', 'd10', 'none'];
+  const strip = [...symbols];
+  strip[stop] = outcome;
+  for (let i = 0; i < strip.length; i++) {
+    if (i === stop) continue;
+    const previous = reelGroup(strip[i - 1]);
+    const next = i === stop - 1 ? reelGroup(outcome) : undefined;
+    if (reelGroup(strip[i]) !== previous && reelGroup(strip[i]) !== next) continue;
+    const choices = pool.filter((kind) => reelGroup(kind) !== previous && reelGroup(kind) !== next);
+    strip[i] = choices[Math.floor(random() * choices.length)] ?? choices[0] ?? 'none';
+  }
+  return strip;
+}
+
+/** Display-only symbols never affect the real outcome or its chances. */
 export function reelStrip(outcome: EntryOutcome, length: number, stop: number, random: () => number = Math.random): EntryOutcome[] {
   const pool: EntryOutcome[] = ['d1', 'box', 'd5', 'd10', 'd1', 'none', 'd5', 'box'];
   const strip = Array.from({ length }, () => pool[Math.floor(random() * pool.length)] ?? 'd1');
-  strip[stop] = outcome;
-  return strip;
+  return placeReelOutcome(strip, outcome, stop, random);
 }

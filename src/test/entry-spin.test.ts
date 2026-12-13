@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { averageDiamonds, entryStage, pickEntryOutcome, reelStrip, validChances } from '@/lib/entry-spin';
+import { averageDiamonds, entryStage, pickEntryOutcome, placeReelOutcome, reelStrip, validChances, type EntryOutcome } from '@/lib/entry-spin';
 
 const chances = { one: 20, five: 5, ten: 1, box: 10 };
 
@@ -41,4 +41,23 @@ it('entry shows the free spin once a day, then the paid offer only when the wall
 it('the reel stops on the outcome the server decided', () => {
   expect(reelStrip('box', 44, 38)[38]).toBe('box');
   expect(reelStrip('none', 44, 38)[38]).toBe('none');
+});
+
+it('identical-looking prizes never sit beside each other, even with a constant random source', () => {
+  const group = (kind: EntryOutcome | undefined) => kind === 'd1' || kind === 'd5' ? 'diamond' : kind;
+  const outcomes: EntryOutcome[] = ['none', 'd1', 'd5', 'd10', 'box'];
+  for (const outcome of outcomes) for (const roll of [0, 0.3, 0.99]) {
+    const strip = reelStrip(outcome, 32, 27, () => roll);
+    expect(strip[27]).toBe(outcome);
+    for (let i = 1; i < strip.length; i++) expect(group(strip[i])).not.toBe(group(strip[i - 1]));
+  }
+});
+
+it('inserting a real result preserves its stop and repairs both neighbouring symbols', () => {
+  const original = reelStrip('d5', 32, 2, () => 0.3);
+  original[26] = 'box'; original[28] = 'box';
+  const strip = placeReelOutcome(original, 'box', 27, () => 0);
+  expect(strip[27]).toBe('box');
+  expect(strip[26]).not.toBe('box'); expect(strip[28]).not.toBe('box');
+  expect(strip.slice(0, 5)).toEqual(original.slice(0, 5));
 });

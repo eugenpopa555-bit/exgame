@@ -1,4 +1,5 @@
 # Daily entry spin (Dec 13)
+- [x] Crystal no-win card and separate identical-looking neighbours before/after inserting the real result; 8 rule tests pass, RO/RU phone-sized browser checks pass with a temporary account; owner's no-win demo reset, previous diamonds/paid spin untouched. Not checked on a physical phone.
 - [x] Entry reel after the owner's picture, RO/RU; 0/1/5/10 💎 or footballer box; once per day; optional 100 💎 second spin with SKIP; chances and on/off in Admin.
 - [x] 14 rule and database tests pass; phone-sized run with a simulated account covered spin, prize, paid offer, box opening, equip and closing in RO and RU. No real account or physical phone checked.
 - [x] Owner confirmed real free-licence footballer photos.
