@@ -1766,6 +1766,8 @@ html[data-keyboard] .app-nav { display: none; }
 .nav-silver-light { stop-color: var(--nav-glass-light); }
 .nav-silver-mid { stop-color: var(--nav-glass-mid); }
 .nav-silver-edge { stop-color: var(--nav-glass-edge); }
+.nav-profile-glass { display: grid; place-items: center; width: 34px; height: 34px; padding: 2px; border-radius: 50%; background: linear-gradient(135deg, var(--nav-glass-light), var(--nav-glass-edge) 35%, var(--nav-glass-light) 55%, var(--nav-glass-mid)); box-shadow: 0 1px 2px var(--nav-glass-shadow); }
+.nav-profile-glass .nav-profile-photo { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; overflow: hidden; }
 .soft-header { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; background: color-mix(in oklch, var(--background) 82%, transparent); backdrop-filter: blur(14px); }
 .soft-search { display: flex; min-width: 0; flex: 1; align-items: center; gap: 8px; height: 42px; padding: 0 14px; border-radius: 999px; background: var(--soft-surface); border: 1px solid var(--soft-line); box-shadow: var(--soft-shadow); color: var(--muted-foreground); font-size: 13px; transition: transform .15s ease, color .2s ease; }
 .soft-search:active, .soft-icon:active, .soft-pill:active, .soft-send:active, .soft-scan:active { transform: scale(.95); }

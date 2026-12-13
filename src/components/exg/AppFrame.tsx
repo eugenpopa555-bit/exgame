@@ -9,7 +9,8 @@ import { useAuth } from "@/lib/auth";
 import { useUnread } from "@/lib/unread";
 import { useLiveSiteData } from "@/lib/live";
 import { GearIcon } from "./icons";
-import { HomeGlassIcon, TrophyGlassIcon, ClansGlassIcon, ProfileGlassIcon } from './NavGlassIcons';
+import { HomeGlassIcon, TrophyGlassIcon, ClansGlassIcon } from './NavGlassIcons';
+import { StoredAvatar } from './Img';
 import messagesGlassPlane from '@/assets/messages-glass-plane.png.asset.json';
 import { GlobalSearch } from "./GlobalSearch";
 import brandWordmark from "@/assets/brand-winter-wordmark.png";
@@ -61,6 +62,13 @@ function MessagesGlassIcon() {
   return <img src={messagesGlassPlane.url} alt="" width={768} height={768} className="h-11 w-11 object-contain" draggable={false} />;
 }
 
+function ProfilePhotoIcon() {
+  const { profile } = useAuth();
+  return <span className="nav-profile-glass">
+    <StoredAvatar bucket="avatars" path={profile?.avatar_url} fallback={profile?.ff_nickname ?? 'EX'} className="nav-profile-photo" />
+  </span>;
+}
+
 /** The hatted wordmark is the brand in every mode. */
 export function Brand() {
   return <img src={brandWordmark} alt="EX GAMING" width={1547} height={397} className="brand-wordmark" />;
@@ -96,7 +104,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
         <ul className="soft-nav mx-auto max-w-sm">
           {tabs.map(({ to, key }) => {
             const active = to === "/" ? path === "/" : path.startsWith(to);
-            const Icon = { home: HomeGlassIcon, tournament: TrophyGlassIcon, messages: MessagesGlassIcon, clans: ClansGlassIcon, profile: ProfileGlassIcon }[key as "home"];
+            const Icon = { home: HomeGlassIcon, tournament: TrophyGlassIcon, messages: MessagesGlassIcon, clans: ClansGlassIcon, profile: ProfilePhotoIcon }[key as "home"];
             return (
               <li key={to}>
                 <Link
