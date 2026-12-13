@@ -13,6 +13,7 @@ beforeAll(async () => {
   await db.exec(readFileSync('drizzle/migrations/0165_entry_daily_spin.sql', 'utf8'));
   await db.exec(readFileSync('drizzle/migrations/0167_entry_spin_planned_outcome.sql', 'utf8'));
   await db.exec(readFileSync('drizzle/migrations/0168_entry_spin_badges.sql', 'utf8'));
+  await db.exec(readFileSync('drizzle/migrations/0170_entry_spin_gift_queue.sql', 'utf8'));
 });
 beforeEach(async () => {
   await db.exec(`DELETE FROM prize_wallet_ledger;DELETE FROM entry_spin_planned;DELETE FROM player_badges;DELETE FROM entry_spins;DELETE FROM entry_spin_cards;DELETE FROM prize_wallets;DELETE FROM profiles;
@@ -111,7 +112,8 @@ it('a box never gives the same footballer photo twice; with every photo owned it
     const won = await take();
     if (won.card) { expect(cards.has(won.card)).toBe(false); cards.add(won.card); }
     else expect(['verified', 'vip']).toContain(won.badge);
-    await db.exec('UPDATE entry_spins SET day=day-1');
+    // Each used day gets its own past date, so the move never depends on row order.
+    await db.exec(`UPDATE entry_spins SET day=date '2000-01-01'-${day} WHERE day>date '2001-01-01'`);
   }
   expect(cards.size).toBe(10);
   const last = await take();
@@ -128,4 +130,21 @@ it('the same badge won again adds its days to the time left', async () => {
   await take();
   const left = (await db.query<{ days: number }>("SELECT round(extract(epoch FROM expires_at-now())/86400)::int AS days FROM player_badges WHERE user_id=$1 AND kind='verified'", [player])).rows[0]!.days;
   expect(left).toBe(10);
+});
+
+it('planned gift spins are used in order, stay free after today\'s spins and end with the queue', async () => {
+  await chances(0, 0, 0, 0);
+  expect((await take()).outcome).toBe('none');
+  await db.query('SELECT entry_spin_skip()');
+  await db.exec(`INSERT INTO entry_spin_planned(user_id,turn,outcome,content) VALUES('${player}',2,'box','verified'),('${player}',1,'box','card')`);
+  const status = async () => (await db.query<{ r: { freeDone: boolean; paidDone: boolean } }>('SELECT entry_spin_status() AS r')).rows[0]!.r;
+  expect(await status()).toMatchObject({ freeDone: false, paidDone: true });
+  const first = await db.query<{ r: { card: string | null; badge: string | null; freeDone: boolean; cost: number } }>('SELECT entry_spin_take(false) AS r');
+  expect(first.rows[0]!.r).toMatchObject({ badge: null, freeDone: false, cost: 0 });
+  expect(first.rows[0]!.r.card).toBeTruthy();
+  const second = await db.query<{ r: { card: string | null; badge: string | null; freeDone: boolean } }>('SELECT entry_spin_take(false) AS r');
+  expect(second.rows[0]!.r).toMatchObject({ card: null, badge: 'verified', freeDone: true });
+  expect(await status()).toMatchObject({ freeDone: true, paidDone: true });
+  await expect(take()).rejects.toThrow(/Already spun/);
+  expect(await balance()).toBe(0);
 });

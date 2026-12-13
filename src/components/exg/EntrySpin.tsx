@@ -34,7 +34,9 @@ function asResult(value: unknown): EntryResult | null {
   const outcome = OUTCOMES.find((name) => name === v['outcome']);
   if (!outcome || typeof v['diamonds'] !== 'number' || typeof v['balance'] !== 'number') return null;
   return { outcome, diamonds: v['diamonds'], balance: v['balance'], cost: typeof v['cost'] === 'number' ? v['cost'] : 0, card: typeof v['card'] === 'string' ? v['card'] : null,
-    badge: v['badge'] === 'verified' || v['badge'] === 'vip' ? v['badge'] : null, days: typeof v['days'] === 'number' ? v['days'] : 0 };
+    badge: v['badge'] === 'verified' || v['badge'] === 'vip' ? v['badge'] : null, days: typeof v['days'] === 'number' ? v['days'] : 0,
+    // The database says when another gift spin is still waiting; older answers always close the free round.
+    freeDone: v['freeDone'] !== false };
 }
 
 function Symbol({ kind }: { kind: EntryOutcome }) {
@@ -109,7 +111,7 @@ export function EntrySpinGate() {
         return;
       }
       setResult(won);
-      setStatus(round === 'paid' ? { paidDone: true, balance: won.balance } : { freeDone: true, balance: won.balance });
+      setStatus(round === 'paid' ? { paidDone: true, balance: won.balance } : { freeDone: won.freeDone, balance: won.balance });
       void client.invalidateQueries({ queryKey: ['prize-wallet', userId] });
       if (won.badge) void client.invalidateQueries({ queryKey: ['own-ff-profile', userId] });
       setStrip((now) => placeReelOutcome(now, won.outcome, STOP));
@@ -121,8 +123,9 @@ export function EntrySpinGate() {
 
   const next = () => {
     const now = client.getQueryData<EntryStatus | null>(['entry-spin', userId]);
-    if (round === 'free' && now && !now.paidDone && now.balance >= now.cost) {
-      setRound('paid'); setStrip(reelStrip('d5', STRIP, START)); setAt(START); setPhase('idle'); setResult(null); setEquipped(false);
+    const again = round === 'free' && now && !now.freeDone;
+    if (again || (round === 'free' && now && !now.paidDone && now.balance >= now.cost)) {
+      setRound(again ? 'free' : 'paid'); setStrip(reelStrip('d5', STRIP, START)); setAt(START); setPhase('idle'); setResult(null); setEquipped(false);
     } else close();
   };
   const skip = async () => {

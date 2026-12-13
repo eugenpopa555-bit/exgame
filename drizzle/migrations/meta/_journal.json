@@ -1191,6 +1191,13 @@
       "when": 1797131730419,
       "tag": "0169_player_badges_own_rows_only",
       "breakpoints": true
+    },
+    {
+      "idx": 170,
+      "version": "7",
+      "when": 1797152626510,
+      "tag": "0170_entry_spin_gift_queue",
+      "breakpoints": true
     }
   ]
 }

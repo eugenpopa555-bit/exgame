@@ -1280,6 +1280,7 @@ export type Database = {
           content: string | null
           created_at: string
           outcome: string
+          turn: number
           user_id: string
         }
         ComputedFields: never
@@ -1287,12 +1288,14 @@ export type Database = {
           content?: string | null
           created_at?: string
           outcome: string
+          turn?: number
           user_id: string
         }
         Update: {
           content?: string | null
           created_at?: string
           outcome?: string
+          turn?: number
           user_id?: string
         }
         Relationships: []
