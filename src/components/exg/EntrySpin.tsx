@@ -17,6 +17,7 @@ import buttonArt from '@/assets/entry-spin/spin-button.webp.asset.json';
 import diamondArt from '@/assets/entry-spin/spin-diamond.webp.asset.json';
 import pileArt from '@/assets/entry-spin/spin-pile.webp.asset.json';
 import boxArt from '@/assets/entry-spin/spin-box.webp.asset.json';
+import noneArt from '@/assets/entry-spin/spin-none.png.asset.json';
 
 const STRIP = 32, START = 2, STOP = 27, SPIN_MS = 4600;
 const OUTCOMES: EntryOutcome[] = ['none', 'd1', 'd5', 'd10', 'box'];
@@ -37,7 +38,7 @@ function asResult(value: unknown): EntryResult | null {
 }
 
 function Symbol({ kind }: { kind: EntryOutcome }) {
-  if (kind === 'none') return null;
+  if (kind === 'none') return <img className="es-sym es-sym-none" src={noneArt.url} alt="" width={840} height={752} draggable={false} />;
   if (kind === 'box') return <img className="es-sym es-sym-box" src={boxArt.url} alt="" draggable={false} />;
   if (kind === 'd10') return <img className="es-sym es-sym-pile" src={pileArt.url} alt="" draggable={false} />;
   return <img className={`es-sym ${kind === 'd5' ? 'es-sym-big' : 'es-sym-small'}`} src={diamondArt.url} alt="" draggable={false} />;
@@ -170,9 +171,9 @@ export function EntrySpinGate() {
           <h2 className="es-amount">+{result.diamonds} 💎</h2>
           <p className="es-note">{L('Diamantele au intrat în portofelul tău', 'Алмазы уже в твоём кошельке')}</p>
         </> : <>
-          <div className="es-empty" aria-hidden="true">💨</div>
-          <h2 className="es-amount es-amount-none">{L('De data asta nimic', 'В этот раз ничего')}</h2>
-          <p className="es-note">{L('Revino mâine pentru o nouă învârtire', 'Возвращайся завтра за новым вращением')}</p>
+          <img className="es-empty" src={noneArt.url} alt={L('Fără câștig', 'Без выигрыша')} width={840} height={752} draggable={false} />
+          <h2 className="es-amount es-amount-none">{L('HM, nu ai câștigat nimic', 'ХМ, ты ничего не выиграл')}</h2>
+          <p className="es-note">{L('Încearcă mâine', 'Попробуй завтра')}</p>
         </>}
         <ArtButton small label={L('CONTINUĂ', 'ДАЛЕЕ')} onClick={next} />
       </div>}

@@ -2084,6 +2084,7 @@ html[data-pc-app] .lucky-wheel::before { animation: none !important; }
 .es-cell { flex: none; width: var(--cell); display: grid; place-items: center; overflow: hidden; contain: layout paint; }
 .es-sym { display: block; object-fit: contain; max-height: 78%; }
 .es-sym-small { width: 52%; } .es-sym-big { width: 74%; } .es-sym-pile { width: 80%; } .es-sym-box { width: 76%; }
+.es-sym-none { width: 72%; }
 .es-cell[data-win="true"] .es-sym { animation: es-win 0.9s ease-in-out 4.6s 2 both; }
 .es-offer { margin: 0 0 6cqw; text-align: center; font-family: var(--font-display); font-style: italic; font-size: 6.4cqw; line-height: 1.15; color: var(--es-ink); text-transform: uppercase; }
 .es-wallet { margin-top: 5cqw; display: flex; align-items: center; gap: 4cqw; padding: 2.8cqw 6cqw; border-radius: 5cqw; border: 1px solid rgb(255 255 255 / 0.9); background: linear-gradient(180deg, rgb(255 255 255 / 0.82), rgb(236 220 255 / 0.62)); box-shadow: 0 0 0 1px rgb(192 38 255 / 0.28), 0 1.5cqw 5cqw rgb(120 40 200 / 0.2), inset 0 1px 0 #fff; backdrop-filter: blur(8px); color: var(--es-ink); }
@@ -2104,7 +2105,7 @@ html[data-pc-app] .lucky-wheel::before { animation: none !important; }
 .es-amount-none, .es-amount-box { font-size: 7.4cqw; padding: 0 4cqw; }
 .es-note { margin: 2.6cqw 0 0; padding: 0 6cqw; text-align: center; font-size: 4cqw; font-weight: 600; color: color-mix(in srgb, var(--es-ink) 80%, white); }
 .es-credit { margin: 1.6cqw 0 0; padding: 0 6cqw; text-align: center; font-size: 2.6cqw; color: color-mix(in srgb, var(--es-ink) 60%, white); }
-.es-empty { font-size: 22cqw; line-height: 1; opacity: 0.75; }
+.es-empty { display: block; width: 58cqw; height: auto; object-fit: contain; }
 .es-crystal { position: relative; width: 58cqw; aspect-ratio: 1; display: grid; place-items: center; animation: es-float 3.4s ease-in-out infinite; }
 .es-crystal img { position: relative; width: 100%; height: auto; filter: drop-shadow(0 0 5cqw rgb(60 170 255 / 0.85)) drop-shadow(0 3cqw 5cqw rgb(60 20 140 / 0.35)); animation: es-pop 0.8s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
 .es-rays { position: absolute; inset: -22%; border-radius: 50%; background: repeating-conic-gradient(from 0deg, rgb(255 255 255 / 0.75) 0deg 7deg, transparent 7deg 22deg); mask-image: radial-gradient(circle, black 18%, transparent 68%); animation: es-turn 14s linear infinite; }
