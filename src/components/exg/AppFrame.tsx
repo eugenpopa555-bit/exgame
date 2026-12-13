@@ -9,7 +9,8 @@ import { useAuth } from "@/lib/auth";
 import { useUnread } from "@/lib/unread";
 import { StoredAvatar } from "./Img";
 import { useLiveSiteData } from "@/lib/live";
-import { CrownGroupIcon, GearIcon, PlaneBadgeIcon, TrophyGemIcon } from "./icons";
+import { CrownGroupIcon, GearIcon, TrophyGemIcon } from "./icons";
+import messagesGlassPlane from '@/assets/messages-glass-plane.png.asset.json';
 import { GlobalSearch } from "./GlobalSearch";
 import brandWordmark from "@/assets/brand-winter-wordmark.png";
 import { useNotifications } from "@/lib/notifications";
@@ -64,6 +65,10 @@ function HomeExMark({ className }: { className?: string }) {
   );
 }
 
+function MessagesGlassIcon() {
+  return <img src={messagesGlassPlane.url} alt="" width={768} height={768} className="h-11 w-11 object-contain" draggable={false} />;
+}
+
 /** The hatted wordmark is the brand in every mode. */
 export function Brand() {
   return <img src={brandWordmark} alt="EX GAMING" width={1547} height={397} className="brand-wordmark" />;
@@ -111,7 +116,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
         <ul className="soft-nav mx-auto max-w-sm">
           {tabs.map(({ to, key }) => {
             const active = to === "/" ? path === "/" : path.startsWith(to);
-            const Icon = { home: HomeExMark, tournament: TrophyGemIcon, messages: PlaneBadgeIcon, clans: CrownGroupIcon, profile: ProfileAvatar }[key as "home"];
+            const Icon = { home: HomeExMark, tournament: TrophyGemIcon, messages: MessagesGlassIcon, clans: CrownGroupIcon, profile: ProfileAvatar }[key as "home"];
             return (
               <li key={to}>
                 <Link
