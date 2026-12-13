@@ -1170,6 +1170,13 @@
       "when": 1797129539963,
       "tag": "0166_entry_spin_wallet_totals",
       "breakpoints": true
+    },
+    {
+      "idx": 167,
+      "version": "7",
+      "when": 1797130157863,
+      "tag": "0167_entry_spin_planned_outcome",
+      "breakpoints": true
     }
   ]
 }

@@ -1275,6 +1275,25 @@ export type Database = {
         }
         Relationships: []
       }
+      entry_spin_planned: {
+        Row: {
+          created_at: string
+          outcome: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          outcome: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          outcome?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       entry_spin_settings: {
         Row: {
           enabled: boolean

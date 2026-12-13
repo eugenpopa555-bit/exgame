@@ -11,9 +11,10 @@ beforeAll(async () => {
     CREATE TABLE prize_wallets(user_id uuid PRIMARY KEY,balance integer NOT NULL DEFAULT 0 CHECK(balance>=0));
     CREATE TABLE prize_wallet_ledger(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_id uuid,amount integer,kind text CONSTRAINT prize_wallet_ledger_kind_check CHECK(kind IN('prize','withdrawal','refund')));`);
   await db.exec(readFileSync('drizzle/migrations/0165_entry_daily_spin.sql', 'utf8'));
+  await db.exec(readFileSync('drizzle/migrations/0167_entry_spin_planned_outcome.sql', 'utf8'));
 });
 beforeEach(async () => {
-  await db.exec(`DELETE FROM prize_wallet_ledger;DELETE FROM entry_spins;DELETE FROM entry_spin_cards;DELETE FROM prize_wallets;DELETE FROM profiles;
+  await db.exec(`DELETE FROM prize_wallet_ledger;DELETE FROM entry_spin_planned;DELETE FROM entry_spins;DELETE FROM entry_spin_cards;DELETE FROM prize_wallets;DELETE FROM profiles;
     INSERT INTO profiles(id) VALUES('${player}'),('${other}');
     UPDATE entry_spin_settings SET enabled=true,pct_one=0,pct_five=0,pct_ten=100,pct_box=0;`);
   await as(player);
@@ -88,4 +89,15 @@ it('a banned or signed-out caller cannot spin, and a switched-off spin is closed
   await as(player);
   await db.exec('UPDATE entry_spin_settings SET enabled=false');
   await expect(take()).rejects.toThrow(/Spin closed/);
+});
+
+it('an outcome the owner planned for a player is used once, then the chances apply again', async () => {
+  await chances(0, 0, 0, 0);
+  await db.exec(`INSERT INTO entry_spin_planned(user_id,outcome) VALUES('${player}','box')`);
+  await as(other);
+  expect((await take()).outcome).toBe('none');
+  await as(player);
+  expect((await take()).outcome).toBe('box');
+  await db.exec('UPDATE entry_spins SET day=day-1');
+  expect((await take()).outcome).toBe('none');
 });
