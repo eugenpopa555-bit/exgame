@@ -7,9 +7,9 @@ import { useSettings } from "@/lib/data";
 import { useI18n, type Key } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { useUnread } from "@/lib/unread";
-import { StoredAvatar } from "./Img";
 import { useLiveSiteData } from "@/lib/live";
-import { CrownGroupIcon, GearIcon, TrophyGemIcon } from "./icons";
+import { GearIcon } from "./icons";
+import { HomeGlassIcon, TrophyGlassIcon, ClansGlassIcon, ProfileGlassIcon } from './NavGlassIcons';
 import messagesGlassPlane from '@/assets/messages-glass-plane.png.asset.json';
 import { GlobalSearch } from "./GlobalSearch";
 import brandWordmark from "@/assets/brand-winter-wordmark.png";
@@ -57,14 +57,6 @@ export function LangSwitch({ plain = false }: { plain?: boolean }) {
   );
 }
 
-function HomeExMark({ className }: { className?: string }) {
-  return (
-    <span className={`grid h-6 w-6 place-items-center font-display text-[11px] italic tracking-wide ${className ?? ""}`}>
-      EX
-    </span>
-  );
-}
-
 function MessagesGlassIcon() {
   return <img src={messagesGlassPlane.url} alt="" width={768} height={768} className="h-11 w-11 object-contain" draggable={false} />;
 }
@@ -72,18 +64,6 @@ function MessagesGlassIcon() {
 /** The hatted wordmark is the brand in every mode. */
 export function Brand() {
   return <img src={brandWordmark} alt="EX GAMING" width={1547} height={397} className="brand-wordmark" />;
-}
-
-function ProfileAvatar() {
-  const { profile, membership } = useAuth();
-  const clan = membership?.status === "active" ? membership.clan : null;
-  if (clan?.logo_url) return <StoredAvatar bucket="clan-logos" path={clan.logo_url} fallback="EX" className="h-6 w-6 border-2 border-current" />;
-  if (profile?.avatar_url) return <StoredAvatar bucket="avatars" path={profile.avatar_url} fallback="EX" className="h-6 w-6 border-2 border-current" />;
-  return (
-    <span className="grid h-6 w-6 place-items-center rounded-full border-2 border-current font-display text-[9px]">
-      {(profile?.ff_nickname ?? "EX").slice(0, 2).toUpperCase()}
-    </span>
-  );
 }
 
 export function AppFrame({ children }: { children: ReactNode }) {
@@ -116,7 +96,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
         <ul className="soft-nav mx-auto max-w-sm">
           {tabs.map(({ to, key }) => {
             const active = to === "/" ? path === "/" : path.startsWith(to);
-            const Icon = { home: HomeExMark, tournament: TrophyGemIcon, messages: MessagesGlassIcon, clans: CrownGroupIcon, profile: ProfileAvatar }[key as "home"];
+            const Icon = { home: HomeGlassIcon, tournament: TrophyGlassIcon, messages: MessagesGlassIcon, clans: ClansGlassIcon, profile: ProfileGlassIcon }[key as "home"];
             return (
               <li key={to}>
                 <Link
@@ -126,7 +106,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
                   className="soft-tab focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   <span className="relative grid place-items-center">
-                    <Icon className={key === "messages" ? "h-7 w-7" : "h-6 w-6"} />
+                    <Icon />
                     {key === "messages" && unread > 0 && <span className="soft-badge">{unread > 99 ? "99+" : unread}</span>}
                   </span>
                 </Link>

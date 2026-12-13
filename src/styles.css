@@ -1739,6 +1739,10 @@ html[data-keyboard] .app-nav { display: none; }
   --soft-shadow: 0 6px 22px oklch(0.2 0.03 285 / 10%);
   --soft-action: oklch(0.72 0.15 245);
   --soft-action-foreground: oklch(1 0 0);
+  --nav-glass-light: oklch(0.985 0.004 260);
+  --nav-glass-mid: oklch(0.8 0.008 260);
+  --nav-glass-edge: oklch(0.66 0.012 260);
+  --nav-glass-shadow: oklch(0.35 0.015 260 / 0.2);
 }
 /* Long lists of player or clan profiles sit on a darker rounded panel, so the white page does not glare around them. */
 .soft-dim { color: var(--foreground); padding: 12px; border-radius: 28px; background: var(--background); box-shadow: var(--soft-shadow); }
@@ -1758,6 +1762,10 @@ html[data-keyboard] .app-nav { display: none; }
 .soft-tab { position: relative; display: grid; place-items: center; height: 48px; border-radius: 999px; color: var(--muted-foreground); transition: background-color .25s ease, color .25s ease, transform .15s ease; -webkit-tap-highlight-color: transparent; }
 .soft-tab[aria-current="page"] { background: var(--soft-raise); color: var(--foreground); }
 .soft-tab:active { transform: scale(.94); }
+.nav-glass-symbol { width: 30px; height: 30px; overflow: visible; filter: drop-shadow(0 1px 1px var(--nav-glass-shadow)); }
+.nav-silver-light { stop-color: var(--nav-glass-light); }
+.nav-silver-mid { stop-color: var(--nav-glass-mid); }
+.nav-silver-edge { stop-color: var(--nav-glass-edge); }
 .soft-header { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; background: color-mix(in oklch, var(--background) 82%, transparent); backdrop-filter: blur(14px); }
 .soft-search { display: flex; min-width: 0; flex: 1; align-items: center; gap: 8px; height: 42px; padding: 0 14px; border-radius: 999px; background: var(--soft-surface); border: 1px solid var(--soft-line); box-shadow: var(--soft-shadow); color: var(--muted-foreground); font-size: 13px; transition: transform .15s ease, color .2s ease; }
 .soft-search:active, .soft-icon:active, .soft-pill:active, .soft-send:active, .soft-scan:active { transform: scale(.95); }

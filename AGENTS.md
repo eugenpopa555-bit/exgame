@@ -61,4 +61,4 @@
 - All chat composers share a visual-viewport-aware input; offline chat alerts reserve service-only Telegram/Firebase deliveries and recheck account presence and conversation access without inbox rows, preventing duplicate foreground alerts and leaked messages.
 
 - Prize-game difficulty is versioned per server-issued attempt through `game-rules-version.server.ts`; simulations consume that version in browser and replay, never from finish input. Why: preserve older valid wins and forbid client-selected easier rules.
-- Bottom-nav Messages uses the owner's uploaded glass-plane asset in AppFrame, keeping the existing Link and unread badge; why: match the supplied artwork without changing chat navigation or Telegram integration.
+- Bottom navigation uses static semantic-token silver bevel SVG symbols alongside the owner's unchanged glass-plane asset; preserve Links and unread badges. Why: match the plane's finish consistently without animation cost or changing destinations.
