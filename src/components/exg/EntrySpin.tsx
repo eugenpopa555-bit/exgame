@@ -130,7 +130,7 @@ export function EntrySpinGate() {
   const equip = async () => {
     if (!card || !userId || busy || equipped) return;
     setBusy(true);
-    try { await equipAvatar(userId, footballCardPath(card.id)); await refresh(); setEquipped(true); toast.success(L('Poza este acum pe profilul tău', 'Фото теперь в твоём профиле')); }
+    try { await equipAvatar(userId, footballCardPath(card.id)); await refresh(); setEquipped(true); }
     catch { toast.error(L('Poza nu a putut fi echipată', 'Не удалось установить фото')); }
     finally { setBusy(false); }
   };
@@ -184,13 +184,17 @@ export function EntrySpinGate() {
       </div>}
 
       {phase === 'card' && <div className="es-prize">
-        <div className="es-card">
+        <div className="es-card" data-on={equipped}>
           <span className="es-beam es-beam-soft" aria-hidden="true" />
+          {equipped && <span className="es-halo" aria-hidden="true" />}
           {card ? <img src={card.url} alt={card.name} draggable={false} /> : <div className="es-card-missing" />}
+          {equipped && SPARKS.map(([left, top], i) => <i key={i} className="es-spark es-spark-gold" style={{ '--i': i, left: `${left}%`, top: `${top}%` } as CSSProperties} aria-hidden="true" />)}
         </div>
         <h2 className="es-amount es-amount-box">{card?.name ?? L('Poză nouă', 'Новое фото')}</h2>
         {card && <p className="es-credit">Foto: {card.credit}</p>}
-        {card && <ArtButton small label={equipped ? L('ECHIPAT ✓', 'УСТАНОВЛЕНО ✓') : L('ECHIPEAZĂ', 'УСТАНОВИТЬ')} disabled={busy || equipped} onClick={() => void equip()} />}
+        {card && (equipped
+          ? <p className="es-equipped" role="status">{L('Este poza ta de profil', 'Теперь это твоё фото профиля')}</p>
+          : <ArtButton small label={L('ECHIPEAZĂ', 'УСТАНОВИТЬ')} disabled={busy} onClick={() => void equip()} />)}
         <button type="button" className="es-skip" onClick={next}>{L('CONTINUĂ', 'ДАЛЕЕ')}<span aria-hidden="true">››</span></button>
       </div>}
     </div>
