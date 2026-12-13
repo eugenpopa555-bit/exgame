@@ -1156,6 +1156,20 @@
       "when": 1797113530532,
       "tag": "0164_new_score_attempts_extreme_default",
       "breakpoints": true
+    },
+    {
+      "idx": 165,
+      "version": "7",
+      "when": 1797129514128,
+      "tag": "0165_entry_daily_spin",
+      "breakpoints": true
+    },
+    {
+      "idx": 166,
+      "version": "7",
+      "when": 1797129539963,
+      "tag": "0166_entry_spin_wallet_totals",
+      "breakpoints": true
     }
   ]
 }

@@ -1256,6 +1256,96 @@ export type Database = {
         }
         Relationships: []
       }
+      entry_spin_cards: {
+        Row: {
+          card: string
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          card: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          card?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      entry_spin_settings: {
+        Row: {
+          enabled: boolean
+          id: number
+          paid_cost: number
+          pct_box: number
+          pct_five: number
+          pct_one: number
+          pct_ten: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          enabled?: boolean
+          id?: number
+          paid_cost?: number
+          pct_box?: number
+          pct_five?: number
+          pct_one?: number
+          pct_ten?: number
+          updated_at?: string
+        }
+        Update: {
+          enabled?: boolean
+          id?: number
+          paid_cost?: number
+          pct_box?: number
+          pct_five?: number
+          pct_one?: number
+          pct_ten?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      entry_spins: {
+        Row: {
+          card: string | null
+          cost: number
+          created_at: string
+          day: string
+          diamonds: number
+          id: string
+          kind: string
+          outcome: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          card?: string | null
+          cost?: number
+          created_at?: string
+          day: string
+          diamonds?: number
+          id?: string
+          kind: string
+          outcome: string
+          user_id: string
+        }
+        Update: {
+          card?: string | null
+          cost?: number
+          created_at?: string
+          day?: string
+          diamonds?: number
+          id?: string
+          kind?: string
+          outcome?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       ff_api_keys: {
         Row: {
           activated_at: string
@@ -2400,6 +2490,7 @@ export type Database = {
           activity_claim_id: string | null
           amount: number
           created_at: string
+          entry_spin_id: string | null
           id: string
           kind: string
           prize_id: string | null
@@ -2411,6 +2502,7 @@ export type Database = {
           activity_claim_id?: string | null
           amount: number
           created_at?: string
+          entry_spin_id?: string | null
           id?: string
           kind: string
           prize_id?: string | null
@@ -2421,6 +2513,7 @@ export type Database = {
           activity_claim_id?: string | null
           amount?: number
           created_at?: string
+          entry_spin_id?: string | null
           id?: string
           kind?: string
           prize_id?: string | null
@@ -2433,6 +2526,13 @@ export type Database = {
             columns: ["activity_claim_id"]
             isOneToOne: true
             referencedRelation: "activity_claims"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prize_wallet_ledger_entry_spin_id_fkey"
+            columns: ["entry_spin_id"]
+            isOneToOne: false
+            referencedRelation: "entry_spins"
             referencedColumns: ["id"]
           },
           {
@@ -4659,6 +4759,19 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      entry_spin_pick: {
+        Args: {
+          _box: number
+          _five: number
+          _one: number
+          _roll: number
+          _ten: number
+        }
+        Returns: string
+      }
+      entry_spin_skip: { Args: Record<PropertyKey, never>; Returns: undefined }
+      entry_spin_status: { Args: Record<PropertyKey, never>; Returns: Json }
+      entry_spin_take: { Args: { _paid: boolean }; Returns: Json }
       expire_unanswered_calls: {
         Args: Record<PropertyKey, never>
         Returns: undefined

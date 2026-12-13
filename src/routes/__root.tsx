@@ -37,6 +37,7 @@ import { DraughtsInvites } from '../components/exg/DraughtsInvites';
 import { DraughtsRoomReturn } from '../components/exg/DraughtsRoomReturn';
 import { PrizeWallet } from '../components/exg/PrizeWallet';
 import { FeedbackGate, ReviewPrompt } from '../components/exg/Feedback';
+import { EntrySpinGate } from '../components/exg/EntrySpin';
 
 function NotFoundComponent() {
   return (
@@ -188,6 +189,7 @@ function RootComponent() {
           <UploadProgressBanner />
           <AiExplainHost />
           <AiVoiceHost />
+          <EntrySpinGate />
           <FeedbackGate />
           <ReviewPrompt />
           </TempPasswordGate>
