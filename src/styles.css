@@ -2073,18 +2073,22 @@ html[data-pc-app] .radial-shine::before, html[data-pc-app] .radial-item.radial-s
 html[data-pc-app] .lucky-wheel::before { animation: none !important; }
 
 /* Daily entry spin: the owner's picture — lilac neon background, reel frame and pill button; every stage keeps the same full-screen background. */
+.es-gate::before, .es-gate::after { content: ""; position: absolute; width: 62%; height: 30%; pointer-events: none; background: linear-gradient(135deg, transparent 30%, rgb(255 255 255 / 0.2) 31% 36%, transparent 37% 44%, rgb(255 255 255 / 0.12) 45% 47%, transparent 48%), linear-gradient(115deg, transparent 42%, rgb(255 255 255 / 0.28) 50%, transparent 58%) 0 0 / 300% 100% no-repeat; animation: es-sheen 5.5s ease-in-out infinite; }
+.es-gate::before { left: 0; top: 0; mask-image: radial-gradient(120% 120% at 0 0, black 35%, transparent 72%); }
+.es-gate::after { right: 0; bottom: 0; animation-delay: 2.7s; mask-image: radial-gradient(120% 120% at 100% 100%, black 35%, transparent 72%); }
 .es-gate { --es-ink: #3d0c80; --es-neon: #c026ff; --es-light: #f4e6ff; position: fixed; left: 0; right: 0; top: var(--chat-top, 0px); height: var(--chat-height, 100dvh); z-index: 295; display: grid; place-items: center; overflow: hidden; background: #e8dbfb center / cover no-repeat; touch-action: manipulation; user-select: none; color-scheme: light; }
 .es-stage { position: relative; width: min(100%, 460px); container-type: inline-size; }
 .es-spin, .es-prize { display: flex; flex-direction: column; align-items: center; animation: es-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
 .es-reel { position: relative; width: 96cqw; }
+.es-reel::after { content: ""; position: absolute; left: 1%; right: 1%; top: 13%; bottom: 9%; z-index: 2; pointer-events: none; clip-path: polygon(11.5% 0, 88.5% 0, 94.9% 26%, 100% 45%, 100% 55%, 94.9% 72%, 88.5% 100%, 11.5% 100%, 5.1% 72%, 0 55%, 0 45%, 5.1% 26%); background: linear-gradient(115deg, transparent 40%, rgb(255 255 255 / 0.22) 50%, transparent 60%) 0 0 / 280% 100% no-repeat, linear-gradient(180deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.05) 36%, transparent 38% 82%, rgb(220 170 255 / 0.1)), linear-gradient(125deg, transparent 12%, rgb(255 255 255 / 0.1) 13% 19%, transparent 20% 70%, rgb(255 255 255 / 0.07) 71% 74%, transparent 75%); animation: es-sheen 4.8s ease-in-out infinite; }
 .es-frame { display: block; width: 100%; height: auto; filter: drop-shadow(0 0 4cqw rgb(192 38 255 / 0.55)); }
-.es-window { position: absolute; left: 1%; right: 1%; top: 13%; bottom: 9%; overflow: hidden; clip-path: polygon(11.5% 0, 88.5% 0, 94.9% 26%, 100% 45%, 100% 55%, 94.9% 72%, 88.5% 100%, 11.5% 100%, 5.1% 72%, 0 55%, 0 45%, 5.1% 26%); }
+.es-window { position: absolute; left: 1%; right: 1%; top: 13%; bottom: 9%; overflow: hidden; mask-image: linear-gradient(90deg, transparent 3.5%, black 10% 90%, transparent 96.5%); clip-path: polygon(11.5% 0, 88.5% 0, 94.9% 26%, 100% 45%, 100% 55%, 94.9% 72%, 88.5% 100%, 11.5% 100%, 5.1% 72%, 0 55%, 0 45%, 5.1% 26%); }
 .es-window::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgb(240 150 255 / 0.9), rgb(240 150 255 / 0.9)) 19.4% 0 / 0.45cqw 100% no-repeat, linear-gradient(#fff, #fff) 39.8% 0 / 0.45cqw 100% no-repeat, linear-gradient(#fff, #fff) 60.6% 0 / 0.45cqw 100% no-repeat, linear-gradient(rgb(240 150 255 / 0.9), rgb(240 150 255 / 0.9)) 80.6% 0 / 0.45cqw 100% no-repeat; }
 .es-strip { --cell: 19.2cqw; position: absolute; left: 50%; top: 0; bottom: 0; display: flex; transform: translate3d(calc((var(--at) + 0.5) * var(--cell) * -1), 0, 0); transition: transform 0ms cubic-bezier(0.1, 0.62, 0.08, 1); will-change: transform; backface-visibility: hidden; }
 .es-cell { flex: none; width: var(--cell); display: grid; place-items: center; overflow: hidden; contain: layout paint; }
-.es-sym { display: block; object-fit: contain; max-height: 78%; }
-.es-sym-small { width: 52%; } .es-sym-big { width: 74%; } .es-sym-pile { width: 80%; } .es-sym-box { width: 76%; }
-.es-sym-none { width: 72%; }
+.es-sym { display: block; object-fit: contain; max-height: 62%; }
+.es-sym-small { width: 40%; } .es-sym-big { width: 56%; } .es-sym-pile { width: 62%; } .es-sym-box { width: 60%; }
+.es-sym-none { width: 54%; }
 .es-none-glass { position: relative; aspect-ratio: 840 / 752; isolation: isolate; clip-path: polygon(12% 1%, 88% 1%, 99% 14%, 99% 86%, 88% 99%, 12% 99%, 1% 86%, 1% 14%); }
 .es-none-glass img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .es-none-glass::after { content: ""; position: absolute; inset: 4%; pointer-events: none; clip-path: inherit; background: linear-gradient(135deg, rgb(255 255 255 / 0.6), transparent 27% 58%, rgb(255 220 240 / 0.25) 59%, transparent 77%), linear-gradient(35deg, transparent 42%, rgb(255 255 255 / 0.22) 43% 44%, transparent 45%); box-shadow: inset 0 0 0 0.4cqw rgb(255 255 255 / 0.65), inset 0 0 4cqw rgb(255 180 220 / 0.25); }
