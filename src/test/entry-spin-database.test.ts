@@ -12,16 +12,17 @@ beforeAll(async () => {
     CREATE TABLE prize_wallet_ledger(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_id uuid,amount integer,kind text CONSTRAINT prize_wallet_ledger_kind_check CHECK(kind IN('prize','withdrawal','refund')));`);
   await db.exec(readFileSync('drizzle/migrations/0165_entry_daily_spin.sql', 'utf8'));
   await db.exec(readFileSync('drizzle/migrations/0167_entry_spin_planned_outcome.sql', 'utf8'));
+  await db.exec(readFileSync('drizzle/migrations/0168_entry_spin_badges.sql', 'utf8'));
 });
 beforeEach(async () => {
-  await db.exec(`DELETE FROM prize_wallet_ledger;DELETE FROM entry_spin_planned;DELETE FROM entry_spins;DELETE FROM entry_spin_cards;DELETE FROM prize_wallets;DELETE FROM profiles;
+  await db.exec(`DELETE FROM prize_wallet_ledger;DELETE FROM entry_spin_planned;DELETE FROM player_badges;DELETE FROM entry_spins;DELETE FROM entry_spin_cards;DELETE FROM prize_wallets;DELETE FROM profiles;
     INSERT INTO profiles(id) VALUES('${player}'),('${other}');
     UPDATE entry_spin_settings SET enabled=true,pct_one=0,pct_five=0,pct_ten=100,pct_box=0;`);
   await as(player);
 });
 afterAll(() => db.close());
 async function as(user: string) { await db.query("SELECT set_config('app.user',$1,false)", [user]); }
-async function take(paid = false) { return (await db.query<{ r: { outcome: string; diamonds: number; card: string | null; balance: number } }>('SELECT entry_spin_take($1) AS r', [paid])).rows[0]!.r; }
+async function take(paid = false) { return (await db.query<{ r: { outcome: string; diamonds: number; card: string | null; badge: string | null; days: number | null; balance: number } }>('SELECT entry_spin_take($1) AS r', [paid])).rows[0]!.r; }
 async function balance(user = player) { return (await db.query<{ balance: number }>('SELECT balance FROM prize_wallets WHERE user_id=$1', [user])).rows[0]?.balance ?? 0; }
 async function chances(one: number, five: number, ten: number, box: number) { await db.exec(`UPDATE entry_spin_settings SET pct_one=${one},pct_five=${five},pct_ten=${ten},pct_box=${box}`); }
 
@@ -72,7 +73,8 @@ it('skipping the paid spin charges nothing and closes the offer for the day', as
 });
 
 it('a box gives a footballer photo only its owner can put on the profile', async () => {
-  await chances(0, 0, 0, 100);
+  await chances(0, 0, 0, 0);
+  await db.exec(`INSERT INTO entry_spin_planned(user_id,outcome,content) VALUES('${player}','box','card')`);
   const won = await take();
   expect(won.outcome).toBe('box');
   expect(won.card).toBeTruthy();
@@ -100,4 +102,30 @@ it('an outcome the owner planned for a player is used once, then the chances app
   expect((await take()).outcome).toBe('box');
   await db.exec('UPDATE entry_spins SET day=day-1');
   expect((await take()).outcome).toBe('none');
+});
+
+it('a box never gives the same footballer photo twice; with every photo owned it gives a timed badge', async () => {
+  await chances(0, 0, 0, 100);
+  const cards = new Set<string>();
+  for (let day = 0; day < 60 && cards.size < 10; day++) {
+    const won = await take();
+    if (won.card) { expect(cards.has(won.card)).toBe(false); cards.add(won.card); }
+    else expect(['verified', 'vip']).toContain(won.badge);
+    await db.exec('UPDATE entry_spins SET day=day-1');
+  }
+  expect(cards.size).toBe(10);
+  const last = await take();
+  expect(last.card).toBeNull();
+  expect(['verified', 'vip']).toContain(last.badge);
+  expect([5, 7, 30]).toContain(last.days);
+});
+
+it('the same badge won again adds its days to the time left', async () => {
+  await chances(0, 0, 0, 0);
+  await db.exec(`INSERT INTO entry_spin_planned(user_id,outcome,content) VALUES('${player}','box','verified')`);
+  expect(await take()).toMatchObject({ outcome: 'box', badge: 'verified', days: 5, card: null });
+  await db.exec(`UPDATE entry_spins SET day=day-1; INSERT INTO entry_spin_planned(user_id,outcome,content) VALUES('${player}','box','verified')`);
+  await take();
+  const left = (await db.query<{ days: number }>("SELECT round(extract(epoch FROM expires_at-now())/86400)::int AS days FROM player_badges WHERE user_id=$1 AND kind='verified'", [player])).rows[0]!.days;
+  expect(left).toBe(10);
 });

@@ -1277,17 +1277,20 @@ export type Database = {
       }
       entry_spin_planned: {
         Row: {
+          content: string | null
           created_at: string
           outcome: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
+          content?: string | null
           created_at?: string
           outcome: string
           user_id: string
         }
         Update: {
+          content?: string | null
           created_at?: string
           outcome?: string
           user_id?: string
@@ -1330,6 +1333,8 @@ export type Database = {
       }
       entry_spins: {
         Row: {
+          badge: string | null
+          badge_days: number | null
           card: string | null
           cost: number
           created_at: string
@@ -1342,6 +1347,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          badge?: string | null
+          badge_days?: number | null
           card?: string | null
           cost?: number
           created_at?: string
@@ -1353,6 +1360,8 @@ export type Database = {
           user_id: string
         }
         Update: {
+          badge?: string | null
+          badge_days?: number | null
           card?: string | null
           cost?: number
           created_at?: string
@@ -2435,6 +2444,36 @@ export type Database = {
             foreignKeyName: "piano_attempts_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      player_badges: {
+        Row: {
+          expires_at: string
+          kind: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          expires_at: string
+          kind: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          expires_at?: string
+          kind?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_badges_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },

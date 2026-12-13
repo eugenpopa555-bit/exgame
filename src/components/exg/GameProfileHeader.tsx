@@ -11,6 +11,7 @@ import { PlayerFollowing } from "./PlayerFollowing";
 import { PlayerSocial } from "./PlayerSocial";
 import { ProfileShare } from "./ProfileShare";
 import { RankBadge } from "./RankBadge";
+import { ProfileBadges, type PlayerBadges } from "./PlayerBadges";
 
 type Props = {
   nickname: string | null;
@@ -37,9 +38,10 @@ type Props = {
   onGuide?: () => void;
   rank?: number | null | undefined;
   prime?: number | null | undefined;
+  badges?: PlayerBadges | null | undefined;
 };
 
-export function GameProfileHeader({ nickname, uid, userId, clanName, clanVerified, gameClan, region, level, likes, avatar, registered, clanId, guildId, memberCount, capacity, onClose, onPhoto, onView, statisticsOpen, banner, onBanner, onGuide, rank, prime }: Props) {
+export function GameProfileHeader({ nickname, uid, userId, clanName, clanVerified, gameClan, region, level, likes, avatar, registered, clanId, guildId, memberCount, capacity, onClose, onPhoto, onView, statisticsOpen, banner, onBanner, onGuide, rank, prime, badges }: Props) {
   const bannerUrl = catalogBannerUrl(banner);
   const { lang, t } = useI18n();
   const ru = lang === "ru";
@@ -70,6 +72,7 @@ export function GameProfileHeader({ nickname, uid, userId, clanName, clanVerifie
     <section className="ff-id-header" aria-label={ru ? "Игровой профиль" : "Profil de joc"}>
       <div className="ff-id-top">
         <span className="ff-id-brand">FREE FIRE</span>
+        <ProfileBadges badges={badges} ru={ru} />
         <Button variant="ghost" className="ff-id-clan h-auto rounded-none p-0 text-left" disabled={!guildId} aria-expanded={clanOpen} aria-label={ru ? "Посмотреть клан" : "Vezi clanul"} onClick={() => setClanOpen(!clanOpen)}><Shield className="h-4 w-4 shrink-0" aria-hidden /><span>{clanName ?? (guildId ? `ID ${guildId}` : clanVerified ? (ru ? "Без клана" : "Fără clan") : (ru ? "Клан недоступен" : "Clan indisponibil"))}</span><ChevronDown className="h-3 w-3 shrink-0" /></Button>
         {onClose && <Button variant="ghost" size="icon" className="ff-id-close h-7 w-7 shrink-0" aria-label={ru ? "Закрыть" : "Închide"} onClick={onClose}><X className="h-4 w-4" /></Button>}
         {onGuide && <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 rounded-full text-secondary [&_svg]:size-6" aria-label={ru ? 'Гид по оформлению профиля' : 'Ghid de personalizare a profilului'} title={ru ? 'Гид по оформлению профиля' : 'Ghid de personalizare a profilului'} onClick={onGuide}><HelpCircle /></Button>}

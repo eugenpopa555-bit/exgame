@@ -2,7 +2,9 @@
 export type EntryOutcome = 'none' | 'd1' | 'd5' | 'd10' | 'box';
 export type EntryChances = { one: number; five: number; ten: number; box: number };
 export type EntryStatus = { enabled: boolean; cost: number; freeDone: boolean; paidDone: boolean; balance: number };
-export type EntryResult = { outcome: EntryOutcome; diamonds: number; card: string | null; cost: number; balance: number };
+export type EntryBadge = 'verified' | 'vip';
+/** A box holds either a footballer photo the player does not own yet or a timed profile badge. */
+export type EntryResult = { outcome: EntryOutcome; diamonds: number; card: string | null; badge: EntryBadge | null; days: number; cost: number; balance: number };
 
 export const ENTRY_DIAMONDS: Record<EntryOutcome, number> = { none: 0, d1: 1, d5: 5, d10: 10, box: 0 };
 

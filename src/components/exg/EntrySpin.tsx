@@ -10,6 +10,7 @@ import { isGamePath } from '@/lib/feedback';
 import { equipAvatar } from '@/lib/avatar-selection';
 import { entryStage, reelStrip, type EntryOutcome, type EntryResult, type EntryStatus } from '@/lib/entry-spin';
 import { footballCard, footballCardPath } from '@/lib/football-cards';
+import { VerifiedSeal, VipSeal } from './PlayerBadges';
 import bgArt from '@/assets/entry-spin/spin-bg.webp.asset.json';
 import frameArt from '@/assets/entry-spin/spin-frame.webp.asset.json';
 import buttonArt from '@/assets/entry-spin/spin-button.webp.asset.json';
@@ -17,7 +18,7 @@ import diamondArt from '@/assets/entry-spin/spin-diamond.webp.asset.json';
 import pileArt from '@/assets/entry-spin/spin-pile.webp.asset.json';
 import boxArt from '@/assets/entry-spin/spin-box.webp.asset.json';
 
-const STRIP = 44, START = 2, STOP = 38, SPIN_MS = 4600;
+const STRIP = 32, START = 2, STOP = 27, SPIN_MS = 4600;
 const OUTCOMES: EntryOutcome[] = ['none', 'd1', 'd5', 'd10', 'box'];
 
 function asStatus(value: unknown): EntryStatus | null {
@@ -31,7 +32,8 @@ function asResult(value: unknown): EntryResult | null {
   const v = value as Record<string, unknown>;
   const outcome = OUTCOMES.find((name) => name === v['outcome']);
   if (!outcome || typeof v['diamonds'] !== 'number' || typeof v['balance'] !== 'number') return null;
-  return { outcome, diamonds: v['diamonds'], balance: v['balance'], cost: typeof v['cost'] === 'number' ? v['cost'] : 0, card: typeof v['card'] === 'string' ? v['card'] : null };
+  return { outcome, diamonds: v['diamonds'], balance: v['balance'], cost: typeof v['cost'] === 'number' ? v['cost'] : 0, card: typeof v['card'] === 'string' ? v['card'] : null,
+    badge: v['badge'] === 'verified' || v['badge'] === 'vip' ? v['badge'] : null, days: typeof v['days'] === 'number' ? v['days'] : 0 };
 }
 
 function Symbol({ kind }: { kind: EntryOutcome }) {
@@ -108,6 +110,7 @@ export function EntrySpinGate() {
       setResult(won);
       setStatus(round === 'paid' ? { paidDone: true, balance: won.balance } : { freeDone: true, balance: won.balance });
       void client.invalidateQueries({ queryKey: ['prize-wallet', userId] });
+      if (won.badge) void client.invalidateQueries({ queryKey: ['own-ff-profile', userId] });
       setStrip((now) => { const next = [...now]; next[STOP] = won.outcome; return next; });
       setPhase('spinning');
       requestAnimationFrame(() => requestAnimationFrame(() => setAt(STOP)));
@@ -137,6 +140,7 @@ export function EntrySpinGate() {
 
   if (!userId || !round || typeof document === 'undefined') return null;
   const reel = phase === 'idle' || phase === 'spinning';
+  const days = (n: number) => lang === 'ru' ? `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'день' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'дня' : 'дней'}` : `${n} ${n === 1 ? 'zi' : n >= 20 ? 'de zile' : 'zile'}`;
   const paid = round === 'paid';
   return createPortal(<div className="es-gate" role="dialog" aria-modal="true" aria-label={L('Roata zilnică', 'Ежедневное вращение')} style={{ backgroundImage: `url(${bgArt.url})` }}>
     <div className="es-stage" data-phase={phase}>
@@ -184,7 +188,18 @@ export function EntrySpinGate() {
         <p className="es-note">{L('Apasă pe cutie ca să o deschizi', 'Нажми на ящик, чтобы открыть')}</p>
       </div>}
 
-      {phase === 'card' && <div className="es-prize">
+      {phase === 'card' && result?.badge && <div className="es-prize">
+        <div className="es-badge">
+          <span className="es-beam es-beam-soft" aria-hidden="true" />
+          {result.badge === 'vip' ? <VipSeal className="es-badge-art" /> : <VerifiedSeal className="es-badge-art" label={L('Verificat', 'Проверен')} />}
+          {SPARKS.map(([left, top], i) => <i key={i} className="es-spark es-spark-gold" style={{ '--i': i, left: `${left}%`, top: `${top}%` } as CSSProperties} aria-hidden="true" />)}
+        </div>
+        <h2 className="es-amount es-amount-box">{result.badge === 'vip' ? 'VIP' : L('Verificat', 'Проверен')} · {days(result.days)}</h2>
+        <p className="es-note">{L('Apare în profilul tău, lângă FREE FIRE', 'Виден в твоём профиле, рядом с FREE FIRE')}</p>
+        <ArtButton small label={L('CONTINUĂ', 'ДАЛЕЕ')} onClick={next} />
+      </div>}
+
+      {phase === 'card' && !result?.badge && <div className="es-prize">
         <div className="es-card" data-on={equipped}>
           <span className="es-beam es-beam-soft" aria-hidden="true" />
           {equipped && <span className="es-halo" aria-hidden="true" />}

@@ -197,11 +197,11 @@ export const ffProfile = createServerFn({ method: "POST" })
     }
     if (targetUserId) {
       const p = await checkedRead(db.from("profiles").select("ff_uid, ff_region, banned").eq("id", targetUserId).maybeSingle());
-      if (!p || p.banned) return { status: "unavailable" as const, account: null, br: null, cs: null, fetchedAt: null, registered: false, avatar: null, banner: null, appClan: null };
+      if (!p || p.banned) return { status: "unavailable" as const, account: null, br: null, cs: null, fetchedAt: null, registered: false, avatar: null, banner: null, badges: null, appClan: null };
       uid = uid || p.ff_uid;
       region = region || p.ff_region;
     }
-    if (!uid) return { status: "unavailable" as const, account: null, br: null, cs: null, fetchedAt: null, registered: false, avatar: null, banner: null, appClan: null };
+    if (!uid) return { status: "unavailable" as const, account: null, br: null, cs: null, fetchedAt: null, registered: false, avatar: null, banner: null, badges: null, appClan: null };
     // Registration is app identity, not provider data or a roster snapshot.
     // Resolve it on every open, even when the Free Fire profile is cached/unavailable.
     const { data: registeredPlayer, error } = await db.from("profiles").select("id, avatar_url, banner_path").eq("ff_uid", uid).eq("banned", false).maybeSingle();
@@ -216,7 +216,10 @@ export const ffProfile = createServerFn({ method: "POST" })
     if (registeredPlayer && res.account) await saveGameAccount(registeredPlayer.id, uid, res.account, checkedAt);
     const guildId = res.account?.guildId;
     const appClan = guildId ? await checkedRead(context.supabase.from("clans").select("id, guild_id, name, member_num, capacity").eq("guild_id", guildId).eq("status", "approved").maybeSingle()) : null;
-    return { ...res, uid, registered: !!registeredPlayer, avatar: registeredPlayer?.avatar_url ?? null, banner: registeredPlayer?.banner_path ?? null, appClan };
+    // Timed badges from the entry box are display-only; a failed read hides them instead of breaking the profile.
+    const badgeRows = registeredPlayer ? (await db.from("player_badges").select("kind").eq("user_id", registeredPlayer.id).gt("expires_at", checkedAt)).data : null;
+    const badges = badgeRows?.length ? { verified: badgeRows.some((row) => row.kind === "verified"), vip: badgeRows.some((row) => row.kind === "vip") } : null;
+    return { ...res, uid, registered: !!registeredPlayer, avatar: registeredPlayer?.avatar_url ?? null, banner: registeredPlayer?.banner_path ?? null, badges, appClan };
   });
 
 /** Registered EX GAMING players (public projection), newest first; used by the Clans → Players tab. */
