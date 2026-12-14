@@ -1332,6 +1332,37 @@ export type Database = {
         }
         Relationships: []
       }
+      entry_replays: {
+        Row: {
+          admin_id: string
+          created_at: string
+          cubes: number
+          day: string
+          id: string
+          spins: number
+          trainings: number
+        }
+        ComputedFields: never
+        Insert: {
+          admin_id: string
+          created_at?: string
+          cubes?: number
+          day: string
+          id?: string
+          spins?: number
+          trainings?: number
+        }
+        Update: {
+          admin_id?: string
+          created_at?: string
+          cubes?: number
+          day?: string
+          id?: string
+          spins?: number
+          trainings?: number
+        }
+        Relationships: []
+      }
       entry_spin_cards: {
         Row: {
           card: string
@@ -4844,6 +4875,7 @@ export type Database = {
       activity_streak: { Args: { _user: string }; Returns: number }
       activity_tick: { Args: Record<PropertyKey, never>; Returns: Json }
       activity_today: { Args: Record<PropertyKey, never>; Returns: string }
+      admin_entry_replay: { Args: { _admin: string }; Returns: Json }
       admin_perf_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_wallet_audit: {
         Args: { _admin: string; _uid: string }

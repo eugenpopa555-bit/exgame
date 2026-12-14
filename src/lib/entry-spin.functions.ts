@@ -48,3 +48,19 @@ export const adminSaveEntrySpin = createServerFn({ method: 'POST' }).middleware(
     await db.from('audit_logs').insert({ admin_id: context.userId, action: 'entry_spin_settings', target: null, details: data });
     return readState();
   });
+
+export type EntryReplayResult = { spins: number; cubes: number; trainings: number; sentToday: number };
+
+/** Only a verified superadmin sends today's entry screens (reel, cube, training) to every player again; the database rechecks the role. */
+export const adminReplayEntry = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<EntryReplayResult> => {
+    const { data: isAdmin } = await context.supabase.rpc('has_role', { _user_id: context.userId, _role: 'superadmin' });
+    if (!isAdmin) throw new Error('forbidden');
+    const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
+    const { data, error } = await db.rpc('admin_entry_replay', { _admin: context.userId });
+    if (error || !data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Entry screens could not be sent again');
+    const count = (key: string) => { const value = data[key]; return typeof value === 'number' ? value : 0; };
+    const result = { spins: count('spins'), cubes: count('cubes'), trainings: count('trainings'), sentToday: count('sentToday') };
+    await db.from('audit_logs').insert({ admin_id: context.userId, action: 'entry_replay', target: null, details: result });
+    return result;
+  });

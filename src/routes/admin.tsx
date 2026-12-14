@@ -54,6 +54,7 @@ import { TelegramGreetingAdmin } from '@/components/exg/TelegramGreetingAdmin';
 import { AiCreditAdmin } from '@/components/exg/AiCreditAdmin';
 import { FeedbackAdmin } from '@/components/exg/FeedbackAdmin';
 import { EntrySpinAdmin } from '@/components/exg/EntrySpinAdmin';
+import { EntryReplayAdmin } from '@/components/exg/EntryReplayAdmin';
 import { TicketCubeAdmin } from '@/components/exg/TicketCubeAdmin';
 import { ReactionTrainingAdmin } from '@/components/exg/ReactionTraining';
 import { MissionsAdmin } from '@/components/exg/Missions';
@@ -99,6 +100,7 @@ function Admin() {
           <h1 className="mb-3 text-2xl">{t("adminPanel")}</h1>
           <SeasonControl />
           <AiCreditAdmin />
+          <EntryReplayAdmin />
           <EntrySpinAdmin />
           <TicketCubeAdmin />
           <ReactionTrainingAdmin />
