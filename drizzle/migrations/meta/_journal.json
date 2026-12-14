@@ -1247,6 +1247,13 @@
       "when": 1797256452469,
       "tag": "0177_entry_replay_for_everyone",
       "breakpoints": true
+    },
+    {
+      "idx": 178,
+      "version": "7",
+      "when": 1797257414263,
+      "tag": "0178_mission_friends_include_follows",
+      "breakpoints": true
     }
   ]
 }

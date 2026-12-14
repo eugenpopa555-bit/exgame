@@ -20,9 +20,10 @@ beforeAll(async () => {
     CREATE TABLE social_comments(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, deleted boolean DEFAULT false, created_at timestamptz DEFAULT now());
     CREATE TABLE player_follows(follower_id uuid, followed_id uuid, created_at timestamptz DEFAULT now());`);
   await db.exec(readFileSync('drizzle/migrations/0176_daily_missions.sql', 'utf8'));
+  await db.exec(readFileSync('drizzle/migrations/0178_mission_friends_include_follows.sql', 'utf8'));
 });
 beforeEach(async () => {
-  await db.exec(`RESET ROLE; DELETE FROM mission_days; DELETE FROM coin_ledger; DELETE FROM coin_wallets; DELETE FROM social_interactions; DELETE FROM social_items; DELETE FROM friendships; DELETE FROM profiles;
+  await db.exec(`RESET ROLE; DELETE FROM mission_days; DELETE FROM coin_ledger; DELETE FROM coin_wallets; DELETE FROM social_interactions; DELETE FROM social_items; DELETE FROM friendships; DELETE FROM player_follows; DELETE FROM profiles;
     INSERT INTO profiles(id) VALUES('${me}'),('${other}');`);
 });
 afterAll(() => db.close());
@@ -64,4 +65,17 @@ it('counts only what the player did today, and not likes on their own posts', as
     INSERT INTO friendships(requester_id,addressee_id,status) VALUES ('${me}','${other}','pending');`);
   const counts = (await db.query<{ c: Record<string, unknown> }>('SELECT mission_counts($1) AS c', [me])).rows[0]!.c;
   expect(counts).toMatchObject({ videos: 1, stories: 1, likes: 1, friends: 1, comments: 0, follows: 0 });
+});
+
+it('counts a player followed today toward the add-friends mission', async () => {
+  await db.exec(`INSERT INTO player_follows(follower_id, followed_id) VALUES ('${me}', '${other}')`);
+  const counts = (await db.query<{ c: Record<string, unknown> }>('SELECT mission_counts($1) AS c', [me])).rows[0]!.c;
+  expect(counts).toMatchObject({ friends: 1, follows: 1 });
+});
+
+it('counts a followed friend only once when a request was sent to the same player today', async () => {
+  await db.exec(`INSERT INTO player_follows(follower_id, followed_id) VALUES ('${me}', '${other}');
+    INSERT INTO friendships(requester_id, addressee_id, status) VALUES ('${me}', '${other}', 'pending')`);
+  const counts = (await db.query<{ c: Record<string, unknown> }>('SELECT mission_counts($1) AS c', [me])).rows[0]!.c;
+  expect(counts).toMatchObject({ friends: 1, follows: 1 });
 });
