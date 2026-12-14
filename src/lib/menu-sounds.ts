@@ -85,14 +85,18 @@ export function suspendMenuSounds(): void {
 
 /** Original sounds of the daily ticket cube and the ticket exchange; they follow the same on/off switch and play only after the player's own tap. */
 export const cubeSounds = {
-  /** The cube winds up: a rising whoosh with ticks that get faster. */
-  spin(seconds: number) {
-    sweep(240, 4200, seconds, 0.8);
-    tone(90, 330, seconds, 'sawtooth', 0.12);
-    for (let i = 0, at = 0; at < seconds - 0.1; i++, at += Math.max(0.05, 0.22 - i * 0.012)) tone(1300 + i * 45, 900 + i * 30, 0.03, 'square', 0.09, at);
+  /** A blow on the ice: a dull knock, a sharp crack and a few splinters; each blow sounds heavier. */
+  hit(count: number) {
+    tone(170 - count * 18, 46, 0.2, 'sine', 0.75 + count * 0.08);
+    sweep(5200, 1500, 0.09, 1);
+    sweep(7800, 3000, 0.16, 0.5, 0.02);
+    for (let i = 0; i < 2 + count; i++) { const f = 2600 + Math.random() * 3600; tone(f, f * 0.82, 0.05, 'triangle', 0.16, 0.03 + i * 0.035 + Math.random() * 0.02); }
   },
-  /** The cube bursts open. */
-  burst() { sweep(5200, 380, 0.5, 1); tone(180, 48, 0.42, 'sine', 0.7); tone(1568, 3136, 0.3, 'triangle', 0.3, 0.04); },
+  /** The ice gives way: a deep break, then a rain of glassy pieces. */
+  shatter() {
+    tone(150, 36, 0.5, 'sine', 0.9); sweep(6400, 700, 0.55, 1); sweep(9000, 2400, 0.8, 0.5, 0.08);
+    for (let i = 0; i < 16; i++) { const f = 2100 + Math.random() * 5200; tone(f, f * 0.9, 0.07 + Math.random() * 0.08, 'triangle', 0.2, 0.05 + i * 0.045 + Math.random() * 0.03); }
+  },
   /** One crystal ticket lands; each next one rings a little higher. */
   ticket(index: number) {
     const pitch = 1047 * Math.pow(1.122, index);
