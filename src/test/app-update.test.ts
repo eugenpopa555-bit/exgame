@@ -66,14 +66,14 @@ describe('installer published from Admin', () => {
 
 describe('update screen inside the installed app', () => {
   const feed = { versionCode: 9, versionName: '1.8', changes: [], apkUrl: 'https://exgame.app/Exgame.apk' };
-  it('offers an older installed build the Admin update and allows Mai târziu', async () => {
+  it('blocks an older installed build until the Admin update is installed', async () => {
     const { updateStatus } = await import('@/lib/app-update');
-    expect(updateStatus(true, 7, feed)).toMatchObject({ required: true, canSkip: true, feed });
-    expect(updateStatus(true, 5, feed)).toMatchObject({ required: true, canSkip: true });
+    expect(updateStatus(true, 7, feed)).toEqual({ native: true, required: true, feed });
+    expect(updateStatus(true, 5, feed)).toEqual({ native: true, required: true, feed });
   });
   it('keeps the legacy reinstall notice mandatory when no Admin release can be read', async () => {
     const { updateStatus } = await import('@/lib/app-update');
-    expect(updateStatus(true, 5, null)).toMatchObject({ required: true, canSkip: false });
+    expect(updateStatus(true, 5, null)).toEqual({ native: true, required: true, feed: null });
   });
   it('does not show the screen for current builds, browsers or unknown builds', async () => {
     const { updateStatus } = await import('@/lib/app-update');

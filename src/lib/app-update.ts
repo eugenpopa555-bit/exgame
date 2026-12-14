@@ -61,16 +61,14 @@ export interface UpdateStatus {
   native: boolean;
   /** Newest Admin-published build, when one is known. */
   feed: UpdateFeed | null;
-  /** The installed build should see the update screen. */
+  /** The installed build must install the update before entering the app. */
   required: boolean;
-  /** A normal new release may be postponed; legacy reinstalls without an Admin feed cannot. */
-  canSkip: boolean;
 }
 
-/** Decides whether the installed app sees the update screen. Browsers and unknown builds are never blocked. */
+/** Decides whether the installed app is blocked by a mandatory update. Browsers and unknown builds are never blocked. */
 export function updateStatus(native: boolean, installedVersionCode: number | null, feed: UpdateFeed | null): UpdateStatus {
   const installed = installedVersionCode ?? Number.NaN;
   const newer = feed !== null && isNewerVersion(installed, feed);
   const required = native && Number.isInteger(installed) && installed > 0 && (needsReinstall(installed) || newer);
-  return { native, feed, required, canSkip: required && newer };
+  return { native, feed, required };
 }

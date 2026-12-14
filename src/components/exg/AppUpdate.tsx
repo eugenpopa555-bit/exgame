@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { Browser } from '@capacitor/browser';
 import { Download, RefreshCw } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
@@ -6,15 +6,14 @@ import { useAppUpdate } from '@/lib/use-app-update';
 import { DOWNLOAD_PATHS } from '@/lib/download-seo';
 
 /**
- * Inside the installed Android app, an Admin-published newer build shows an update screen.
- * Normal releases can be postponed; browsers are never blocked.
+ * Inside the installed Android app, an Admin-published newer build blocks entry until installed.
+ * Browsers and failed update checks are never blocked.
  */
 export function AppUpdateGate({ children }: { children: ReactNode }) {
   const { lang } = useI18n();
   const check = useAppUpdate();
-  const [dismissedBuild, setDismissedBuild] = useState<number | null>(null);
   const status = check.data;
-  if (!status?.required || (status.canSkip && status.feed?.versionCode === dismissedBuild)) return <>{children}</>;
+  if (!status?.required) return <>{children}</>;
 
   const ru = lang === 'ru';
   const version = status.feed?.versionName ?? '';
@@ -33,9 +32,7 @@ export function AppUpdateGate({ children }: { children: ReactNode }) {
         <h1 id="update-gate-title" className="mt-1 font-display text-2xl text-foreground">{ru ? 'Вышло обновление' : 'A apărut un update'}</h1>
         {version && <p className="mt-2 inline-flex rounded-full border border-primary/50 bg-primary/15 px-3 py-1 text-sm font-bold text-primary">{ru ? `Версия ${version}` : `Versiunea ${version}`}</p>}
         <p id="update-gate-description" className="mt-3 text-sm text-muted-foreground">
-          {status.canSkip
-            ? (ru ? 'Можешь скачать новую версию сейчас или продолжить с текущей.' : 'Poți descărca versiunea nouă acum sau poți continua cu versiunea actuală.')
-            : (ru ? 'Эта версия приложения устарела. Чтобы войти, установи новую.' : 'Versiunea ta de aplicație este veche. Ca să intri, instalează-o pe cea nouă.')}
+          {ru ? 'Эта версия приложения устарела. Чтобы войти, установи новую.' : 'Versiunea ta de aplicație este veche. Ca să intri, instalează-o pe cea nouă.'}
         </p>
         <ol className="mt-4 space-y-2 text-left text-sm text-foreground">
           {steps.map((step, index) => (
@@ -53,13 +50,6 @@ export function AppUpdateGate({ children }: { children: ReactNode }) {
           <Download className="h-5 w-5" />
           {ru ? 'Скачать обновление' : 'Descarcă update'}{version ? ` ${version}` : ''}
         </button>
-        {status.canSkip && <button
-          type="button"
-          className="mt-3 inline-flex w-full items-center justify-center rounded-xl border border-border bg-background/60 px-4 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-accent"
-          onClick={() => setDismissedBuild(status.feed?.versionCode ?? null)}
-        >
-          {ru ? 'Позже' : 'Mai târziu'}
-        </button>}
         <button
           type="button"
           disabled={check.isFetching}

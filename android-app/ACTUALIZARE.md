@@ -7,7 +7,7 @@ Așa publici fiecare actualizare, fără GitHub:
 1. În `android/app/build.gradle` mărește **versionCode** cu 1 (ex. 10 → 11) și schimbă **versionName** (ex. "1.9" → "2.0"). Fără un versionCode mai mare, Admin refuză fișierul și telefoanele nu văd update-ul.
 2. În Android Studio: **Build → Generate Signed App Bundle / APK → APK**, alege cheia ta (fișierul keystore, parola, aliasul), varianta **release**, apoi **Create**. Fișierul apare în `android/app/release/app-release.apk`.
 3. În EX GAMING deschide **Admin → Aplicația APK**, alege fișierul și apasă **Publică**. Cel vechi se șterge singur.
-4. Toți cei care au aplicația instalată cu o versiune mai veche văd la deschidere ecranul **„A apărut un update”** cu versiunea ta. **„Descarcă update”** deschide pagina exgame.app de descărcare, iar **„Mai târziu”** le permite să intre cu versiunea actuală.
+4. Toți cei care au aplicația instalată cu o versiune mai veche văd la deschidere ecranul **„A apărut un update”** cu versiunea ta. **„Descarcă update”** deschide pagina exgame.app de descărcare. Nu există **„Mai târziu”**: aplicația rămâne blocată până instalează și deschid versiunea nouă.
 
 **Cheia de semnare — cel mai important lucru:**
 - Semnează **mereu cu aceeași cheie**. Atunci update-ul se instalează peste aplicația veche, fără ștergere, iar jucătorul rămâne conectat.
