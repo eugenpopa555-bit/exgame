@@ -62,6 +62,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(app.exgame.android.sensi.PhoneInfoPlugin.class);
         registerPlugin(app.exgame.android.booster.SensyBoosterPlugin.class);
         registerPlugin(app.exgame.android.account.DeviceAccountPlugin.class);
+        registerPlugin(app.exgame.android.cache.AppCachePlugin.class);
         pcBuild = getResources().getBoolean(R.bool.exgame_pc);
         if (pcBuild) {
             // Phone-shaped window on a computer; the site widens it only for sideways games.
@@ -79,6 +80,14 @@ public class MainActivity extends BridgeActivity {
         web.setTextZoom(100);
         web.setSupportZoom(false);
         web.setBuiltInZoomControls(false);
+        // Fast entry: no white flash before the site draws, pages drawn ahead of the screen
+        // and the page process kept at full priority while the app is in front.
+        bridge.getWebView().setBackgroundColor(0xFF080815);
+        bridge.getWebView().setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);
+        try {
+            web.setOffscreenPreRaster(true);
+            if (Build.VERSION.SDK_INT >= 26) bridge.getWebView().setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, true);
+        } catch (RuntimeException ignored) { /* an old WebView keeps its defaults */ }
         bridge.getWebView().setWebChromeClient(new BridgeWebChromeClient(bridge) {
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, WebChromeClient.FileChooserParams params) {

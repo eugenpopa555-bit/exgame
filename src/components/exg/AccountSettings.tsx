@@ -7,6 +7,7 @@ import { useI18n } from '@/lib/i18n';
 import { refreshMyFf } from '@/lib/exg.functions';
 import { Button } from '@/components/ui/button';
 import { ChangePassword } from './ForgotPassword';
+import { CacheCleanSetting } from './CacheClean';
 
 export function AccountSettings() {
   const { t, lang } = useI18n();
@@ -45,6 +46,7 @@ export function AccountSettings() {
                 </Button>
               )}
             </div>
+            <CacheCleanSetting />
             <div className="px-5 py-3 text-sm">
               <p>{t("account")}</p>
               {profile?.ff_uid && (

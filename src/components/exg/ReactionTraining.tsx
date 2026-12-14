@@ -12,6 +12,7 @@ import { menuSoundsEnabled, reactSounds } from '@/lib/menu-sounds';
 import { useEntryPass } from '@/lib/entry-gifts';
 import { requestMissionsIntro, requestReactionPreview, useGateReport, useGatesSettled, useReactionPreview } from '@/lib/entry-flow';
 import { REACTION_COIN_MS, REACTION_ROUNDS, asReactionStatus, averageReaction, reactionSeconds, reactionVerdict, type ReactionStatus } from '@/lib/reaction-training';
+import { useEntryCover, usePreloadImages } from '@/lib/perf-engine';
 import { bankPileCount } from '@/lib/coin-bank';
 import { coinBankKey, useCoinBalance } from '@/lib/use-coin-bank';
 import { BankArt } from './CoinBank';
@@ -137,6 +138,8 @@ export function ReactionTrainingGate() {
     return () => { ids.forEach((id) => window.clearTimeout(id)); };
   }, [run, phase, banked]);
 
+  usePreloadImages(active, [coinArt.url]);
+  useEntryCover(!!run);
   const grab = (target: Coin) => {
     const live = shown.current;
     if (!live || live.id !== target.id) return;

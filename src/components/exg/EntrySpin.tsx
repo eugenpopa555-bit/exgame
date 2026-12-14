@@ -11,6 +11,7 @@ import { useEntryPass } from '@/lib/entry-gifts';
 import { isGamePath } from '@/lib/feedback';
 import { equipAvatar } from '@/lib/avatar-selection';
 import { entryStage, reelStrip, placeReelOutcome, type EntryOutcome, type EntryResult, type EntryStatus } from '@/lib/entry-spin';
+import { useEntryCover, usePreloadImages } from '@/lib/perf-engine';
 import { footballCard, footballCardPath } from '@/lib/football-cards';
 import { VerifiedSeal, VipSeal } from './PlayerBadges';
 import bgArt from '@/assets/entry-spin/spin-bg.webp.asset.json';
@@ -95,6 +96,8 @@ export function EntrySpinGate() {
     setStrip(reelStrip('d5', STRIP, START)); setAt(START); setPhase('idle'); setResult(null); setEquipped(false);
   }, [stage, round, inGame]);
 
+  usePreloadImages(active, [bgArt.url, frameArt.url, buttonArt.url, diamondArt.url, pileArt.url, boxArt.url, noneArt.url]);
+  useEntryCover(!!userId && !!round);
   const cost = status.data?.cost ?? 100;
   const card = useMemo(() => footballCard(result?.card), [result]);
   const later = (ms: number, work: () => void) => { timers.current.push(window.setTimeout(work, ms)); };

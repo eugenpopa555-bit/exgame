@@ -10,6 +10,7 @@ import { useI18n } from '@/lib/i18n';
 import { isGamePath } from '@/lib/feedback';
 import { missionSounds, reactSounds } from '@/lib/menu-sounds';
 import { requestMissionsIntro, useGatesSettled, useMissionsIntroRequest } from '@/lib/entry-flow';
+import { useEntryCover, usePreloadImages } from '@/lib/perf-engine';
 import { bankPileCount, formatCoins } from '@/lib/coin-bank';
 import { coinBankKey, useCoinBalance } from '@/lib/use-coin-bank';
 import { claimMission, missionsStatus } from '@/lib/missions.functions';
@@ -206,6 +207,8 @@ export function MissionsIntroGate() {
   }, [steps, at]);
 
   const step = steps?.[at];
+  usePreloadImages(!!userId && !isAdmin, [blueFrame.url, goldFrame.url, violetFrame.url]);
+  useEntryCover(!!step);
   if (!step || typeof document === 'undefined') return null;
   return createPortal(<div className="ms-gate" role="dialog" aria-modal="true" aria-label={lang === 'ru' ? 'Миссии на сегодня' : 'Misiunile de azi'} data-step={step.kind}>
     <div className="ms-gate-stage" key={at}>

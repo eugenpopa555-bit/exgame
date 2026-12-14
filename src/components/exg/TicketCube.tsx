@@ -9,6 +9,7 @@ import { useI18n } from '@/lib/i18n';
 import { useGateReport } from '@/lib/entry-flow';
 import { useEntryPass } from '@/lib/entry-gifts';
 import { isGamePath } from '@/lib/feedback';
+import { useEntryCover, usePreloadImages } from '@/lib/perf-engine';
 import { cubeSounds } from '@/lib/menu-sounds';
 import { asCubeResult, asCubeStatus, type CubeResult, type CubeStatus } from '@/lib/ticket-cube';
 import bgArt from '@/assets/ticket-cube/cube-bg.webp.asset.json';
@@ -129,6 +130,8 @@ export function TicketCubeGate() {
   // An opening in progress is never interrupted by a refreshed status; a new one starts only outside a running game.
   useEffect(() => { if (!open && waiting && !inGame) { setOpen(true); reset(); } }, [open, waiting, inGame]);
 
+  usePreloadImages(active, [bgArt.url, cubeArt.url, buttonArt.url, ticketArt.url]);
+  useEntryCover(!!userId && open);
   const later = (ms: number, work: () => void) => { timers.current.push(window.setTimeout(work, ms)); };
   const patch = (next: Partial<CubeStatus>) => client.setQueryData<CubeStatus | null>(ticketCubeKey(userId), (now) => (now ? { ...now, ...next } : now));
   const close = () => { setOpen(false); reset(); };

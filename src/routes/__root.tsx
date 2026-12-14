@@ -41,6 +41,8 @@ import { EntrySpinGate } from '../components/exg/EntrySpin';
 import { TicketCubeGate } from '../components/exg/TicketCube';
 import { ReactionTrainingGate } from '../components/exg/ReactionTraining';
 import { MissionsIntroGate } from '../components/exg/Missions';
+import { CacheCleanGate } from '../components/exg/CacheClean';
+import { startPerfEngine } from '../lib/perf-engine';
 
 function NotFoundComponent() {
   return (
@@ -160,6 +162,7 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const publicLegalPage = useRouterState({ select: state => state.location.pathname === '/confidentialitate' || state.location.pathname === '/termeni' || state.location.pathname === '/stergere-cont' || state.location.pathname === '/descarca' || state.location.pathname === '/скачать' || state.location.pathname === '/skachat' || state.location.pathname === '/suport' || state.location.pathname.startsWith('/piesa/') });
   usePcApp(useRouterState({ select: state => state.location.pathname }));
+  useEffect(() => { startPerfEngine(); }, []);
   const racing = useRouterState({ select: state => state.location.pathname === '/gaming/diamond-racing' || state.location.pathname === '/gaming/piano-tiles' || state.location.pathname === '/gaming/ex-runner' || state.location.pathname === '/gaming/ex-jump' || state.location.pathname === '/gaming/ex-dash' || state.location.pathname === '/gaming/ex-swing' || state.location.pathname === '/gaming/ex-puzzle' || state.location.pathname === '/gaming/last-zone' || state.location.pathname === '/gaming/combat-3d' || state.location.pathname === '/gaming/dame' || state.location.pathname.startsWith('/gaming/race-room/') });
 
   const recoveryPage = useRouterState({ select: state => state.location.pathname === '/reset-password' });
@@ -176,9 +179,12 @@ function RootComponent() {
           <MusicProvider>
           <TempPasswordGate>
           <AppStartup />
+          {/* The entry screens hide this wrapper so the app underneath costs nothing while they play. */}
+          <div className="entry-under">
           <AppFrame>
             <Outlet />
           </AppFrame>
+          </div>
           <MusicDock />
           <DraughtsRoomReturn />
           <PrizeWallet host />
@@ -197,6 +203,7 @@ function RootComponent() {
           <TicketCubeGate />
           <EntrySpinGate />
           <FeedbackGate />
+          <CacheCleanGate />
           <ReviewPrompt />
           </TempPasswordGate>
           <Toaster position="top-center" />

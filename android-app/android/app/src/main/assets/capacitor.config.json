@@ -1,21 +1,22 @@
 {
-	"appId": "app.exgame.android",
-	"appName": "EX GAMING",
-	"webDir": "www",
-	"server": {
-		"url": "https://exgame.app",
-		"cleartext": false
-	},
-	"android": {
-		"allowMixedContent": false
-	},
-	"plugins": {
-		"PushNotifications": {
-			"presentationOptions": [
-				"badge",
-				"sound",
-				"alert"
-			]
-		}
-	}
+  "appId": "app.exgame.android",
+  "appName": "EX GAMING",
+  "webDir": "www",
+  "server": {
+    "url": "https://exgame.app",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#080815"
+  },
+  "plugins": {
+    "PushNotifications": {
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
+    }
+  }
 }
