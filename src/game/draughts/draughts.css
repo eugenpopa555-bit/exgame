@@ -227,3 +227,19 @@
 .draughts-board .checker-cell.target::after { box-shadow:0 0 0 4px color-mix(in oklab,var(--gold) 30%,transparent); animation:checker-target 1s ease-in-out infinite alternate; }
 @keyframes checker-target { from { transform:scale(.8); opacity:.75; } to { transform:scale(1.1); opacity:1; } }
 @media(prefers-reduced-motion:reduce) { .draughts-board .checker-cell.target::after { animation:none; } }
+/* Coin win: only opacity and transforms move, so slow phones and the computer build keep up. */
+.dw-screen { position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center; gap:clamp(16px,6vw,64px); padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left)); background:rgb(3 3 10 / .94); color:#fff; animation:dw-dark .45s ease both; }
+.dw-screen .dw-bank { width:min(40vw,72dvh); flex:none; container-type:inline-size; animation:dw-rise .55s .12s cubic-bezier(.2,.9,.3,1.25) both; }
+.dw-side { display:flex; min-width:0; flex-direction:column; align-items:flex-start; gap:8px; animation:dw-rise .5s .3s ease both; }
+.dw-side h2 { margin:0; font-size:clamp(20px,4.4vw,34px); line-height:1.1; color:#ffd98a; }
+.dw-count { display:flex; align-items:center; gap:10px; margin:0; font:clamp(40px,9vw,64px)/1 var(--font-display); color:#ffc64a; font-variant-numeric:tabular-nums; }
+.dw-count img { width:.8em; height:.8em; }
+.dw-note { margin:0; font-size:13px; color:rgb(255 255 255 / .72); }
+.dw-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:8px; animation:dw-rise .35s ease both; }
+.dw-rematch { height:46px; padding-inline:24px; border:1px solid #ffd98a; border-radius:999px; background:linear-gradient(180deg,#ff9d1f,#d95f00); color:#fff; font:15px var(--font-display); }
+.dw-close { height:46px; padding-inline:18px; border:1px solid rgb(255 255 255 / .3); border-radius:999px; color:#fff; }
+.draughts-rematch { height:40px; padding-inline:14px; border:1px solid #ffd98a; border-radius:999px; background:linear-gradient(180deg,#ff9d1f,#d95f00); color:#fff; font:12px var(--font-display); }
+@keyframes dw-dark { from { opacity:0; } to { opacity:1; } }
+@keyframes dw-rise { from { opacity:0; transform:translateY(18px) scale(.94); } to { opacity:1; transform:none; } }
+@media (orientation: portrait) { .dw-screen { flex-direction:column; } .dw-screen .dw-bank { width:min(70vw,44dvh); } .dw-side { align-items:center; text-align:center; } .dw-actions { justify-content:center; } }
+@media (prefers-reduced-motion: reduce) { .dw-screen, .dw-screen .dw-bank, .dw-side, .dw-actions { animation:none; } }
