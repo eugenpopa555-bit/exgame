@@ -15,6 +15,7 @@ import { Route as ExgameDotapkRouteImport } from './routes/Exgame[.]apk'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AiRouteImport } from './routes/ai'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as CartonaseRouteImport } from './routes/cartonase'
 import { Route as ClanuriRouteImport } from './routes/clanuri'
 import { Route as ConfidentialitateRouteImport } from './routes/confidentialitate'
 import { Route as DescarcaRouteImport } from './routes/descarca'
@@ -105,6 +106,11 @@ const AiRoute = AiRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CartonaseRoute = CartonaseRouteImport.update({
+  id: '/cartonase',
+  path: '/cartonase',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ClanuriRoute = ClanuriRouteImport.update({
@@ -427,6 +433,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/ai': typeof AiRouteWithChildren
   '/auth': typeof AuthRoute
+  '/cartonase': typeof CartonaseRoute
   '/clanuri': typeof ClanuriRoute
   '/confidentialitate': typeof ConfidentialitateRoute
   '/descarca': typeof DescarcaRoute
@@ -495,6 +502,7 @@ export interface FileRoutesByTo {
   '/Exgame.apk': typeof ExgameDotapkRoute
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
+  '/cartonase': typeof CartonaseRoute
   '/clanuri': typeof ClanuriRoute
   '/confidentialitate': typeof ConfidentialitateRoute
   '/descarca': typeof DescarcaRoute
@@ -564,6 +572,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/ai': typeof AiRouteWithChildren
   '/auth': typeof AuthRoute
+  '/cartonase': typeof CartonaseRoute
   '/clanuri': typeof ClanuriRoute
   '/confidentialitate': typeof ConfidentialitateRoute
   '/descarca': typeof DescarcaRoute
@@ -635,6 +644,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/ai'
     | '/auth'
+    | '/cartonase'
     | '/clanuri'
     | '/confidentialitate'
     | '/descarca'
@@ -703,6 +713,7 @@ export interface FileRouteTypes {
     | '/Exgame.apk'
     | '/admin'
     | '/auth'
+    | '/cartonase'
     | '/clanuri'
     | '/confidentialitate'
     | '/descarca'
@@ -771,6 +782,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/ai'
     | '/auth'
+    | '/cartonase'
     | '/clanuri'
     | '/confidentialitate'
     | '/descarca'
@@ -841,6 +853,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   AiRoute: typeof AiRouteWithChildren
   AuthRoute: typeof AuthRoute
+  CartonaseRoute: typeof CartonaseRoute
   ClanuriRoute: typeof ClanuriRoute
   ConfidentialitateRoute: typeof ConfidentialitateRoute
   DescarcaRoute: typeof DescarcaRoute
@@ -940,6 +953,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cartonase': {
+      id: '/cartonase'
+      path: '/cartonase'
+      fullPath: '/cartonase'
+      preLoaderRoute: typeof CartonaseRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/clanuri': {
@@ -1407,6 +1427,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRoute,
   AiRoute: AiRouteWithChildren,
   AuthRoute: AuthRoute,
+  CartonaseRoute: CartonaseRoute,
   ClanuriRoute: ClanuriRoute,
   ConfidentialitateRoute: ConfidentialitateRoute,
   DescarcaRoute: DescarcaRoute,

@@ -18,6 +18,7 @@ import sensiIcon from '@/assets/sensi-skull.png.asset.json';
 import calendarIcon from '@/assets/activity-calendar.asset.json';
 import postsIcon from '@/assets/social-entry.png.asset.json';
 import aiLogo from '@/assets/ex-ai-logo.webp.asset.json';
+import ticketIcon from '@/assets/ticket-cube/ff-ticket.webp.asset.json';
 
 /** The same picture the player held a finger on. */
 const ART: Partial<Record<AiTopicId, { src: string; fit: 'cover' | 'contain' }>> = {
@@ -27,7 +28,7 @@ const ART: Partial<Record<AiTopicId, { src: string; fit: 'cover' | 'contain' }>>
   'last-zone': { src: lastZoneCover.url, fit: 'cover' }, 'combat-3d': { src: combatCover.url, fit: 'cover' }, 'russian-draughts': { src: draughtsCover.url, fit: 'cover' },
   'retakes-io': { src: RETAKES_COVER_URL, fit: 'cover' },
   shop: { src: shopIcon.url, fit: 'contain' }, gaming: { src: gamingIcon.url, fit: 'contain' }, sensi: { src: sensiIcon.url, fit: 'contain' },
-  calendar: { src: calendarIcon.url, fit: 'contain' }, posts: { src: postsIcon.url, fit: 'cover' }, ai: { src: aiLogo.url, fit: 'contain' },
+  calendar: { src: calendarIcon.url, fit: 'contain' }, posts: { src: postsIcon.url, fit: 'cover' }, ai: { src: aiLogo.url, fit: 'contain' }, tickets: { src: ticketIcon.url, fit: 'contain' },
 };
 
 export function AiTopicCard({ id, ru }: { id: AiTopicId; ru: boolean }) {

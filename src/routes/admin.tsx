@@ -54,6 +54,7 @@ import { TelegramGreetingAdmin } from '@/components/exg/TelegramGreetingAdmin';
 import { AiCreditAdmin } from '@/components/exg/AiCreditAdmin';
 import { FeedbackAdmin } from '@/components/exg/FeedbackAdmin';
 import { EntrySpinAdmin } from '@/components/exg/EntrySpinAdmin';
+import { TicketCubeAdmin } from '@/components/exg/TicketCubeAdmin';
 
 export const Route = createFileRoute("/admin")({
   staticData: { sitemap: false },
@@ -97,6 +98,7 @@ function Admin() {
           <SeasonControl />
           <AiCreditAdmin />
           <EntrySpinAdmin />
+          <TicketCubeAdmin />
           <FeedbackAdmin />
           <nav className="mb-4 flex gap-2 overflow-x-auto pb-1">
             {TABS.map((k) => (

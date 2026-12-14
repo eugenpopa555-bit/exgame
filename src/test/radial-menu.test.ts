@@ -6,8 +6,8 @@ import { menuSoundsEnabled, setMenuSounds } from '@/lib/menu-sounds';
 const n = RADIAL_IDS.length;
 
 describe('semicircular Home menu', () => {
-  it('holds the moved functions and the EX AI entry', () => {
-    expect([...RADIAL_IDS]).toEqual(['shop', 'gaming', 'sensi', 'calendar', 'posts', 'wallet', 'music', 'ai']);
+  it('holds the moved functions, the ticket exchange and the EX AI entry', () => {
+    expect([...RADIAL_IDS]).toEqual(['shop', 'gaming', 'sensi', 'calendar', 'posts', 'wallet', 'tickets', 'music', 'ai']);
   });
   it('shows exactly three icons at rest, whatever the rotation', () => {
     for (const position of [0, 3, 6, 7, -2, 40]) {

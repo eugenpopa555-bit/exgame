@@ -18,6 +18,7 @@ import sensiIcon from '@/assets/sensi-skull.png.asset.json';
 import calendarIcon from '@/assets/activity-calendar.asset.json';
 import postsIcon from '@/assets/social-entry.png.asset.json';
 import aiLogo from '@/assets/ex-ai-logo.webp.asset.json';
+import ticketIcon from '@/assets/ticket-cube/ff-ticket.webp.asset.json';
 import { AI_HOLD_MS, askExAi } from '@/components/exai/AiExplain';
 
 export const ACTIVITY_OPEN = 'exg:open-activity-calendar';
@@ -29,6 +30,7 @@ const NAMES: Record<RadialId, [string, string]> = {
   calendar: ['Calendar', 'Календарь'],
   posts: ['Postări', 'Посты'],
   wallet: ['Portofel', 'Кошелёк'],
+  tickets: ['Cartonașe', 'Билеты'],
   music: ['YouTube Music', 'YouTube Music'],
   ai: ['EX AI', 'EX AI'],
 };
@@ -37,7 +39,7 @@ const ICON = 68;
 // Only a few names ride the rail, evenly spaced, so the line stays calm and light to draw.
 const TRAIN_CARS = [0, 1, 2];
 const TRAIN_SPEED = 0.03;
-const ART: Partial<Record<RadialId, string>> = { shop: shopIcon.url, gaming: gamingIcon.url, sensi: sensiIcon.url, calendar: calendarIcon.url, posts: postsIcon.url };
+const ART: Partial<Record<RadialId, string>> = { shop: shopIcon.url, gaming: gamingIcon.url, sensi: sensiIcon.url, calendar: calendarIcon.url, posts: postsIcon.url, tickets: ticketIcon.url };
 /** The crystal glint follows the artwork's own outline; glass tiles and the round photo use their shape instead. */
 const shineStyle = (id: RadialId, i: number): CSSProperties => ({ '--radial-shine-delay': `${-i * 0.55}s`, ...(id === 'ai' ? { '--radial-mask': `url(${aiLogo.url})` } : ART[id] && id !== 'posts' ? { '--radial-mask': `url(${ART[id]})` } : {}) } as CSSProperties);
 
@@ -46,7 +48,7 @@ function ItemArt({ id }: { id: RadialId }) {
   if (id === 'music') return <span className="radial-glass radial-glass-red"><Music2 /></span>;
   if (id === 'ai') return <img src={aiLogo.url} alt="" draggable={false} width={138} height={48} className="radial-art-wide" />;
   const src = ART[id] ?? postsIcon.url;
-  return <img src={src} alt="" draggable={false} width={ICON} height={ICON} className={id === 'posts' ? 'radial-art-round' : ''} />;
+  return <img src={src} alt="" draggable={false} width={ICON} height={ICON} className={id === 'posts' ? 'radial-art-round' : id === 'tickets' ? 'radial-art-ticket' : ''} />;
 }
 
 /** The single Home floating button, its rotating hint and the semicircular menu. Mounted on Home only. */
@@ -168,6 +170,7 @@ export function HomeRadialMenu() {
     else if (id === 'posts') void go({ to: '/stiri' });
     else if (id === 'music') void go({ to: '/muzica' });
     else if (id === 'ai') void go({ to: '/ai' });
+    else if (id === 'tickets') void go({ to: '/cartonase' });
     else if (id === 'calendar') window.dispatchEvent(new Event(ACTIVITY_OPEN));
     else window.dispatchEvent(new CustomEvent<WalletOpenRequest>(PRIZE_WALLET_OPEN, { detail: { guided: true, withdrawTrigger: false } }));
   }, [close, go]);

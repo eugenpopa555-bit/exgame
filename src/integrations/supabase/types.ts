@@ -2555,6 +2555,7 @@ export type Database = {
           id: string
           kind: string
           prize_id: string | null
+          ticket_exchange_id: string | null
           user_id: string
           withdrawal_id: string | null
         }
@@ -2567,6 +2568,7 @@ export type Database = {
           id?: string
           kind: string
           prize_id?: string | null
+          ticket_exchange_id?: string | null
           user_id: string
           withdrawal_id?: string | null
         }
@@ -2578,6 +2580,7 @@ export type Database = {
           id?: string
           kind?: string
           prize_id?: string | null
+          ticket_exchange_id?: string | null
           user_id?: string
           withdrawal_id?: string | null
         }
@@ -2601,6 +2604,13 @@ export type Database = {
             columns: ["prize_id"]
             isOneToOne: true
             referencedRelation: "game_prizes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prize_wallet_ledger_ticket_exchange_id_fkey"
+            columns: ["ticket_exchange_id"]
+            isOneToOne: false
+            referencedRelation: "ticket_exchanges"
             referencedColumns: ["id"]
           },
           {
@@ -4250,6 +4260,134 @@ export type Database = {
           },
         ]
       }
+      ticket_cube_planned: {
+        Row: {
+          tickets: number
+          turn: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          tickets: number
+          turn?: number
+          user_id: string
+        }
+        Update: {
+          tickets?: number
+          turn?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      ticket_cube_settings: {
+        Row: {
+          enabled: boolean
+          exchange_diamonds: number
+          exchange_tickets: number
+          id: number
+          pct_five: number
+          pct_four: number
+          pct_three: number
+          pct_two: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          enabled?: boolean
+          exchange_diamonds?: number
+          exchange_tickets?: number
+          id?: number
+          pct_five?: number
+          pct_four?: number
+          pct_three?: number
+          pct_two?: number
+          updated_at?: string
+        }
+        Update: {
+          enabled?: boolean
+          exchange_diamonds?: number
+          exchange_tickets?: number
+          id?: number
+          pct_five?: number
+          pct_four?: number
+          pct_three?: number
+          pct_two?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      ticket_cube_spins: {
+        Row: {
+          created_at: string
+          day: string
+          id: string
+          kind: string
+          tickets: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          day: string
+          id?: string
+          kind: string
+          tickets: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          day?: string
+          id?: string
+          kind?: string
+          tickets?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      ticket_exchanges: {
+        Row: {
+          created_at: string
+          diamonds: number
+          id: string
+          tickets: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          diamonds: number
+          id?: string
+          tickets: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          diamonds?: number
+          id?: string
+          tickets?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      ticket_wallets: {
+        Row: {
+          balance: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          balance?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          balance?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
@@ -5235,6 +5373,19 @@ export type Database = {
         Args: { _captain: string; _clan: string }
         Returns: boolean
       }
+      ticket_cube_pick: {
+        Args: {
+          _five: number
+          _four: number
+          _roll: number
+          _three: number
+          _two: number
+        }
+        Returns: number
+      }
+      ticket_cube_status: { Args: Record<PropertyKey, never>; Returns: Json }
+      ticket_cube_take: { Args: Record<PropertyKey, never>; Returns: Json }
+      ticket_exchange: { Args: { _lots: number }; Returns: Json }
       touch_app_online: {
         Args: { _active?: boolean; _session: string }
         Returns: undefined

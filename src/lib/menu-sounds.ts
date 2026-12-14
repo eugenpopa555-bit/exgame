@@ -48,9 +48,9 @@ function tone(from: number, to: number, seconds: number, type: OscillatorType, l
   osc.start(t); osc.stop(t + seconds + 0.02);
 }
 
-function sweep(from: number, to: number, seconds: number, level: number) {
+function sweep(from: number, to: number, seconds: number, level: number, delay = 0) {
   const a = audio(); if (!a || !noise) return;
-  const t = a.c.currentTime;
+  const t = a.c.currentTime + delay;
   const src = a.c.createBufferSource(), band = a.c.createBiquadFilter(), gain = a.c.createGain();
   src.buffer = noise; band.type = 'bandpass'; band.Q.value = 1.4;
   band.frequency.setValueAtTime(from, t);
@@ -82,3 +82,25 @@ export const menuSounds = {
 export function suspendMenuSounds(): void {
   if (context && context.state === 'running') void context.suspend();
 }
+
+/** Original sounds of the daily ticket cube and the ticket exchange; they follow the same on/off switch and play only after the player's own tap. */
+export const cubeSounds = {
+  /** The cube winds up: a rising whoosh with ticks that get faster. */
+  spin(seconds: number) {
+    sweep(240, 4200, seconds, 0.8);
+    tone(90, 330, seconds, 'sawtooth', 0.12);
+    for (let i = 0, at = 0; at < seconds - 0.1; i++, at += Math.max(0.05, 0.22 - i * 0.012)) tone(1300 + i * 45, 900 + i * 30, 0.03, 'square', 0.09, at);
+  },
+  /** The cube bursts open. */
+  burst() { sweep(5200, 380, 0.5, 1); tone(180, 48, 0.42, 'sine', 0.7); tone(1568, 3136, 0.3, 'triangle', 0.3, 0.04); },
+  /** One crystal ticket lands; each next one rings a little higher. */
+  ticket(index: number) {
+    const pitch = 1047 * Math.pow(1.122, index);
+    tone(pitch, pitch * 1.01, 0.26, 'sine', 0.5); tone(pitch * 2, pitch * 2.02, 0.2, 'triangle', 0.22, 0.02); tone(pitch * 3, pitch * 2.9, 0.12, 'sine', 0.1, 0.03);
+  },
+  /** A short fanfare for more than one ticket. */
+  win(count: number) { [784, 988, 1175, 1568, 1976].slice(0, Math.max(2, count)).forEach((f, i) => tone(f, f, 0.24, 'triangle', 0.34, i * 0.09)); },
+  /** Tickets turn into diamonds. */
+  exchange() { [1319, 1568, 2093, 2637].forEach((f, i) => { tone(f, f * 1.01, 0.2, 'sine', 0.4, i * 0.07); tone(f * 2, f * 2, 0.1, 'triangle', 0.14, i * 0.07 + 0.01); }); sweep(2400, 6400, 0.4, 0.4, 0.1); },
+  tap() { tone(820, 1240, 0.07, 'triangle', 0.4); },
+};
