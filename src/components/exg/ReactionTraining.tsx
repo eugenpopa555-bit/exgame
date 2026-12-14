@@ -9,6 +9,7 @@ import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { isGamePath } from '@/lib/feedback';
 import { menuSoundsEnabled, reactSounds } from '@/lib/menu-sounds';
+import { useEntryPass } from '@/lib/entry-gifts';
 import { requestReactionPreview, useGatesSettled, useReactionPreview } from '@/lib/entry-flow';
 import { REACTION_COIN_MS, REACTION_ROUNDS, asReactionStatus, averageReaction, reactionSeconds, reactionVerdict, type ReactionStatus } from '@/lib/reaction-training';
 import coinArt from '@/assets/ticket-cube/ff-coin.webp.asset.json';
@@ -25,13 +26,14 @@ type Coin = { id: number; x: number; y: number };
 
 /** After the entry reel and the cube: the screen darkens, a voice challenges the player, then ten coins test how fast they react. */
 export function ReactionTrainingGate() {
-  const { userId, profile, isAdmin } = useAuth();
+  const { userId } = useAuth();
   const { lang } = useI18n();
   const L = (ro: string, ru: string) => (lang === 'ru' ? ru : ro);
   const client = useQueryClient();
   const inGame = useRouterState({ select: (state) => isGamePath(state.location.pathname) });
-  // The owner asked that administrators never get the entry screens.
-  const active = !!userId && !!profile && !isAdmin;
+  // The owner asked that administrators never get the entry screens, except one-offs prepared for them.
+  const pass = useEntryPass('training');
+  const active = pass.active;
   const key = ['reaction-training', userId] as const;
   const status = useQuery({
     queryKey: key, enabled: active, staleTime: 30 * 60_000, retry: false, refetchOnWindowFocus: true,
@@ -95,8 +97,9 @@ export function ReactionTrainingGate() {
       if (run === 'daily') {
         // The result is only remembered; a failed save must not keep the player out of the app.
         client.setQueryData(key, { done: true });
+        pass.used(false);
         // The request is sent only once it is awaited.
-        void supabase.rpc('reaction_training_finish', { _hits: hits, _avg_ms: Math.min(5000, average) }).then(() => undefined, () => undefined);
+        void supabase.rpc('reaction_training_finish', { _hits: hits, _avg_ms: Math.min(5000, average) }).then(() => pass.recheck(), () => undefined);
       }
       return;
     }

@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { useGateReport } from '@/lib/entry-flow';
+import { useEntryPass } from '@/lib/entry-gifts';
 import { isGamePath } from '@/lib/feedback';
 import { equipAvatar } from '@/lib/avatar-selection';
 import { entryStage, reelStrip, placeReelOutcome, type EntryOutcome, type EntryResult, type EntryStatus } from '@/lib/entry-spin';
@@ -61,9 +62,10 @@ const SHARDS = Array.from({ length: 12 }, (_, i) => {
 
 /** Once per day a signed-in player spins the entry reel before using the app; the database decides and pays every outcome. */
 export function EntrySpinGate() {
-  const { userId, refresh, profile, isAdmin } = useAuth();
-  // The owner asked that administrators never get the entry screens.
-  const active = !!userId && !!profile && !isAdmin;
+  const { userId, refresh } = useAuth();
+  // The owner asked that administrators never get the entry screens, except one-offs prepared for them.
+  const pass = useEntryPass('spin');
+  const active = pass.active;
   const { lang } = useI18n();
   const L = (ro: string, ru: string) => (lang === 'ru' ? ru : ro);
   const client = useQueryClient();
@@ -85,7 +87,7 @@ export function EntrySpinGate() {
   useEffect(() => { setRound(null); setPhase('idle'); setResult(null); failures.current = 0; }, [userId]);
 
   const stage = active ? entryStage(status.data) : null;
-  useGateReport('spin', !userId || isAdmin ? 'idle' : !profile || status.isPending ? 'loading' : round || (stage && !inGame) ? 'open' : 'idle');
+  useGateReport('spin', !userId ? 'idle' : pass.loading || (active && status.isPending) ? 'loading' : round || (stage && !inGame) ? 'open' : 'idle');
   // A round in progress is never interrupted by a refreshed status; a new one opens only outside a running game.
   useEffect(() => {
     if (round || !stage || inGame) return;
@@ -115,6 +117,7 @@ export function EntrySpinGate() {
         return;
       }
       setResult(won);
+      pass.used();
       setStatus(round === 'paid' ? { paidDone: true, balance: won.balance } : { freeDone: won.freeDone, balance: won.balance });
       void client.invalidateQueries({ queryKey: ['prize-wallet', userId] });
       if (won.badge) void client.invalidateQueries({ queryKey: ['own-ff-profile', userId] });

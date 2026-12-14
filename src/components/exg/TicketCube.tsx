@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { useGateReport } from '@/lib/entry-flow';
+import { useEntryPass } from '@/lib/entry-gifts';
 import { isGamePath } from '@/lib/feedback';
 import { cubeSounds } from '@/lib/menu-sounds';
 import { asCubeResult, asCubeStatus, type CubeResult, type CubeStatus } from '@/lib/ticket-cube';
@@ -101,9 +102,10 @@ export function CrystalTicket({ className = '', style }: { className?: string; s
 
 /** Once per day, after the entry reel, a signed-in player opens the cube: the database gives 1 to 5 tickets. */
 export function TicketCubeGate() {
-  const { userId, profile, isAdmin } = useAuth();
-  // The owner asked that administrators never get the entry screens.
-  const active = !!userId && !!profile && !isAdmin;
+  const { userId } = useAuth();
+  // The owner asked that administrators never get the entry screens, except one-offs prepared for them.
+  const pass = useEntryPass('cube');
+  const active = pass.active;
   const { lang } = useI18n();
   const L = (ro: string, ru: string) => (lang === 'ru' ? ru : ro);
   const client = useQueryClient();
@@ -123,7 +125,7 @@ export function TicketCubeGate() {
   useEffect(() => { setOpen(false); reset(); failures.current = 0; }, [userId]);
 
   const waiting = active && !!status.data?.enabled && !status.data.done;
-  useGateReport('cube', !userId || isAdmin ? 'idle' : !profile || status.isPending ? 'loading' : open || (waiting && !inGame) ? 'open' : 'idle');
+  useGateReport('cube', !userId ? 'idle' : pass.loading || (active && status.isPending) ? 'loading' : open || (waiting && !inGame) ? 'open' : 'idle');
   // An opening in progress is never interrupted by a refreshed status; a new one starts only outside a running game.
   useEffect(() => { if (!open && waiting && !inGame) { setOpen(true); reset(); } }, [open, waiting, inGame]);
 
@@ -178,13 +180,14 @@ export function TicketCubeGate() {
         return;
       }
       setResult(won);
+      pass.used();
       patch({ done: won.done, tickets: won.tickets });
     } finally { setBusy(false); }
   };
   const next = () => {
     cubeSounds.tap();
     const now = client.getQueryData<CubeStatus | null>(ticketCubeKey(userId));
-    if (now && now.enabled && !now.done) reset(); else close();
+    if (active && now && now.enabled && !now.done) reset(); else close();
   };
 
   if (!userId || !open || typeof document === 'undefined') return null;

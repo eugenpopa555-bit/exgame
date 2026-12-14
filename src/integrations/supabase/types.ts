@@ -3197,6 +3197,22 @@ export type Database = {
         }
         Relationships: []
       }
+      reaction_training_planned: {
+        Row: {
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       reaction_trainings: {
         Row: {
           avg_ms: number
@@ -4986,6 +5002,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      entry_gifts_waiting: { Args: Record<PropertyKey, never>; Returns: Json }
       entry_spin_pick: {
         Args: {
           _box: number
