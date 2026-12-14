@@ -118,5 +118,18 @@ export const reactSounds = {
   /** A caught coin rings higher the faster it was caught. */
   grab(ms: number) { const pitch = 1175 + Math.max(0, 700 - ms); tone(pitch, pitch * 1.5, 0.12, 'triangle', 0.5); tone(pitch * 2, pitch * 2.02, 0.16, 'sine', 0.22, 0.03); },
   miss() { tone(240, 120, 0.22, 'sawtooth', 0.22); },
+  /** Two eyes open in the dark and catch fire. */
+  eyes() { tone(62, 48, 1.6, 'sawtooth', 0.26); tone(93, 70, 1.4, 'sine', 0.5, 0.1); sweep(400, 3200, 0.5, 0.5, 0.35); tone(1480, 740, 0.5, 'sine', 0.16, 0.4); },
+  /** A coin drops through the neck and lands on glass or on other coins. */
+  clink(index: number) { const f = 2100 + (index % 4) * 190; tone(f, f * 0.98, 0.16, 'sine', 0.42); tone(f * 1.52, f * 1.5, 0.22, 'triangle', 0.2, 0.012); tone(f * 0.5, f * 0.46, 0.07, 'square', 0.1, 0.05); sweep(5200, 2600, 0.06, 0.25, 0.05); },
   result(good: boolean) { (good ? [784, 988, 1175, 1568] : [523, 494, 440]).forEach((f, i) => tone(f, f, 0.26, 'triangle', 0.34, i * 0.1)); },
+};
+
+/** The coin bank page: coins rattle when the bank is shaken, an empty bank only knocks. */
+export const bankSounds = {
+  open() { [0, 1, 2].forEach((i) => reactSounds.clink(i)); },
+  rattle(count: number) { for (let i = 0; i < Math.max(1, count); i += 1) { const f = 1900 + ((i * 7) % 5) * 210; tone(f, f * 0.97, 0.14, 'sine', 0.3, i * 0.055); tone(f * 1.5, f * 1.5, 0.18, 'triangle', 0.14, i * 0.055 + 0.01); } },
+  empty() { tone(260, 150, 0.16, 'sine', 0.5); tone(700, 520, 0.08, 'triangle', 0.16, 0.01); },
+  /** A stake is chosen at draughts. */
+  pick() { tone(1650, 1980, 0.08, 'triangle', 0.35); },
 };

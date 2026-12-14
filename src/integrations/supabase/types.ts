@@ -888,6 +888,76 @@ export type Database = {
         }
         Relationships: []
       }
+      coin_ledger: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          kind: string
+          room_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          kind: string
+          room_id?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          kind?: string
+          room_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coin_ledger_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "draughts_rooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coin_ledger_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coin_wallets: {
+        Row: {
+          balance: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          balance?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          balance?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coin_wallets_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       dash_sessions: {
         Row: {
           finished_at: string | null
@@ -1213,6 +1283,8 @@ export type Database = {
           host_id: string
           id: string
           result: string | null
+          stake: number
+          stake_state: string
           state: NonNullable<Json>
           status: string
           turn_at: string | null
@@ -1230,6 +1302,8 @@ export type Database = {
           host_id: string
           id?: string
           result?: string | null
+          stake?: number
+          stake_state?: string
           state?: NonNullable<Json>
           status?: string
           turn_at?: string | null
@@ -1246,6 +1320,8 @@ export type Database = {
           host_id?: string
           id?: string
           result?: string | null
+          stake?: number
+          stake_state?: string
           state?: NonNullable<Json>
           status?: string
           turn_at?: string | null
@@ -4898,6 +4974,10 @@ export type Database = {
         Args: { _caller: string; _match: string }
         Returns: Json
       }
+      coin_move: {
+        Args: { _amount: number; _kind: string; _room: string; _user: string }
+        Returns: number
+      }
       commit_verified_robot: {
         Args: {
           _black_ms: number
@@ -4985,6 +5065,7 @@ export type Database = {
         }
         Returns: string
       }
+      draughts_coin_match: { Args: { _stake: number }; Returns: string }
       draughts_commit: {
         Args: {
           _caller: string

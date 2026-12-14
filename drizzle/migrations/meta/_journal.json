@@ -1226,6 +1226,13 @@
       "when": 1797220858615,
       "tag": "0174_entry_gifts_for_admin_preview",
       "breakpoints": true
+    },
+    {
+      "idx": 175,
+      "version": "7",
+      "when": 1797229234445,
+      "tag": "0175_coin_bank_and_draughts_stakes",
+      "breakpoints": true
     }
   ]
 }

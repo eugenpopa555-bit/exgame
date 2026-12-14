@@ -9,3 +9,7 @@ it('does not authorize diamond stakes through an entry selection', () => {
 it('requires a choice before opening the lobby', () => {
   expect(draughtsEntryMode(undefined)).toBe(null);
 });
+it('offers a coin game but still never diamonds', () => {
+  expect(draughtsEntryMode('coins')).toBe('coins');
+  expect(draughtsEntryMode('diamante')).toBe(null);
+});

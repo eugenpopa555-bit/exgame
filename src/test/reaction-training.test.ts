@@ -21,3 +21,29 @@ describe('reaction training result', () => {
     expect(asReactionStatus({})).toBeNull();
   });
 });
+
+import { bankPileCount, canStake, formatCoins, pileSpot } from '@/lib/coin-bank';
+describe('coin bank', () => {
+  it('shows no coin in an empty bank and never more than the picture holds', () => {
+    expect(bankPileCount(0)).toBe(0);
+    expect(bankPileCount(7)).toBe(7);
+    expect(bankPileCount(1000)).toBeGreaterThan(12);
+    expect(bankPileCount(10_000_000)).toBe(30);
+  });
+  it('shortens big balances', () => {
+    expect(formatCoins(950)).toBe('950');
+    expect(formatCoins(1000)).toBe('1K');
+    expect(formatCoins(1500)).toBe('1,5K');
+    expect(formatCoins(2_300_000)).toBe('2,3M');
+  });
+  it('lets a player stake only whole coins they own', () => {
+    expect(canStake(5, 3)).toBe(true);
+    expect(canStake(5, 5)).toBe(true);
+    expect(canStake(2, 3)).toBe(false);
+    expect(canStake(5, 0)).toBe(false);
+    expect(canStake(5, 1.5)).toBe(false);
+  });
+  it('keeps every resting coin inside the glass', () => {
+    for (let i = 0; i < 30; i += 1) { const s = pileSpot(i); expect(s.x).toBeGreaterThan(20); expect(s.x).toBeLessThan(80); expect(s.y).toBeGreaterThan(38); }
+  });
+});

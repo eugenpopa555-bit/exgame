@@ -107,7 +107,34 @@
 .draughts-bot-badge svg { width:44px; height:44px; }
 .draughts-bot-badge strong { font:18px var(--font-display); }
 .draughts-bot-badge span { font-size:11px; color:var(--muted-foreground); }
-.draughts-mode-option.diamonds-option { color:var(--gold); border-color:var(--gold); opacity:.65; }
+.draughts-mode-option.coins-option { color:#ffb347; border-color:#ff8a00; background:radial-gradient(120% 90% at 50% 0,rgb(255 138 0 / .22),transparent 70%); box-shadow:0 0 14px rgb(255 138 0 / .28),inset 0 1px 0 rgb(255 255 255 / .12); }
+.draughts-mode-option.coins-option>img { width:40px; height:40px; filter:drop-shadow(0 0 8px rgb(255 138 0 / .7)); animation:draughts-coin-turn 3.2s ease-in-out infinite; }
+@keyframes draughts-coin-turn { 0%,70%,100% { transform:rotateY(0); } 85% { transform:rotateY(180deg); } }
+.draughts-stake { gap:8px; }
+.draughts-stake-balance { display:flex; align-items:center; gap:8px; margin:0; font-size:13px; color:var(--muted-foreground); }
+.draughts-stake-balance img { width:26px; height:26px; }
+.draughts-stake-balance b { font:18px var(--font-display); color:#ffb347; }
+.draughts-stake-presets { display:flex; flex-wrap:wrap; gap:8px; }
+.draughts-stake-presets button { min-width:52px; height:38px; border-color:rgb(255 138 0 / .55); background:transparent; color:#fff; font:15px var(--font-display); }
+.draughts-stake-presets button:hover, .draughts-stake-presets button:focus-visible { background:rgb(255 138 0 / .16); color:#fff; }
+.draughts-stake-stepper button { background:transparent; color:#fff; }
+.draughts-stake-presets button[aria-pressed="true"] { background:linear-gradient(180deg,#ffb347,#ff8a00); color:#2a0d01; border-color:#ffd98a; box-shadow:0 0 12px rgb(255 138 0 / .6); }
+.draughts-stake-stepper { display:flex; align-items:center; gap:12px; }
+.draughts-stake-stepper button { border-color:rgb(255 138 0 / .55); }
+.draughts-stake-stepper p { display:flex; align-items:center; gap:8px; min-width:96px; justify-content:center; margin:0; }
+.draughts-stake-stepper img { width:34px; height:34px; filter:drop-shadow(0 0 8px rgb(255 138 0 / .7)); }
+.draughts-stake-stepper b { font:30px var(--font-display); color:#fff; }
+.draughts-stake-short { margin:0; font-size:12px; color:#ff8f7a; }
+.draughts-stake-go { align-self:flex-start; height:44px; padding-inline:22px; border:1px solid #ffd98a; border-radius:999px; background:linear-gradient(180deg,#ff9d1f,#d95f00); color:#fff; font:15px var(--font-display); box-shadow:0 0 16px rgb(255 138 0 / .5); }
+.draughts-stake-go:disabled { filter:grayscale(.7); box-shadow:none; }
+.draughts-stake-tag { display:inline-flex; align-items:center; gap:3px; color:#ffb347; }
+.draughts-stake-tag img { width:14px; height:14px; }
+.draughts-description p.draughts-stake-rule { display:flex; align-items:center; gap:6px; overflow:visible; white-space:nowrap; color:#ffb347; font-weight:600; }
+.draughts-stake-rule img { width:18px; height:18px; flex:none; }
+.draughts-pot { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:999px; border:1px solid rgb(255 138 0 / .6); background:rgb(255 138 0 / .14); font:13px var(--font-display); color:#ffb347; }
+.draughts-pot img { width:16px; height:16px; }
+@media(max-height:380px) { .draughts-stake h1 { font-size:16px; } .draughts-stake>p.text-muted-foreground { display:none; } .draughts-stake-go { height:38px; } .draughts-stake-stepper b { font-size:24px; } }
+@media (prefers-reduced-motion: reduce) { .draughts-mode-option.coins-option>img { animation:none; } }
 .draughts-history-invites { position:absolute; bottom:8px; left:12px; z-index:2; }
 .draughts-match { overscroll-behavior:none; }
 .draughts-match .draughts-board-stage { height:100%; flex:none; gap:8px; padding:max(4px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left)); }

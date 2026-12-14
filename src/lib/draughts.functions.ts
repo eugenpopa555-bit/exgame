@@ -22,6 +22,17 @@ export const draughtsAction = createServerFn({ method: 'POST' }).middleware([req
     }
     return id;
   });
+export const coinMatchDraughts = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .validator((v: unknown) => z.object({ stake: z.number().int().min(1).max(100000) }).parse(v))
+  .handler(async ({ data, context }) => {
+    // The database checks the caller's own coins; the stake is taken only when the game starts.
+    const { data: id, error } = await context.supabase.rpc('draughts_coin_match', { _stake: data.stake });
+    if (error || !id) {
+      console.error('draughts coin match failed', error?.code, error?.message);
+      throw new Error(error?.message === 'Not enough coins' ? 'Nu ai destule monede / Недостаточно монет' : 'EX GAMING: acțiunea nu este disponibilă / действие недоступно');
+    }
+    return id;
+  });
 export const readDraughts = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).validator((v: unknown) => roomInput.parse(v)).handler(async ({ data, context }) => {
   // Finished history is still readable to the former participant; only live rooms need a heartbeat.
   const current=await context.supabase.from('draughts_rooms').select('status').eq('id',data.room).single();
@@ -40,7 +51,7 @@ export const readDraughts = createServerFn({ method: 'POST' }).middleware([requi
 });
 export const commitDraughts = createServerFn({ method:'POST' }).middleware([requireSupabaseAuth])
   .validator((v: unknown) => roomInput.extend({ version: z.number().int().nonnegative(), start: z.boolean().default(false), from: z.number().int().min(0).max(63).optional(), to: z.number().int().min(0).max(63).optional() }).parse(v))
-  .handler(async ({ data, context }) => {
+  .handler(async ({ data, context }): Promise<{ ok: boolean; coins?: boolean }> => {
     const { data: room, error } = await context.supabase.from('draughts_rooms').select('*').eq('id',data.room).single();
     if (error || !room || room.version !== data.version) return { ok:false };
     let state: DraughtsState;
@@ -53,6 +64,7 @@ export const commitDraughts = createServerFn({ method:'POST' }).middleware([requ
     // Member/turn verified above; database repeats these checks while holding the revision lock.
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const result=await supabaseAdmin.rpc('draughts_commit',{_room:data.room,_caller:context.userId,_version:data.version,_state:state as unknown as Json,_start:data.start});
+    if(result.error && /Not enough coins/.test(result.error.message)) return {ok:false,coins:true};
     if(result.error) throw new Error('EX GAMING: mutarea nu s-a confirmat / ход не подтверждён');
     return {ok:result.data === true};
   });
