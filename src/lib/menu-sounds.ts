@@ -133,3 +133,13 @@ export const bankSounds = {
   /** A stake is chosen at draughts. */
   pick() { tone(1650, 1980, 0.08, 'triangle', 0.35); },
 };
+
+/** Daily missions: a card slides in, its bar charges and empties, and the claimed coins ring into the bank. */
+export const missionSounds = {
+  card(index: number) { const f = 520 + (index % 4) * 90; sweep(700, 4200, 0.28, 0.45); tone(f, f * 1.5, 0.2, 'triangle', 0.36, 0.05); tone(f / 2, f / 2.2, 0.3, 'sine', 0.4, 0.02); },
+  charge() { tone(220, 1320, 1.2, 'sawtooth', 0.12); tone(440, 2640, 1.2, 'sine', 0.16); sweep(900, 6200, 1.2, 0.28); },
+  drain() { tone(1320, 240, 0.6, 'sine', 0.18); sweep(5200, 700, 0.6, 0.22); },
+  ready() { [988, 1319, 1568].forEach((f, i) => tone(f, f, 0.2, 'triangle', 0.3, i * 0.08)); },
+  locked() { tone(210, 150, 0.16, 'square', 0.14); },
+  claim() { [784, 988, 1175, 1568, 1976].forEach((f, i) => { tone(f, f * 1.01, 0.24, 'triangle', 0.36, i * 0.07); tone(f * 2, f * 2, 0.12, 'sine', 0.12, i * 0.07 + 0.01); }); sweep(1800, 7200, 0.5, 0.4, 0.12); },
+};

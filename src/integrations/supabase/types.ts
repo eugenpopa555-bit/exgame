@@ -2177,6 +2177,54 @@ export type Database = {
           },
         ]
       }
+      mission_days: {
+        Row: {
+          created_at: string
+          day: string
+          ex_claimed_at: string | null
+          ff_checked_at: string | null
+          ff_claimed_at: string | null
+          ff_games: number | null
+          ff_games_base: number | null
+          ff_kills: number | null
+          ff_kills_base: number | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          day: string
+          ex_claimed_at?: string | null
+          ff_checked_at?: string | null
+          ff_claimed_at?: string | null
+          ff_games?: number | null
+          ff_games_base?: number | null
+          ff_kills?: number | null
+          ff_kills_base?: number | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          day?: string
+          ex_claimed_at?: string | null
+          ff_checked_at?: string | null
+          ff_claimed_at?: string | null
+          ff_games?: number | null
+          ff_games_base?: number | null
+          ff_kills?: number | null
+          ff_kills_base?: number | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mission_days_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       music_favorites: {
         Row: {
           channel_title: string
@@ -5173,6 +5221,11 @@ export type Database = {
       missed_call_delivery_allowed: {
         Args: { _call: string; _user: string }
         Returns: boolean
+      }
+      mission_counts: { Args: { _user: string }; Returns: Json }
+      mission_pay: {
+        Args: { _coins: number; _group: string; _user: string }
+        Returns: number
       }
       move_race_seat: {
         Args: { _role: string; _room: string }

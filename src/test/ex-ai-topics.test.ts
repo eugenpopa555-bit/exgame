@@ -18,7 +18,8 @@ describe('EX AI hold-to-explain topics', () => {
     expect(aiTopicAnswer('ex-dash', false)).toContain('15.000 de puncte = 210 💎');
     expect(aiTopicAnswer('ex-swing', false)).toContain('15.000 de puncte = 210 💎');
     expect(aiTopicAnswer('ex-puzzle', false)).toContain('10 poze = 110 💎');
-    expect(aiTopicAnswer('calendar', false)).toContain('7 zile la rând = 110 💎');
+    expect(aiTopicAnswer('flame', false)).toContain('7 zile la rând = 110 💎');
+    expect(aiTopicAnswer('calendar', false)).toContain('50 de monede');
     expect(aiTopicAnswer('wallet', false)).toContain('500, 1000, 1500, 2000, 2500 sau 6000 💎');
   });
 

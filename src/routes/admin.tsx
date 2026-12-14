@@ -56,6 +56,7 @@ import { FeedbackAdmin } from '@/components/exg/FeedbackAdmin';
 import { EntrySpinAdmin } from '@/components/exg/EntrySpinAdmin';
 import { TicketCubeAdmin } from '@/components/exg/TicketCubeAdmin';
 import { ReactionTrainingAdmin } from '@/components/exg/ReactionTraining';
+import { MissionsAdmin } from '@/components/exg/Missions';
 
 export const Route = createFileRoute("/admin")({
   staticData: { sitemap: false },
@@ -101,6 +102,7 @@ function Admin() {
           <EntrySpinAdmin />
           <TicketCubeAdmin />
           <ReactionTrainingAdmin />
+          <MissionsAdmin />
           <FeedbackAdmin />
           <nav className="mb-4 flex gap-2 overflow-x-auto pb-1">
             {TABS.map((k) => (

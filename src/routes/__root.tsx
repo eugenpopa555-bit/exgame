@@ -40,6 +40,7 @@ import { FeedbackGate, ReviewPrompt } from '../components/exg/Feedback';
 import { EntrySpinGate } from '../components/exg/EntrySpin';
 import { TicketCubeGate } from '../components/exg/TicketCube';
 import { ReactionTrainingGate } from '../components/exg/ReactionTraining';
+import { MissionsIntroGate } from '../components/exg/Missions';
 
 function NotFoundComponent() {
   return (
@@ -191,6 +192,7 @@ function RootComponent() {
           <UploadProgressBanner />
           <AiExplainHost />
           <AiVoiceHost />
+          <MissionsIntroGate />
           <ReactionTrainingGate />
           <TicketCubeGate />
           <EntrySpinGate />

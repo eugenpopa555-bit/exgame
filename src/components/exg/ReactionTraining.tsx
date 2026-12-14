@@ -10,7 +10,7 @@ import { useI18n } from '@/lib/i18n';
 import { isGamePath } from '@/lib/feedback';
 import { menuSoundsEnabled, reactSounds } from '@/lib/menu-sounds';
 import { useEntryPass } from '@/lib/entry-gifts';
-import { requestReactionPreview, useGatesSettled, useReactionPreview } from '@/lib/entry-flow';
+import { requestMissionsIntro, requestReactionPreview, useGateReport, useGatesSettled, useReactionPreview } from '@/lib/entry-flow';
 import { REACTION_COIN_MS, REACTION_ROUNDS, asReactionStatus, averageReaction, reactionSeconds, reactionVerdict, type ReactionStatus } from '@/lib/reaction-training';
 import { bankPileCount } from '@/lib/coin-bank';
 import { coinBankKey, useCoinBalance } from '@/lib/use-coin-bank';
@@ -60,10 +60,14 @@ export function ReactionTrainingGate() {
 
   const begin = (kind: 'daily' | 'preview') => { times.current = []; shown.current = null; setRound(0); setCoin(null); setPop(null); setScore(null); setBanked(null); setLanded(0); setPhase('intro'); setRun(kind); };
   const close = () => { voice.current?.pause(); voice.current = null; setRun(null); setCoin(null); setScore(null); };
+  // An administrator's one-off training is followed by the missions intro, as it is for players.
+  const leave = () => { const daily = run === 'daily'; close(); if (daily) requestMissionsIntro(); };
   useEffect(() => { close(); }, [userId]);
   useEffect(() => () => { voice.current?.pause(); }, []);
 
   const waiting = active && !!status.data && !status.data.done;
+  // The missions intro waits for the training exactly as the training waits for the reel and the cube.
+  useGateReport('training', !userId ? 'idle' : pass.loading || (active && status.isPending) || !settled ? 'loading' : run === 'daily' || (waiting && !inGame) ? 'open' : 'idle');
   useEffect(() => { if (!run && waiting && settled && !inGame) begin('daily'); }, [run, waiting, settled, inGame]);
   useEffect(() => {
     if (previewTick === seenPreview.current) return;
@@ -188,7 +192,7 @@ export function ReactionTrainingGate() {
           <div><dt>{L('Monede prinse', 'Поймано монет')}</dt><dd>{score.hits} / {REACTION_ROUNDS}</dd></div>
         </dl>
         {score.hits > 0 && <p className="rt-banked"><img src={coinArt.url} alt="" width={64} height={64} draggable={false} />+{score.hits} {L('în bancă', 'в банке')}</p>}
-        <button type="button" className="rt-button" onClick={close}>{L('CONTINUĂ', 'ДАЛЕЕ')}</button>
+        <button type="button" className="rt-button" onClick={leave}>{L('CONTINUĂ', 'ДАЛЕЕ')}</button>
       </div>}
     </div>
   </div>, document.body);

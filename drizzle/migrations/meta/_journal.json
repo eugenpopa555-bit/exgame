@@ -1233,6 +1233,13 @@
       "when": 1797229234445,
       "tag": "0175_coin_bank_and_draughts_stakes",
       "breakpoints": true
+    },
+    {
+      "idx": 176,
+      "version": "7",
+      "when": 1797255074270,
+      "tag": "0176_daily_missions",
+      "breakpoints": true
     }
   ]
 }
