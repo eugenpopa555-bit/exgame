@@ -3197,6 +3197,34 @@ export type Database = {
         }
         Relationships: []
       }
+      reaction_trainings: {
+        Row: {
+          avg_ms: number
+          created_at: string
+          day: string
+          hits: number
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          avg_ms: number
+          created_at?: string
+          day: string
+          hits: number
+          id?: string
+          user_id: string
+        }
+        Update: {
+          avg_ms?: number
+          created_at?: string
+          day?: string
+          hits?: number
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       rounds: {
         Row: {
           created_at: string
@@ -5121,6 +5149,14 @@ export type Database = {
       rate_limit_take: {
         Args: { _key: string; _limit: number; _seconds: number }
         Returns: boolean
+      }
+      reaction_training_finish: {
+        Args: { _avg_ms: number; _hits: number }
+        Returns: Json
+      }
+      reaction_training_status: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
       read_device_login_hint: { Args: { _device_key: string }; Returns: string }
       reconcile_game_memberships: {

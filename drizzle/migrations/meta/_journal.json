@@ -1212,6 +1212,13 @@
       "when": 1797217901785,
       "tag": "0172_ticket_exchange_wallet_totals",
       "breakpoints": true
+    },
+    {
+      "idx": 173,
+      "version": "7",
+      "when": 1797220294078,
+      "tag": "0173_reaction_training",
+      "breakpoints": true
     }
   ]
 }

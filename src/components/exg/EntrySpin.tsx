@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
+import { useGateReport } from '@/lib/entry-flow';
 import { isGamePath } from '@/lib/feedback';
 import { equipAvatar } from '@/lib/avatar-selection';
 import { entryStage, reelStrip, placeReelOutcome, type EntryOutcome, type EntryResult, type EntryStatus } from '@/lib/entry-spin';
@@ -60,13 +61,15 @@ const SHARDS = Array.from({ length: 12 }, (_, i) => {
 
 /** Once per day a signed-in player spins the entry reel before using the app; the database decides and pays every outcome. */
 export function EntrySpinGate() {
-  const { userId, refresh } = useAuth();
+  const { userId, refresh, profile, isAdmin } = useAuth();
+  // The owner asked that administrators never get the entry screens.
+  const active = !!userId && !!profile && !isAdmin;
   const { lang } = useI18n();
   const L = (ro: string, ru: string) => (lang === 'ru' ? ru : ro);
   const client = useQueryClient();
   const inGame = useRouterState({ select: (state) => isGamePath(state.location.pathname) });
   const status = useQuery({
-    queryKey: ['entry-spin', userId], enabled: !!userId, staleTime: 30 * 60_000, retry: false, refetchOnWindowFocus: true,
+    queryKey: ['entry-spin', userId], enabled: active, staleTime: 30 * 60_000, retry: false, refetchOnWindowFocus: true,
     queryFn: async (): Promise<EntryStatus | null> => { const { data, error } = await supabase.rpc('entry_spin_status'); return error ? null : asStatus(data); },
   });
   const [round, setRound] = useState<'free' | 'paid' | null>(null);
@@ -81,7 +84,8 @@ export function EntrySpinGate() {
   useEffect(() => () => { timers.current.forEach((id) => window.clearTimeout(id)); }, []);
   useEffect(() => { setRound(null); setPhase('idle'); setResult(null); failures.current = 0; }, [userId]);
 
-  const stage = entryStage(status.data);
+  const stage = active ? entryStage(status.data) : null;
+  useGateReport('spin', !userId || isAdmin ? 'idle' : !profile || status.isPending ? 'loading' : round || (stage && !inGame) ? 'open' : 'idle');
   // A round in progress is never interrupted by a refreshed status; a new one opens only outside a running game.
   useEffect(() => {
     if (round || !stage || inGame) return;

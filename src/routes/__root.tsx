@@ -39,6 +39,7 @@ import { PrizeWallet } from '../components/exg/PrizeWallet';
 import { FeedbackGate, ReviewPrompt } from '../components/exg/Feedback';
 import { EntrySpinGate } from '../components/exg/EntrySpin';
 import { TicketCubeGate } from '../components/exg/TicketCube';
+import { ReactionTrainingGate } from '../components/exg/ReactionTraining';
 
 function NotFoundComponent() {
   return (
@@ -190,6 +191,7 @@ function RootComponent() {
           <UploadProgressBanner />
           <AiExplainHost />
           <AiVoiceHost />
+          <ReactionTrainingGate />
           <TicketCubeGate />
           <EntrySpinGate />
           <FeedbackGate />

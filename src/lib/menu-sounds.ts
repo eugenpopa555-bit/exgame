@@ -108,3 +108,15 @@ export const cubeSounds = {
   exchange() { [1319, 1568, 2093, 2637].forEach((f, i) => { tone(f, f * 1.01, 0.2, 'sine', 0.4, i * 0.07); tone(f * 2, f * 2, 0.1, 'triangle', 0.14, i * 0.07 + 0.01); }); sweep(2400, 6400, 0.4, 0.4, 0.1); },
   tap() { tone(820, 1240, 0.07, 'triangle', 0.4); },
 };
+
+/** Original sounds of the daily reaction training; same on/off switch as the menu. */
+export const reactSounds = {
+  /** The screen goes dark. */
+  dark() { sweep(1800, 180, 0.6, 0.7); tone(110, 46, 0.6, 'sine', 0.5); },
+  title() { tone(98, 49, 0.7, 'sine', 0.8); sweep(300, 5200, 0.5, 0.6); tone(392, 392, 0.35, 'triangle', 0.3, 0.1); tone(587, 587, 0.45, 'triangle', 0.3, 0.22); },
+  appear() { tone(1500, 2200, 0.05, 'sine', 0.22); },
+  /** A caught coin rings higher the faster it was caught. */
+  grab(ms: number) { const pitch = 1175 + Math.max(0, 700 - ms); tone(pitch, pitch * 1.5, 0.12, 'triangle', 0.5); tone(pitch * 2, pitch * 2.02, 0.16, 'sine', 0.22, 0.03); },
+  miss() { tone(240, 120, 0.22, 'sawtooth', 0.22); },
+  result(good: boolean) { (good ? [784, 988, 1175, 1568] : [523, 494, 440]).forEach((f, i) => tone(f, f, 0.26, 'triangle', 0.34, i * 0.1)); },
+};

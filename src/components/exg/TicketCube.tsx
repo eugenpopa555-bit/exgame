@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
+import { useGateReport } from '@/lib/entry-flow';
 import { isGamePath } from '@/lib/feedback';
 import { cubeSounds } from '@/lib/menu-sounds';
 import { asCubeResult, asCubeStatus, type CubeResult, type CubeStatus } from '@/lib/ticket-cube';
@@ -100,12 +101,14 @@ export function CrystalTicket({ className = '', style }: { className?: string; s
 
 /** Once per day, after the entry reel, a signed-in player opens the cube: the database gives 1 to 5 tickets. */
 export function TicketCubeGate() {
-  const { userId } = useAuth();
+  const { userId, profile, isAdmin } = useAuth();
+  // The owner asked that administrators never get the entry screens.
+  const active = !!userId && !!profile && !isAdmin;
   const { lang } = useI18n();
   const L = (ro: string, ru: string) => (lang === 'ru' ? ru : ro);
   const client = useQueryClient();
   const inGame = useRouterState({ select: (state) => isGamePath(state.location.pathname) });
-  const status = useQuery({ queryKey: ticketCubeKey(userId), enabled: !!userId, staleTime: 30 * 60_000, retry: false, refetchOnWindowFocus: true, queryFn: readTicketCube });
+  const status = useQuery({ queryKey: ticketCubeKey(userId), enabled: active, staleTime: 30 * 60_000, retry: false, refetchOnWindowFocus: true, queryFn: readTicketCube });
   const [open, setOpen] = useState(false);
   const [phase, setPhase] = useState<'idle' | 'shatter' | 'tickets'>('idle');
   const [result, setResult] = useState<CubeResult | null>(null);
@@ -119,7 +122,8 @@ export function TicketCubeGate() {
   const reset = () => { setPhase('idle'); setResult(null); setImpacts([]); hits.current = 0; };
   useEffect(() => { setOpen(false); reset(); failures.current = 0; }, [userId]);
 
-  const waiting = !!status.data?.enabled && !status.data.done;
+  const waiting = active && !!status.data?.enabled && !status.data.done;
+  useGateReport('cube', !userId || isAdmin ? 'idle' : !profile || status.isPending ? 'loading' : open || (waiting && !inGame) ? 'open' : 'idle');
   // An opening in progress is never interrupted by a refreshed status; a new one starts only outside a running game.
   useEffect(() => { if (!open && waiting && !inGame) { setOpen(true); reset(); } }, [open, waiting, inGame]);
 
