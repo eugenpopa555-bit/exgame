@@ -1486,6 +1486,19 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 .radial-guide-card { position: relative; max-width: 20rem; padding: 18px; border-radius: 18px; text-align: center; border: 1px solid color-mix(in oklab, var(--radial-blue) 55%, transparent); background: color-mix(in oklab, var(--background) 92%, transparent); box-shadow: 0 0 24px color-mix(in oklab, var(--radial-violet) 45%, transparent); }
 .radial-guide-card h2 { font-size: 1.05rem; color: var(--radial-white); text-shadow: 0 0 12px var(--radial-violet); }
 .radial-guide-card p { margin: .6rem 0 1rem; font-size: .875rem; color: var(--muted-foreground); }
+.radial-hold { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 16px calc(env(safe-area-inset-bottom) + 20px); pointer-events: none; animation: radial-fade .3s ease both; }
+.radial-hold .radial-guide-card { pointer-events: auto; }
+.radial-hold .radial-guide-card p { margin-bottom: 0; }
+.radial-hold .radial-guide-card.is-nudge { animation: radial-hold-nudge .4s ease both; }
+.radial-stage.is-hold-guide .radial-item:not(.is-center) { opacity: .28 !important; }
+.radial-stage.is-hold-guide .radial-item.is-center { border-radius: 50%; animation: radial-hold-ring 1.3s ease-out infinite; }
+.radial-hold-finger { display: none; position: absolute; left: -30px; top: 34px; z-index: 5; width: 40px; height: 40px; color: var(--radial-white); pointer-events: none; filter: drop-shadow(0 0 8px var(--radial-blue)); animation: radial-hold-press 1.3s ease-in-out infinite; }
+.radial-hold-finger svg { width: 100%; height: 100%; transform: rotate(60deg); }
+.radial-item.is-center .radial-hold-finger { display: block; }
+@keyframes radial-hold-ring { 0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--radial-blue) 85%, transparent), 0 0 0 0 color-mix(in oklab, var(--radial-violet) 60%, transparent); } 70% { box-shadow: 0 0 0 14px transparent, 0 0 0 26px transparent; } 100% { box-shadow: 0 0 0 14px transparent, 0 0 0 26px transparent; } }
+@keyframes radial-hold-press { 0%, 100% { transform: translate(-8px, 8px) scale(1); opacity: .7; } 35%, 75% { transform: translate(0, 0) scale(.9); opacity: 1; } }
+@keyframes radial-hold-nudge { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-7px); } 60% { transform: translateX(6px); } }
+@media (prefers-reduced-motion: reduce) { .radial-stage.is-hold-guide .radial-item.is-center, .radial-hold-finger, .radial-hold .radial-guide-card.is-nudge { animation: none; } .radial-stage.is-hold-guide .radial-item.is-center { box-shadow: 0 0 0 4px var(--radial-blue); } }
 @keyframes radial-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes radial-sweep { from { opacity: 0; transform: scaleX(.2); } to { opacity: 1; transform: scaleX(1); } }
 @keyframes radial-label { from { opacity: 0; transform: translate(14px, -50%); } to { opacity: 1; transform: translate(0, -50%); } }
@@ -1739,10 +1752,12 @@ html[data-keyboard] .app-nav { display: none; }
   --soft-shadow: 0 6px 22px oklch(0.2 0.03 285 / 10%);
   --soft-action: oklch(0.72 0.15 245);
   --soft-action-foreground: oklch(1 0 0);
-  --nav-glass-light: oklch(0.985 0.004 260);
-  --nav-glass-mid: oklch(0.8 0.008 260);
-  --nav-glass-edge: oklch(0.66 0.012 260);
-  --nav-glass-shadow: oklch(0.35 0.015 260 / 0.2);
+  --nav-glass-fill: linear-gradient(180deg, oklch(1 0 0 / 0.95), oklch(0.97 0.002 260 / 0.88));
+  --nav-glass-line: oklch(0.8 0.004 260 / 0.75);
+  --nav-glass-shadow: inset 0 1.5px 0 oklch(1 0 0), inset 0 0 0 1px oklch(1 0 0 / 0.65), inset 0 -8px 12px -9px oklch(0.4 0.01 260 / 0.28), inset 0 9px 12px -11px oklch(0.4 0.01 260 / 0.16), 0 10px 26px oklch(0.2 0.03 285 / 0.13), 0 1px 2px oklch(0.2 0.03 285 / 0.1);
+  --nav-glass-active: linear-gradient(180deg, oklch(0.9 0.002 260 / 0.85), oklch(0.94 0.002 260 / 0.7));
+  --nav-glass-active-shadow: inset 0 1px 2px oklch(0.4 0.01 260 / 0.14), inset 0 -1px 0 oklch(1 0 0 / 0.9);
+  --nav-ink: oklch(0.16 0.005 285);
 }
 /* Long lists of player or clan profiles sit on a darker rounded panel, so the white page does not glare around them. */
 .soft-dim { color: var(--foreground); padding: 12px; border-radius: 28px; background: var(--background); box-shadow: var(--soft-shadow); }
@@ -1758,16 +1773,14 @@ html[data-keyboard] .app-nav { display: none; }
   --secondary: oklch(0.55 0.17 250);
   color: var(--foreground);
 }
-.soft-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; padding: 6px; border-radius: 999px; background: var(--soft-surface); border: 1px solid var(--soft-line); box-shadow: var(--soft-shadow); backdrop-filter: blur(20px) saturate(150%); }
-.soft-tab { position: relative; display: grid; place-items: center; height: 48px; border-radius: 999px; color: var(--muted-foreground); transition: background-color .25s ease, color .25s ease, transform .15s ease; -webkit-tap-highlight-color: transparent; }
-.soft-tab[aria-current="page"] { background: var(--soft-raise); color: var(--foreground); }
+.soft-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; padding: 6px; border-radius: 999px; background: var(--nav-glass-fill); border: 1px solid var(--nav-glass-line); box-shadow: var(--nav-glass-shadow); backdrop-filter: blur(22px) saturate(160%); }
+.soft-tab { position: relative; display: grid; place-items: center; height: 50px; border-radius: 999px; color: var(--nav-ink); transition: background .25s ease, transform .15s ease; -webkit-tap-highlight-color: transparent; }
+.soft-tab[aria-current="page"] { background: var(--nav-glass-active); box-shadow: var(--nav-glass-active-shadow); }
 .soft-tab:active { transform: scale(.94); }
-.nav-glass-symbol { width: 30px; height: 30px; overflow: visible; filter: drop-shadow(0 1px 1px var(--nav-glass-shadow)); }
-.nav-silver-light { stop-color: var(--nav-glass-light); }
-.nav-silver-mid { stop-color: var(--nav-glass-mid); }
-.nav-silver-edge { stop-color: var(--nav-glass-edge); }
-.nav-profile-glass { display: grid; place-items: center; width: 34px; height: 34px; padding: 2px; border-radius: 50%; background: linear-gradient(135deg, var(--nav-glass-light), var(--nav-glass-edge) 35%, var(--nav-glass-light) 55%, var(--nav-glass-mid)); box-shadow: 0 1px 2px var(--nav-glass-shadow); }
-.nav-profile-glass .nav-profile-photo { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; overflow: hidden; }
+.nav-symbol { width: 28px; height: 28px; overflow: visible; }
+.nav-profile-glass { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; box-shadow: 0 0 0 1px var(--nav-glass-line), 0 1px 2px oklch(0.2 0.03 285 / 0.18); }
+.nav-profile-glass .nav-profile-photo { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; overflow: hidden; }
+.soft-tab[aria-current="page"] .nav-profile-glass { box-shadow: 0 0 0 1.5px var(--nav-ink); }
 .soft-header { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; background: color-mix(in oklch, var(--background) 82%, transparent); backdrop-filter: blur(14px); }
 .soft-search { display: flex; min-width: 0; flex: 1; align-items: center; gap: 8px; height: 42px; padding: 0 14px; border-radius: 999px; background: var(--soft-surface); border: 1px solid var(--soft-line); box-shadow: var(--soft-shadow); color: var(--muted-foreground); font-size: 13px; transition: transform .15s ease, color .2s ease; }
 .soft-search:active, .soft-icon:active, .soft-pill:active, .soft-send:active, .soft-scan:active { transform: scale(.95); }

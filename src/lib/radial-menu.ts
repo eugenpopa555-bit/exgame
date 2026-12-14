@@ -2,6 +2,8 @@
 export const RADIAL_IDS = ['shop', 'gaming', 'sensi', 'calendar', 'posts', 'wallet', 'tickets', 'bank', 'music', 'ai'] as const;
 export type RadialId = (typeof RADIAL_IDS)[number];
 export const RADIAL_GUIDE_KEY = 'exg-guide:home-radial-menu';
+/** Second step: the player learns to hold a finger on a button so EX AI explains it. */
+export const RADIAL_HOLD_GUIDE_KEY = 'exg-guide:home-radial-hold';
 export const AUTO_ROTATE_MS = 3000;
 export const IDLE_RESUME_MS = 5000;
 export const TAP_SLOP_PX = 9;

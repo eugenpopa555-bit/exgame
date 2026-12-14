@@ -61,4 +61,4 @@
 - All chat composers share a visual-viewport-aware input; offline chat alerts reserve service-only Telegram/Firebase deliveries and recheck account presence and conversation access without inbox rows, preventing duplicate foreground alerts and leaked messages.
 
 - Prize-game difficulty is versioned per server-issued attempt through `game-rules-version.server.ts`; simulations consume that version in browser and replay, never from finish input. Why: preserve older valid wins and forbid client-selected easier rules.
-- Bottom navigation uses static silver bevel symbols, the unchanged glass-plane asset and caller's equipped photo via StoredAvatar (not clan logo); preserve Links and unread badges. Why: consistent finish and current private-safe avatar without animation cost.
+- Bottom navigation is a glass pill with plain dark line symbols and the caller's equipped photo via StoredAvatar (not clan logo); preserve Links and unread badges. Why: owner's reference look and a current private-safe avatar.

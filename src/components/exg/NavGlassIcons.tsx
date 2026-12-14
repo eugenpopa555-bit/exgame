@@ -1,33 +1,19 @@
-import { useId, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
-/** Static silver bevels match the supplied plane without animated filters. */
-function GlassSymbol({ children, solid = false }: { children: ReactNode; solid?: boolean }) {
-  const id = useId().replace(/:/g, '');
-  return <svg viewBox="0 0 40 40" className="nav-glass-symbol" aria-hidden="true">
-    <defs>
-      <linearGradient id={`${id}-silver`} x1="0" y1="0" x2="0.7" y2="1">
-        <stop offset="0" className="nav-silver-light" />
-        <stop offset=".27" className="nav-silver-mid" />
-        <stop offset=".46" className="nav-silver-light" />
-        <stop offset=".68" className="nav-silver-edge" />
-        <stop offset=".88" className="nav-silver-light" />
-        <stop offset="1" className="nav-silver-mid" />
-      </linearGradient>
-    </defs>
-    <g fill={solid ? `url(#${id}-silver)` : 'none'} stroke="var(--nav-glass-edge)" strokeWidth={solid ? 1 : 3.9} strokeLinecap="round" strokeLinejoin="round">{children}</g>
-    <g fill={solid ? `url(#${id}-silver)` : 'none'} stroke={`url(#${id}-silver)`} strokeWidth={solid ? .3 : 2.5} strokeLinecap="round" strokeLinejoin="round">{children}</g>
-  </svg>;
+/** Plain black symbols on the glass bar; the active tab is shown by the pill behind, not by colour. */
+function NavSymbol({ children, solid = false }: { children: ReactNode; solid?: boolean }) {
+  return <svg viewBox="0 0 24 24" className="nav-symbol" aria-hidden="true" fill={solid ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={solid ? 1.6 : 2.1} strokeLinecap="round" strokeLinejoin="round">{children}</svg>;
 }
 
 export function HomeGlassIcon() {
-  return <GlassSymbol solid><path d="M5 10h13l-1.2 4H9.4l-1 4h7l-1 4h-7l-1 4h7.6l-1 4H1l5-20Zm15 0h5l2.2 6 4.5-6H37l-8 10 4 10h-5l-2.5-6.4-4.8 6.4h-5.2L24 19.6Z" /></GlassSymbol>;
+  return <NavSymbol solid><path d="M4 10.7 12 4l8 6.7v7.8a1.5 1.5 0 0 1-1.5 1.5h-3.7v-4.6a1.4 1.4 0 0 0-1.4-1.4h-2.8a1.4 1.4 0 0 0-1.4 1.4V20H5.5A1.5 1.5 0 0 1 4 18.5Z" /></NavSymbol>;
 }
 export function TrophyGlassIcon() {
-  return <GlassSymbol><path d="M12 7h16v10c0 6-3.6 9-8 9s-8-3-8-9V7ZM12 10H6v5c0 5 3 7 7 7m15-12h6v5c0 5-3 7-7 7M20 26v7m-6 1h12" /></GlassSymbol>;
+  return <NavSymbol><path d="M7.5 4h9v6a4.5 4.5 0 0 1-9 0V4ZM7.5 6H4v1.8c0 2.3 1.6 3.7 3.8 3.7M16.5 6H20v1.8c0 2.3-1.6 3.7-3.8 3.7M12 14.5V19m-3.5 1h7" /></NavSymbol>;
+}
+export function MessagesGlassIcon() {
+  return <NavSymbol><path d="M20.5 4 3.5 4.6l5.2 5.2 2 9.2L20.5 4Zm-11.8 5.8L20.5 4" /></NavSymbol>;
 }
 export function ClansGlassIcon() {
-  return <GlassSymbol><path d="m14 7-1-5 7 4 7-4-1 5H14ZM13 35v-3c0-5 3-8 7-8s7 3 7 8v3M4 33v-3c0-4 2-6 5-6m27 9v-3c0-4-2-6-5-6" /><circle cx="20" cy="16" r="5" /><circle cx="8" cy="17" r="3" /><circle cx="32" cy="17" r="3" /></GlassSymbol>;
-}
-export function ProfileGlassIcon() {
-  return <GlassSymbol><circle cx="20" cy="20" r="16" /><path d="M15 30V12h13m-13 7h10" /></GlassSymbol>;
+  return <NavSymbol><path d="m9 6.2-.6-3 3.6 2.2 3.6-2.2-.6 3H9ZM7.5 20.5v-1.6c0-2.8 1.9-4.6 4.5-4.6s4.5 1.8 4.5 4.6v1.6M2.5 19.5v-1.2c0-2.1 1.2-3.4 3-3.4m16 4.6v-1.2c0-2.1-1.2-3.4-3-3.4" /><circle cx="12" cy="10.3" r="2.7" /><circle cx="5.3" cy="11.3" r="1.8" /><circle cx="18.7" cy="11.3" r="1.8" /></NavSymbol>;
 }

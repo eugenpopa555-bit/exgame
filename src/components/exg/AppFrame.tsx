@@ -9,9 +9,8 @@ import { useAuth } from "@/lib/auth";
 import { useUnread } from "@/lib/unread";
 import { useLiveSiteData } from "@/lib/live";
 import { GearIcon } from "./icons";
-import { HomeGlassIcon, TrophyGlassIcon, ClansGlassIcon } from './NavGlassIcons';
+import { HomeGlassIcon, TrophyGlassIcon, MessagesGlassIcon, ClansGlassIcon } from './NavGlassIcons';
 import { StoredAvatar } from './Img';
-import messagesGlassPlane from '@/assets/messages-glass-plane.png.asset.json';
 import { GlobalSearch } from "./GlobalSearch";
 import brandWordmark from "@/assets/brand-winter-wordmark.png";
 import { useNotifications } from "@/lib/notifications";
@@ -56,10 +55,6 @@ export function LangSwitch({ plain = false }: { plain?: boolean }) {
       ))}
     </div>
   );
-}
-
-function MessagesGlassIcon() {
-  return <img src={messagesGlassPlane.url} alt="" width={768} height={768} className="h-11 w-11 object-contain" draggable={false} />;
 }
 
 function ProfilePhotoIcon() {

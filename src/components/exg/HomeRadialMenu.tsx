@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from '@tanstack/react-router';
-import { ChevronDown, ChevronUp, Hand, Music2, Wallet, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Hand, Music2, Pointer, Wallet, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { useAuth } from '@/lib/auth';
@@ -10,7 +10,7 @@ import { useWheelWinners } from '@/hooks/use-wheel-winners';
 import { guideDone, markGuideDone } from '@/lib/guide-seen';
 import { menuSounds, menuSoundsEnabled, setMenuSounds, suspendMenuSounds, MENU_SOUNDS_EVENT } from '@/lib/menu-sounds';
 import { PRIZE_WALLET_OPEN, type WalletOpenRequest } from '@/lib/prize-rewards';
-import { AUTO_ROTATE_MS, IDLE_RESUME_MS, RADIAL_GUIDE_KEY, RADIAL_IDS, LAUNCHER_SPOT_DEFAULT, arcGeometry, centerIndex, isTap, launcherPixels, launcherSpot, parseLauncherSpot, releaseTarget, slotLook, slotOffset, type LauncherSpot, type RadialId } from '@/lib/radial-menu';
+import { AUTO_ROTATE_MS, IDLE_RESUME_MS, RADIAL_GUIDE_KEY, RADIAL_HOLD_GUIDE_KEY, RADIAL_IDS, LAUNCHER_SPOT_DEFAULT, arcGeometry, centerIndex, isTap, launcherPixels, launcherSpot, parseLauncherSpot, releaseTarget, slotLook, slotOffset, type LauncherSpot, type RadialId } from '@/lib/radial-menu';
 import launcher from '@/assets/menu-launcher.webp.asset.json';
 import shopIcon from '@/assets/menu-shop-neon.png.asset.json';
 import gamingIcon from '@/assets/menu-gaming-neon.png.asset.json';
@@ -63,6 +63,9 @@ export function HomeRadialMenu() {
   const [open, setOpen] = useState(false);
   const [closing, setClosing] = useState(false);
   const [guide, setGuide] = useState(false);
+  // Taught after the swipe guide: the lit button must be held until EX AI opens.
+  const [holdGuide, setHoldGuide] = useState(false);
+  const [nudge, setNudge] = useState(0);
   const [center, setCenter] = useState(0);
   const [hint, setHint] = useState(0);
 
@@ -105,6 +108,8 @@ export function HomeRadialMenu() {
   }, [spotKey]);
   const guideRef = useRef(false);
   guideRef.current = guide;
+  const holdGuideRef = useRef(false);
+  holdGuideRef.current = holdGuide;
 
   const draw = useCallback(() => {
     const el = stage.current; if (!el) return;
@@ -160,7 +165,7 @@ export function HomeRadialMenu() {
   const close = useCallback((silent = false) => {
     if (!silent) menuSounds.close();
     setClosing(true);
-    window.setTimeout(() => { setOpen(false); setClosing(false); setGuide(false); suspendMenuSounds(); }, 220);
+    window.setTimeout(() => { setOpen(false); setClosing(false); setGuide(false); setHoldGuide(false); suspendMenuSounds(); }, 220);
   }, []);
 
   const act = useCallback((id: RadialId) => {
@@ -193,6 +198,7 @@ export function HomeRadialMenu() {
     let flip = 1;
     const auto = window.setInterval(() => {
       if (document.hidden || drag.current || tween.current) return;
+      if (holdGuideRef.current) return;
       if (guideRef.current) { flip = -flip; glide(Math.round(pos.current) + flip, 900); return; }
       if (performance.now() - lastTouch.current < IDLE_RESUME_MS) return;
       glide(Math.round(pos.current) + 1, 750);
@@ -238,7 +244,10 @@ export function HomeRadialMenu() {
   if (!userId) return null;
 
   const openMenu = () => {
-    setGuide(!guideDone(RADIAL_GUIDE_KEY));
+    const first = !guideDone(RADIAL_GUIDE_KEY);
+    setGuide(first);
+    setHoldGuide(!first && !guideDone(RADIAL_HOLD_GUIDE_KEY));
+    setNudge(0);
     setOpen(true);
     menuSounds.open();
   };
@@ -256,6 +265,7 @@ export function HomeRadialMenu() {
       holdTimer.current = null;
       const d = drag.current; if (!d || d.moved || d.item !== item) return;
       d.held = true;
+      if (holdGuideRef.current) markGuideDone(RADIAL_HOLD_GUIDE_KEY);
       try { navigator.vibrate?.(18); } catch { /* Vibration is optional. */ }
       close(true);
       askExAi(item);
@@ -267,6 +277,7 @@ export function HomeRadialMenu() {
     if (!d.moved && isTap(e.clientX - d.x, e.clientY - d.y)) return;
     stopHold();
     d.moved = true; manual.current = true;
+    if (holdGuideRef.current) return;
     const slot = el.clientHeight * 0.29, now = performance.now();
     const next = d.pos - (e.clientY - d.y) / slot;
     const dt = Math.max(8, now - d.lastT);
@@ -278,6 +289,7 @@ export function HomeRadialMenu() {
     stopHold();
     const d = drag.current; drag.current = null; if (!d || d.held) return;
     lastTouch.current = performance.now();
+    if (holdGuideRef.current) { if (!d.item && !d.moved && e.type === 'pointerup') close(); else setNudge((v) => v + 1); return; }
     if (!d.moved) { if (d.item) act(d.item); else if (e.type === 'pointerup') close(); return; }
     const stale = performance.now() - d.lastT > 90;
     const to = releaseTarget(pos.current, stale ? 0 : speed.current);
@@ -321,7 +333,7 @@ export function HomeRadialMenu() {
       </button>
     </div>}
     {open && createPortal(<div className={`radial-overlay ${closing ? 'is-closing' : ''}`} role="dialog" aria-modal="true" aria-label={ru ? 'Меню функций' : 'Meniul funcțiilor'}>
-      <div ref={stage} className="radial-stage" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+      <div ref={stage} className={`radial-stage ${holdGuide ? 'is-hold-guide' : ''}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
         <svg className="radial-arc" aria-hidden="true">
           <defs>
             <linearGradient id="radial-line" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--radial-blue)" /><stop offset=".5" stopColor="var(--radial-violet)" /><stop offset="1" stopColor="var(--radial-blue)" /></linearGradient>
@@ -342,8 +354,9 @@ export function HomeRadialMenu() {
           {TRAIN_CARS.map((i) => <text key={i} className="radial-arc-text" dy="0.36em"><textPath ref={(node) => { cars.current[i] = node; }} href="#radial-rail" startOffset="-999">EX GAME</textPath></text>)}
         </svg>
         {RADIAL_IDS.map((id, i) => <button key={id} type="button" data-radial={id} ref={(node) => { items.current[i] = node; }} className={`radial-item radial-shine ${id === 'posts' ? 'radial-shine-round' : id === 'ai' ? 'radial-shine-wide' : ART[id] ? '' : 'radial-shine-tile'}`} style={shineStyle(id, i)} aria-label={names[i]}
-          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(id); } }}>
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (holdGuide) { markGuideDone(RADIAL_HOLD_GUIDE_KEY); close(true); askExAi(id); } else act(id); } }}>
           <ItemArt id={id} />
+          {holdGuide && <span className="radial-hold-finger" aria-hidden="true"><Pointer /></span>}
           {id === 'gaming' && unseen > 0 && <span className="radial-dot" />}
         </button>)}
         <p key={center} className="radial-label" aria-live="polite">{names[center]}</p>
@@ -353,7 +366,13 @@ export function HomeRadialMenu() {
           <div className="radial-guide-card">
             <h2>{ru ? 'Открой все функции!' : 'Descoperă toate funcțiile!'}</h2>
             <p>{ru ? 'Проведи вверх или вниз, чтобы вращать меню. Нажми на нужный значок, чтобы открыть функцию.' : 'Glisează în sus sau în jos pentru a roti meniul. Apasă pe iconița dorită pentru a deschide funcția.'}</p>
-            <Button className="w-full" onClick={() => { markGuideDone(RADIAL_GUIDE_KEY); setGuide(false); lastTouch.current = performance.now(); }}>{ru ? 'Понятно' : 'Am înțeles'}</Button>
+            <Button className="w-full" onClick={() => { markGuideDone(RADIAL_GUIDE_KEY); setGuide(false); setHoldGuide(!guideDone(RADIAL_HOLD_GUIDE_KEY)); lastTouch.current = performance.now(); }}>{ru ? 'Понятно' : 'Am înțeles'}</Button>
+          </div>
+        </div>}
+        {holdGuide && <div className="radial-hold">
+          <div key={nudge} className={`radial-guide-card ${nudge > 0 ? 'is-nudge' : ''}`} role="status">
+            <h2>{ru ? 'Удерживай палец' : 'Ține apăsat'}</h2>
+            <p>{ru ? 'Удерживай палец на подсвеченном значке — EX AI объяснит, что это такое.' : 'Ține degetul apăsat pe iconița luminată, iar EX AI îți explică ce înseamnă.'}</p>
           </div>
         </div>}
       </div>
