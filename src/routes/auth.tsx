@@ -9,6 +9,7 @@ import { lookupForSignup, registerPlayer } from "@/lib/exg.functions";
 import { forgetUid, restoreSavedUid, signInFromDevice, signInWithId } from "@/lib/device-account";
 import { PageHeader } from "@/components/exg/AppFrame";
 import { ForgotPassword } from "@/components/exg/ForgotPassword";
+import { TempPasswordOffer } from "@/components/exg/TempPasswordOffer";
 import { btn, field } from "@/components/exg/ui";
 import { Button } from "@/components/ui/button";
 import { defaultAvatarUrl, type AvatarChoice } from "@/lib/default-avatars";
@@ -145,6 +146,13 @@ function AuthPage() {
   return (
     <div className="auth-layout flex min-h-dvh flex-col">
       <PageHeader />
+      {tab === "login" && !userId && (
+        <TempPasswordOffer uid={uid} onUse={(password) => {
+          setPw(password);
+          setBusy(true);
+          void signInWithId(uid, password).then((ok) => { setBusy(false); if (!ok) toast.error(t("wrongLogin")); });
+        }} />
+      )}
       <main className="winter-auth flex flex-1 flex-col justify-center px-4 py-8">
         <div className="auth-window dl-intro-wrap">
           <div className="dl-intro">

@@ -712,3 +712,7 @@
 - [x] Dec 12: separate computer (BlueStacks) Android project 2.4-pc: upright phone window, wide only for sideways games, 240 Hz ceiling, no live blur, no update prompt. Not compiled here, not run in BlueStacks.
 - [x] Dec 12: computer build also holds always-on decorative glows/shines still (site-side, no new APK). Not measured in BlueStacks.
 - [x] Dec 12: Admin upload recognises the -pc installer and keeps it in its own slot; download page shows a BlueStacks button when one is published. No real APK uploaded in the check.
+
+## Temporary password on the player's screen
+- [ ] After the backend maintenance (15 Dec, ~15:00 UTC): check the box on the sign-in screen with a real offer and refresh the generated database types, then drop the `OfferRpc` cast in `temp-password-offer.functions.ts`.
+- [ ] E-mail copy of the temporary password: waits on the owner linking exgame.app for e-mails; then add the e-mail field to the box and the send.

@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { useI18n } from "@/lib/i18n";
 import { adminTempPassword } from "@/lib/exg.functions";
+import { adminOfferTempPassword } from "@/lib/temp-password-offer.functions";
 import { btnGhost, btnSm, field } from "@/components/exg/ui";
 
 type Issued = { uid: string; nickname: string | null; password: string };
@@ -12,6 +13,8 @@ export function TempPasswordAdmin() {
   const { lang } = useI18n();
   const ru = lang === "ru";
   const issue = useServerFn(adminTempPassword);
+  const offer = useServerFn(adminOfferTempPassword);
+  const [offered, setOffered] = useState<{ uid: string; nickname: string | null; until: string } | null>(null);
   const [uid, setUid] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -27,6 +30,19 @@ export function TempPasswordAdmin() {
       else if (r.error === "protected") toast.error(ru ? "Пароль администратора здесь не сбрасывается." : "Parola unui administrator nu se resetează de aici.");
       else if (r.error === "too_many") toast.error(ru ? "Слишком много сбросов. Попробуйте позже." : "Prea multe resetări. Încearcă mai târziu.");
       else toast.error(ru ? "Не удалось сбросить пароль." : "Parola nu a putut fi resetată.");
+    } catch { toast.error(ru ? "Ошибка" : "Eroare"); }
+    finally { setBusy(false); setConfirming(false); }
+  }
+
+  async function send() {
+    setBusy(true);
+    try {
+      const r = await offer({ data: { uid } });
+      if (r.ok) { setOffered({ uid: r.uid, nickname: r.nickname, until: new Date(r.expiresAt).toLocaleTimeString(ru ? "ru-RU" : "ro-RO", { hour: "2-digit", minute: "2-digit" }) }); setUid(""); }
+      else if (r.error === "not_found") toast.error(ru ? "Аккаунт с этим ID не найден." : "Nu există cont cu acest ID.");
+      else if (r.error === "protected") toast.error(ru ? "Пароль администратора здесь не сбрасывается." : "Parola unui administrator nu se resetează de aici.");
+      else if (r.error === "too_many") toast.error(ru ? "Слишком много сбросов. Попробуйте позже." : "Prea multe resetări. Încearcă mai târziu.");
+      else toast.error(ru ? "Не удалось отправить." : "Nu s-a putut trimite.");
     } catch { toast.error(ru ? "Ошибка" : "Eroare"); }
     finally { setBusy(false); setConfirming(false); }
   }
@@ -56,6 +72,21 @@ export function TempPasswordAdmin() {
           </button>
         )}
       </div>
+      {!confirming && (
+        <button type="button" className={btnGhost} disabled={!valid || busy} onClick={() => void send()}>
+          {ru ? "Отправить на экран игрока" : "Trimite pe ecranul jucătorului"}
+        </button>
+      )}
+      {offered && (
+        <div role="status" className="space-y-1 rounded-xl border border-primary/50 bg-card p-3 text-xs">
+          <p className="truncate font-semibold">{offered.nickname ?? "—"} · ID {offered.uid}</p>
+          <p className="text-muted-foreground">
+            {ru
+              ? `До ${offered.until} на экране входа, где введён этот ID, появится окно с временным паролем. Работает один раз. Отправляйте, только когда игрок уже у телефона.`
+              : `Până la ${offered.until}, pe ecranul de intrare unde este scris acest ID apare caseta cu parola temporară. Merge o singură dată. Trimite doar când jucătorul este deja lângă telefon.`}
+          </p>
+        </div>
+      )}
       {confirming && (
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="min-w-0 flex-1">{ru ? `Старый пароль ID ${uid} перестанет работать.` : `Parola veche a ID-ului ${uid} nu va mai funcționa.`}</span>
