@@ -2,7 +2,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
 
-const MIGRATIONS = ['drizzle/migrations/0179_flame_outfit_wheel.sql', 'drizzle/migrations/0180_flame_outfit_admin_diamond_limits.sql', 'drizzle/migrations/0181_flame_outfit_admin_999.sql', 'drizzle/migrations/0182_flame_pose.sql'];
+const MIGRATIONS = ['drizzle/migrations/0179_flame_outfit_wheel.sql', 'drizzle/migrations/0180_flame_outfit_admin_diamond_limits.sql', 'drizzle/migrations/0181_flame_outfit_admin_999.sql', 'drizzle/migrations/0182_flame_pose.sql', 'drizzle/migrations/0183_outfit_planned_garment.sql', 'drizzle/migrations/0184_outfit_planned_garment_grant.sql'];
 const db = new PGlite();
 const player = '11111111-1111-4111-8111-111111111111', other = '22222222-2222-4222-8222-222222222222';
 beforeAll(async () => {
@@ -199,4 +199,15 @@ it('the dressed flame greets by default and keeps only a known pose chosen by it
   await expect(db.query("SELECT flame_pose_set('hips')")).rejects.toThrow(/No wardrobe/);
   await as(player);
   expect(await pose()).toBe('diamond');
+});
+
+it('a prepared spin shows its named garment only while the player does not own it', async () => {
+  await db.exec(`UPDATE outfit_spin_settings SET pct_clothes = 0 WHERE id = 1`);
+  await db.exec(`INSERT INTO outfit_spin_planned(user_id, garment) VALUES('${player}','hat')`);
+  const spin = async () => (await db.query<{ r: { outcome: string; item: string | null } }>('SELECT outfit_spin_take(false) AS r')).rows[0]!.r;
+  expect(await spin()).toMatchObject({ outcome: 'hat', item: 'hat' });
+  expect((await db.query<{ r: { owned: string[] } }>('SELECT outfit_spin_status() AS r')).rows[0]!.r.owned).toEqual(['hat']);
+  await db.exec(`INSERT INTO outfit_spin_planned(user_id, garment) VALUES('${player}','hat')`);
+  expect((await spin()).item).toBeNull();
+  expect((await db.query<{ r: { owned: string[] } }>('SELECT outfit_spin_status() AS r')).rows[0]!.r.owned).toEqual(['hat']);
 });
