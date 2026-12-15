@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { refreshMyFf } from "@/lib/exg.functions";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
@@ -141,7 +141,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [lang, profile]);
 
-  const value: AuthState = {
+  const value = useMemo<AuthState>(() => ({
     ready,
     session,
     userId: session?.user.id ?? null,
@@ -154,7 +154,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await disconnectPhone();
       await supabase.auth.signOut();
     },
-  };
+  }), [ready, session, profile, membership, ledClan, isAdmin, load]);
   return <Ctx.Provider value={value}>{loadFailed && !profile ? <main role="alert" className="fixed inset-0 z-[90] flex flex-col items-center justify-center gap-4 bg-background p-6 text-center text-foreground"><p>{lang === 'ru' ? 'Данные аккаунта временно недоступны.' : 'Datele contului sunt temporar indisponibile.'}</p><Button disabled={restoring} onClick={() => void restore()}>{lang === 'ru' ? 'Повторить' : 'Reîncearcă'}</Button></main> : children}</Ctx.Provider>;
 }
 

@@ -13,7 +13,7 @@ import { useEntryCover, usePreloadImages } from '@/lib/perf-engine';
 import { coinBankKey } from '@/lib/use-coin-bank';
 import { cubeSounds, missionSounds, reactSounds } from '@/lib/menu-sounds';
 import { FLAME_POSES, GARMENTS, OUTFIT_CELLS, asOutfitResult, asOutfitStatus, cellIndex, hopDelay, hopPath, isGarment, nextSpin, outfitKey, type FlamePose, type Garment, type OutfitResult, type OutfitStatus } from '@/lib/outfit-spin';
-import bareFlame from '@/assets/activity-flame.png';
+import bareFlame from '@/assets/activity-flame.webp';
 import boardArt from '@/assets/flame-outfit/hex-board.webp.asset.json';
 import coinArt from '@/assets/ticket-cube/ff-coin.webp.asset.json';
 import hatArt from '@/assets/flame-outfit/item-hat-clean.png.asset.json';

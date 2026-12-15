@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { RaceInput } from './rules';
 import { clamp } from './rules';
-import iceSnowflakeWheel from '@/assets/racing-ice-snowflake-wheel.png';
+import iceSnowflakeWheel from '@/assets/racing-ice-snowflake-wheel.webp';
 import { Button } from '@/components/ui/button';
 
 interface ControlProps {

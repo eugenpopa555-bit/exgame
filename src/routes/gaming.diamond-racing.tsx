@@ -22,7 +22,7 @@ import { ControlEditor, ControlSetupPrompt, RaceControls, useControlLayout } fro
 import { finishRacing, getRacingStatus, startRacingAttempt, type RacingResult } from '@/lib/racing-limit.functions';
 import { packRaceFrame, readRaceFrame } from '@/game/diamond-racing/replay';
 import { createRaceAudio, type RaceAudio } from '@/game/diamond-racing/audio';
-import iceSnowflakeWheel from '@/assets/racing-ice-snowflake-wheel.png';
+import iceSnowflakeWheel from '@/assets/racing-ice-snowflake-wheel.webp';
 import {
   DEFAULT_RACE_SETTINGS,
   DIAMOND_COUNT,

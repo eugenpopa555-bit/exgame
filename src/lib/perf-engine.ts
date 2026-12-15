@@ -44,11 +44,16 @@ export function startPerfEngine(): void {
   try { saved = localStorage.getItem(KEY); } catch { /* private mode */ }
   const nav = navigator as Navigator & { deviceMemory?: number };
   apply(startingTier({ memory: nav.deviceMemory, cores: navigator.hardwareConcurrency, pc: isPcApp(), saved }), false);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && watching) { cancelAnimationFrame(watching); watching = 0; }
+    else if (!document.hidden && covers) watchFrames();
+    if (!document.hidden) pumpImages();
+  });
 }
 
 /** While an entry screen is up, real frame times are sampled; a slow device is stepped down and remembered. */
 function watchFrames() {
-  if (watching || tier === 'low') return;
+  if (watching || tier === 'low' || document.hidden) return;
   const frames: number[] = [];
   let last = 0, skipped = 0;
   const tick = (now: number) => {
@@ -73,22 +78,44 @@ export function useEntryCover(open: boolean): void {
     covers += 1;
     document.documentElement.setAttribute('data-entry-cover', '');
     watchFrames();
-    return () => { covers -= 1; if (covers <= 0) { covers = 0; document.documentElement.removeAttribute('data-entry-cover'); } };
+    return () => { covers -= 1; if (covers <= 0) { covers = 0; document.documentElement.removeAttribute('data-entry-cover'); if (watching) { cancelAnimationFrame(watching); watching = 0; } } };
   }, [open]);
 }
 
 const decoded = new Set<string>();
-/** Downloads and decodes pictures ahead of the screen that shows them, so nothing pops in or stalls an animation. */
-export function preloadImages(urls: readonly string[]): void {
-  if (typeof Image === 'undefined') return;
-  for (const url of urls) {
-    if (decoded.has(url)) continue;
-    decoded.add(url);
+const queued = new Set<string>();
+const active = new Set<string>();
+const MAX_DECODED = 96;
+
+/** Limit simultaneous image decoding, avoiding a GPU/CPU spike during entry effects. */
+function pumpImages(): void {
+  if (typeof Image === 'undefined' || document.hidden) return;
+  const max = tier === 'low' ? 1 : 2;
+  while (active.size < max && queued.size) {
+    const url = queued.values().next().value as string;
+    queued.delete(url); active.add(url);
     const image = new Image();
     image.decoding = 'async';
+    let done = false;
+    const finish = (ok: boolean) => {
+      if (done) return;
+      done = true; active.delete(url);
+      if (ok) {
+        decoded.add(url);
+        if (decoded.size > MAX_DECODED) decoded.delete(decoded.values().next().value as string);
+      }
+      pumpImages();
+    };
+    image.onerror = () => finish(false);
+    if (typeof image.decode !== 'function') image.onload = () => finish(true);
     image.src = url;
-    void image.decode?.().catch(() => { decoded.delete(url); });
+    if (typeof image.decode === 'function') void image.decode().then(() => finish(true), () => finish(false));
   }
+}
+export function preloadImages(urls: readonly string[]): void {
+  if (typeof Image === 'undefined') return;
+  for (const url of urls) if (!decoded.has(url) && !active.has(url)) queued.add(url);
+  pumpImages();
 }
 export function usePreloadImages(when: boolean, urls: readonly string[]): void {
   useEffect(() => { if (when) preloadImages(urls); }, [when]);

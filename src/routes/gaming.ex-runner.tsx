@@ -1,5 +1,6 @@
+import { startVisibleFrames, writeHudText, writeHudProgress } from '@/game/render-loop';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { gameRenderProfile } from '@/game/render-quality';
+import { createAdaptiveRenderRatio, gameRenderProfile } from '@/game/render-quality';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Volume2, VolumeX } from 'lucide-react';
 import { useServerFn } from '@tanstack/react-start';
@@ -94,16 +95,19 @@ function ExRunnerPage() {
   useEffect(() => {
     const canvas = canvasRef.current, ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
-    const ratio = Math.min(gameRenderProfile().canvasRatio, window.devicePixelRatio || 1);
-    canvas.width = VIEW_W * ratio; canvas.height = VIEW_H * ratio;
-    let raf = 0, last = performance.now(), acc = 0;
+    // The picture starts at the device tier's ratio and steps down only after sustained slow frames.
+    const quality = createAdaptiveRenderRatio({ setPixelRatio: (ratio: number) => {
+      canvas.width = Math.round(VIEW_W * ratio);
+      canvas.height = Math.round(VIEW_H * ratio);
+    } }, window.devicePixelRatio || 1, gameRenderProfile().canvasRatio);
+    let last = performance.now(), acc = 0, idleAcc = 0;
     // Rules stay at 60 steps a second; the picture is blended between steps for 90-144 Hz screens.
     const blend = createRenderBlend<RunnerState>(['distance', 'y']);
     const frame = (time: number) => {
-      raf = requestAnimationFrame(frame);
-      const dt = Math.min(100, time - last); last = time;
+      const dt = Math.max(0, Math.min(100, time - last)); last = time;
       const s = game.current, f = fx.current;
       if (phaseRef.current === 'playing') {
+        idleAcc = 0;
         acc += dt;
         while (acc >= STEP && !s.dead && !s.won) {
           acc -= STEP;
@@ -130,18 +134,24 @@ function ExRunnerPage() {
           if (s.dead) { sound('crash'); f.shake = 16; f.flash = 10; burst(f, RUNNER.playerX + 24, GROUND - s.y - 22, 26, ['#fb7185', '#c4b5fd', '#fff', '#38bdf8'], 3.4); }
           if (s.won) { sound('win'); f.flash = 24; burst(f, VIEW_W / 2, GROUND - 90, 60, ['#fde68a', '#7dd3fc', '#fff', '#c084fc'], 4.5); }
         }
-        if (scoreRef.current) scoreRef.current.textContent = runnerScoreText(s.score);
-        if (barRef.current) barRef.current.style.width = `${Math.min(100, (s.score / RUNNER_GOAL) * 100)}%`;
+        writeHudText(scoreRef.current, runnerScoreText(s.score));
+        writeHudProgress(barRef.current, 'width', (s.score / RUNNER_GOAL) * 100);
         if (s.dead || s.won) void saveRef.current();
-      } else { acc = 0; blend.rest(); if (phaseRef.current !== 'paused') stepFx(f, 0); }
-      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      } else {
+        acc = 0; blend.rest();
+        if (phaseRef.current === 'paused') { idleAcc = 0; return; }
+        idleAcc += dt;
+        while (idleAcc >= STEP) { idleAcc -= STEP; stepFx(f, 0); }
+      }
+      quality.frame(time);
+      ctx.setTransform(canvas.width / VIEW_W, 0, 0, canvas.height / VIEW_H, 0, 0);
       const shown = blend.view(s, acc / STEP);
       drawRunner(ctx, shown, f, time, s.distance - shown.distance);
     };
-    raf = requestAnimationFrame(frame);
+    const stopFrames = startVisibleFrames(frame, () => { last = performance.now(); acc = 0; idleAcc = 0; });
     const hidden = () => { if (document.hidden && phaseRef.current === 'playing') { inputs.current = []; if (down.current) { down.current = false; inputs.current.push(0); } setPhase('paused'); } };
     document.addEventListener('visibilitychange', hidden);
-    return () => { cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', hidden); };
+    return () => { stopFrames(); document.removeEventListener('visibilitychange', hidden); };
   }, [setPhase, sound]);
 
   // Dev-only hook for automated checks: loads a recorded run and sends it for the normal server verification.
@@ -186,7 +196,7 @@ function ExRunnerPage() {
       seed.current = granted.seed;
       game.current = createRunner(granted.seed, granted.rulesVersion); fx.current = createFx();
       events.current = []; inputs.current = []; down.current = false; hundreds.current = 0;
-      if (scoreRef.current) scoreRef.current.textContent = runnerScoreText(0);
+      writeHudText(scoreRef.current, runnerScoreText(0));
       if (barRef.current) barRef.current.style.width = '0%';
       setPhase('armed');
     } catch {

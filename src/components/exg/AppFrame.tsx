@@ -12,7 +12,7 @@ import { GearIcon } from "./icons";
 import { HomeGlassIcon, TrophyGlassIcon, MessagesGlassIcon, ClansGlassIcon } from './NavGlassIcons';
 import { StoredAvatar } from './Img';
 import { GlobalSearch } from "./GlobalSearch";
-import brandWordmark from "@/assets/brand-winter-wordmark.png";
+import brandWordmark from "@/assets/brand-winter-wordmark.webp";
 import { useNotifications } from "@/lib/notifications";
 import { PhonePushControl } from "./PhonePush";
 import { TelegramConnect } from "./TelegramConnect";

@@ -514,10 +514,10 @@
 :where(.winter-app) .winter-heading { color: var(--winter-snow); border-bottom: 1px solid color-mix(in oklch, var(--winter-ice) 35%, transparent); }
 :where(.winter-app) .winter-heading h1 { letter-spacing: 0; text-shadow: 0 2px 0 var(--winter-deep), 0 0 16px var(--winter-ice); }
 :where(.winter-app) .winter-sound { position: relative; isolation: isolate; width: 44px; height: 44px; margin: 4px; border: 0; border-radius: 6px; color: var(--winter-snow); background: var(--winter-panel-surface); box-shadow: none; }
-:where(.winter-app) .winter-sound::after { content: ""; position: absolute; inset: -4px; border: 8px solid transparent; border-image: url("./assets/winter-package-frame.png") 64 / 8px / 0 stretch; pointer-events: none; }
+:where(.winter-app) .winter-sound::after { content: ""; position: absolute; inset: -4px; border: 8px solid transparent; border-image: url("./assets/winter-package-frame.webp") 64 / 8px / 0 stretch; pointer-events: none; }
 :where(.winter-app) .winter-sound svg { width: 21px; height: 21px; filter: drop-shadow(0 0 2px var(--winter-ice)); }
 :where(.winter-app) .winter-shop-choice { position: relative; isolation: isolate; border: 0; border-radius: 6px; background: var(--winter-panel-surface); color: var(--winter-snow); box-shadow: none; line-height: 1.4; }
-:where(.winter-app) .winter-shop-choice::after { content: ""; position: absolute; inset: 0; border: 9px solid transparent; border-image: url("./assets/winter-package-frame.png") 64 / 9px / 0 stretch; pointer-events: none; }
+:where(.winter-app) .winter-shop-choice::after { content: ""; position: absolute; inset: 0; border: 9px solid transparent; border-image: url("./assets/winter-package-frame.webp") 64 / 9px / 0 stretch; pointer-events: none; }
 :where(.winter-app) .winter-shop-choice:hover { background: var(--winter-surface); color: var(--winter-snow); }
 :where(.winter-app) .winter-shop-choice[aria-pressed="true"] { background: var(--wheel-crystal); color: var(--winter-deep); }
 :where(.winter-app) .winter-product, :where(.winter-app) .winter-product:hover { border: 0; border-radius: 0; background: var(--winter-surface); color: var(--winter-snow); box-shadow: none; }
@@ -655,31 +655,31 @@
   box-shadow: inset 0 0 12px color-mix(in oklch, var(--winter-ice) 12%, transparent), 0 0 6px color-mix(in oklch, var(--winter-ice) 20%, transparent);
 }
 .winter-app .glass-card::before, :where(.winter-app) .winter-panel::before, .winter-app .nav-bar::before, .winter-app .own-clan-bar::before {
-  content: ""; position: absolute; inset: 0; border: 12px solid transparent; border-image: url("./assets/winter-package-frame.png") 64 / 12px / 0 stretch; pointer-events: none; z-index: 5; opacity: 1; animation: none; transition: none;
+  content: ""; position: absolute; inset: 0; border: 12px solid transparent; border-image: url("./assets/winter-package-frame.webp") 64 / 12px / 0 stretch; pointer-events: none; z-index: 5; opacity: 1; animation: none; transition: none;
 }
 .winter-app .nav-bar { padding-top: 12px; padding-bottom: 10px; }
 :where(.winter-app) .winter-header, :where(.winter-app) .winter-chat-header { background: var(--winter-panel-surface); border-bottom-color: transparent; }
 :where(.winter-app) .winter-search, :where(.winter-app) .winter-control { position: relative; border-color: transparent; background: var(--winter-panel-surface); }
 :where(.winter-app) .winter-search { isolation: isolate; min-height: 38px; padding-inline: 14px; }
-:where(.winter-app) .winter-search::after { content: ""; position: absolute; inset: -4px -3px; background: url("./assets/winter-search-ice-rim.png") center / 100% 100% no-repeat; pointer-events: none; z-index: 2; opacity: 1; animation: none; transition: none; }
+:where(.winter-app) .winter-search::after { content: ""; position: absolute; inset: -4px -3px; background: url("./assets/winter-search-ice-rim.webp") center / 100% 100% no-repeat; pointer-events: none; z-index: 2; opacity: 1; animation: none; transition: none; }
 :where(.winter-app) .winter-control { isolation: isolate; border-color: transparent; }
-:where(.winter-app) .winter-control::after { content: ""; position: absolute; inset: -7px; background: url("./assets/lucky-frost-ring.png") center / 100% 100% no-repeat; filter: drop-shadow(0 0 2px var(--winter-ice)); pointer-events: none; }
+:where(.winter-app) .winter-control::after { content: ""; position: absolute; inset: -7px; background: url("./assets/lucky-frost-ring.webp") center / 100% 100% no-repeat; filter: drop-shadow(0 0 2px var(--winter-ice)); pointer-events: none; }
 :where(.winter-app) .winter-auth { --primary: var(--winter-ice); --primary-foreground: var(--winter-deep); --ring: var(--winter-ice); }
 :where(.winter-app) .winter-auth .winter-auth-bar { position: relative; isolation: isolate; align-items: stretch; border-color: transparent; border-radius: 12px; padding: 5px 10px; min-height: 64px; font-size: 16px; font-weight: 400; line-height: 1.5; }
 :where(.winter-app) .winter-auth .winter-auth-bar > button { display: flex; align-items: center; justify-content: center; min-height: 54px; padding-block: 0; border-radius: 8px; font-weight: 400; line-height: 1.5; }
 :where(.winter-app) .winter-auth .winter-auth-bar > button.bg-primary, :where(.winter-app) .winter-auth .winter-auth-bar > button.bg-secondary { background: var(--wheel-crystal); color: var(--winter-deep); box-shadow: inset 0 2px 0 var(--winter-snow), inset 0 -2px 5px color-mix(in oklch, var(--winter-deep) 25%, transparent); }
-:where(.winter-app) .winter-auth .winter-auth-bar::after, :where(.winter-app) .winter-auth button[type="submit"]::after { content: ""; position: absolute; inset: -2px; background: url("./assets/winter-auth-smooth-rim.png") center / 100% 100% no-repeat; pointer-events: none; z-index: 2; }
+:where(.winter-app) .winter-auth .winter-auth-bar::after, :where(.winter-app) .winter-auth button[type="submit"]::after { content: ""; position: absolute; inset: -2px; background: url("./assets/winter-auth-smooth-rim.webp") center / 100% 100% no-repeat; pointer-events: none; z-index: 2; }
 :where(.winter-app) .winter-auth form > button:not([type]) { position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center; border-radius: 12px; height: 64px; padding: 0 18px; font-size: 16px; font-weight: 400; line-height: 1.5; background: var(--wheel-crystal); color: var(--winter-deep); box-shadow: inset 0 3px 0 var(--winter-snow); }
-:where(.winter-app) .winter-auth form > button:not([type])::after { content: ""; position: absolute; inset: -2px; background: url("./assets/winter-auth-smooth-rim.png") center / 100% 100% no-repeat; pointer-events: none; }
-.winter-app .winter-auth input:not([type="checkbox"]):not([type="radio"]), .winter-app .winter-auth select { border-color: transparent; border-radius: 12px; background-image: url("./assets/winter-auth-smooth-rim.png"), var(--winter-panel-surface); background-size: 100% 100%; background-repeat: no-repeat; padding: 0 18px; height: 66px; min-height: 66px; font-size: 16px; font-weight: 400; line-height: normal; text-align: center; box-shadow: none; }
+:where(.winter-app) .winter-auth form > button:not([type])::after { content: ""; position: absolute; inset: -2px; background: url("./assets/winter-auth-smooth-rim.webp") center / 100% 100% no-repeat; pointer-events: none; }
+.winter-app .winter-auth input:not([type="checkbox"]):not([type="radio"]), .winter-app .winter-auth select { border-color: transparent; border-radius: 12px; background-image: url("./assets/winter-auth-smooth-rim.webp"), var(--winter-panel-surface); background-size: 100% 100%; background-repeat: no-repeat; padding: 0 18px; height: 66px; min-height: 66px; font-size: 16px; font-weight: 400; line-height: normal; text-align: center; box-shadow: none; }
 :where(.winter-app) .winter-auth .winter-auth-bar.flex { align-items: center; justify-content: space-between; gap: 12px; padding: 0 24px; min-height: 66px; }
 :where(.winter-app) .winter-auth .winter-auth-bar.flex > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :where(.winter-app) .winter-auth .winter-auth-bar.flex > button { min-height: 0; flex-shrink: 0; position: relative; z-index: 3; }
 :where(.winter-app) .winter-auth input::placeholder { color: var(--muted-foreground); opacity: 1; }
 .winter-app .winter-auth input:focus-visible, .winter-app .winter-auth select:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
-:where(.winter-app) .winter-framed::after { content: ""; position: absolute; inset: 1px; border: 16px solid transparent; border-image: url("./assets/winter-package-frame.png") 64 / 16px / 0 stretch; pointer-events: none; z-index: 5; opacity: 1; animation: none; transition: none; }
+:where(.winter-app) .winter-framed::after { content: ""; position: absolute; inset: 1px; border: 16px solid transparent; border-image: url("./assets/winter-package-frame.webp") 64 / 16px / 0 stretch; pointer-events: none; z-index: 5; opacity: 1; animation: none; transition: none; }
 :where(.winter-app) .winter-framed { position: relative; isolation: isolate; border-color: transparent; border-radius: 8px; }
-:where(.winter-app) .winter-feature::after { inset: 0; border: 0; background: url("./assets/winter-package-frame.png") center / 100% 100% no-repeat; }
+:where(.winter-app) .winter-feature::after { inset: 0; border: 0; background: url("./assets/winter-package-frame.webp") center / 100% 100% no-repeat; }
 :where(.winter-app) .winter-feature { border: 0; background: transparent; box-shadow: none; }
 :where(.winter-app) .winter-feature > img, :where(.winter-app) .winter-feature > img + div { clip-path: inset(2% 2% round 4px); }
 .winter-app .own-clan-dock { bottom: calc(1.75rem + env(safe-area-inset-bottom)); }
@@ -690,7 +690,7 @@
 .profile-main > .ff-id-header { margin-inline: -1rem; width: calc(100% + 2rem); }
 /* The own-profile page sits on one dark rounded panel so the game card and its text stay readable on the white app. */
 .profile-main { margin-inline: 8px; padding-bottom: 1.25rem; overflow: hidden; border-radius: 28px; background: var(--background); color: var(--foreground); box-shadow: var(--soft-shadow); }
-.winter-app .winter-search-field { height: 56px; border: 0; border-radius: 12px; padding: 0 18px; background: url("./assets/winter-auth-smooth-rim.png") center / 100% 100% no-repeat, var(--winter-panel-surface); box-shadow: none; }
+.winter-app .winter-search-field { height: 56px; border: 0; border-radius: 12px; padding: 0 18px; background: url("./assets/winter-auth-smooth-rim.webp") center / 100% 100% no-repeat, var(--winter-panel-surface); box-shadow: none; }
 :where(.winter-app) .winter-search-action, :where(.winter-app) .winter-search-action:hover, :where(.winter-app) .winter-search-action:active { width: 44px; height: 48px; flex-shrink: 0; padding: 2px; background: transparent; border: 0; box-shadow: none; }
 :where(.winter-app) .winter-search-loading { width: 20px; height: 20px; border: 2px solid var(--winter-ice); border-top-color: transparent; border-radius: 50%; animation: winter-search-spin 1s linear infinite; }
 @keyframes winter-search-spin { to { transform: rotate(360deg); } }
@@ -700,12 +700,12 @@
 .winter-avatar-choice[aria-pressed="true"] > span { color: var(--winter-ice); font-weight: 700; }
 :where(.winter-app) .winter-settings, :where(.winter-app) .winter-search-dialog, :where(.winter-app) .winter-kw-controls { --primary: var(--winter-ice); --primary-foreground: var(--winter-deep); --ring: var(--winter-ice); }
 :where(.winter-app) .winter-lang-switch { position: relative; isolation: isolate; padding: 7px; border: 0; background: var(--winter-panel-surface); }
-:where(.winter-app) .winter-lang-switch::after { content: ""; position: absolute; inset: 0; background: url("./assets/winter-auth-smooth-rim.png") center / 100% 100% no-repeat; pointer-events: none; }
+:where(.winter-app) .winter-lang-switch::after { content: ""; position: absolute; inset: 0; background: url("./assets/winter-auth-smooth-rim.webp") center / 100% 100% no-repeat; pointer-events: none; }
 :where(.winter-app) .winter-lang-switch button[aria-pressed="true"] { background: var(--wheel-crystal); color: var(--winter-deep); box-shadow: inset 0 2px 0 var(--winter-snow); }
 :where(.winter-app) .winter-kw-controls button:not(.winter-search-action):not(.kw-player-row), :where(.winter-app) .winter-kw-controls a.block, :where(.winter-app) .winter-kw-controls summary, :where(.winter-app) .winter-search-dialog a.bg-primary { position: relative; isolation: isolate; min-height: 46px; height: auto; white-space: normal; border-color: transparent; border-radius: 12px; padding: 12px 15px; background: var(--winter-panel-surface); color: var(--foreground); box-shadow: none; line-height: 1.4; }
 :where(.winter-app) .winter-kw-controls.winter-kw-controls button.bg-primary, :where(.winter-app) .winter-kw-controls.winter-kw-controls button[class*="bg-primary/"], :where(.winter-app) .winter-search-dialog a.bg-primary { background: var(--wheel-crystal); color: var(--winter-deep); }
-:where(.winter-app) .winter-kw-controls button:not(.winter-search-action):not(.kw-player-row)::after, :where(.winter-app) .winter-kw-controls a.block::after, :where(.winter-app) .winter-kw-controls summary::after, :where(.winter-app) .winter-search-dialog a.bg-primary::after { content: ""; position: absolute; inset: 0; background: url("./assets/winter-auth-smooth-rim.png") center / 100% 100% no-repeat; pointer-events: none; }
-.winter-app .winter-kw-controls input, .winter-app .winter-kw-controls textarea { border: 0; border-radius: 12px; background: url("./assets/winter-auth-smooth-rim.png") center / 100% 100% no-repeat, var(--winter-panel-surface); box-shadow: none; padding: 16px; }
+:where(.winter-app) .winter-kw-controls button:not(.winter-search-action):not(.kw-player-row)::after, :where(.winter-app) .winter-kw-controls a.block::after, :where(.winter-app) .winter-kw-controls summary::after, :where(.winter-app) .winter-search-dialog a.bg-primary::after { content: ""; position: absolute; inset: 0; background: url("./assets/winter-auth-smooth-rim.webp") center / 100% 100% no-repeat; pointer-events: none; }
+.winter-app .winter-kw-controls input, .winter-app .winter-kw-controls textarea { border: 0; border-radius: 12px; background: url("./assets/winter-auth-smooth-rim.webp") center / 100% 100% no-repeat, var(--winter-panel-surface); box-shadow: none; padding: 16px; }
 :where(.winter-app) .winter-kw-controls .grid-cols-2 { align-items: stretch; }
 :where(.winter-app) .winter-kw-controls .grid-cols-2 > button { display: flex; align-items: center; justify-content: center; }
 .winter-app .winter-header { isolation: isolate; padding-bottom: 40px; background: var(--background); box-shadow: none; }
@@ -2443,6 +2443,11 @@ html[data-perf="low"] .tc-chip:nth-child(n + 8) { display: none; }
 .cc-text { margin: 10px 0 0; font-size: 14px; line-height: 1.5; color: #5a5175; }
 .cc-size { margin: 14px 0 0; padding: 8px 16px; border-radius: 999px; background: rgb(124 77 255 / 0.1); font-size: 13px; color: #3d2a80; }
 .cc-bar { display: block; width: 100%; height: 6px; margin-top: 22px; border-radius: 3px; overflow: hidden; background: rgb(124 77 255 / 0.15); }
+
+/* Decorative global flakes must not compete with the fullscreen entry/game canvas. */
+html:is([data-entry-cover], [data-game-active]) .winter-atmosphere { display: none; }
+html[data-perf="low"] .winter-atmosphere-flake:nth-child(n + 7) { display: none; }
+html[data-perf="mid"] .winter-atmosphere-flake:nth-child(n + 11) { display: none; }
 .cc-bar i { display: block; width: 100%; height: 100%; background: linear-gradient(90deg, #9a5bff, #4a6bff); transform-origin: 0 50%; animation: cc-fill 0.9s ease-out both; }
 .cc-button { width: 100%; min-height: 54px; margin-top: 22px; border: 0; border-radius: 999px; background: linear-gradient(180deg, #8b54ff, #5a2ee0); color: #fff; font-family: var(--font-display); font-size: 17px; letter-spacing: 0.03em; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .cc-button:active { transform: scale(0.98); }

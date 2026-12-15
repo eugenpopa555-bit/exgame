@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { bootProgress } from '@/lib/boot-progress';
+import { useEntryCover } from '@/lib/perf-engine';
 
 /** Entry: only the EX GAME name and the bar at the bottom, no decoration, so the app appears as fast as possible. */
 export function AppLoadingScreen({ ready = false, onComplete }: { ready?: boolean; onComplete?: () => void }) {
@@ -32,6 +33,7 @@ export function AppStartup() {
   const { ready } = useAuth();
   const [complete, setComplete] = useState(false);
   const finish = useCallback(() => setComplete(true), []);
+  useEntryCover(!complete);
   if (complete) return null;
   return <AppLoadingScreen ready={ready} onComplete={finish} />;
 }

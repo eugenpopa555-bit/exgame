@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '@/lib/i18n';
 import { createFlameAudio, type FlameAudio } from '@/lib/flame-audio';
-import flame from '@/assets/activity-flame.png';
+import flame from '@/assets/activity-flame.webp';
 import continuous from '@/assets/activity-flame-continuous.mp4.asset.json';
 import type { FlamePose } from '@/lib/outfit-spin';
 import { Turnable, flamePicture, useFlameOutfit } from './OutfitSpin';

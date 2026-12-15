@@ -92,7 +92,9 @@ export function burst(fx: RunnerFx, x: number, y: number, count: number, colors:
 /** Moves the decorative effects by one step; never touches the rules. */
 export function stepFx(fx: RunnerFx, speed: number) {
   for (const p of fx.particles) { p.x += p.vx - speed * 0.5; p.y += p.vy; p.vy += 0.12; p.life += 1; }
-  fx.particles = fx.particles.filter((p) => p.life < p.max && p.y < GROUND + 4);
+  let alive = 0;
+  for (const p of fx.particles) if (p.life < p.max && p.y < GROUND + 4) fx.particles[alive++] = p;
+  fx.particles.length = alive;
   if (fx.shake > 0) fx.shake -= 1;
   if (fx.flash > 0) fx.flash -= 1;
 }

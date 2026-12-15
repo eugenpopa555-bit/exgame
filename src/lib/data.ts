@@ -41,6 +41,7 @@ export function useCurrentRound() {
   return useQuery({
     queryKey: ["round"],
     queryFn: readCurrentRound,
+    staleTime: 15_000,
   });
 }
 
@@ -55,6 +56,7 @@ export function useWinners() {
   return useQuery({
     queryKey: ["winners"],
     queryFn: readWinners,
+    staleTime: 15_000,
   });
 }
 
@@ -62,6 +64,7 @@ export function useSettings() {
   return useQuery({
     queryKey: ["settings"],
     queryFn: readSettings,
+    staleTime: 15_000,
     // Live updates arrive through the site channel; this is only the fallback.
     refetchInterval: 60_000,
     refetchOnWindowFocus: true,

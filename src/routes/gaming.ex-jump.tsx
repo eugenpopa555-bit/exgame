@@ -1,3 +1,4 @@
+import { startVisibleFrames, writeHudText, writeHudProgress } from '@/game/render-loop';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ChevronLeft, ChevronRight, Volume2, VolumeX } from 'lucide-react';
@@ -99,14 +100,13 @@ function ExJumpPage() {
   useEffect(() => {
     const canvas = canvasRef.current, stage = stageRef.current;
     if (!canvas || !stage) return;
-    let raf = 0, last = performance.now(), acc = 0, view: JumpView | null = null, gone = false, ready = false;
+    let last = performance.now(), acc = 0, view: JumpView | null = null, gone = false, ready = false;
     const observer = new ResizeObserver(() => view?.resize());
     observer.observe(stage);
     // Rules stay at 60 steps a second; the picture is blended between steps for 90-144 Hz screens.
     const blend = createRenderBlend<JumpState>(['x', 'y', 'cam']);
     const frame = (time: number) => {
-      raf = requestAnimationFrame(frame);
-      const dt = Math.min(100, time - last); last = time;
+      const dt = Math.max(0, Math.min(100, time - last)); last = time;
       const s = game.current;
       if (phaseRef.current === 'playing') {
         acc += dt;
@@ -133,8 +133,8 @@ function ExJumpPage() {
           if (s.won) { sound('win'); view?.burst(s.x, s.y + 30, 90, [0xfde68a, 0x7dd3fc, 0xffffff, 0xff8a2a, 0xc084fc], 6); }
           if (s.tick >= JUMP_MAX_TICKS && !s.won) s.dead = true;
         }
-        if (scoreRef.current) scoreRef.current.textContent = jumpScoreText(s.score);
-        if (barRef.current) barRef.current.style.height = `${Math.min(100, (s.score / JUMP_GOAL) * 100)}%`;
+        writeHudText(scoreRef.current, jumpScoreText(s.score));
+        writeHudProgress(barRef.current, 'height', (s.score / JUMP_GOAL) * 100);
         spareRef.current?.classList.toggle('is-on', s.spare);
         if (s.dead || s.won) void saveRef.current();
       } else { acc = 0; blend.rest(); }
@@ -148,10 +148,10 @@ function ExJumpPage() {
       if (gone) return;
       try { view = m.createJumpView(canvas); } catch { setNoGl(true); }
     }).catch(() => setNoGl(true));
-    raf = requestAnimationFrame(frame);
+    const stopFrames = startVisibleFrames(frame, () => { last = performance.now(); acc = 0; });
     const hidden = () => { if (document.hidden && phaseRef.current === 'playing') { pointers.current.clear(); keys.current = { left: false, right: false }; wantDir.current = 0; setPhase('paused'); } };
     document.addEventListener('visibilitychange', hidden);
-    return () => { gone = true; cancelAnimationFrame(raf); observer.disconnect(); document.removeEventListener('visibilitychange', hidden); view?.dispose(); };
+    return () => { gone = true; stopFrames(); observer.disconnect(); document.removeEventListener('visibilitychange', hidden); view?.dispose(); };
   }, [setPhase, sound]);
 
   // Dev-only hook for automated checks: loads a recorded run and sends it for the normal server verification.
@@ -220,7 +220,7 @@ function ExJumpPage() {
       seed.current = granted.seed;
       game.current = createJump(granted.seed, granted.rulesVersion);
       events.current = []; pointers.current.clear(); keys.current = { left: false, right: false }; wantDir.current = 0; wantJump.current = false; marks.current = 0;
-      if (scoreRef.current) scoreRef.current.textContent = jumpScoreText(0);
+      writeHudText(scoreRef.current, jumpScoreText(0));
       if (barRef.current) barRef.current.style.height = '0%';
       setPhase('armed');
     } catch {
