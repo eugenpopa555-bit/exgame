@@ -716,3 +716,6 @@
 ## Temporary password on the player's screen
 - [ ] After the backend maintenance (15 Dec, ~15:00 UTC): check the box on the sign-in screen with a real offer and refresh the generated database types, then drop the `OfferRpc` cast in `temp-password-offer.functions.ts`.
 - [ ] E-mail copy of the temporary password: waits on the owner linking exgame.app for e-mails; then add the e-mail field to the box and the send.
+
+## EX DRAGON SWING — slightly easier (Dec 15)
+- [x] New server-issued version 3 slightly extends rope reach, protection, cracked-crystal hold time and fury; retains two hearts, target and prize. Older attempts replay unchanged. 36 focused tests pass; physical-phone difficulty not measured.

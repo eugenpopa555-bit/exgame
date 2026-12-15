@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { SWING_MAX_EVENTS, SWING_MAX_TICKS, hardSwingSeed, replaySwing, validSwingEvents, type SwingEvent } from '@/game/swing/sim';
+import { SWING_RULES, SWING_MAX_EVENTS, SWING_MAX_TICKS, hardSwingSeed, replaySwing, validSwingEvents, type SwingEvent } from '@/game/swing/sim';
 
 export type SwingStatus = { serverNow: string; closed: boolean; realPrizes: boolean; nextAt: string | null; best: number };
 export type SwingStart = { allowed: boolean; closed: boolean; id: string | null; seed: number; rulesVersion: number; realPrizes: boolean; nextAt: string | null };
@@ -33,7 +33,7 @@ export const startSwing = createServerFn({ method: 'POST' }).middleware([require
     if (saved.error || !saved.data) throw new Error('Swing unavailable');
   }
   const { markExtremeAttempt } = await import('./game-rules-version.server');
-  const rulesVersion = v['allowed'] === true && id ? await markExtremeAttempt('swing_sessions', id, context.userId) : 0;
+  const rulesVersion = v['allowed'] === true && id ? await markExtremeAttempt('swing_sessions', id, context.userId, SWING_RULES) : 0;
   return { allowed: v['allowed'] === true, closed: v['closed'] === true, id, seed, rulesVersion, realPrizes: v['realPrizes'] === true, nextAt: text(v['nextAt']) };
 });
 

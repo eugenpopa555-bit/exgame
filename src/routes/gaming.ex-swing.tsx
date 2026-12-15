@@ -10,7 +10,7 @@ import { useI18n } from '@/lib/i18n';
 import { recordGamePlay } from '@/lib/game-plays.functions';
 import { refreshPrizeQueries } from '@/lib/prize-rewards';
 import { finishSwing, getSwingStatus, startSwing, type SwingResult } from '@/lib/swing.functions';
-import { EXTREME_SWING, SWING, SWING_GOAL, SWING_HZ, SWING_MAX_EVENTS, SWING_MAX_TICKS, SWING_PRIZE, createSwing, replaySwing, stepSwing, swingScoreText, type SwingEvent, type SwingState } from '@/game/swing/sim';
+import { BALANCED_SWING, SWING_RULES, swingRules, SWING, SWING_GOAL, SWING_HZ, SWING_MAX_EVENTS, SWING_MAX_TICKS, SWING_PRIZE, createSwing, replaySwing, stepSwing, swingScoreText, type SwingEvent, type SwingState } from '@/game/swing/sim';
 import type { SwingView } from '@/game/swing/render3d';
 import { createRenderBlend } from '@/game/render-blend';
 import { closeSwingSound, swingSound } from '@/game/swing/audio';
@@ -68,7 +68,7 @@ function ExSwingPage() {
   const stageRef = useRef<HTMLDivElement>(null), canvasRef = useRef<HTMLCanvasElement>(null);
   const scoreRef = useRef<HTMLDivElement>(null), barRef = useRef<HTMLElement>(null), livesRef = useRef<HTMLSpanElement>(null), gemsRef = useRef<HTMLSpanElement>(null), pillRef = useRef<HTMLDivElement>(null);
   const furyRef = useRef<HTMLElement>(null), shoutRef = useRef<HTMLDivElement>(null);
-  const game = useRef<SwingState>(createSwing(-2));
+  const game = useRef<SwingState>(createSwing(-2, SWING_RULES));
   const events = useRef<SwingEvent[]>([]);
   /** Fingers and keys that are down now, and what the rules were last told. */
   const fingers = useRef(new Set<number>()), keyDown = useRef(false), told = useRef(false);
@@ -149,9 +149,9 @@ function ExSwingPage() {
         }
         writeHudText(scoreRef.current, swingScoreText(s.score));
         writeHudProgress(barRef.current, 'height', (s.score / SWING_GOAL) * 100);
-        writeHudText(livesRef.current, livesText(s.lives, s.extreme ? 2 : 3));
+        writeHudText(livesRef.current, livesText(s.lives, swingRules(s).lives));
         writeHudText(gemsRef.current, String(s.gems));
-        if (furyRef.current) furyRef.current.style.width = `${Math.min(100, (s.fury > 0 ? s.fury / (s.extreme ? EXTREME_SWING.furyTicks : SWING.furyTicks) : s.charge / (s.extreme ? EXTREME_SWING.furyNeed : SWING.furyNeed)) * 100)}%`;
+        if (furyRef.current) furyRef.current.style.width = `${Math.min(100, (s.fury > 0 ? s.fury / swingRules(s).furyTicks : s.charge / swingRules(s).furyNeed) * 100)}%`;
         stage.classList.toggle('is-fury', s.fury > 0);
         if (s.dead || s.won) void saveRef.current();
       } else { acc = 0; blend.rest(); }
@@ -175,7 +175,7 @@ function ExSwingPage() {
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     const hook = { state: () => game.current, phase: () => phaseRef.current, seed: () => seed.current, held: () => told.current,
-      finish: (inputs: SwingEvent[], ticks: number) => { events.current = inputs; game.current = replaySwing(seed.current, inputs, ticks, game.current.extreme ? 2 : 0); return saveRef.current(); } };
+      finish: (inputs: SwingEvent[], ticks: number) => { events.current = inputs; game.current = replaySwing(seed.current, inputs, ticks, game.current.rulesVersion); return saveRef.current(); } };
     (window as unknown as { __swing?: typeof hook }).__swing = hook;
     return () => { delete (window as unknown as { __swing?: typeof hook }).__swing; };
   }, []);
@@ -245,7 +245,7 @@ function ExSwingPage() {
         <button type="button" className="swing-icon" onClick={toggleMute} aria-label={muted ? L('Pornește sunetul', 'Включить звук') : L('Oprește sunetul', 'Выключить звук')}>{muted ? <VolumeX className="h-5 w-5" aria-hidden /> : <Volume2 className="h-5 w-5" aria-hidden />}</button>
       </header>
       <div className="swing-climb" aria-hidden><i ref={barRef} /><b>💎</b><span>{SWING_PRIZE}</span></div>
-      {inGame && <div ref={pillRef} className="swing-spare is-on" data-testid="swing-lives"><span ref={livesRef}>{livesText(game.current.lives, game.current.extreme ? 2 : 3)}</span><span>💎 <span ref={gemsRef}>0</span></span></div>}
+      {inGame && <div ref={pillRef} className="swing-spare is-on" data-testid="swing-lives"><span ref={livesRef}>{livesText(game.current.lives, swingRules(game.current).lives)}</span><span>💎 <span ref={gemsRef}>0</span></span></div>}
       <div ref={shoutRef} className="swing-shout" aria-hidden>🔥 {L('FURIA DRAGONULUI!', 'ЯРОСТЬ ДРАКОНА!')}</div>
       {phase === 'armed' && <div className="swing-tap">{L('ȚINE APĂSAT CA SĂ ARUNCI FRÂNGHIA', 'ЗАЖМИ, ЧТОБЫ БРОСИТЬ ВЕРЁВКУ')}</div>}
       {phase === 'paused' && <div className="swing-tap">{L('PAUZĂ · ȚINE APĂSAT CA SĂ CONTINUI', 'ПАУЗА · ЗАЖМИ, ЧТОБЫ ПРОДОЛЖИТЬ')}</div>}
@@ -259,8 +259,8 @@ function ExSwingPage() {
         <ul className="swing-how">
           <li><span>👆</span><span>{L('Ține apăsat: frânghia se prinde de cristalul cu inel alb și dragonul se leagănă.', 'Зажми: верёвка цепляется за кристалл с белым кольцом, и дракон качается.')}</span></li>
           <li><span>🚀</span><span>{L('Ridică degetul când urcă: zboară înainte spre următorul cristal.', 'Отпусти на подъёме: он полетит вперёд к следующему кристаллу.')}</span></li>
-          <li><span>🔥</span><span>{L(`${EXTREME_SWING.furyNeed} diamante la rând pornesc Furia dragonului: zboară ca o cometă și sparge tot.`, `${EXTREME_SWING.furyNeed} алмазов подряд включают Ярость дракона: он летит кометой и крушит всё.`)}</span></li>
-          <li><span>💣</span><span>{L('Ai 2 inimi. Mine mai dese, cristale mobile mai rapide și frânghie mai scurtă. Cristalele portocalii țin doar 0,6 secunde; Furia durează 1,75 secunde.', 'У тебя 2 сердца. Мин больше, подвижные кристаллы быстрее, верёвка короче. Оранжевые кристаллы держат лишь 0,6 секунды; Ярость длится 1,75 секунды.')}</span></li>
+          <li><span>🔥</span><span>{L(`${BALANCED_SWING.furyNeed} diamante la rând pornesc Furia dragonului: zboară ca o cometă și sparge tot.`, `${BALANCED_SWING.furyNeed} алмазов подряд включают Ярость дракона: он летит кометой и крушит всё.`)}</span></li>
+          <li><span>💣</span><span>{L('Ai 2 inimi. Frânghia ajunge puțin mai departe, iar după o lovitură ai mai mult timp de protecție. Cristalele portocalii țin 0,7 secunde; Furia durează 2 secunde.', 'У тебя 2 сердца. Верёвка достаёт немного дальше, а после удара защита длится дольше. Оранжевые кристаллы держат 0,7 секунды; Ярость длится 2 секунды.')}</span></li>
         </ul>
         <div className="swing-prize">15 000 = {SWING_PRIZE} 💎</div>
         <div className="swing-chips">

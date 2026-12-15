@@ -1338,6 +1338,13 @@
       "when": 1797369083664,
       "tag": "0190_puzzle_rules_version_3",
       "breakpoints": true
+    },
+    {
+      "idx": 191,
+      "version": "7",
+      "when": 1797376487076,
+      "tag": "0191_swing_slightly_easier_version",
+      "breakpoints": true
     }
   ]
 }

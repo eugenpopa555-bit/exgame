@@ -1,0 +1,3 @@
+ALTER TABLE public.swing_sessions DROP CONSTRAINT IF EXISTS swing_sessions_rules_version_check;
+ALTER TABLE public.swing_sessions ADD CONSTRAINT swing_sessions_rules_version_check CHECK (rules_version IN (0,2,3));
+COMMENT ON COLUMN public.swing_sessions.rules_version IS 'Server-issued gameplay version: 0 original seed-versioned replay, 2 extreme, 3 slightly eased extreme. Existing attempts keep their version.';

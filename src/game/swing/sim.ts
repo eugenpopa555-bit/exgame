@@ -35,12 +35,17 @@ export const SWING = {
   furyNeed: 25, furyTicks: 150, magnet: 105, mine: 48,
 } as const;
 export const EXTREME_SWING = { ...SWING, lives: 2, reach: 410, safeTicks: 25, crackTicks: 36, furyNeed: 35, furyTicks: 105, mine: 52 } as const;
-const rules = (s: SwingState) => s.extreme ? EXTREME_SWING : s.hard ? SWING : LEGACY_SWING;
+/** Slight easing for new attempts only; previous versions must replay unchanged. */
+export const SWING_RULES = 3;
+export const BALANCED_SWING = { ...EXTREME_SWING, reach: 425, safeTicks: 35, crackTicks: 42, furyNeed: 30, furyTicks: 120, mine: 50 } as const;
+export const swingRules = (s: SwingState) => s.rulesVersion === 3 ? BALANCED_SWING : s.extreme ? EXTREME_SWING : s.hard ? SWING : LEGACY_SWING;
+const rules = swingRules;
 
 /** 0 crystal, 1 cracked crystal (breaks), 2 diamond, 3 heart, 4 spiked mine, 5 crystal that floats up and down. */
 export type SwingKind = 0 | 1 | 2 | 3 | 4 | 5;
 export type SwingItem = { id: number; x: number; y: number; base: number; kind: SwingKind; hp: number; gone: boolean };
 export type SwingState = {
+  rulesVersion: number;
   extreme: boolean;
   hard: boolean; rng: number; tick: number; ids: number;
   x: number; y: number; vx: number; vy: number;
@@ -94,8 +99,8 @@ function addCrystal(s: SwingState) {
 
 export function createSwing(seed: number, rulesVersion = 0): SwingState {
   const s: SwingState = {
-    hard: seed < 0, extreme: rulesVersion === 2, rng: seed | 0, tick: 0, ids: 0, x: 0, y: 520, vx: 6, vy: 3, hook: 0, len: 0, hold: false,
-    far: 0, lives: rulesVersion === 2 ? EXTREME_SWING.lives : SWING.lives, safe: 0, charge: 0, fury: 0, gems: 0, bonus: 0, score: 0, nextX: 240, lastKind: 0,
+    rulesVersion, hard: seed < 0, extreme: rulesVersion === 2 || rulesVersion === 3, rng: seed | 0, tick: 0, ids: 0, x: 0, y: 520, vx: 6, vy: 3, hook: 0, len: 0, hold: false,
+    far: 0, lives: rulesVersion === 2 || rulesVersion === 3 ? EXTREME_SWING.lives : SWING.lives, safe: 0, charge: 0, fury: 0, gems: 0, bonus: 0, score: 0, nextX: 240, lastKind: 0,
     items: [], dead: false, won: false, hit: 0,
   };
   while (s.nextX < SWING.view) addCrystal(s);
