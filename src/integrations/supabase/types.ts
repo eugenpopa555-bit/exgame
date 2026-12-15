@@ -1537,6 +1537,7 @@ export type Database = {
       flame_wardrobes: {
         Row: {
           owned: string[]
+          pose: string
           updated_at: string
           user_id: string
           worn: string[]
@@ -1544,12 +1545,14 @@ export type Database = {
         ComputedFields: never
         Insert: {
           owned?: string[]
+          pose?: string
           updated_at?: string
           user_id: string
           worn?: string[]
         }
         Update: {
           owned?: string[]
+          pose?: string
           updated_at?: string
           user_id?: string
           worn?: string[]
@@ -5342,6 +5345,7 @@ export type Database = {
         Returns: undefined
       }
       flame_outfit_wear: { Args: { _items: string[] }; Returns: Json }
+      flame_pose_set: { Args: { _pose: string }; Returns: string }
       forget_device_login_hint: {
         Args: { _device_key: string }
         Returns: undefined

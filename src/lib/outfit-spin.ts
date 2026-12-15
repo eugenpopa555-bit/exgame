@@ -3,7 +3,11 @@ export const GARMENTS = ['hat', 'scarf', 'gloves', 'slippers'] as const;
 export type Garment = (typeof GARMENTS)[number];
 export const COIN_PRIZES = [5, 10, 15, 20, 30, 50] as const;
 export type OutfitChances = { clothes: number; d110: number; d572: number; d999: number };
-export type OutfitStatus = { enabled: boolean; freeDone: boolean; paid: number; costs: [number, number]; balance: number; owned: Garment[]; worn: Garment[] };
+/** Still pictures the dressed flame can hold; the database stores the player's choice. */
+export const FLAME_POSES = ['hello', 'hips', 'diamond', 'lean'] as const;
+export type FlamePose = (typeof FLAME_POSES)[number];
+export const isFlamePose = (value: unknown): value is FlamePose => typeof value === 'string' && (FLAME_POSES as readonly string[]).includes(value);
+export type OutfitStatus = { enabled: boolean; freeDone: boolean; paid: number; costs: [number, number]; balance: number; owned: Garment[]; worn: Garment[]; pose: FlamePose };
 export type OutfitResult = { outcome: string; diamonds: number; coins: number; item: Garment | null; cost: number; balance: number; paid: number; owned: Garment[] };
 export type OutfitCell = { id: string; x: number; y: number; w: number; tone: 'grey' | 'purple' | 'gold' };
 
@@ -77,7 +81,7 @@ export function asOutfitStatus(value: unknown): OutfitStatus | null {
   if (typeof v['enabled'] !== 'boolean' || typeof paid !== 'number' || !Array.isArray(costs)) return null;
   const a = costs[0], b = costs[1];
   if (typeof a !== 'number' || typeof b !== 'number' || a <= 0 || b <= 0) return null;
-  return { enabled: v['enabled'], freeDone: v['freeDone'] === true, paid, costs: [a, b], balance: typeof balance === 'number' ? balance : 0, owned: garments(v['owned']), worn: garments(v['worn']) };
+  return { enabled: v['enabled'], freeDone: v['freeDone'] === true, paid, costs: [a, b], balance: typeof balance === 'number' ? balance : 0, owned: garments(v['owned']), worn: garments(v['worn']), pose: isFlamePose(v['pose']) ? v['pose'] : 'hello' };
 }
 export function asOutfitResult(value: unknown): OutfitResult | null {
   if (!value || typeof value !== 'object') return null;

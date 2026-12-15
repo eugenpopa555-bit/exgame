@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouterState } from '@tanstack/react-router';
@@ -12,8 +12,7 @@ import { isGamePath } from '@/lib/feedback';
 import { useEntryCover, usePreloadImages } from '@/lib/perf-engine';
 import { coinBankKey } from '@/lib/use-coin-bank';
 import { cubeSounds, missionSounds, reactSounds } from '@/lib/menu-sounds';
-import { GARMENTS, OUTFIT_CELLS, asOutfitResult, asOutfitStatus, cellIndex, hopDelay, hopPath, isGarment, nextSpin, outfitKey, type Garment, type OutfitResult, type OutfitStatus } from '@/lib/outfit-spin';
-import { flameGarmentBoxes, type FlameGarmentBoxes } from '@/lib/flame-garments';
+import { FLAME_POSES, GARMENTS, OUTFIT_CELLS, asOutfitResult, asOutfitStatus, cellIndex, hopDelay, hopPath, isGarment, nextSpin, outfitKey, type FlamePose, type Garment, type OutfitResult, type OutfitStatus } from '@/lib/outfit-spin';
 import bareFlame from '@/assets/activity-flame.png';
 import boardArt from '@/assets/flame-outfit/hex-board.webp.asset.json';
 import coinArt from '@/assets/ticket-cube/ff-coin.webp.asset.json';
@@ -21,27 +20,36 @@ import hatArt from '@/assets/flame-outfit/item-hat-clean.png.asset.json';
 import scarfArt from '@/assets/flame-outfit/item-scarf-clean.png.asset.json';
 import glovesArt from '@/assets/flame-outfit/item-gloves-clean.png.asset.json';
 import slippersArt from '@/assets/flame-outfit/item-slippers-clean.png.asset.json';
-import fH from '@/assets/flame-outfit/flame-h.webp.asset.json';
+import fH from '@/assets/flame-outfit/pose-hello-h.webp.asset.json';
 import fS from '@/assets/flame-outfit/flame-s.webp.asset.json';
 import fG from '@/assets/flame-outfit/flame-g.webp.asset.json';
 import fP from '@/assets/flame-outfit/flame-p.webp.asset.json';
-import fHS from '@/assets/flame-outfit/flame-hs.webp.asset.json';
-import fHG from '@/assets/flame-outfit/flame-hg.webp.asset.json';
-import fHP from '@/assets/flame-outfit/flame-hp.webp.asset.json';
+import fHS from '@/assets/flame-outfit/pose-hello-hs.webp.asset.json';
+import fHG from '@/assets/flame-outfit/pose-hello-hg.webp.asset.json';
+import fHP from '@/assets/flame-outfit/pose-hello-hp.webp.asset.json';
 import fSG from '@/assets/flame-outfit/flame-sg.webp.asset.json';
 import fSP from '@/assets/flame-outfit/flame-sp.webp.asset.json';
 import fGP from '@/assets/flame-outfit/flame-gp.webp.asset.json';
-import fHSG from '@/assets/flame-outfit/flame-hsg.webp.asset.json';
-import fHSP from '@/assets/flame-outfit/flame-hsp.webp.asset.json';
-import fHGP from '@/assets/flame-outfit/flame-hgp.webp.asset.json';
+import fHSG from '@/assets/flame-outfit/pose-hello-hsg.webp.asset.json';
+import fHSP from '@/assets/flame-outfit/pose-hello-hsp.webp.asset.json';
+import fHGP from '@/assets/flame-outfit/pose-hello-hgp.webp.asset.json';
 import fSGP from '@/assets/flame-outfit/flame-sgp.webp.asset.json';
-import fHSGP from '@/assets/flame-outfit/flame-hsgp.webp.asset.json';
+import hipsHSGP from '@/assets/flame-outfit/pose-hips-hsgp.webp.asset.json';
+import diamondHSGP from '@/assets/flame-outfit/pose-diamond-hsgp.webp.asset.json';
+import leanHSGP from '@/assets/flame-outfit/pose-lean-hsgp.webp.asset.json';
+import fHSGP from '@/assets/flame-outfit/pose-hello-hsgp.webp.asset.json';
 
 const EARLIER = ['spin', 'cube', 'training'] as const;
 const ITEM_ART: Record<Garment, string> = { hat: hatArt.url, scarf: scarfArt.url, gloves: glovesArt.url, slippers: slippersArt.url };
-const FLAME_ART: Record<string, string> = {
-  h: fH.url, s: fS.url, g: fG.url, p: fP.url, hs: fHS.url, hg: fHG.url, hp: fHP.url, sg: fSG.url, sp: fSP.url, gp: fGP.url,
-  hsg: fHSG.url, hsp: fHSP.url, hgp: fHGP.url, sgp: fSGP.url, hsgp: fHSGP.url,
+/** One finished picture per pose and garment set; a set without its own picture of a pose stands in the greeting. With a hat no fire shows above it. */
+const POSE_ART: Record<FlamePose, Record<string, string>> = {
+  hello: { h: fH.url, s: fS.url, g: fG.url, p: fP.url, hs: fHS.url, hg: fHG.url, hp: fHP.url, sg: fSG.url, sp: fSP.url, gp: fGP.url, hsg: fHSG.url, hsp: fHSP.url, hgp: fHGP.url, sgp: fSGP.url, hsgp: fHSGP.url },
+  hips: { hsgp: hipsHSGP.url },
+  diamond: { hsgp: diamondHSGP.url },
+  lean: { hsgp: leanHSGP.url },
+};
+const POSE_NAMES: Record<FlamePose, [string, string]> = {
+  hello: ['Salută', 'Привет'], hips: ['Mâinile în șolduri', 'Руки в боки'], diamond: ['Cu diamantul', 'С алмазом'], lean: ['Rezemat de diamant', 'Опёрся на алмаз'],
 };
 const NAMES: Record<Garment, [string, string]> = {
   hat: ['Căciulă de iarnă', 'Зимняя шапка'], scarf: ['Fular de iarnă', 'Зимний шарф'],
@@ -60,8 +68,10 @@ export function useFlameOutfit() {
   const { userId } = useAuth();
   return useQuery({ queryKey: outfitSpinKey(userId), enabled: !!userId, staleTime: 30 * 60_000, retry: false, queryFn: readOutfit });
 }
-/** The flame picture for a set of garments; null means the plain flame. */
-export const flamePicture = (worn: readonly string[]): string | null => FLAME_ART[outfitKey(worn)] ?? null;
+/** The still picture for a set of garments in a pose; null means the plain (animated) flame. */
+export const flamePicture = (worn: readonly string[], pose: FlamePose = 'hello'): string | null => { const key = outfitKey(worn); return POSE_ART[pose][key] ?? POSE_ART.hello[key] ?? null; };
+/** Poses that have a picture for these garments. */
+export const flamePoses = (worn: readonly string[]): FlamePose[] => { const key = outfitKey(worn); return FLAME_POSES.filter((pose) => !!POSE_ART[pose][key]); };
 
 /** Anything inside can be turned all the way round with a finger; display only. */
 export function Turnable({ children, className = '', spinKey = 0 }: { children: ReactNode; className?: string; spinKey?: number }) {
@@ -80,46 +90,6 @@ export function Turnable({ children, className = '', spinKey = 0 }: { children: 
   const up = () => { drag.current = null; };
   return <div className={`of-turn ${className}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
     <div ref={body} className="of-turn-body">{children}</div>
-  </div>;
-}
-
-/** Garments follow the video's own clock and measured body landmarks; no fixed-position clothes or extra video decoders. */
-export function FlameGarments({ worn, player }: { worn: readonly string[]; player: RefObject<HTMLVideoElement | null> }) {
-  const host = useRef<HTMLDivElement>(null);
-  const nodes = useRef<Partial<Record<keyof FlameGarmentBoxes, HTMLImageElement | null>>>({});
-  useEffect(() => {
-    const element = host.current;
-    if (!element) return;
-    let frame = 0, width = 720, height = 720, previous = -1;
-    const measure = () => { const box = element.getBoundingClientRect(); width = box.width; height = box.height; };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    const draw = () => {
-      const video = player.current;
-      if (video && previous !== video.currentTime) {
-        previous = video.currentTime;
-        element.dataset['flameTime'] = String(previous);
-        const size = Math.min(width, height), scale = size / 720, offsetX = (width - size) / 2, offsetY = (height - size) / 2;
-        const boxes = flameGarmentBoxes(previous);
-        for (const key of Object.keys(boxes) as (keyof FlameGarmentBoxes)[]) {
-          const image = nodes.current[key];
-          if (!image) continue;
-          const box = boxes[key];
-          image.style.transform = `translate(${offsetX + box.x * scale}px, ${offsetY + box.y * scale}px) scale(${box.w * scale / 256})`;
-          image.style.opacity = '1';
-        }
-      }
-      frame = requestAnimationFrame(draw);
-    };
-    frame = requestAnimationFrame(draw);
-    return () => { cancelAnimationFrame(frame); observer.disconnect(); };
-  }, [player]);
-  const bind = (key: keyof FlameGarmentBoxes) => (node: HTMLImageElement | null) => { nodes.current[key] = node; };
-  return <div ref={host} className="activity-flame-clothes" aria-hidden="true">
-    {GARMENTS.filter((item) => worn.includes(item)).flatMap((item) => item === 'gloves'
-      ? (['gloveLeft', 'gloveRight'] as const).map((key) => <img key={key} ref={bind(key)} className="activity-flame-garment" data-garment={item} data-side={key === 'gloveLeft' ? 'left' : 'right'} src={ITEM_ART[item]} alt="" width={256} height={256} draggable={false} />)
-      : [<img key={item} ref={bind(item)} className="activity-flame-garment" data-garment={item} src={ITEM_ART[item]} alt="" width={256} height={256} draggable={false} />])}
   </div>;
 }
 
@@ -298,7 +268,7 @@ export function OutfitSpinGate() {
   </div>, document.body);
 }
 
-/** On the flame page: the garments won so far; a tap puts one on or takes it off. */
+/** On the flame page: a dressed flame offers its poses in the circles (the clothes sit behind a small switch); otherwise the garments won so far. */
 export function FlameWardrobe() {
   const { userId } = useAuth();
   const { lang } = useI18n();
@@ -306,8 +276,10 @@ export function FlameWardrobe() {
   const client = useQueryClient();
   const outfit = useFlameOutfit();
   const [busy, setBusy] = useState(false);
+  const [clothes, setClothes] = useState(false);
   const data = outfit.data;
   if (!data) return null;
+  const patch = (next: Partial<OutfitStatus>) => client.setQueryData<OutfitStatus | null>(outfitSpinKey(userId), (now) => (now ? { ...now, ...next } : now));
   const toggle = async (item: Garment) => {
     if (busy) return;
     if (!data.owned.includes(item)) { toast.message(L('Haina aceasta se câștigă la roata de la intrare.', 'Эта вещь выигрывается на колесе при входе.')); return; }
@@ -317,19 +289,39 @@ export function FlameWardrobe() {
     setBusy(false);
     if (error) { toast.error(L('Nu s-a putut schimba. Încearcă din nou.', 'Не удалось изменить. Попробуй ещё раз.')); return; }
     cubeSounds.tap();
-    client.setQueryData<OutfitStatus | null>(outfitSpinKey(userId), (now) => (now ? { ...now, worn: GARMENTS.filter((name) => list.includes(name)) } : now));
+    patch({ worn: GARMENTS.filter((name) => list.includes(name)) });
     if (((raw ?? {}) as Record<string, unknown>)['reset'] === true) {
       void client.invalidateQueries({ queryKey: ['activity', userId] });
       toast.success(L('Focul a pornit din nou: 7 zile la rând = încă 110 💎', 'Пламя запущено заново: 7 дней подряд = ещё 110 💎'));
     }
   };
-  return <div className="of-wardrobe" aria-label={L('Garderoba focului', 'Гардероб пламени')}>
-    {GARMENTS.map((item) => {
-      const owned = data.owned.includes(item), worn = data.worn.includes(item);
-      return <button key={item} type="button" className="of-hanger" data-owned={owned ? 'true' : undefined} data-worn={worn ? 'true' : undefined} aria-pressed={worn} disabled={busy}
-        aria-label={L(NAMES[item][0], NAMES[item][1])} onClick={() => void toggle(item)}>
-        <img src={ITEM_ART[item]} alt="" width={256} height={256} draggable={false} />
-      </button>;
-    })}
+  const pick = async (pose: FlamePose) => {
+    if (busy || pose === data.pose) return;
+    const before = data.pose;
+    // The picture changes at once; a refused save puts the earlier pose back.
+    patch({ pose }); cubeSounds.tap(); setBusy(true);
+    const { error } = await supabase.rpc('flame_pose_set', { _pose: pose });
+    setBusy(false);
+    if (error) { patch({ pose: before }); toast.error(L('Nu s-a putut schimba. Încearcă din nou.', 'Не удалось изменить. Попробуй ещё раз.')); }
+  };
+  const poses = flamePoses(data.worn);
+  const posing = poses.length > 1;
+  return <div className="of-closet">
+    {posing && <div className="of-wardrobe" aria-label={L('Pozele focului', 'Позы пламени')}>
+      {poses.map((pose) => <button key={pose} type="button" className="of-hanger of-pose" data-owned="true" data-worn={data.pose === pose ? 'true' : undefined} aria-pressed={data.pose === pose}
+        aria-label={L(POSE_NAMES[pose][0], POSE_NAMES[pose][1])} onClick={() => void pick(pose)}>
+        <img src={flamePicture(data.worn, pose) ?? bareFlame} alt="" width={640} height={640} draggable={false} />
+      </button>)}
+    </div>}
+    {posing && <button type="button" className="of-closet-switch" aria-expanded={clothes} onClick={() => setClothes((open) => !open)}>{L('Haine', 'Одежда')}</button>}
+    {(!posing || clothes) && <div className="of-wardrobe" aria-label={L('Garderoba focului', 'Гардероб пламени')}>
+      {GARMENTS.map((item) => {
+        const owned = data.owned.includes(item), worn = data.worn.includes(item);
+        return <button key={item} type="button" className="of-hanger" data-owned={owned ? 'true' : undefined} data-worn={worn ? 'true' : undefined} aria-pressed={worn} disabled={busy}
+          aria-label={L(NAMES[item][0], NAMES[item][1])} onClick={() => void toggle(item)}>
+          <img src={ITEM_ART[item]} alt="" width={256} height={256} draggable={false} />
+        </button>;
+      })}
+    </div>}
   </div>;
 }

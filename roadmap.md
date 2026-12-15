@@ -4,7 +4,7 @@
 - [x] Owner confirmed: F coins in the six spare cells.
 - [x] Diamonds stay off until Admin activates each tier and supplies its remaining prize count; 20 focused tests pass, real Admin save checked with a temporary admin at 0% test chance, then restored off/zero and removed.
 - [x] 999 💎 has the same Admin switch, remaining count and chance controls, initially off/zero/0%; 20 focused tests pass and the real Admin save was checked at 0% then restored, with temporary admin access removed.
-- [x] Every garment follows the animated flame through video-clocked body/hand tracking and cleaned transparent art; 10 focused tests pass and five phone-sized scenes (2/10/22/40/50 s) were visually checked with no page errors.
+- [x] Owner replaced clothes-over-animation: the flame is animated only when bare; dressed it is a still pose picked from the circles (hat pictures hide the fire). Full outfit has 4 poses; other garment sets only greet until the owner approves drawing the rest.
 
 # Fast entry, cleaning page, Android 2.5 (Dec 14)
 - [x] Start shows only EX GAME and the bar; Android launch has no logo; entry screens use the performance engine; Curăță memoria once a day and in Settings; Android Studio 2.5 and BlueStacks 2.5-pc archives saved.

@@ -2,7 +2,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
 
-const MIGRATIONS = ['drizzle/migrations/0179_flame_outfit_wheel.sql', 'drizzle/migrations/0180_flame_outfit_admin_diamond_limits.sql', 'drizzle/migrations/0181_flame_outfit_admin_999.sql'];
+const MIGRATIONS = ['drizzle/migrations/0179_flame_outfit_wheel.sql', 'drizzle/migrations/0180_flame_outfit_admin_diamond_limits.sql', 'drizzle/migrations/0181_flame_outfit_admin_999.sql', 'drizzle/migrations/0182_flame_pose.sql'];
 const db = new PGlite();
 const player = '11111111-1111-4111-8111-111111111111', other = '22222222-2222-4222-8222-222222222222';
 beforeAll(async () => {
@@ -186,4 +186,17 @@ it('a banned or signed-out caller gets nothing', async () => {
   await expect(take()).rejects.toThrow(/Unauthorized/);
   await as('');
   await expect(wear([])).rejects.toThrow(/Unauthorized/);
+});
+
+it('the dressed flame greets by default and keeps only a known pose chosen by its owner', async () => {
+  await db.exec(`INSERT INTO flame_wardrobes(user_id,owned,worn) VALUES('${player}','{hat}','{hat}')`);
+  const pose = async () => (await db.query<{ r: { pose: string } }>('SELECT outfit_spin_status() AS r')).rows[0]!.r.pose;
+  expect(await pose()).toBe('hello');
+  await db.query("SELECT flame_pose_set('diamond')");
+  expect(await pose()).toBe('diamond');
+  await expect(db.query("SELECT flame_pose_set('dance')")).rejects.toThrow(/Unknown pose/);
+  await as(other);
+  await expect(db.query("SELECT flame_pose_set('hips')")).rejects.toThrow(/No wardrobe/);
+  await as(player);
+  expect(await pose()).toBe('diamond');
 });

@@ -2501,17 +2501,15 @@ html[data-perf="low"] .tc-chip:nth-child(n + 8) { display: none; }
 .of-hanger[data-worn] { opacity: 1; border-color: var(--gold); box-shadow: 0 0 0 2px color-mix(in oklch, var(--gold) 55%, transparent); }
 .of-hanger:active { transform: scale(0.94); }
 .activity-flame-actor .of-turn { position: absolute; inset: 0; }
-.activity-flame-clothes { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
-.activity-flame-actor img.activity-flame-garment { position: absolute; left: 0; top: 0; width: 256px; height: 256px; max-width: none; object-fit: contain; opacity: 0; transform-origin: 0 0; will-change: transform; pointer-events: none; }
-.activity-flame-actor img.activity-flame-garment[data-side="left"] { clip-path: inset(0 50% 0 0); }
-.activity-flame-actor img.activity-flame-garment[data-side="right"] { clip-path: inset(0 0 0 50%); }
-.activity-flame-actor .of-doll-dressed { animation: of-breathe 3.2s ease-in-out infinite; }
-.activity-flame-still .of-doll-dressed { animation-play-state: paused; }
+.of-closet { display: grid; justify-items: center; gap: 6px; }
+.of-pose { width: 64px; height: 64px; background: radial-gradient(closest-side, #2a1c4a, #0b0818); }
+.of-pose img { object-fit: contain; transform: scale(1.25); }
+.of-closet-switch { border: 0; background: none; padding: 4px 10px; font: inherit; font-size: 0.8rem; color: var(--muted-foreground); text-decoration: underline; cursor: pointer; }
+.of-doll-posed { animation: of-in 0.25s ease both; }
 @keyframes of-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes of-rise { from { opacity: 0; transform: translateY(4%) scale(0.97); } to { opacity: 1; transform: none; } }
 @keyframes of-pop { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
 @keyframes of-spark { 0%, 100% { opacity: 0; transform: scale(0.4); } 50% { opacity: 1; transform: scale(1.2); } }
 @keyframes of-breathe { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-1.6%) scale(1.02); } }
 html[data-perf="low"] .of-spark { display: none; }
-html:is([data-perf="mid"], [data-perf="low"]) .activity-flame-actor .of-doll-dressed { animation: none; }
-@media (prefers-reduced-motion: reduce) { .of-gate, .of-open, .of-prize, .of-figure, .of-spark, .of-doll-dressed { animation: none; } .of-spark { display: none; } }
+@media (prefers-reduced-motion: reduce) { .of-gate, .of-open, .of-prize, .of-figure, .of-spark, .of-doll-dressed, .of-doll-posed { animation: none; } .of-spark { display: none; } }

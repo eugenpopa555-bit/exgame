@@ -1275,6 +1275,13 @@
       "when": 1797326324630,
       "tag": "0181_flame_outfit_admin_999",
       "breakpoints": true
+    },
+    {
+      "idx": 182,
+      "version": "7",
+      "when": 1797329285683,
+      "tag": "0182_flame_pose",
+      "breakpoints": true
     }
   ]
 }
