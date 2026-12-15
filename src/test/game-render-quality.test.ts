@@ -51,3 +51,16 @@ describe('phone game rendering', () => {
     material.dispose();
   });
 });
+
+describe('picture settings by device tier', () => {
+  it('draws fewer pixels without smoothing on weak devices and keeps full quality on strong ones', async () => {
+    const { gameRenderProfile, createAdaptiveRenderRatio, GAME_DPR_CAP } = await import('@/game/render-quality');
+    expect(gameRenderProfile('low')).toEqual({ antialias: false, maxRatio: 1, canvasRatio: 1 });
+    expect(gameRenderProfile('mid').maxRatio).toBe(1.25);
+    expect(gameRenderProfile('high')).toEqual({ antialias: true, maxRatio: GAME_DPR_CAP, canvasRatio: 2 });
+    const set: number[] = [];
+    const quality = createAdaptiveRenderRatio({ setPixelRatio: (value: number) => { set.push(value); } }, 3, gameRenderProfile('low').maxRatio);
+    expect(quality.ratio()).toBe(1);
+    expect(set).toEqual([1]);
+  });
+});

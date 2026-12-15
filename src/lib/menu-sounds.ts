@@ -143,3 +143,27 @@ export const missionSounds = {
   locked() { tone(210, 150, 0.16, 'square', 0.14); },
   claim() { [784, 988, 1175, 1568, 1976].forEach((f, i) => { tone(f, f * 1.01, 0.24, 'triangle', 0.36, i * 0.07); tone(f * 2, f * 2, 0.12, 'sine', 0.12, i * 0.07 + 0.01); }); sweep(1800, 7200, 0.5, 0.4, 0.12); },
 };
+
+/** The daily entry reel: a press, one tick per passing symbol that slows with the reel, the stop and the outcome. Same on/off switch as the menu. */
+export const spinSounds = {
+  /** Played inside the tap itself, which is also what lets the phone start sound for the ticks that follow. */
+  press() { tone(520, 980, 0.1, 'triangle', 0.5); sweep(500, 4200, 0.3, 0.6, 0.02); },
+  /** All ticks are scheduled once, ahead of time, so nothing runs while the reel is moving. */
+  reel(times: readonly number[], ms: number) {
+    const last = Math.max(1, times.length - 1);
+    times.forEach((at, i) => { const pitch = 1900 - (i / last) * 800; tone(pitch, pitch * 0.72, 0.035, 'square', 0.16, at / 1000); tone(pitch * 2, pitch * 1.6, 0.02, 'sine', 0.1, at / 1000); });
+    tone(190, 70, 0.22, 'sine', 0.7, ms / 1000); tone(1320, 1320, 0.12, 'triangle', 0.3, ms / 1000);
+  },
+  win(diamonds: number) {
+    const notes = diamonds >= 10 ? [784, 988, 1175, 1568, 1976, 2349] : diamonds >= 5 ? [784, 988, 1175, 1568] : [988, 1319, 1568];
+    notes.forEach((f, i) => { tone(f, f * 1.01, 0.26, 'triangle', 0.36, i * 0.08); tone(f * 2, f * 2, 0.14, 'sine', 0.14, i * 0.08 + 0.01); });
+    sweep(2200, 7600, 0.5, 0.4, 0.1);
+  },
+  none() { [392, 330, 262].forEach((f, i) => tone(f, f * 0.94, 0.3, 'triangle', 0.32, i * 0.16)); },
+  box() { tone(140, 52, 0.4, 'sine', 0.8); [659, 880, 1109].forEach((f, i) => tone(f, f, 0.22, 'triangle', 0.3, 0.12 + i * 0.09)); },
+  boxOpen() {
+    tone(160, 40, 0.5, 'sine', 0.9); sweep(5200, 600, 0.5, 0.9); sweep(900, 6400, 0.9, 0.35, 0.25);
+    for (let i = 0; i < 10; i += 1) { const f = 1400 + Math.random() * 3200; tone(f, f * 0.85, 0.08, 'triangle', 0.18, 0.04 + i * 0.05); }
+  },
+  card() { [1047, 1319, 1568, 2093].forEach((f, i) => { tone(f, f * 1.01, 0.3, 'sine', 0.36, i * 0.09); tone(f * 2, f * 2, 0.16, 'triangle', 0.12, i * 0.09 + 0.01); }); },
+};

@@ -10,8 +10,9 @@ import { useGateReport } from '@/lib/entry-flow';
 import { useEntryPass } from '@/lib/entry-gifts';
 import { isGamePath } from '@/lib/feedback';
 import { equipAvatar } from '@/lib/avatar-selection';
-import { entryStage, reelStrip, placeReelOutcome, type EntryOutcome, type EntryResult, type EntryStatus } from '@/lib/entry-spin';
+import { entryStage, reelStrip, placeReelOutcome, reelTickTimes, type EntryOutcome, type EntryResult, type EntryStatus } from '@/lib/entry-spin';
 import { useEntryCover, usePreloadImages } from '@/lib/perf-engine';
+import { spinSounds } from '@/lib/menu-sounds';
 import { footballCard, footballCardPath } from '@/lib/football-cards';
 import { VerifiedSeal, VipSeal } from './PlayerBadges';
 import bgArt from '@/assets/entry-spin/spin-bg.webp.asset.json';
@@ -107,6 +108,7 @@ export function EntrySpinGate() {
   const spin = async () => {
     if (busy || phase !== 'idle' || !round) return;
     setBusy(true);
+    spinSounds.press();
     try {
       const { data, error } = await supabase.rpc('entry_spin_take', { _paid: round === 'paid' });
       const won = error ? null : asResult(data);
@@ -126,8 +128,11 @@ export function EntrySpinGate() {
       if (won.badge) void client.invalidateQueries({ queryKey: ['own-ff-profile', userId] });
       setStrip((now) => placeReelOutcome(now, won.outcome, STOP));
       setPhase('spinning');
-      requestAnimationFrame(() => requestAnimationFrame(() => setAt(STOP)));
-      later(SPIN_MS + 500, () => setPhase(won.outcome === 'box' ? 'box' : 'prize'));
+      requestAnimationFrame(() => requestAnimationFrame(() => { setAt(STOP); spinSounds.reel(reelTickTimes(STOP - START, SPIN_MS), SPIN_MS); }));
+      later(SPIN_MS + 500, () => {
+        setPhase(won.outcome === 'box' ? 'box' : 'prize');
+        if (won.outcome === 'box') spinSounds.box(); else if (won.diamonds > 0) spinSounds.win(won.diamonds); else spinSounds.none();
+      });
     } finally { setBusy(false); }
   };
 
@@ -143,11 +148,11 @@ export function EntrySpinGate() {
     setStatus({ paidDone: true }); close();
     try { await supabase.rpc('entry_spin_skip'); } catch { /* The offer may return at the next entry; nothing was charged. */ }
   };
-  const openBox = () => { if (phase !== 'box') return; setPhase('opening'); later(1150, () => setPhase('card')); };
+  const openBox = () => { if (phase !== 'box') return; setPhase('opening'); spinSounds.boxOpen(); later(1150, () => { setPhase('card'); spinSounds.card(); }); };
   const equip = async () => {
     if (!card || !userId || busy || equipped) return;
     setBusy(true);
-    try { await equipAvatar(userId, footballCardPath(card.id)); await refresh(); setEquipped(true); }
+    try { await equipAvatar(userId, footballCardPath(card.id)); await refresh(); setEquipped(true); spinSounds.card(); }
     catch { toast.error(L('Poza nu a putut fi echipată', 'Не удалось установить фото')); }
     finally { setBusy(false); }
   };

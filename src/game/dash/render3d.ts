@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { DASH, DASH_GOAL, type DashState } from './sim';
-import { createAdaptiveRenderRatio } from '../render-quality';
+import { createAdaptiveRenderRatio, gameRenderProfile } from '../render-quality';
 import { ease } from '../render-blend';
 
 /** Draws the rules' state in 3D. Nothing here feeds back into the rules. */
@@ -121,8 +121,9 @@ function angryEyes(g: THREE.Group, y: number, z: number, gap: number, size: numb
 }
 
 export function createDashView(canvas: HTMLCanvasElement): DashView {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  const quality = createAdaptiveRenderRatio(renderer);
+  const profile = gameRenderProfile();
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: profile.antialias, powerPreference: 'high-performance' });
+  const quality = createAdaptiveRenderRatio(renderer, undefined, profile.maxRatio);
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
   const scene = new THREE.Scene(), bg = SKY[0]!.clone();
   const fog = new THREE.Fog(bg.getHex(), 900, 2000);

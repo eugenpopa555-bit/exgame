@@ -56,3 +56,25 @@ export function reelStrip(outcome: EntryOutcome, length: number, stop: number, r
   const strip = Array.from({ length }, () => pool[Math.floor(random() * pool.length)] ?? 'd1');
   return placeReelOutcome(strip, outcome, stop, random);
 }
+
+/** The reel's slow-down curve, shared by the picture (CSS) and the ticking sound. */
+export const REEL_EASE = [0.1, 0.62, 0.08, 1] as const;
+
+/**
+ * When each symbol passes the pointer, in milliseconds from the start of a spin that crosses `cells` symbols in `ms`.
+ * Ticks closer than `gap` ms are dropped, so the fast start does not turn into a buzz.
+ */
+export function reelTickTimes(cells: number, ms: number, gap = 45): number[] {
+  const [x1, y1, x2, y2] = REEL_EASE;
+  const curve = (a: number, b: number, t: number) => 3 * a * t * (1 - t) * (1 - t) + 3 * b * t * t * (1 - t) + t * t * t;
+  const times: number[] = [];
+  for (let cell = 1; cell <= cells; cell += 1) {
+    // The pointer sits mid-symbol, so a new symbol arrives half a cell before each whole step.
+    const progress = (cell - 0.5) / cells;
+    let low = 0, high = 1;
+    for (let i = 0; i < 30; i += 1) { const mid = (low + high) / 2; if (curve(y1, y2, mid) < progress) low = mid; else high = mid; }
+    const at = curve(x1, x2, (low + high) / 2) * ms;
+    if (!times.length || at - (times[times.length - 1] ?? 0) >= gap) times.push(Math.round(at));
+  }
+  return times;
+}

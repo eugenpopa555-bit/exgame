@@ -61,3 +61,16 @@ it('inserting a real result preserves its stop and repairs both neighbouring sym
   expect(strip[26]).not.toBe('box'); expect(strip[28]).not.toBe('box');
   expect(strip.slice(0, 5)).toEqual(original.slice(0, 5));
 });
+
+it('ticks once per passing symbol, slowing down and ending before the reel stops', async () => {
+  const { reelTickTimes } = await import('@/lib/entry-spin');
+  const times = reelTickTimes(25, 4600);
+  expect(times.length).toBeGreaterThan(15);
+  expect(times.length).toBeLessThanOrEqual(25);
+  expect(times[0]).toBeGreaterThanOrEqual(0);
+  expect(times[times.length - 1]).toBeLessThan(4600);
+  const gaps = times.slice(1).map((at, i) => at - (times[i] ?? 0));
+  expect(Math.min(...gaps)).toBeGreaterThanOrEqual(44);
+  // The last tick comes much later after its neighbour than the first ones: the reel is slowing.
+  expect(gaps[gaps.length - 1] ?? 0).toBeGreaterThan((gaps[0] ?? 0) * 4);
+});

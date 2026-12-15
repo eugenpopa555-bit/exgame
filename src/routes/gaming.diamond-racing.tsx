@@ -1,4 +1,5 @@
 import { GameClosedNotice } from '@/components/exg/GameClosedNotice';
+import { perfTier } from '@/lib/perf-engine';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { supabase } from '@/integrations/supabase/client';
 import '@/game/diamond-racing/racing.css';
@@ -139,6 +140,8 @@ function DiamondRacingPage() {
       if (savedCar === 'sedan' || savedCar === 'coupe') { setCar(savedCar); game.current.car = savedCar; }
       const saved = JSON.parse(localStorage.getItem('exg-racing-settings-v1') ?? 'null') as Partial<RaceSettings> | null;
       settings.current = normalizeRaceSettings(saved);
+      // A weak phone or the computer build starts on light graphics until the player picks a quality.
+      if (!saved?.quality && perfTier() === 'low') settings.current = { ...settings.current, quality: 'low' };
       const savedSteering = saved?.steering === 'wheel' || saved?.steering === 'arrows' || saved?.steering === 'tilt';
       setHasSavedSteering(savedSteering);
       setShowSteeringSetup(!savedSteering);

@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
+import { gameRenderProfile } from '@/game/render-quality';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Volume2, VolumeX } from 'lucide-react';
 import { useServerFn } from '@tanstack/react-start';
@@ -93,7 +94,7 @@ function ExRunnerPage() {
   useEffect(() => {
     const canvas = canvasRef.current, ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
-    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    const ratio = Math.min(gameRenderProfile().canvasRatio, window.devicePixelRatio || 1);
     canvas.width = VIEW_W * ratio; canvas.height = VIEW_H * ratio;
     let raf = 0, last = performance.now(), acc = 0;
     // Rules stay at 60 steps a second; the picture is blended between steps for 90-144 Hz screens.

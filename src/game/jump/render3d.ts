@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { JUMP, JUMP_GOAL, type JumpState } from './sim';
-import { createAdaptiveRenderRatio } from '../render-quality';
+import { createAdaptiveRenderRatio, gameRenderProfile } from '../render-quality';
 import { ease } from '../render-blend';
 
 const grey = new THREE.Color(0x64748b);
@@ -121,8 +121,9 @@ export function waterDropMaterial() {
 }
 
 export function createJumpView(canvas: HTMLCanvasElement): JumpView {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  const quality = createAdaptiveRenderRatio(renderer);
+  const profile = gameRenderProfile();
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: profile.antialias, powerPreference: 'high-performance' });
+  const quality = createAdaptiveRenderRatio(renderer, undefined, profile.maxRatio);
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
   const scene = new THREE.Scene(), bg = new THREE.Color(SKY[0]);
   const fog = new THREE.Fog(bg, 500, 1500);

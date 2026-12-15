@@ -33,6 +33,9 @@ function apply(next: PerfTier, remember: boolean) {
   if (remember) try { localStorage.setItem(KEY, next); } catch { /* measured again next visit */ }
 }
 
+/** The tier this device is on right now; games read it when they create their picture. */
+export function perfTier(): PerfTier { return tier; }
+
 /** Called once in the browser: picks the tier before the entry screens draw. */
 export function startPerfEngine(): void {
   if (started || typeof document === 'undefined') return;

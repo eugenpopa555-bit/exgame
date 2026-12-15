@@ -25,3 +25,5 @@
 - Dragon Swing encodes the rules version in its server-owned seed: negative seeds use hard rules, nonnegative seeds retain the original replay; only startSwing may mark its just-issued caller-owned unfinished session before returning the seed. Why: older open clients and existing attempts must not lose valid scores when difficulty changes.
 
 - New prize-game starts carry server-written rules_version=2, passed through the browser simulation and server replay; version zero preserves original simulations (including seed-versioned Swing). Only the caller-owned unfinished start may be marked by game-rules-version.server.ts. Why: difficulty updates must never invalidate existing attempts or let a player select easier prize rules.
+
+- Game pictures read the device tier once at creation through `gameRenderProfile()` (`render-quality.ts`): the low tier and the computer build draw at 1x without edge smoothing, and racing/combat default to light graphics only until the player saves a quality; rules, replays and prizes never read the tier. Why: weak phones and BlueStacks must run the same games smoothly without changing scores.
