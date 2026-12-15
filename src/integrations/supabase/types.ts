@@ -1339,6 +1339,7 @@ export type Database = {
           cubes: number
           day: string
           id: string
+          outfits: number
           spins: number
           trainings: number
         }
@@ -1349,6 +1350,7 @@ export type Database = {
           cubes?: number
           day: string
           id?: string
+          outfits?: number
           spins?: number
           trainings?: number
         }
@@ -1358,6 +1360,7 @@ export type Database = {
           cubes?: number
           day?: string
           id?: string
+          outfits?: number
           spins?: number
           trainings?: number
         }

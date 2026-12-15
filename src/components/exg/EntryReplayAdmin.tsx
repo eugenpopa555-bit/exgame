@@ -20,12 +20,12 @@ export function EntryReplayAdmin() {
   return <section className="glass-card mb-6 space-y-4 p-4">
     <div className="flex items-start gap-3">
       <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><RotateCcw className="size-6" /></span>
-      <div><h2 className="text-xl">{L('Trimite din nou tuturor', 'Отправить всем заново')}</h2><p className="text-sm text-muted-foreground">{L('Toți jucătorii primesc azi încă o dată roata de la intrare, cubul cu cartonașe și antrenamentul cu monede, de la zero. Ce au câștigat deja rămâne la ei.', 'Все игроки сегодня ещё раз получают вращение при входе, куб с билетами и тренировку с монетами, с нуля. Уже выигранное остаётся у них.')}</p></div>
+      <div><h2 className="text-xl">{L('Trimite din nou tuturor', 'Отправить всем заново')}</h2><p className="text-sm text-muted-foreground">{L('Toți jucătorii primesc azi încă o dată roata de la intrare, cubul cu cartonașe, antrenamentul cu monede și roata cu haine pentru foc, de la zero. Ce au câștigat deja rămâne la ei.', 'Все игроки сегодня ещё раз получают вращение при входе, куб с билетами, тренировку с монетами и колесо с одеждой для пламени, с нуля. Уже выигранное остаётся у них.')}</p></div>
     </div>
     {!asking
       ? <Button type="button" className="h-12 w-full rounded-full" disabled={busy} onClick={() => setAsking(true)}>{L('Trimite din nou tuturor', 'Отправить всем заново')}</Button>
       : <div className="space-y-3 rounded-2xl border border-border bg-secondary/45 p-3">
-        <p className="text-sm font-semibold">{L('Sigur? Fiecare jucător va putea câștiga încă o dată diamante, cartonașe și monede azi.', 'Точно? Каждый игрок сможет сегодня ещё раз выиграть алмазы, билеты и монеты.')}</p>
+        <p className="text-sm font-semibold">{L('Sigur? Fiecare jucător va putea câștiga încă o dată diamante, cartonașe, monede și haine azi.', 'Точно? Каждый игрок сможет сегодня ещё раз выиграть алмазы, билеты, монеты и одежду.')}</p>
         <div className="grid grid-cols-2 gap-3">
           <Button type="button" variant="outline" className="h-12 rounded-full" disabled={busy} onClick={() => setAsking(false)}>{L('Nu', 'Нет')}</Button>
           <Button type="button" className="h-12 rounded-full" disabled={busy} onClick={async () => {
@@ -43,6 +43,6 @@ export function EntryReplayAdmin() {
           }}>{L('Da, trimite', 'Да, отправить')}</Button>
         </div>
       </div>}
-    {last && <p className="text-sm text-muted-foreground" role="status">{L(`Reluat pentru cei care jucaseră azi: ${last.spins} la roată, ${last.cubes} la cub, ${last.trainings} la antrenament. Trimiteri azi: ${last.sentToday}.`, `Сброшено для тех, кто уже играл сегодня: ${last.spins} вращение, ${last.cubes} куб, ${last.trainings} тренировка. Отправок сегодня: ${last.sentToday}.`)}</p>}
+    {last && <p className="text-sm text-muted-foreground" role="status">{L(`Reluat pentru cei care jucaseră azi: ${last.spins} la roată, ${last.cubes} la cub, ${last.trainings} la antrenament, ${last.outfits} la roata cu haine. Trimiteri azi: ${last.sentToday}.`, `Сброшено для тех, кто уже играл сегодня: ${last.spins} вращение, ${last.cubes} куб, ${last.trainings} тренировка, ${last.outfits} колесо с одеждой. Отправок сегодня: ${last.sentToday}.`)}</p>}
   </section>;
 }
