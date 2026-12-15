@@ -16,7 +16,7 @@ async function readState(): Promise<AdsAdminState> {
   const s = settings.data;
   return {
     enabled: s.enabled, interstitialUnit: s.interstitial_unit, rewardedUnit: s.rewarded_unit, places: s.places, everyGames: s.every_games,
-    minGapSeconds: s.min_gap_seconds, dailyCap: s.daily_cap, entryEnabled: s.entry_enabled, entryCoins: s.entry_coins,
+    minGapSeconds: s.min_gap_seconds, dailyCap: s.daily_cap, entryEnabled: s.entry_enabled, entryCoins: s.entry_coins, entryInterstitial: s.entry_interstitial,
     webEnabled: s.web_enabled, webPublisherId: s.web_publisher_id, webSlotAfterGame: s.web_slot_after_game,
     today: { rewards: (rewards.data ?? []).length, coins: (rewards.data ?? []).reduce((sum, row) => sum + row.coins, 0) },
   };
@@ -36,7 +36,7 @@ export const adminSaveAds = createServerFn({ method: 'POST' }).middleware([requi
   .validator((value: unknown) => z.object({
     enabled: z.boolean(), interstitialUnit: unit, rewardedUnit: unit, places: z.array(z.string()).max(40).refine((list) => list.every((id) => AD_PLACE_IDS.includes(id))),
     everyGames: z.number().int().min(1).max(20), minGapSeconds: z.number().int().min(30).max(3600), dailyCap: z.number().int().min(0).max(100),
-    entryEnabled: z.boolean(), entryCoins: z.number().int().min(0).max(1000),
+    entryEnabled: z.boolean(), entryCoins: z.number().int().min(0).max(1000), entryInterstitial: z.boolean(),
     webEnabled: z.boolean(),
     webPublisherId: z.string().trim().refine((value) => value === '' || validPublisher(value)),
     webSlotAfterGame: z.string().trim().refine((value) => value === '' || validAdSlot(value)),
@@ -47,7 +47,7 @@ export const adminSaveAds = createServerFn({ method: 'POST' }).middleware([requi
     const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
     const { error } = await db.from('ad_settings').update({
       enabled: data.enabled, interstitial_unit: data.interstitialUnit, rewarded_unit: data.rewardedUnit, places: [...new Set(data.places)], every_games: data.everyGames,
-      min_gap_seconds: data.minGapSeconds, daily_cap: data.dailyCap, entry_enabled: data.entryEnabled, entry_coins: data.entryCoins,
+      min_gap_seconds: data.minGapSeconds, daily_cap: data.dailyCap, entry_enabled: data.entryEnabled, entry_coins: data.entryCoins, entry_interstitial: data.entryInterstitial,
       web_enabled: data.webEnabled, web_publisher_id: data.webPublisherId, web_slot_after_game: data.webSlotAfterGame,
       updated_at: new Date().toISOString(),
     }).eq('id', 1);

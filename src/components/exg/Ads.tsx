@@ -12,7 +12,7 @@ import { coinBankKey } from '@/lib/use-coin-bank';
 import { useEntryCover } from '@/lib/perf-engine';
 import { claimAdEntry } from '@/lib/ads.functions';
 import {
-  AD_MIN_PLAY_MS, ENTRY_ADS, adBlockedPath, adDay, adPlace, adsNative, configureAds, countGame, countShown, interstitialDue,
+  AD_MIN_PLAY_MS, ENTRY_ADS, adBlockedPath, adDay, adPlace, adsNative, configureAds, countGame, countShown, entryAdDue, interstitialDue,
   openAdPrivacy, preloadAd, readCounters, saveCounters, showAd, validAdSlot, validAdUnit, validPublisher, webAdsDue, type AdSettings, type AdsReady,
 } from '@/lib/ads';
 import { AdsenseSlot } from '@/lib/adsense';
@@ -29,9 +29,9 @@ export function useAdSettings(enabled: boolean) {
   return useQuery({
     queryKey: ['ad-settings'], enabled, staleTime: 10 * 60_000, retry: false,
     queryFn: async (): Promise<AdSettings | null> => {
-      const { data, error } = await supabase.from('ad_settings').select('enabled, interstitial_unit, rewarded_unit, places, every_games, min_gap_seconds, daily_cap, entry_enabled, entry_coins, web_enabled, web_publisher_id, web_slot_after_game').eq('id', 1).maybeSingle();
+      const { data, error } = await supabase.from('ad_settings').select('enabled, interstitial_unit, rewarded_unit, places, every_games, min_gap_seconds, daily_cap, entry_enabled, entry_coins, entry_interstitial, web_enabled, web_publisher_id, web_slot_after_game').eq('id', 1).maybeSingle();
       if (error || !data) return null;
-      return { enabled: data.enabled, interstitialUnit: data.interstitial_unit, rewardedUnit: data.rewarded_unit, places: data.places, everyGames: data.every_games, minGapSeconds: data.min_gap_seconds, dailyCap: data.daily_cap, entryEnabled: data.entry_enabled, entryCoins: data.entry_coins, webEnabled: data.web_enabled, webPublisherId: data.web_publisher_id, webSlotAfterGame: data.web_slot_after_game };
+      return { enabled: data.enabled, interstitialUnit: data.interstitial_unit, rewardedUnit: data.rewarded_unit, places: data.places, everyGames: data.every_games, minGapSeconds: data.min_gap_seconds, dailyCap: data.daily_cap, entryEnabled: data.entry_enabled, entryCoins: data.entry_coins, entryInterstitial: data.entry_interstitial, webEnabled: data.web_enabled, webPublisherId: data.web_publisher_id, webSlotAfterGame: data.web_slot_after_game };
     },
   });
 }
@@ -49,9 +49,12 @@ function useAdsReady(settings: AdSettings | null | undefined, allowed: boolean):
   return ready;
 }
 
+/** One entry ad per opening of the app, however often the screens re-render. */
+let entryAdTried = false;
+
 /** After a finished game, where and as often as the owner chose, one full-screen ad; none available means nothing happens. */
 export function AdsHost() {
-  const { userId } = useAuth();
+  const { userId, isAdmin } = useAuth();
   const native = useAdsNative();
   const path = useRouterState({ select: (state) => state.location.pathname });
   const settings = useAdSettings(native && !!userId).data;
@@ -81,6 +84,30 @@ export function AdsHost() {
     if (!interstitialDue({ settings, counters, place: was.place, playedMs, toPath: path, now, signedIn: !!userId })) return;
     void showAd('interstitial').then((result) => { if (result.shown) saveCounters(countShown(counters, Date.now())); });
   }, [path, settings, canAsk, userId]);
+
+  // The entry ad waits until the daily entry screens are gone and the player is in a menu, then shows once.
+  useEffect(() => {
+    if (!canAsk || !settings?.entryInterstitial || !userId || isAdmin || entryAdTried) return;
+    let live = true, checks = 0;
+    const timer = window.setInterval(() => {
+      checks += 1;
+      if (checks > 300) { window.clearInterval(timer); return; }
+      const due = () => entryAdDue({ settings, counters: readCounters(adDay()), path: window.location.pathname, now: Date.now(), signedIn: true, admin: false, tried: entryAdTried, covered: document.documentElement.hasAttribute('data-entry-cover') });
+      if (!due()) return;
+      window.clearInterval(timer);
+      entryAdTried = true;
+      void preloadAd('interstitial').then((loaded) => {
+        // The player may have opened a game or the shop while the ad was being fetched.
+        if (!loaded || !live || adBlockedPath(window.location.pathname) || document.documentElement.hasAttribute('data-entry-cover')) return;
+        return showAd('interstitial').then((result) => {
+          if (!result.shown) return;
+          saveCounters({ ...readCounters(adDay()), lastAt: Date.now(), shown: readCounters(adDay()).shown + 1 });
+          void preloadAd('interstitial');
+        });
+      });
+    }, 1000);
+    return () => { live = false; window.clearInterval(timer); };
+  }, [canAsk, settings, userId, isAdmin]);
   return null;
 }
 

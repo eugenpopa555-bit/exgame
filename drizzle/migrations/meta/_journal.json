@@ -1324,6 +1324,13 @@
       "when": 1797350559375,
       "tag": "0188_ads_web_adsense",
       "breakpoints": true
+    },
+    {
+      "idx": 189,
+      "version": "7",
+      "when": 1797356084848,
+      "tag": "0189_ads_entry_video",
+      "breakpoints": true
     }
   ]
 }

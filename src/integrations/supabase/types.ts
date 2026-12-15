@@ -182,6 +182,7 @@ export type Database = {
           enabled: boolean
           entry_coins: number
           entry_enabled: boolean
+          entry_interstitial: boolean
           every_games: number
           id: number
           interstitial_unit: string
@@ -199,6 +200,7 @@ export type Database = {
           enabled?: boolean
           entry_coins?: number
           entry_enabled?: boolean
+          entry_interstitial?: boolean
           every_games?: number
           id?: number
           interstitial_unit?: string
@@ -215,6 +217,7 @@ export type Database = {
           enabled?: boolean
           entry_coins?: number
           entry_enabled?: boolean
+          entry_interstitial?: boolean
           every_games?: number
           id?: number
           interstitial_unit?: string

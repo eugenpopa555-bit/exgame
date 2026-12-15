@@ -3,7 +3,7 @@ import { validAdSlot, validPublisher, webAdsDue, type AdSettings } from '@/lib/a
 
 const settings: AdSettings = {
   enabled: true, interstitialUnit: 'ca-app-pub-9847885218361685/5197731488', rewardedUnit: '', places: ['dame'],
-  everyGames: 1, minGapSeconds: 60, dailyCap: 5, entryEnabled: false, entryCoins: 0,
+  everyGames: 1, minGapSeconds: 60, dailyCap: 5, entryEnabled: false, entryCoins: 0, entryInterstitial: false,
   webEnabled: true, webPublisherId: 'ca-pub-1234567890123456', webSlotAfterGame: '1234567890',
 };
 const counters = { day: '2026-12-15', shown: 0, games: 1, lastAt: 0 };

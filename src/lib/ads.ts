@@ -4,7 +4,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 export type AdKind = 'interstitial' | 'rewarded';
 export type AdSettings = {
   enabled: boolean; interstitialUnit: string; rewardedUnit: string; places: string[];
-  everyGames: number; minGapSeconds: number; dailyCap: number; entryEnabled: boolean; entryCoins: number;
+  everyGames: number; minGapSeconds: number; dailyCap: number; entryEnabled: boolean; entryCoins: number; entryInterstitial: boolean;
   webEnabled: boolean; webPublisherId: string; webSlotAfterGame: string;
 };
 export type AdCounters = { day: string; shown: number; games: number; lastAt: number };
@@ -58,6 +58,17 @@ export function interstitialDue(input: { settings: AdSettings; counters: AdCount
   if (input.playedMs < AD_MIN_PLAY_MS || adBlockedPath(input.toPath)) return false;
   if (counters.shown >= settings.dailyCap) return false;
   if (counters.games < settings.everyGames) return false;
+  return !counters.lastAt || input.now - counters.lastAt >= settings.minGapSeconds * 1000;
+}
+
+/**
+ * One full-screen ad per opening of the Android app, once the entry screens are gone.
+ * Administrators skip it like every entry screen; the pause and the daily maximum still hold.
+ */
+export function entryAdDue(input: { settings: AdSettings; counters: AdCounters; path: string; now: number; signedIn: boolean; admin: boolean; tried: boolean; covered: boolean }): boolean {
+  const { settings, counters } = input;
+  if (!settings.enabled || !settings.entryInterstitial || !input.signedIn || input.admin || input.tried || input.covered) return false;
+  if (adBlockedPath(input.path) || counters.shown >= settings.dailyCap) return false;
   return !counters.lastAt || input.now - counters.lastAt >= settings.minGapSeconds * 1000;
 }
 
