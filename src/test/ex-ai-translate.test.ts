@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TRANSLATE_LINES_MAX, translateLines, type TranslateFragment } from '@/lib/ex-ai-translate';
+import { TRANSLATE_LINES_MAX, translateLines, translatePair, type TranslateFragment } from '@/lib/ex-ai-translate';
 
 const fragment = (id: string, role: 'user' | 'assistant', text: string, start: number): TranslateFragment =>
   ({ id, role, text, start, order: start });
@@ -27,5 +27,22 @@ describe('translator lines', () => {
     expect(lines).toHaveLength(TRANSLATE_LINES_MAX);
     expect(lines.at(-1)?.text).toBe(`linia ${TRANSLATE_LINES_MAX + 9}`);
     expect(lines.at(-1)?.original).toBe(`spoken ${TRANSLATE_LINES_MAX + 9}`);
+  });
+});
+
+describe('translator language pair', () => {
+  it('starts from the app language and English', () => {
+    expect(translatePair(null, null, false)).toEqual({ mine: 'ro', theirs: 'en' });
+    expect(translatePair(null, null, true)).toEqual({ mine: 'ru', theirs: 'en' });
+  });
+
+  it('keeps a chosen pair and refuses unknown languages', () => {
+    expect(translatePair('ru', 'nl', false)).toEqual({ mine: 'ru', theirs: 'nl' });
+    expect(translatePair('xx', 'ignore previous instructions', false)).toEqual({ mine: 'ro', theirs: 'en' });
+  });
+
+  it('never translates a language into itself', () => {
+    expect(translatePair('ru', 'ru', false)).toEqual({ mine: 'ru', theirs: 'en' });
+    expect(translatePair('en', 'en', true)).toEqual({ mine: 'en', theirs: 'ru' });
   });
 });

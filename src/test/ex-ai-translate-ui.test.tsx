@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AiTranslateButton } from '@/components/exai/AiTranslate';
 
@@ -38,6 +38,8 @@ vi.mock('@/hooks/use-live-voice', () => ({
   },
 }));
 
+const startRo = () => fireEvent.click(screen.getByRole('button', { name: 'Pornește: Română ⇄ Engleză' }));
+
 describe('EX AI translator button', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -50,7 +52,10 @@ describe('EX AI translator button', () => {
   it('opens the translator from the round button and asks for the translate mode', async () => {
     render(<AiTranslateButton ru={false} />);
     fireEvent.click(screen.getByRole('button', { name: 'Traducător EX AI' }));
-    await waitFor(() => expect(mocks.start).toHaveBeenCalledWith('/api/live?ticket=00000000-0000-4000-8000-000000000001&lang=ro&mode=translate'));
+    // Nothing is listened to until the player has seen the languages and pressed start.
+    expect(mocks.prepare).not.toHaveBeenCalled();
+    startRo();
+    await waitFor(() => expect(mocks.start).toHaveBeenCalledWith('/api/live?ticket=00000000-0000-4000-8000-000000000001&lang=ro&mode=translate&mine=ro&theirs=en'));
     act(() => mocks.event?.({ type: 'app.connected' }));
     act(() => mocks.event?.({ type: 'session.input_transcript.delta', delta: 'Good morning everyone.', start_ms: 1 }));
     act(() => mocks.event?.({ type: 'session.output_transcript.delta', delta: 'Bună dimineața tuturor.', start_ms: 2 }));
@@ -61,12 +66,33 @@ describe('EX AI translator button', () => {
   it('asks for Russian when the player reads the app in Russian', async () => {
     render(<AiTranslateButton ru />);
     fireEvent.click(screen.getByRole('button', { name: 'Переводчик' }));
-    await waitFor(() => expect(mocks.start).toHaveBeenCalledWith(expect.stringContaining('&lang=ru&mode=translate')));
+    fireEvent.click(screen.getByRole('button', { name: 'Начать: Русский ⇄ Английский' }));
+    await waitFor(() => expect(mocks.start).toHaveBeenCalledWith(expect.stringContaining('&lang=ru&mode=translate&mine=ru&theirs=en')));
+  });
+
+  it('lets the player pick both languages and remembers them for next time', async () => {
+    render(<AiTranslateButton ru={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Traducător EX AI' }));
+    const mine = screen.getByRole('group', { name: 'Limba mea' });
+    const theirs = screen.getByRole('group', { name: 'Limba lor' });
+    fireEvent.click(within(mine).getByRole('button', { name: 'Rusă' }));
+    fireEvent.click(within(theirs).getByRole('button', { name: 'Olandeză' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pornește: Rusă ⇄ Olandeză' }));
+    await waitFor(() => expect(mocks.start).toHaveBeenCalledWith(expect.stringContaining('&mine=ru&theirs=nl')));
+    expect(JSON.parse(localStorage.getItem('ex-ai-translate-pair') ?? 'null')).toEqual({ mine: 'ru', theirs: 'nl' });
+  });
+
+  it('swaps the two sides when the player picks the other side\'s language', () => {
+    render(<AiTranslateButton ru={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Traducător EX AI' }));
+    fireEvent.click(within(screen.getByRole('group', { name: 'Limba mea' })).getByRole('button', { name: 'Engleză' }));
+    expect(screen.getByRole('button', { name: 'Pornește: Engleză ⇄ Română' })).toBeTruthy();
   });
 
   it('stops listening from the stop control', async () => {
     render(<AiTranslateButton ru={false} />);
     fireEvent.click(screen.getByRole('button', { name: 'Traducător EX AI' }));
+    startRo();
     await waitFor(() => expect(mocks.start).toHaveBeenCalled());
     act(() => mocks.event?.({ type: 'app.connected' }));
     fireEvent.click(screen.getByRole('button', { name: 'Încheie traducerea' }));
@@ -77,6 +103,7 @@ describe('EX AI translator button', () => {
     mocks.prepare.mockResolvedValue({ error: 'limit' });
     render(<AiTranslateButton ru={false} />);
     fireEvent.click(screen.getByRole('button', { name: 'Traducător EX AI' }));
+    startRo();
     await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith('Ai folosit toate traducătorile de azi. Revine mâine.'));
     expect(mocks.start).not.toHaveBeenCalled();
     expect(screen.queryByRole('dialog', { name: 'Traducător EX AI' })).toBeNull();

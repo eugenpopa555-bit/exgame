@@ -1,16 +1,38 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { useServerFn } from '@tanstack/react-start';
-import { ChevronDown, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeftRight, ChevronDown, Play, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLiveVoice } from '@/hooks/use-live-voice';
 import { prepareAiTranslate } from '@/lib/ex-ai.functions';
-import { translateLines, type TranslateFragment } from '@/lib/ex-ai-translate';
+import { TRANSLATE_LANGS, translateLines, translatePair, type TranslateFragment, type TranslateLang, type TranslatePair } from '@/lib/ex-ai-translate';
 import { setTranslateOpen } from '@/lib/ex-ai-translate-bridge';
 import { AI_ERRORS } from '@/lib/ex-ai';
 import { createNeuralLevels, NeuralVoiceDock, type NeuralPhase } from './NeuralVoiceDock';
 
 const TRANSLATE_POSITION_KEY = 'ex-ai-translate-position';
+const TRANSLATE_PAIR_KEY = 'ex-ai-translate-pair';
+const TRANSLATE_VOICE_KEY = 'ex-ai-translate-voice';
 const BUTTON_SIZE = 46;
+
+/** The pair chosen last time, so the player does not pick the same languages every day. */
+function savedPair(ru: boolean): TranslatePair {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(TRANSLATE_PAIR_KEY) ?? 'null');
+    if (typeof value === 'object' && value !== null) {
+      const pair = value as Record<string, unknown>;
+      return translatePair(pair['mine'], pair['theirs'], ru);
+    }
+  } catch { /* A broken saved choice falls back to the app language. */ }
+  return translatePair(null, null, ru);
+}
+
+function langLabel(code: TranslateLang, ru: boolean) {
+  const lang = TRANSLATE_LANGS.find((item) => item.code === code);
+  return lang ? (ru ? lang.ru : lang.ro) : code;
+}
+
+/** The people around the player most often speak English, so it leads their list. */
+const THEIR_LANGS = [...TRANSLATE_LANGS].sort((a, b) => Number(b.code === 'en') - Number(a.code === 'en'));
 
 type Position = { x: number; y: number };
 
@@ -55,13 +77,16 @@ export function AiTranslateButton({ ru }: { ru: boolean }) {
   const [fragments, setFragments] = useState<TranslateFragment[]>([]);
   const [position, setPosition] = useState<Position | null>(null);
   const [dragging, setDragging] = useState(false);
-  const [speaking, setSpeaking] = useState(false);
+  // Talking back only works when the other person hears the translation, so the voice starts on.
+  const [speaking, setSpeaking] = useState(true);
+  const [picking, setPicking] = useState(false);
+  const [pair, setPair] = useState<TranslatePair>(() => translatePair(null, null, ru));
   const attempt = useRef(0);
   const leave = useRef<ReturnType<typeof setTimeout> | null>(null);
   const drag = useRef<{ id: number; startX: number; startY: number; originX: number; originY: number; moved: boolean } | null>(null);
   const suppressClick = useRef(false);
-  const latest = useRef({ ru });
-  latest.current = { ru };
+  const latest = useRef({ ru, pair });
+  latest.current = { ru, pair };
 
   const voice = useLiveVoice({
     onEvent(event) {
@@ -76,6 +101,8 @@ export function AiTranslateButton({ ru }: { ru: boolean }) {
 
   useEffect(() => {
     setPosition(savedPosition());
+    setPair(savedPair(latest.current.ru));
+    try { if (localStorage.getItem(TRANSLATE_VOICE_KEY) === 'off') setSpeaking(false); } catch { /* The voice simply stays on. */ }
     const fitToScreen = () => setPosition((old) => (old ? clampPosition(old.x, old.y) : old));
     window.addEventListener('resize', fitToScreen);
     return () => window.removeEventListener('resize', fitToScreen);
@@ -100,7 +127,8 @@ export function AiTranslateButton({ ru }: { ru: boolean }) {
     const current = ++attempt.current;
     if (leave.current) { clearTimeout(leave.current); leave.current = null; }
     setLeaving(false);
-    setPreparing(true); setOpen(true); setMinimized(false); setFragments([]);
+    setPicking(false); setPreparing(true); setOpen(true); setMinimized(false); setFragments([]);
+    try { localStorage.setItem(TRANSLATE_PAIR_KEY, JSON.stringify(latest.current.pair)); } catch { /* The choice still works for this session. */ }
     try {
       const reply = await prepare();
       if (current !== attempt.current) return;
@@ -111,7 +139,7 @@ export function AiTranslateButton({ ru }: { ru: boolean }) {
         setOpen(false);
         return;
       }
-      voice.start(`/api/live?ticket=${encodeURIComponent(reply.token)}&lang=${latest.current.ru ? 'ru' : 'ro'}&mode=translate`);
+      voice.start(`/api/live?ticket=${encodeURIComponent(reply.token)}&lang=${latest.current.ru ? 'ru' : 'ro'}&mode=translate&mine=${latest.current.pair.mine}&theirs=${latest.current.pair.theirs}`);
     } catch {
       if (current !== attempt.current) return;
       toast.error(AI_ERRORS.failed[latest.current.ru ? 1 : 0]);
@@ -127,6 +155,17 @@ export function AiTranslateButton({ ru }: { ru: boolean }) {
     leave.current = setTimeout(() => { leave.current = null; setLeaving(false); setOpen(false); }, 480);
   };
 
+  const choose = (side: keyof TranslatePair, code: TranslateLang) => setPair((old) => {
+    // Picking the language of the other side swaps the two instead of leaving both the same.
+    if (side === 'mine') return { mine: code, theirs: code === old.theirs ? old.mine : old.theirs };
+    return { theirs: code, mine: code === old.mine ? old.theirs : old.mine };
+  });
+  const toggleVoice = () => setSpeaking((value) => {
+    try { localStorage.setItem(TRANSLATE_VOICE_KEY, value ? 'off' : 'on'); } catch { /* The switch still works for this session. */ }
+    return !value;
+  });
+  const pairLabel = `${langLabel(pair.mine, ru)} ⇄ ${langLabel(pair.theirs, ru)}`;
+
   const phase: NeuralPhase = leaving || voice.status === 'stopping' ? 'off'
     : preparing || voice.status === 'connecting' ? 'connecting'
       : voice.status === 'connected' ? 'live' : 'ended';
@@ -135,7 +174,7 @@ export function AiTranslateButton({ ru }: { ru: boolean }) {
       : voice.status === 'stopping' ? (ru ? 'Останавливаю…' : 'Se oprește…')
         : voice.status === 'closed' ? (ru ? 'Перевод завершён' : 'Traducerea s-a oprit')
           : voice.muted ? (ru ? 'Микрофон выключен' : 'Microfonul este oprit')
-            : (ru ? 'Слушаю английскую речь…' : 'Ascult ce se vorbește în engleză…');
+            : (ru ? `Слушаю: ${pairLabel}` : `Ascult: ${pairLabel}`);
 
   const startDrag = (event: ReactPointerEvent<HTMLButtonElement>) => {
     if (!position || event.button !== 0) return;
@@ -176,20 +215,39 @@ export function AiTranslateButton({ ru }: { ru: boolean }) {
       onPointerMove={moveDrag}
       onPointerUp={endDrag}
       onPointerCancel={cancelDrag}
-      onClick={(event) => { if (suppressClick.current) { suppressClick.current = false; event.preventDefault(); return; } if (open) setMinimized(false); else void begin(); }}
+      onClick={(event) => { if (suppressClick.current) { suppressClick.current = false; event.preventDefault(); return; } if (open) setMinimized(false); else { setOpen(true); setPicking(true); } }}
       disabled={!open && (preparing || !canStart)}
     ><svg className="exai-voice-symbol" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4 9h13M10.5 7v14" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" /><path d="M16 27l5-11 5 11M17.6 23.5h6.8" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg></button>}
     <audio ref={voice.audioRef} controls className="exai-voice-audio" aria-label={ru ? 'Голос переводчика' : 'Vocea traducătorului'} />
-    {open && !minimized && <div className="exai-voice" data-leaving={leaving} role="dialog" aria-modal="true" aria-label={ru ? 'Переводчик EX AI' : 'Traducător EX AI'}>
+    {open && picking && <div className="exai-voice" role="dialog" aria-modal="true" aria-label={ru ? 'Языки переводчика' : 'Limbile traducătorului'}>
+      <header className="exai-voice-top"><button type="button" className="exai-voice-min" aria-label={ru ? 'Закрыть' : 'Închide'} onClick={() => { setPicking(false); setOpen(false); }}><X /></button><strong>EX AI</strong><span>{ru ? 'ПЕРЕВОДЧИК' : 'TRADUCĂTOR'}</span></header>
+      <div className="exai-translate-pick">
+        <h3>{ru ? 'Мой язык' : 'Limba mea'}</h3>
+        <div className="exai-translate-langs" role="group" aria-label={ru ? 'Мой язык' : 'Limba mea'}>
+          {TRANSLATE_LANGS.map((lang) => <button key={lang.code} type="button" aria-pressed={pair.mine === lang.code} onClick={() => choose('mine', lang.code)}>{ru ? lang.ru : lang.ro}</button>)}
+        </div>
+        <button type="button" className="exai-translate-swap" aria-label={ru ? 'Поменять языки местами' : 'Schimbă limbile între ele'} onClick={() => setPair((old) => ({ mine: old.theirs, theirs: old.mine }))}><ArrowLeftRight /></button>
+        <h3>{ru ? 'Язык собеседника' : 'Limba lor'}</h3>
+        <div className="exai-translate-langs" role="group" aria-label={ru ? 'Язык собеседника' : 'Limba lor'}>
+          {THEIR_LANGS.map((lang) => <button key={lang.code} type="button" aria-pressed={pair.theirs === lang.code} onClick={() => choose('theirs', lang.code)}>{ru ? lang.ru : lang.ro}</button>)}
+        </div>
+        <p className="exai-translate-hint">{ru ? 'Говорите по очереди: он переводит их слова на твой язык, а твои — на их язык.' : 'Vorbiți pe rând: el traduce ce spun ei în limba ta, iar ce spui tu în limba lor.'}</p>
+        <button type="button" className="exai-voice-switch" aria-pressed={speaking} onClick={toggleVoice}>
+          {speaking ? <Volume2 /> : <VolumeX />}{ru ? 'Перевод голосом' : 'Traducere cu voce'}
+        </button>
+        <button type="button" className="exai-voice-retry" onClick={() => void begin()}><Play />{ru ? `Начать: ${pairLabel}` : `Pornește: ${pairLabel}`}</button>
+      </div>
+    </div>}
+    {open && !picking && !minimized && <div className="exai-voice" data-leaving={leaving} role="dialog" aria-modal="true" aria-label={ru ? 'Переводчик EX AI' : 'Traducător EX AI'}>
       <header className="exai-voice-top"><button type="button" className="exai-voice-min" aria-label={ru ? 'Свернуть и продолжить в приложении' : 'Micșorează și continuă în aplicație'} disabled={leaving || voice.status !== 'connected'} onClick={() => setMinimized(true)}><ChevronDown /></button><strong>EX AI</strong><span>{ru ? 'ПЕРЕВОДЧИК' : 'TRADUCĂTOR'}</span></header>
       <div className="exai-voice-body">
         <div className="exai-voice-captions" aria-live="polite">
           <p className="exai-voice-status">{status}</p>
           {lines.map((line) => <p key={line.id} className="exai-translate-line">{line.original && <small>{line.original}</small>}<span>{line.text}</span></p>)}
-          {!lines.length && <p className="exai-voice-none">{ru ? 'Здесь появится перевод. Говорите по-английски.' : 'Aici apare traducerea. Vorbiți în engleză.'}</p>}
+          {!lines.length && <p className="exai-voice-none">{ru ? 'Здесь появится перевод. Говорите по очереди.' : 'Aici apare traducerea. Vorbiți pe rând.'}</p>}
         </div>
         {voice.error && <p role="alert" className="exai-voice-error">{errorText(voice.error, ru)}</p>}
-        <button type="button" className="exai-voice-switch" aria-pressed={speaking} onClick={() => setSpeaking((value) => !value)}>
+        <button type="button" className="exai-voice-switch" aria-pressed={speaking} onClick={toggleVoice}>
           {speaking ? <Volume2 /> : <VolumeX />}{ru ? 'Перевод голосом' : 'Traducere cu voce'}
         </button>
       </div>

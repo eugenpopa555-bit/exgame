@@ -1855,6 +1855,15 @@ html[data-keyboard] .app-nav { display: none; }
 .exai-translate-launcher[data-live="true"] .exai-voice-symbol path { animation: none; }
 .exai-translate-line small { display: block; color: var(--muted-foreground); font-size: 12.5px; line-height: 1.35; overflow-wrap: anywhere; }
 .exai-translate-line span { font-size: 17px; font-weight: 600; }
+.exai-translate-pick { position: relative; flex: 1; min-height: 0; width: min(100%, 560px); margin: 0 auto; padding: 10px 18px calc(env(safe-area-inset-bottom) + 18px); display: flex; flex-direction: column; gap: 10px; overflow-y: auto; overscroll-behavior: contain; }
+.exai-translate-pick h3 { font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: var(--neural-blue); }
+.exai-translate-langs { display: flex; flex-wrap: wrap; gap: 8px; }
+.exai-translate-langs button { min-height: 40px; padding: 0 14px; border-radius: 9999px; font-size: 14px; font-weight: 600; color: var(--foreground); background: color-mix(in oklab, var(--card) 80%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--neural-violet) 30%, transparent); }
+.exai-translate-langs button[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); box-shadow: 0 0 18px color-mix(in oklab, var(--neural-violet) 55%, transparent); }
+.exai-translate-swap { align-self: center; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 9999px; color: var(--neural-blue); background: color-mix(in oklab, var(--card) 80%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--neural-blue) 34%, transparent); }
+.exai-translate-swap svg { width: 18px; height: 18px; transform: rotate(90deg); }
+.exai-translate-hint { color: var(--muted-foreground); font-size: 13px; line-height: 1.4; text-align: center; }
+.exai-translate-pick .exai-voice-retry { margin-top: 4px; }
 .exai-voice-switch { display: inline-flex; align-items: center; gap: 6px; }
 .exai-voice-switch svg { width: 15px; height: 15px; }
 @keyframes exai-voice-beat { 70% { box-shadow: 0 0 0 16px oklch(0.6 0.26 295 / 0), 0 8px 24px oklch(0.6 0.26 295 / 0.45); } 100% { box-shadow: 0 0 0 0 oklch(0.6 0.26 295 / 0), 0 8px 24px oklch(0.6 0.26 295 / 0.45); } }

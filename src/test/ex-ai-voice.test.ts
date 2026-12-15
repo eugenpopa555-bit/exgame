@@ -23,6 +23,10 @@ describe('EX AI live voice access and lifecycle rules', () => {
     expect(translate).toContain('Traducătorul EX GAMING');
     expect(translate).toContain('română');
     expect(translate).not.toContain('Backend tools');
+    // Both directions are named: their words into the player's language, the player's words into theirs.
+    const pair = conversationInstructions({ ...base, mode: 'translate', translate: { mine: 'ru', theirs: 'en' } });
+    expect(pair).toContain('Când auzi engleză, spune imediat doar traducerea exactă în rusă.');
+    expect(pair).toContain('Când auzi rusă, spune imediat doar traducerea exactă în engleză.');
     expect(voice).toContain('Ești EX AI');
     expect(voice).not.toContain('Traducătorul EX GAMING');
   });
