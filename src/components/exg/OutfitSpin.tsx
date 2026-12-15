@@ -82,6 +82,17 @@ export function Turnable({ children, className = '', spinKey = 0 }: { children: 
   </div>;
 }
 
+/** Body-fitted garment regions over the existing flame clip; the moving flame stays mounted while outfits change. */
+export function FlameGarments({ worn }: { worn: readonly string[] }) {
+  const picture = flamePicture(worn);
+  if (!picture) return null;
+  return <div className="activity-flame-clothes" aria-hidden="true">
+    {GARMENTS.filter((item) => worn.includes(item)).map((item) => item === 'gloves'
+      ? (['left', 'right'] as const).map((side) => <img key={side} className="activity-flame-garment" data-garment={item} data-side={side} src={picture} alt="" width={640} height={640} draggable={false} />)
+      : <img key={item} className="activity-flame-garment" data-garment={item} src={picture} alt="" width={640} height={640} draggable={false} />)}
+  </div>;
+}
+
 /** The flame as a still figure wearing the given garments. */
 export function FlameDoll({ worn, spinKey = 0, className = '' }: { worn: readonly string[]; spinKey?: number; className?: string }) {
   const picture = flamePicture(worn);

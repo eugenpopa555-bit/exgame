@@ -3,7 +3,7 @@ import { useI18n } from '@/lib/i18n';
 import { createFlameAudio, type FlameAudio } from '@/lib/flame-audio';
 import flame from '@/assets/activity-flame.png';
 import continuous from '@/assets/activity-flame-continuous.mp4.asset.json';
-import { Turnable, flamePicture, useFlameOutfit } from './OutfitSpin';
+import { FlameGarments, Turnable, flamePicture, useFlameOutfit } from './OutfitSpin';
 
 const scenes = [
   { id: 'hello', start: 0, ro: 'Salut, ce faci? 👋', ru: 'Привет, как дела? 👋' },
@@ -27,8 +27,9 @@ export function FlameMascot({ active }: { active: boolean }) {
   const audio = useRef<FlameAudio | null>(null);
   const scene = scenes[index % scenes.length] ?? scenes[0];
   const playing = active && visible && !reduced;
-  // A dressed flame is a still figure (the clip has no clothes); it can be turned round with a finger either way.
-  const dressed = flamePicture(useFlameOutfit().data?.worn ?? []);
+  // The clip stays animated under the clothes; the dressed picture is only the reduced-motion/error fallback.
+  const worn = useFlameOutfit().data?.worn ?? [];
+  const dressed = flamePicture(worn);
   const syncScene = () => {
     const time = video.current?.currentTime ?? 0;
     let nextIndex = 0;
@@ -45,10 +46,12 @@ export function FlameMascot({ active }: { active: boolean }) {
   useEffect(() => {
     const player = video.current;
     if (!player) return;
-    if (playing) void player.play().catch(() => setVideoFailed(true));
+    // Strict-mode setup can interrupt the first play() with AbortError; that is not a broken video.
+    // Only the media error event selects the still fallback, so an interrupted start never removes the animation.
+    if (playing) void player.play().catch(() => undefined);
     else player.pause();
     return () => player.pause();
-  }, [playing, dressed]);
+  }, [playing]);
   // Sound belongs to the flame page only: it starts with the animation and stops the moment the page is left.
   useEffect(() => {
     if (!playing) return;
@@ -59,13 +62,6 @@ export function FlameMascot({ active }: { active: boolean }) {
   }, [playing]);
   useEffect(() => { if (playing) audio.current?.cue(scene.id); }, [playing, index, scene.id]);
   useEffect(() => () => { audio.current?.dispose(); audio.current = null; }, []);
-  // Without the clip's clock, the dressed flame changes its line on a timer.
-  useEffect(() => {
-    if (!dressed || !playing) return;
-    const id = window.setInterval(() => setIndex((now) => (now + 1) % scenes.length), 6000);
-    return () => window.clearInterval(id);
-  }, [dressed, playing]);
-
   return <div className={`activity-flame-stage ${playing ? '' : 'activity-flame-still'}`} data-flame-scene={scene.id}>
     <div className="activity-flame-speech-space">
       <p key={index} className="activity-flame-speech font-display" aria-live={active ? 'polite' : 'off'}>{lang === 'ru' ? scene.ru : scene.ro}</p>
@@ -73,8 +69,10 @@ export function FlameMascot({ active }: { active: boolean }) {
     <div className="activity-flame-scene">
       <div className="activity-flame-actor">
         <Turnable>
-          {dressed ? <img className="of-doll of-doll-dressed" src={dressed} alt={lang === 'ru' ? 'Твоё пламя' : 'Flacăra ta'} width={640} height={640} draggable={false} />
-            : !reduced && !videoFailed ? <video ref={video} src={continuous.url} poster={flame} muted loop playsInline preload={active ? 'auto' : 'none'} disablePictureInPicture aria-label={lang === 'ru' ? 'Анимация твоего пламени' : 'Animația flăcării tale'} onTimeUpdate={syncScene} onError={() => setVideoFailed(true)} /> : <img src={flame} alt={lang === 'ru' ? 'Твоё пламя' : 'Flacăra ta'} width={1024} height={1024} draggable={false} />}
+          {!reduced && !videoFailed ? <>
+            <video ref={video} src={continuous.url} poster={flame} muted loop playsInline preload={active ? 'auto' : 'none'} disablePictureInPicture aria-label={lang === 'ru' ? 'Анимация твоего пламени' : 'Animația flăcării tale'} onTimeUpdate={syncScene} onError={() => setVideoFailed(true)} />
+            <FlameGarments worn={worn} />
+          </> : <img className={dressed ? 'of-doll of-doll-dressed' : undefined} src={dressed ?? flame} alt={lang === 'ru' ? 'Твоё пламя' : 'Flacăra ta'} width={dressed ? 640 : 1024} height={dressed ? 640 : 1024} draggable={false} />}
         </Turnable>
       </div>
     </div>
