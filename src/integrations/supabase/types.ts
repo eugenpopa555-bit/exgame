@@ -4623,6 +4623,37 @@ export type Database = {
           },
         ]
       }
+      temp_password_offers: {
+        Row: {
+          consumed_at: string | null
+          created_at: string
+          created_by: string
+          expires_at: string
+          ff_uid: string
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          consumed_at?: string | null
+          created_at?: string
+          created_by: string
+          expires_at: string
+          ff_uid: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          consumed_at?: string | null
+          created_at?: string
+          created_by?: string
+          expires_at?: string
+          ff_uid?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       ticket_cube_planned: {
         Row: {
           tickets: number
@@ -5780,6 +5811,15 @@ export type Database = {
       sync_verified_captain: {
         Args: { _captain: string; _clan: string }
         Returns: boolean
+      }
+      temp_password_offer_claim: { Args: { _ff_uid: string }; Returns: string }
+      temp_password_offer_pending: {
+        Args: { _ff_uid: string }
+        Returns: boolean
+      }
+      temp_password_offer_put: {
+        Args: { _admin: string; _ff_uid: string; _user: string }
+        Returns: string
       }
       ticket_cube_pick: {
         Args: {
