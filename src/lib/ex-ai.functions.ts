@@ -69,6 +69,24 @@ export const prepareAiVoice = createServerFn({ method: 'POST' }).middleware([req
     return { token: ticket.token };
   });
 
+/**
+ * Issues the same kind of 60-second single-use ticket for the translator, which listens to the
+ * speech around the player. It gets its own daily allowance so a long session cannot run unbounded.
+ */
+export const prepareAiTranslate = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<{ token: string } | { error: 'credits' | 'limit' | 'failed' }> => {
+    if (await aiCreditsPaused()) return { error: 'credits' };
+    const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
+    const userId = context.userId;
+    const { data: profile } = await db.from('profiles').select('banned').eq('id', userId).maybeSingle();
+    if (!profile || profile.banned) return { error: 'failed' };
+    if (!(await allowAction(`ai-translate:${userId}`, 12, 86400))) return { error: 'limit' };
+    await db.from('ai_voice_tickets').delete().lt('expires_at', new Date(Date.now() - 86400000).toISOString());
+    const { data: ticket, error } = await db.from('ai_voice_tickets').insert({ user_id: userId, expires_at: new Date(Date.now() + 60000).toISOString() }).select('token').single();
+    if (error || !ticket) return { error: 'failed' };
+    return { token: ticket.token };
+  });
+
 /** Adds the turns of a spoken conversation to the caller's own chat, so a voice call becomes chat history. */
 export const saveAiVoiceTurns = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .validator((value: unknown) => z.object({

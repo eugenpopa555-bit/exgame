@@ -24,6 +24,8 @@ export type LiveConfig = {
   userId: string;
   nickname: string;
   ru: boolean;
+  /** What the call does: the normal EX AI conversation, or translating the speech around the player. */
+  mode: "voice" | "translate";
   /** The conversation open in the chat when the call started; ownership is rechecked before anything is written. */
   threadId: string | null;
   /** Recent messages of that conversation, read server-side from the caller's own unlocked chat. */
@@ -77,17 +79,19 @@ export async function authenticateLiveRequest(request: Request): Promise<LiveCon
   const { data: profile } = await db.from("profiles").select("banned, ff_nickname").eq("id", ticket.user_id).maybeSingle();
   if (!profile || profile.banned) return null;
   const ru = url.searchParams.get("lang") === "ru";
-  const threadId = isUuid(url.searchParams.get("thread")) ? url.searchParams.get("thread") : null;
+  const mode = url.searchParams.get("mode") === "translate" ? "translate" as const : "voice" as const;
+  const threadId = mode === "translate" ? null : (isUuid(url.searchParams.get("thread")) ? url.searchParams.get("thread") : null);
   let memory: VoiceMemory = [];
-  try { memory = await loadVoiceMemory(db, ticket.user_id, threadId); } catch { memory = []; }
+  if (mode === "voice") { try { memory = await loadVoiceMemory(db, ticket.user_id, threadId); } catch { memory = []; } }
   return {
     ...getLiveConfig(),
+    mode,
     userId: ticket.user_id,
     nickname: String(profile.ff_nickname ?? "").slice(0, 40),
     ru,
     threadId,
     memory,
-    openingInstructions: voiceOpening(ru, memory.length > 0),
+    ...(mode === "voice" ? { openingInstructions: voiceOpening(ru, memory.length > 0) } : {}),
   };
 }
 
@@ -129,7 +133,18 @@ export async function handleLiveRequest(request: Request): Promise<Response> {
   return new Response(null, response);
 }
 
-function conversationInstructions(config: LiveConfig) {
+/** The translator only repeats what it hears in another language; it never greets, comments or delegates. */
+function translatorInstructions(config: LiveConfig) {
+  const target = config.ru ? "rusă" : "română";
+  return `Ești Traducătorul EX GAMING. Asculți ce se vorbește în jurul jucătorului și traduci imediat în ${target}.
+Când auzi pe cineva vorbind în engleză, spune doar traducerea exactă în ${target}, fără niciun alt cuvânt.
+Nu saluta, nu te prezenta, nu pune întrebări, nu comenta, nu explica ce faci și nu delegate nimic.
+Dacă auzi vorbind în ${target}, dacă e doar zgomot sau dacă nu înțelegi clar ce s-a spus, taci complet.
+Nu inventa niciodată: traduci strict cuvintele auzite.`;
+}
+
+export function conversationInstructions(config: LiveConfig) {
+  if (config.mode === "translate") return translatorInstructions(config);
   return `Ești EX AI, asistentul vocal al aplicației EX GAMING. Vorbește ca un om real: calm, cald și natural, cu o voce masculină, fără să suni robotic.
 Folosește româna sau limba rusă, după limba jucătorului. Limba aleasă acum este ${config.ru ? "rusă" : "română"}. Numele jucătorului este ${config.nickname || "necunoscut"}; nu inventa alte date despre el.
 Răspunde pe scurt, cu pauze naturale. Poți purta conversații generale și poți explica aplicația, jocurile și Free Fire. Recunoaște deschis când nu știi ceva.
@@ -420,6 +435,8 @@ export function bindLiveConnection(
   }
 
   function requestGreeting() {
+    // The translator never speaks first: it only answers what it hears.
+    if (config.mode === "translate") return;
     const content = (
       config.openingInstructions ??
       "Start the conversation now in your configured language and role. Give a brief greeting suited to this app's purpose, ask one relevant opening question, then listen."
@@ -628,6 +645,8 @@ export function bindLiveConnection(
         const id = event.delegation?.id;
         if (id && event.delegation?.target === "client" && !delegations.has(id)) {
           delegations.add(id);
+          // The translator has no backend to ask: it is told to keep translating instead of waiting.
+          if (config.mode === "translate") { deliverResult(id, "Keep translating what you hear. Do not delegate."); return; }
           queueDelegation(event);
         }
       }

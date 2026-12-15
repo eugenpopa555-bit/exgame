@@ -1,7 +1,7 @@
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { EX_AI_VOICE, getLiveConfig, validateLiveUpgrade } from '@/lib/live-relay.server';
+import { conversationInstructions, EX_AI_VOICE, getLiveConfig, validateLiveUpgrade, type LiveConfig } from '@/lib/live-relay.server';
 
 describe('EX AI live voice access and lifecycle rules', () => {
   it('uses the current live model and the owner-chosen calm masculine voice', () => {
@@ -14,6 +14,17 @@ describe('EX AI live voice access and lifecycle rules', () => {
     expect(validateLiveUpgrade(request)).toBeNull();
     expect(validateLiveUpgrade(new Request('https://exgame.app/api/live', { headers: { upgrade: 'websocket', origin: 'https://other.example' } }))?.status).toBe(403);
     expect(validateLiveUpgrade(new Request('https://exgame.app/api/live', { headers: { upgrade: 'websocket' } }))?.status).toBe(403);
+  });
+
+  it('gives the translator its own rules: translate only, never greet or delegate', () => {
+    const base: LiveConfig = { liveModel: 'openai/gpt-live-1.1', backendModel: 'openai/gpt-6-astra', userId: 'u-1', nickname: 'player', ru: false, threadId: null, mode: 'voice' };
+    const translate = conversationInstructions({ ...base, mode: 'translate' });
+    const voice = conversationInstructions(base);
+    expect(translate).toContain('Traducătorul EX GAMING');
+    expect(translate).toContain('română');
+    expect(translate).not.toContain('Backend tools');
+    expect(voice).toContain('Ești EX AI');
+    expect(voice).not.toContain('Traducătorul EX GAMING');
   });
 
 });

@@ -1851,6 +1851,12 @@ html[data-keyboard] .app-nav { display: none; }
 .exai-voice-host h2 { font-family: inherit; letter-spacing: 0; }
 .exai-voice-launcher[data-live="true"] { color: oklch(1 0 0); border-color: oklch(0.72 0.19 245 / 0.7); background-color: oklch(0.24 0.12 285); background-image: linear-gradient(135deg, oklch(0.72 0.19 245), oklch(0.6 0.26 295) 55%, oklch(0.68 0.27 350)); box-shadow: 0 0 0 0 oklch(0.6 0.26 295 / 0.55), 0 8px 24px oklch(0.6 0.26 295 / 0.45); animation: exai-voice-beat 1.8s ease-out infinite; }
 .exai-voice-launcher[data-live="true"] .exai-voice-symbol path { animation: exai-voice-bars 1s ease-in-out infinite alternate; transform-origin: center; transform-box: fill-box; }
+/* The translator keeps the very same round pill; only its symbol and the lines it writes differ. */
+.exai-translate-launcher[data-live="true"] .exai-voice-symbol path { animation: none; }
+.exai-translate-line small { display: block; color: var(--muted-foreground); font-size: 12.5px; line-height: 1.35; overflow-wrap: anywhere; }
+.exai-translate-line span { font-size: 17px; font-weight: 600; }
+.exai-voice-switch { display: inline-flex; align-items: center; gap: 6px; }
+.exai-voice-switch svg { width: 15px; height: 15px; }
 @keyframes exai-voice-beat { 70% { box-shadow: 0 0 0 16px oklch(0.6 0.26 295 / 0), 0 8px 24px oklch(0.6 0.26 295 / 0.45); } 100% { box-shadow: 0 0 0 0 oklch(0.6 0.26 295 / 0), 0 8px 24px oklch(0.6 0.26 295 / 0.45); } }
 @keyframes exai-voice-bars { from { transform: scaleY(.55); } to { transform: scaleY(1.05); } }
 .exai-voice-min { position: absolute; left: 14px; top: calc(env(safe-area-inset-top) + 8px); display: grid; place-items: center; width: 40px; height: 40px; border-radius: 9999px; color: var(--foreground); background: color-mix(in oklab, var(--card) 70%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--neural-blue) 38%, transparent); touch-action: manipulation; }

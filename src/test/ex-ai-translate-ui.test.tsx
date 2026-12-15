@@ -1,0 +1,84 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AiTranslateButton } from '@/components/exai/AiTranslate';
+
+class TestPointerEvent extends MouseEvent {
+  pointerId: number;
+  isPrimary: boolean;
+  constructor(type: string, init: PointerEventInit = {}) {
+    super(type, init);
+    this.pointerId = init.pointerId ?? 0;
+    this.isPrimary = init.isPrimary ?? true;
+  }
+}
+vi.stubGlobal('PointerEvent', TestPointerEvent);
+HTMLCanvasElement.prototype.getContext = (() => null) as typeof HTMLCanvasElement.prototype.getContext;
+
+const mocks = vi.hoisted(() => ({
+  prepare: vi.fn(),
+  start: vi.fn(),
+  stop: vi.fn(),
+  setMuted: vi.fn(),
+  resumePlayback: vi.fn(),
+  toast: vi.fn(),
+  event: undefined as undefined | ((event: { type: string; [key: string]: unknown }) => void),
+  voice: { status: 'idle', error: null, muted: false, playbackBlocked: false },
+}));
+
+vi.mock('@tanstack/react-start', () => ({ useServerFn: () => mocks.prepare }));
+vi.mock('@/lib/ex-ai.functions', () => ({ prepareAiTranslate: {} }));
+vi.mock('sonner', () => ({ toast: { error: mocks.toast } }));
+vi.mock('@/hooks/use-live-voice', () => ({
+  useLiveVoice: (options: { onEvent: (event: { type: string; [key: string]: unknown }) => void }) => {
+    mocks.event = (event) => {
+      if (event.type === 'app.connected') mocks.voice.status = 'connected';
+      options.onEvent(event);
+    };
+    return { ...mocks.voice, audioRef: { current: null }, streams: () => ({ microphone: undefined, playback: undefined }), start: mocks.start, stop: mocks.stop, setMuted: mocks.setMuted, resumePlayback: mocks.resumePlayback };
+  },
+}));
+
+describe('EX AI translator button', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    mocks.voice = { status: 'idle', error: null, muted: false, playbackBlocked: false };
+    mocks.prepare.mockResolvedValue({ token: '00000000-0000-4000-8000-000000000001' });
+    mocks.start.mockImplementation(() => { mocks.voice.status = 'connecting'; });
+  });
+
+  it('opens the translator from the round button and asks for the translate mode', async () => {
+    render(<AiTranslateButton ru={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Traducător EX AI' }));
+    await waitFor(() => expect(mocks.start).toHaveBeenCalledWith('/api/live?ticket=00000000-0000-4000-8000-000000000001&lang=ro&mode=translate'));
+    act(() => mocks.event?.({ type: 'app.connected' }));
+    act(() => mocks.event?.({ type: 'session.input_transcript.delta', delta: 'Good morning everyone.', start_ms: 1 }));
+    act(() => mocks.event?.({ type: 'session.output_transcript.delta', delta: 'Bună dimineața tuturor.', start_ms: 2 }));
+    expect(screen.getByText('Bună dimineața tuturor.')).toBeTruthy();
+    expect(screen.getByText('Good morning everyone.')).toBeTruthy();
+  });
+
+  it('asks for Russian when the player reads the app in Russian', async () => {
+    render(<AiTranslateButton ru />);
+    fireEvent.click(screen.getByRole('button', { name: 'Переводчик' }));
+    await waitFor(() => expect(mocks.start).toHaveBeenCalledWith(expect.stringContaining('&lang=ru&mode=translate')));
+  });
+
+  it('stops listening from the stop control', async () => {
+    render(<AiTranslateButton ru={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Traducător EX AI' }));
+    await waitFor(() => expect(mocks.start).toHaveBeenCalled());
+    act(() => mocks.event?.({ type: 'app.connected' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Încheie traducerea' }));
+    expect(mocks.stop).toHaveBeenCalledOnce();
+  });
+
+  it('refuses to open when the daily translator allowance is used up', async () => {
+    mocks.prepare.mockResolvedValue({ error: 'limit' });
+    render(<AiTranslateButton ru={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Traducător EX AI' }));
+    await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith('Ai folosit toate traducătorile de azi. Revine mâine.'));
+    expect(mocks.start).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog', { name: 'Traducător EX AI' })).toBeNull();
+  });
+});
