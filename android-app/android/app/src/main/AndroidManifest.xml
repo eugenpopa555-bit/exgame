@@ -15,6 +15,12 @@
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="exgame_alerts_v3" />
 
+        <!-- Google AdMob app ID of EX GAME; ad unit IDs come from Admin. -->
+        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-9847885218361685~5017447287" />
+        <!-- The ad engine starts and fetches ads off the main thread, so the app stays smooth. -->
+        <meta-data android:name="com.google.android.gms.ads.flag.OPTIMIZE_INITIALIZATION" android:value="true" />
+        <meta-data android:name="com.google.android.gms.ads.flag.OPTIMIZE_AD_LOADING" android:value="true" />
+
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation"
             android:name=".MainActivity"

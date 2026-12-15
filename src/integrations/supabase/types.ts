@@ -146,6 +146,79 @@ export type Database = {
           },
         ]
       }
+      ad_entry_rewards: {
+        Row: {
+          coins: number
+          created_at: string
+          day: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          coins: number
+          created_at?: string
+          day: string
+          user_id: string
+        }
+        Update: {
+          coins?: number
+          created_at?: string
+          day?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ad_entry_rewards_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ad_settings: {
+        Row: {
+          daily_cap: number
+          enabled: boolean
+          entry_coins: number
+          entry_enabled: boolean
+          every_games: number
+          id: number
+          interstitial_unit: string
+          min_gap_seconds: number
+          places: string[]
+          rewarded_unit: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          daily_cap?: number
+          enabled?: boolean
+          entry_coins?: number
+          entry_enabled?: boolean
+          every_games?: number
+          id?: number
+          interstitial_unit?: string
+          min_gap_seconds?: number
+          places?: string[]
+          rewarded_unit?: string
+          updated_at?: string
+        }
+        Update: {
+          daily_cap?: number
+          enabled?: boolean
+          entry_coins?: number
+          entry_enabled?: boolean
+          every_games?: number
+          id?: number
+          interstitial_unit?: string
+          min_gap_seconds?: number
+          places?: string[]
+          rewarded_unit?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       ai_messages: {
         Row: {
           attachments: NonNullable<Json>
@@ -5070,6 +5143,7 @@ export type Database = {
       activity_streak: { Args: { _user: string }; Returns: number }
       activity_tick: { Args: Record<PropertyKey, never>; Returns: Json }
       activity_today: { Args: Record<PropertyKey, never>; Returns: string }
+      ad_entry_claim: { Args: { _user: string }; Returns: Json }
       admin_entry_replay: { Args: { _admin: string }; Returns: Json }
       admin_perf_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_wallet_audit: {

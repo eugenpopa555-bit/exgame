@@ -2519,3 +2519,14 @@ html[data-perf="low"] .tc-chip:nth-child(n + 8) { display: none; }
 @keyframes of-breathe { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-1.6%) scale(1.02); } }
 html[data-perf="low"] .of-spark { display: none; }
 @media (prefers-reduced-motion: reduce) { .of-gate, .of-open, .of-prize, .of-figure, .of-spark, .of-doll-dressed, .of-doll-posed { animation: none; } .of-spark { display: none; } }
+
+/* Entry ads: a dark cover with one soft card; no animation, so weak phones stay smooth. */
+.ad-gate { position: fixed; inset: 0; z-index: 450; display: grid; place-items: center; padding: 20px; background: oklch(0.14 0.03 285 / 0.94); }
+.ad-gate-card { display: grid; gap: 14px; width: min(100%, 360px); padding: 28px 22px 22px; border-radius: 32px; background: var(--card); color: var(--foreground); text-align: center; box-shadow: var(--soft-shadow); }
+.ad-gate-card h2 { font-size: 22px; line-height: 1.2; }
+.ad-gate-card p { font-size: 14px; color: var(--muted-foreground); }
+.ad-gate-coins { font-family: var(--font-display, inherit); font-size: 44px !important; line-height: 1; color: var(--gold, var(--primary)) !important; }
+.ad-gate-steps { display: flex; justify-content: center; gap: 10px; }
+.ad-gate-steps span { width: 44px; height: 10px; border-radius: 999px; background: var(--border); }
+.ad-gate-steps span[data-on="true"] { background: var(--primary); }
+.ad-gate-hint { color: var(--destructive) !important; font-weight: 600; }

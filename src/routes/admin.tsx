@@ -52,6 +52,7 @@ import { FfKeysAdmin } from '@/components/exg/FfKeysAdmin';
 import { MediaServiceAdmin } from '@/components/exg/MediaServiceAdmin';
 import { TelegramGreetingAdmin } from '@/components/exg/TelegramGreetingAdmin';
 import { AiCreditAdmin } from '@/components/exg/AiCreditAdmin';
+import { AdsAdmin } from '@/components/exg/AdsAdmin';
 import { FeedbackAdmin } from '@/components/exg/FeedbackAdmin';
 import { EntrySpinAdmin } from '@/components/exg/EntrySpinAdmin';
 import { EntryReplayAdmin } from '@/components/exg/EntryReplayAdmin';
@@ -101,6 +102,7 @@ function Admin() {
           <h1 className="mb-3 text-2xl">{t("adminPanel")}</h1>
           <SeasonControl />
           <AiCreditAdmin />
+          <AdsAdmin />
           <EntryReplayAdmin />
           <EntrySpinAdmin />
           <TicketCubeAdmin />

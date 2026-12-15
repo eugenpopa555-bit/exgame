@@ -63,6 +63,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(app.exgame.android.booster.SensyBoosterPlugin.class);
         registerPlugin(app.exgame.android.account.DeviceAccountPlugin.class);
         registerPlugin(app.exgame.android.cache.AppCachePlugin.class);
+        registerPlugin(app.exgame.android.ads.AdsPlugin.class);
         pcBuild = getResources().getBoolean(R.bool.exgame_pc);
         if (pcBuild) {
             // Phone-shaped window on a computer; the site widens it only for sideways games.
