@@ -2501,16 +2501,10 @@ html[data-perf="low"] .tc-chip:nth-child(n + 8) { display: none; }
 .of-hanger[data-worn] { opacity: 1; border-color: var(--gold); box-shadow: 0 0 0 2px color-mix(in oklch, var(--gold) 55%, transparent); }
 .of-hanger:active { transform: scale(0.94); }
 .activity-flame-actor .of-turn { position: absolute; inset: 0; }
-.activity-flame-clothes { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.activity-flame-actor img.activity-flame-garment { position: absolute; height: auto; object-fit: contain; mix-blend-mode: screen; mask-image: radial-gradient(closest-side, #000 60%, transparent 86%); }
-.activity-flame-garment[data-garment="hat"] { width: 45%; left: 27.5%; top: 4%; }
-.activity-flame-garment[data-garment="scarf"] { width: 32%; left: 34%; top: 60%; }
-.activity-flame-garment[data-garment="slippers"] { width: 30%; left: 35%; top: 77%; }
-.activity-flame-garment-piece { position: absolute; top: 40%; width: 15%; height: 30%; overflow: hidden; mask-image: radial-gradient(closest-side, #000 52%, transparent 88%); }
-.activity-flame-garment-piece[data-side="left"] { left: 18%; }
-.activity-flame-garment-piece[data-side="right"] { right: 18%; }
-.activity-flame-actor .activity-flame-garment-piece img.activity-flame-garment { top: 0; left: 0; width: 200%; max-width: none; }
-.activity-flame-actor .activity-flame-garment-piece[data-side="right"] img.activity-flame-garment { left: -100%; }
+.activity-flame-clothes { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.activity-flame-actor img.activity-flame-garment { position: absolute; left: 0; top: 0; width: 256px; height: 256px; max-width: none; object-fit: contain; opacity: 0; transform-origin: 0 0; will-change: transform; pointer-events: none; }
+.activity-flame-actor img.activity-flame-garment[data-side="left"] { clip-path: inset(0 50% 0 0); }
+.activity-flame-actor img.activity-flame-garment[data-side="right"] { clip-path: inset(0 0 0 50%); }
 .activity-flame-actor .of-doll-dressed { animation: of-breathe 3.2s ease-in-out infinite; }
 .activity-flame-still .of-doll-dressed { animation-play-state: paused; }
 @keyframes of-in { from { opacity: 0; } to { opacity: 1; } }

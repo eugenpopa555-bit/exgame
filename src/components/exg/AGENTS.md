@@ -20,7 +20,7 @@
 
 ## Seasonal presentation
 - Shared winter selectors and a pointer-inert atmosphere decorate existing surfaces; why: seasonal visuals must not alter access, content, click targets or layout dimensions.
-- FlameMascot keeps one CDN-hosted blended-loop video mounted even while dressed, with transparent garment art over it and the dressed still only for reduced motion or video failure; it syncs localized speech to media time independently of calendar data, pauses off-page/hidden and never swaps sources when outfits change, so equipping clothes cannot stop or restart the animation.
+- FlameMascot keeps one CDN-hosted blended-loop video mounted even while dressed, with transparent garment art over it and the dressed still only for reduced motion or video failure; `flame-garments.ts` interpolates measured clip landmarks on the video clock so each garment follows the body and each mitten its own hand, without extra video decoders. It syncs localized speech to media time independently of calendar data, pauses off-page/hidden and never swaps sources when outfits change, so equipping clothes cannot stop or restart the animation.
 - Flame sounds are procedural cue effects only, with no continuous fire noise (`src/lib/flame-audio.ts`); the flame page is dark so the screen-blended clip is visible; they start with the flame page without a toggle and stop/suspend when it is left; why: the owner wants sound only on that page, and no audio may leak into other screens.
 
 ## Social playback

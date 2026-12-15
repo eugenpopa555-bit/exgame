@@ -71,7 +71,7 @@ export function FlameMascot({ active }: { active: boolean }) {
         <Turnable>
           {!reduced && !videoFailed ? <>
             <video ref={video} src={continuous.url} poster={flame} muted loop playsInline preload={active ? 'auto' : 'none'} disablePictureInPicture aria-label={lang === 'ru' ? 'Анимация твоего пламени' : 'Animația flăcării tale'} onTimeUpdate={syncScene} onError={() => setVideoFailed(true)} />
-            <FlameGarments worn={worn} />
+            <FlameGarments worn={worn} player={video} />
           </> : <img className={dressed ? 'of-doll of-doll-dressed' : undefined} src={dressed ?? flame} alt={lang === 'ru' ? 'Твоё пламя' : 'Flacăra ta'} width={dressed ? 640 : 1024} height={dressed ? 640 : 1024} draggable={false} />}
         </Turnable>
       </div>

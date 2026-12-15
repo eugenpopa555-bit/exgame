@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouterState } from '@tanstack/react-router';
@@ -13,13 +13,14 @@ import { useEntryCover, usePreloadImages } from '@/lib/perf-engine';
 import { coinBankKey } from '@/lib/use-coin-bank';
 import { cubeSounds, missionSounds, reactSounds } from '@/lib/menu-sounds';
 import { GARMENTS, OUTFIT_CELLS, asOutfitResult, asOutfitStatus, cellIndex, hopDelay, hopPath, isGarment, nextSpin, outfitKey, type Garment, type OutfitResult, type OutfitStatus } from '@/lib/outfit-spin';
+import { flameGarmentBoxes, type FlameGarmentBoxes } from '@/lib/flame-garments';
 import bareFlame from '@/assets/activity-flame.png';
 import boardArt from '@/assets/flame-outfit/hex-board.webp.asset.json';
 import coinArt from '@/assets/ticket-cube/ff-coin.webp.asset.json';
-import hatArt from '@/assets/flame-outfit/item-hat.webp.asset.json';
-import scarfArt from '@/assets/flame-outfit/item-scarf.webp.asset.json';
-import glovesArt from '@/assets/flame-outfit/item-gloves.webp.asset.json';
-import slippersArt from '@/assets/flame-outfit/item-slippers.webp.asset.json';
+import hatArt from '@/assets/flame-outfit/item-hat-clean.png.asset.json';
+import scarfArt from '@/assets/flame-outfit/item-scarf-clean.png.asset.json';
+import glovesArt from '@/assets/flame-outfit/item-gloves-clean.png.asset.json';
+import slippersArt from '@/assets/flame-outfit/item-slippers-clean.png.asset.json';
 import fH from '@/assets/flame-outfit/flame-h.webp.asset.json';
 import fS from '@/assets/flame-outfit/flame-s.webp.asset.json';
 import fG from '@/assets/flame-outfit/flame-g.webp.asset.json';
@@ -82,14 +83,43 @@ export function Turnable({ children, className = '', spinKey = 0 }: { children: 
   </div>;
 }
 
-/** Separate garment art over the existing flame clip; the moving flame stays mounted while outfits change. */
-export function FlameGarments({ worn }: { worn: readonly string[] }) {
-  return <div className="activity-flame-clothes" aria-hidden="true">
-    {GARMENTS.filter((item) => worn.includes(item)).map((item) => item === 'gloves'
-      ? (['left', 'right'] as const).map((side) => <span key={side} className="activity-flame-garment-piece" data-side={side}>
-        <img className="activity-flame-garment" data-garment={item} src={ITEM_ART[item]} alt="" width={256} height={256} draggable={false} />
-      </span>)
-      : <img key={item} className="activity-flame-garment" data-garment={item} src={ITEM_ART[item]} alt="" width={256} height={256} draggable={false} />)}
+/** Garments follow the video's own clock and measured body landmarks; no fixed-position clothes or extra video decoders. */
+export function FlameGarments({ worn, player }: { worn: readonly string[]; player: RefObject<HTMLVideoElement | null> }) {
+  const host = useRef<HTMLDivElement>(null);
+  const nodes = useRef<Partial<Record<keyof FlameGarmentBoxes, HTMLImageElement | null>>>({});
+  useEffect(() => {
+    const element = host.current;
+    if (!element) return;
+    let frame = 0, width = 720, height = 720, previous = -1;
+    const measure = () => { const box = element.getBoundingClientRect(); width = box.width; height = box.height; };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    const draw = () => {
+      const video = player.current;
+      if (video && previous !== video.currentTime) {
+        previous = video.currentTime;
+        element.dataset['flameTime'] = String(previous);
+        const size = Math.min(width, height), scale = size / 720, offsetX = (width - size) / 2, offsetY = (height - size) / 2;
+        const boxes = flameGarmentBoxes(previous);
+        for (const key of Object.keys(boxes) as (keyof FlameGarmentBoxes)[]) {
+          const image = nodes.current[key];
+          if (!image) continue;
+          const box = boxes[key];
+          image.style.transform = `translate(${offsetX + box.x * scale}px, ${offsetY + box.y * scale}px) scale(${box.w * scale / 256})`;
+          image.style.opacity = '1';
+        }
+      }
+      frame = requestAnimationFrame(draw);
+    };
+    frame = requestAnimationFrame(draw);
+    return () => { cancelAnimationFrame(frame); observer.disconnect(); };
+  }, [player]);
+  const bind = (key: keyof FlameGarmentBoxes) => (node: HTMLImageElement | null) => { nodes.current[key] = node; };
+  return <div ref={host} className="activity-flame-clothes" aria-hidden="true">
+    {GARMENTS.filter((item) => worn.includes(item)).flatMap((item) => item === 'gloves'
+      ? (['gloveLeft', 'gloveRight'] as const).map((key) => <img key={key} ref={bind(key)} className="activity-flame-garment" data-garment={item} data-side={key === 'gloveLeft' ? 'left' : 'right'} src={ITEM_ART[item]} alt="" width={256} height={256} draggable={false} />)
+      : [<img key={item} ref={bind(item)} className="activity-flame-garment" data-garment={item} src={ITEM_ART[item]} alt="" width={256} height={256} draggable={false} />])}
   </div>;
 }
 
