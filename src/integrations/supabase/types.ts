@@ -1512,6 +1512,50 @@ export type Database = {
         }
         Relationships: []
       }
+      flame_cycles: {
+        Row: {
+          created_at: string
+          rewarded_at: string | null
+          start_day: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          rewarded_at?: string | null
+          start_day: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          rewarded_at?: string | null
+          start_day?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      flame_wardrobes: {
+        Row: {
+          owned: string[]
+          updated_at: string
+          user_id: string
+          worn: string[]
+        }
+        ComputedFields: never
+        Insert: {
+          owned?: string[]
+          updated_at?: string
+          user_id: string
+          worn?: string[]
+        }
+        Update: {
+          owned?: string[]
+          updated_at?: string
+          user_id?: string
+          worn?: string[]
+        }
+        Relationships: []
+      }
       friendships: {
         Row: {
           addressee_id: string
@@ -2463,6 +2507,96 @@ export type Database = {
           minute?: string
           sessions?: number
           users?: number
+        }
+        Relationships: []
+      }
+      outfit_spin_planned: {
+        Row: {
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      outfit_spin_settings: {
+        Row: {
+          cost_second: number
+          cost_third: number
+          enabled: boolean
+          id: number
+          pct_clothes: number
+          pct_d110: number
+          pct_d572: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cost_second?: number
+          cost_third?: number
+          enabled?: boolean
+          id?: number
+          pct_clothes?: number
+          pct_d110?: number
+          pct_d572?: number
+          updated_at?: string
+        }
+        Update: {
+          cost_second?: number
+          cost_third?: number
+          enabled?: boolean
+          id?: number
+          pct_clothes?: number
+          pct_d110?: number
+          pct_d572?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      outfit_spins: {
+        Row: {
+          coins: number
+          cost: number
+          created_at: string
+          day: string
+          diamonds: number
+          id: string
+          kind: string
+          outcome: string
+          turn: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          coins?: number
+          cost?: number
+          created_at?: string
+          day: string
+          diamonds?: number
+          id?: string
+          kind: string
+          outcome: string
+          turn: number
+          user_id: string
+        }
+        Update: {
+          coins?: number
+          cost?: number
+          created_at?: string
+          day?: string
+          diamonds?: number
+          id?: string
+          kind?: string
+          outcome?: string
+          turn?: number
+          user_id?: string
         }
         Relationships: []
       }
@@ -5186,6 +5320,7 @@ export type Database = {
         Args: { _date: string; _kind: string; _path?: string; _reason?: string }
         Returns: undefined
       }
+      flame_outfit_wear: { Args: { _items: string[] }; Returns: Json }
       forget_device_login_hint: {
         Args: { _device_key: string }
         Returns: undefined
@@ -5276,6 +5411,13 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      outfit_spin_coins: { Args: { _roll: number }; Returns: number }
+      outfit_spin_pick: {
+        Args: { _clothes: number; _d110: number; _d572: number; _roll: number }
+        Returns: string
+      }
+      outfit_spin_status: { Args: Record<PropertyKey, never>; Returns: Json }
+      outfit_spin_take: { Args: { _paid: boolean }; Returns: Json }
       perf_record: { Args: { _rows: Json }; Returns: undefined }
       perf_sample_online: {
         Args: Record<PropertyKey, never>

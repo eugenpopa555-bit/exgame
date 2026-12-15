@@ -56,6 +56,7 @@ import { FeedbackAdmin } from '@/components/exg/FeedbackAdmin';
 import { EntrySpinAdmin } from '@/components/exg/EntrySpinAdmin';
 import { EntryReplayAdmin } from '@/components/exg/EntryReplayAdmin';
 import { TicketCubeAdmin } from '@/components/exg/TicketCubeAdmin';
+import { OutfitSpinAdmin } from '@/components/exg/OutfitSpinAdmin';
 import { ReactionTrainingAdmin } from '@/components/exg/ReactionTraining';
 import { MissionsAdmin } from '@/components/exg/Missions';
 
@@ -103,6 +104,7 @@ function Admin() {
           <EntryReplayAdmin />
           <EntrySpinAdmin />
           <TicketCubeAdmin />
+          <OutfitSpinAdmin />
           <ReactionTrainingAdmin />
           <MissionsAdmin />
           <FeedbackAdmin />

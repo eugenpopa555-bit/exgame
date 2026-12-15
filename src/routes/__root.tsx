@@ -41,6 +41,7 @@ import { EntrySpinGate } from '../components/exg/EntrySpin';
 import { TicketCubeGate } from '../components/exg/TicketCube';
 import { ReactionTrainingGate } from '../components/exg/ReactionTraining';
 import { MissionsIntroGate } from '../components/exg/Missions';
+import { OutfitSpinGate } from '../components/exg/OutfitSpin';
 import { CacheCleanGate } from '../components/exg/CacheClean';
 import { startPerfEngine } from '../lib/perf-engine';
 
@@ -199,6 +200,7 @@ function RootComponent() {
           <AiExplainHost />
           <AiVoiceHost />
           <MissionsIntroGate />
+          <OutfitSpinGate />
           <ReactionTrainingGate />
           <TicketCubeGate />
           <EntrySpinGate />

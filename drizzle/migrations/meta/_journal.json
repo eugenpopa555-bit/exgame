@@ -1254,6 +1254,13 @@
       "when": 1797257414263,
       "tag": "0178_mission_friends_include_follows",
       "breakpoints": true
+    },
+    {
+      "idx": 179,
+      "version": "7",
+      "when": 1797323317094,
+      "tag": "0179_flame_outfit_wheel",
+      "breakpoints": true
     }
   ]
 }

@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/lib/auth';
 
-export type EntryGiftKind = 'spin' | 'cube' | 'training';
+export type EntryGiftKind = 'spin' | 'cube' | 'training' | 'outfit';
 type EntryGifts = Record<EntryGiftKind, boolean>;
 
 /**
@@ -19,7 +19,7 @@ export function useEntryPass(kind: EntryGiftKind) {
       const { data, error } = await supabase.rpc('entry_gifts_waiting');
       if (error || !data || typeof data !== 'object') return null;
       const v = data as Record<string, unknown>;
-      return { spin: v['spin'] === true, cube: v['cube'] === true, training: v['training'] === true };
+      return { spin: v['spin'] === true, cube: v['cube'] === true, training: v['training'] === true, outfit: v['outfit'] === true };
     },
   });
   const loading = !!userId && (!profile || (isAdmin && gifts.isPending));

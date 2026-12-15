@@ -18,7 +18,7 @@ import { PrizeWallet } from './PrizeWallet';
 import { refreshPrizeQueries } from '@/lib/prize-rewards';
 
 type Claim={id:string;status:string;ff_uid:string;diamonds:number;wallet_banked:boolean};
-type Status={today:string;streak:number;seconds:number;days:{day:string;seconds:number}[];claim:Claim|null};
+type Status={today:string;streak:number;seconds:number;days:{day:string;seconds:number}[];claim:Claim|null;cycle?:{start:string;rewarded:boolean}|null};
 const empty:Status={today:'2026-11-18',streak:0,seconds:0,days:[],claim:null};
 export function useActivityTracker() {
  const {userId,profile}=useAuth(); const tick=useServerFn(activityTick); const client=useQueryClient();
@@ -57,7 +57,7 @@ function FlamePanel({onBack}:{onBack:()=>void}) {
  // The seventh day pays by itself: no request button, the reward is recorded and credited to the wallet at once.
  useEffect(()=>{if(!due)return;let live=true;setBusy(true);claim().then(()=>refreshPrizeQueries(client,userId)).catch(()=>undefined).finally(()=>{if(live)setBusy(false);});return()=>{live=false;};},[due,claim,client,userId]);
  const labels:Record<string,string>={pending:L('110 💎 intră în portofel','110 💎 поступают в кошелёк'),review:L('În verificare','На проверке'),delivered:L('Livrat · Confirmat de administrator','Доставлено · Подтверждено администратором'),rejected:L('Cerere respinsă','Запрос отклонён')};
- const rewardControls=data.claim?<div className="space-y-3"><p className="text-gold">{data.claim.wallet_banked?L('110 💎 salvate în portofel','110 💎 сохранены в кошельке'):labels[data.claim.status]}</p>{data.claim.status==='pending'&&!data.claim.wallet_banked?<PrizeActions reward={{id:data.claim.id,source:'activity',diamonds:data.claim.diamonds}}/>:<PrizeWallet label/>}</div>:data.streak>=7?<div className="activity-celebration space-y-3 text-center"><Diamond className="mx-auto h-12 w-12 text-gold"/><h2 className="text-xl">{L('Felicitări! Ai ajuns la a 7-a zi!','Поздравляем! Ты достиг 7-го дня!')}</h2><p className="text-gold">{busy?L('110 💎 intră acum în portofelul tău…','110 💎 зачисляются в твой кошелёк…'):L('110 💎 intră automat în portofelul tău','110 💎 автоматически поступят в твой кошелёк')}</p></div>:undefined;
+ const rewardControls=data.claim?<div className="space-y-3"><p className="text-gold">{data.claim.wallet_banked?L('110 💎 salvate în portofel','110 💎 сохранены в кошельке'):labels[data.claim.status]}</p>{data.cycle?<p className="text-sm text-muted-foreground">{data.cycle.rewarded?L('Încă 110 💎 au intrat în portofel după echipare','Ещё 110 💎 зачислены в кошелёк после экипировки'):L('Focul a pornit din nou după echipare: 7 zile la rând = încă 110 💎','Пламя запущено заново после экипировки: 7 дней подряд = ещё 110 💎')}</p>:null}{data.claim.status==='pending'&&!data.claim.wallet_banked?<PrizeActions reward={{id:data.claim.id,source:'activity',diamonds:data.claim.diamonds}}/>:<PrizeWallet label/>}</div>:data.streak>=7?<div className="activity-celebration space-y-3 text-center"><Diamond className="mx-auto h-12 w-12 text-gold"/><h2 className="text-xl">{L('Felicitări! Ai ajuns la a 7-a zi!','Поздравляем! Ты достиг 7-го дня!')}</h2><p className="text-gold">{busy?L('110 💎 intră acum în portofelul tău…','110 💎 зачисляются в твой кошелёк…'):L('110 💎 intră automat în portofelul tău','110 💎 автоматически поступят в твой кошелёк')}</p></div>:undefined;
  return <FlameScreen streak={data.streak} loaded={q.isSuccess} failed={q.isError} onBack={onBack} rewardControls={rewardControls}/>;
 }
 export function ActivityAdmin() {

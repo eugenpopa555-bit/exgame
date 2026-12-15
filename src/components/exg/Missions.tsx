@@ -154,7 +154,7 @@ export function MissionsPage({ onBack }: { onBack: () => void }) {
 
 type Step = { kind: 'card'; plan: MissionPlan } | { kind: 'title' };
 const CARD_MS = 3000, TITLE_MS = 2200;
-const EARLIER = ['spin', 'cube', 'training'] as const;
+const EARLIER = ['spin', 'cube', 'training', 'outfit'] as const;
 
 /** Once a day, after the reel, the cube and the training: today's missions pass one by one, each bar charging and emptying. */
 export function MissionsIntroGate() {

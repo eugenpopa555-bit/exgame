@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useI18n } from '@/lib/i18n';
 import { BackButton } from './BackButton';
 import { FlameMascot } from './FlameMascot';
+import { FlameWardrobe } from './OutfitSpin';
 
 /** The flame's own page, opened from the Home circle: only the flame, its effects and how many days in a row were active. */
 export function FlameScreen({ streak, loaded, failed, onBack, rewardControls }: { streak: number; loaded: boolean; failed: boolean; onBack: () => void; rewardControls?: ReactNode }) {
@@ -15,6 +16,7 @@ export function FlameScreen({ streak, loaded, failed, onBack, rewardControls }: 
     <div className="activity-flame-page min-h-0 flex-1">
       <div className="activity-flame-content">
         <FlameMascot active />
+        <FlameWardrobe />
         {loaded ? <>
           <strong className="activity-flame-count font-display text-gold" data-testid="flame-streak">{streak}</strong>
           <p className="text-base text-muted-foreground">{streak === 1 ? L('zi activă consecutivă', 'активный день подряд') : L('zile active consecutive', 'активных дней подряд')}</p>
