@@ -6,12 +6,12 @@ import { MonitorPlay } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { useAuth } from '@/lib/auth';
 import { adminAds, adminSaveAds, type AdsAdminState } from '@/lib/ads.functions';
-import { AD_PLACES, ENTRY_ADS, validAdUnit } from '@/lib/ads';
+import { AD_PLACES, ENTRY_ADS, validAdSlot, validAdUnit, validPublisher } from '@/lib/ads';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 
-type Draft = { enabled: boolean; interstitialUnit: string; rewardedUnit: string; places: string[]; everyGames: string; gapMinutes: string; dailyCap: string; entryEnabled: boolean; entryCoins: string };
+type Draft = { enabled: boolean; interstitialUnit: string; rewardedUnit: string; places: string[]; everyGames: string; gapMinutes: string; dailyCap: string; entryEnabled: boolean; entryCoins: string; webEnabled: boolean; webPublisherId: string; webSlotAfterGame: string };
 const whole = (text: string, min: number, max: number): number | null => { const n = Number(text.trim()); return text.trim() !== '' && Number.isInteger(n) && n >= min && n <= max ? n : null; };
 
 /** The owner switches Google ads on or off, picks the games they follow, how often, and the entry ads with coins. */
@@ -26,11 +26,13 @@ export function AdsAdmin() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    if (data && !draft) setDraft({ enabled: data.enabled, interstitialUnit: data.interstitialUnit, rewardedUnit: data.rewardedUnit, places: data.places, everyGames: String(data.everyGames), gapMinutes: String(Math.round(data.minGapSeconds / 60)), dailyCap: String(data.dailyCap), entryEnabled: data.entryEnabled, entryCoins: String(data.entryCoins) });
+    if (data && !draft) setDraft({ enabled: data.enabled, interstitialUnit: data.interstitialUnit, rewardedUnit: data.rewardedUnit, places: data.places, everyGames: String(data.everyGames), gapMinutes: String(Math.round(data.minGapSeconds / 60)), dailyCap: String(data.dailyCap), entryEnabled: data.entryEnabled, entryCoins: String(data.entryCoins), webEnabled: data.webEnabled, webPublisherId: data.webPublisherId, webSlotAfterGame: data.webSlotAfterGame });
   }, [data, draft]);
   const every = draft ? whole(draft.everyGames, 1, 20) : null, gap = draft ? whole(draft.gapMinutes, 1, 60) : null, cap = draft ? whole(draft.dailyCap, 0, 100) : null, coins = draft ? whole(draft.entryCoins, 0, 1000) : null;
   const unitOk = (unit: string) => unit.trim() === '' || validAdUnit(unit.trim());
-  const ok = !!draft && every !== null && gap !== null && cap !== null && coins !== null && unitOk(draft.interstitialUnit) && unitOk(draft.rewardedUnit);
+  const publisherOk = (value: string) => value.trim() === '' || validPublisher(value.trim());
+  const slotOk = (value: string) => value.trim() === '' || validAdSlot(value.trim());
+  const ok = !!draft && every !== null && gap !== null && cap !== null && coins !== null && unitOk(draft.interstitialUnit) && unitOk(draft.rewardedUnit) && publisherOk(draft.webPublisherId) && slotOk(draft.webSlotAfterGame);
   const row = 'flex items-center justify-between gap-4 rounded-2xl border border-border bg-secondary/45 p-3';
   const field = 'space-y-1 text-sm font-semibold';
 
@@ -71,12 +73,23 @@ export function AdsAdmin() {
         <label className={field}>{L('Monede', 'Монеты')}<Input inputMode="numeric" value={draft.entryCoins} aria-invalid={coins === null} onChange={(event) => setDraft({ ...draft, entryCoins: event.target.value })} /></label>
       </div>
       {draft.entryEnabled && draft.rewardedUnit.trim() === '' && <p className="text-sm text-muted-foreground">{L('Reclamele de la intrare pornesc după ce pui aici codul unui bloc AdMob de tip „Cu recompensă”.', 'Реклама при входе заработает после того, как ты вставишь сюда код блока AdMob типа «С вознаграждением».')}</p>}
+      <div className={row}>
+        <label htmlFor="admin-ads-web" className="font-semibold">{L('Reclame pe site (Google AdSense)', 'Реклама на сайте (Google AdSense)')}</label>
+        <Switch id="admin-ads-web" checked={draft.webEnabled} onCheckedChange={(webEnabled) => setDraft({ ...draft, webEnabled })} />
+      </div>
+      <label className={`${field} block`}>{L('Cod publisher AdSense', 'Код publisher AdSense')}
+        <Input value={draft.webPublisherId} placeholder="ca-pub-0000000000000000" aria-invalid={!publisherOk(draft.webPublisherId)} onChange={(event) => setDraft({ ...draft, webPublisherId: event.target.value })} />
+      </label>
+      <label className={`${field} block`}>{L('Cod bloc după jocuri', 'Код блока после игр')}
+        <Input value={draft.webSlotAfterGame} placeholder="0000000000" aria-invalid={!slotOk(draft.webSlotAfterGame)} onChange={(event) => setDraft({ ...draft, webSlotAfterGame: event.target.value })} />
+      </label>
+      <p className="text-sm text-muted-foreground">{L('Codurile AdMob nu merg pe site: ele sunt doar pentru aplicația Android. Pentru exgame.app ai nevoie de un cont Google AdSense; până pui ambele coduri de aici, site-ul rămâne fără reclame.', 'Коды AdMob не работают на сайте: они только для Android-приложения. Для exgame.app нужен аккаунт Google AdSense; пока не вставишь оба кода, сайт остаётся без рекламы.')}</p>
       {!ok && <p role="alert" className="text-sm text-destructive">{L('Verifică numerele și codurile: un cod arată ca ca-app-pub-0000000000000000/0000000000.', 'Проверь числа и коды: код выглядит как ca-app-pub-0000000000000000/0000000000.')}</p>}
       <Button className="h-12 w-full rounded-full" disabled={busy || !ok} onClick={async () => {
         if (!ok || every === null || gap === null || cap === null || coins === null) return;
         setBusy(true);
         try {
-          const saved: AdsAdminState = await save({ data: { enabled: draft.enabled, interstitialUnit: draft.interstitialUnit.trim(), rewardedUnit: draft.rewardedUnit.trim(), places: draft.places, everyGames: every, minGapSeconds: gap * 60, dailyCap: cap, entryEnabled: draft.entryEnabled, entryCoins: coins } });
+          const saved: AdsAdminState = await save({ data: { enabled: draft.enabled, interstitialUnit: draft.interstitialUnit.trim(), rewardedUnit: draft.rewardedUnit.trim(), places: draft.places, everyGames: every, minGapSeconds: gap * 60, dailyCap: cap, entryEnabled: draft.entryEnabled, entryCoins: coins, webEnabled: draft.webEnabled, webPublisherId: draft.webPublisherId.trim(), webSlotAfterGame: draft.webSlotAfterGame.trim() } });
           client.setQueryData(['admin-ads', userId], saved);
           toast.success(L('Setările reclamelor au fost salvate', 'Настройки рекламы сохранены'));
         } catch { toast.error(L('Nu s-a putut salva', 'Не удалось сохранить')); }

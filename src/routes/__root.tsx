@@ -43,7 +43,7 @@ import { ReactionTrainingGate } from '../components/exg/ReactionTraining';
 import { MissionsIntroGate } from '../components/exg/Missions';
 import { OutfitSpinGate } from '../components/exg/OutfitSpin';
 import { CacheCleanGate } from '../components/exg/CacheClean';
-import { AdEntryGate, AdsHost } from '../components/exg/Ads';
+import { AdEntryGate, AdsHost, AdsWebHost } from '../components/exg/Ads';
 import { startPerfEngine } from '../lib/perf-engine';
 
 function NotFoundComponent() {
@@ -214,6 +214,7 @@ function RootComponent() {
           <CacheCleanGate />
           <ReviewPrompt />
           <AdsHost />
+          <AdsWebHost />
           <AdEntryGate />
           </TempPasswordGate>
           <Toaster position="top-center" />

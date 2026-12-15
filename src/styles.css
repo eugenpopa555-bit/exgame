@@ -2535,3 +2535,7 @@ html[data-perf="low"] .of-spark { display: none; }
 .ad-gate-steps span { width: 44px; height: 10px; border-radius: 999px; background: var(--border); }
 .ad-gate-steps span[data-on="true"] { background: var(--primary); }
 .ad-gate-hint { color: var(--destructive) !important; font-weight: 600; }
+
+/* After-game AdSense block on the site: a calm card above the bottom bar, closed with its own X. */
+.ad-web { position: fixed; left: 12px; right: 12px; bottom: calc(5.5rem + env(safe-area-inset-bottom)); z-index: 120; padding: 10px; border-radius: 20px; background: var(--card); box-shadow: var(--soft-shadow); }
+.ad-web-close { position: absolute; top: -10px; right: -4px; width: 28px; height: 28px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--muted-foreground); font-size: 18px; line-height: 1; }

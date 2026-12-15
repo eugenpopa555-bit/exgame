@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { adBlockedPath, adPlace, countGame, countShown, freshCounters, interstitialDue, validAdUnit, type AdSettings } from '@/lib/ads';
 
-const settings: AdSettings = { enabled: true, interstitialUnit: 'ca-app-pub-9847885218361685/5197731488', rewardedUnit: '', places: ['dame', 'ex-runner'], everyGames: 2, minGapSeconds: 180, dailyCap: 3, entryEnabled: true, entryCoins: 100 };
+const settings: AdSettings = { enabled: true, interstitialUnit: 'ca-app-pub-9847885218361685/5197731488', rewardedUnit: '', places: ['dame', 'ex-runner'], everyGames: 2, minGapSeconds: 180, dailyCap: 3, entryEnabled: true, entryCoins: 100, webEnabled: false, webPublisherId: '', webSlotAfterGame: '' };
 const now = 1_000_000_000;
 const due = (over: Partial<Parameters<typeof interstitialDue>[0]> = {}) => interstitialDue({ settings, counters: { day: 'd', shown: 0, games: 2, lastAt: 0 }, place: 'dame', playedMs: 60_000, toPath: '/gaming', now, signedIn: true, ...over });
 

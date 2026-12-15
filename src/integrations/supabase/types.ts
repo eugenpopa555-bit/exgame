@@ -189,6 +189,9 @@ export type Database = {
           places: string[]
           rewarded_unit: string
           updated_at: string
+          web_enabled: boolean
+          web_publisher_id: string
+          web_slot_after_game: string
         }
         ComputedFields: never
         Insert: {
@@ -203,6 +206,9 @@ export type Database = {
           places?: string[]
           rewarded_unit?: string
           updated_at?: string
+          web_enabled?: boolean
+          web_publisher_id?: string
+          web_slot_after_game?: string
         }
         Update: {
           daily_cap?: number
@@ -216,6 +222,9 @@ export type Database = {
           places?: string[]
           rewarded_unit?: string
           updated_at?: string
+          web_enabled?: boolean
+          web_publisher_id?: string
+          web_slot_after_game?: string
         }
         Relationships: []
       }

@@ -13,8 +13,9 @@ import { useEntryCover } from '@/lib/perf-engine';
 import { claimAdEntry } from '@/lib/ads.functions';
 import {
   AD_MIN_PLAY_MS, ENTRY_ADS, adBlockedPath, adDay, adPlace, adsNative, configureAds, countGame, countShown, interstitialDue,
-  openAdPrivacy, preloadAd, readCounters, saveCounters, showAd, validAdUnit, type AdSettings, type AdsReady,
+  openAdPrivacy, preloadAd, readCounters, saveCounters, showAd, validAdSlot, validAdUnit, validPublisher, webAdsDue, type AdSettings, type AdsReady,
 } from '@/lib/ads';
+import { AdsenseSlot } from '@/lib/adsense';
 import { Button } from '@/components/ui/button';
 
 /** True only inside an installed Android app that contains the ad engine; decided after the page is in the browser. */
@@ -24,13 +25,13 @@ function useAdsNative(): boolean {
   return native;
 }
 
-function useAdSettings(enabled: boolean) {
+export function useAdSettings(enabled: boolean) {
   return useQuery({
     queryKey: ['ad-settings'], enabled, staleTime: 10 * 60_000, retry: false,
     queryFn: async (): Promise<AdSettings | null> => {
-      const { data, error } = await supabase.from('ad_settings').select('enabled, interstitial_unit, rewarded_unit, places, every_games, min_gap_seconds, daily_cap, entry_enabled, entry_coins').eq('id', 1).maybeSingle();
+      const { data, error } = await supabase.from('ad_settings').select('enabled, interstitial_unit, rewarded_unit, places, every_games, min_gap_seconds, daily_cap, entry_enabled, entry_coins, web_enabled, web_publisher_id, web_slot_after_game').eq('id', 1).maybeSingle();
       if (error || !data) return null;
-      return { enabled: data.enabled, interstitialUnit: data.interstitial_unit, rewardedUnit: data.rewarded_unit, places: data.places, everyGames: data.every_games, minGapSeconds: data.min_gap_seconds, dailyCap: data.daily_cap, entryEnabled: data.entry_enabled, entryCoins: data.entry_coins };
+      return { enabled: data.enabled, interstitialUnit: data.interstitial_unit, rewardedUnit: data.rewarded_unit, places: data.places, everyGames: data.every_games, minGapSeconds: data.min_gap_seconds, dailyCap: data.daily_cap, entryEnabled: data.entry_enabled, entryCoins: data.entry_coins, webEnabled: data.web_enabled, webPublisherId: data.web_publisher_id, webSlotAfterGame: data.web_slot_after_game };
     },
   });
 }
@@ -157,6 +158,49 @@ export function AdEntryGate() {
         {busy ? L('Se încarcă…', 'Загрузка…') : watched >= ENTRY_ADS ? L(`Primește ${coins} monede`, `Получить ${coins} монет`) : L(`Pornește reclama ${watched + 1} din ${ENTRY_ADS}`, `Запустить рекламу ${watched + 1} из ${ENTRY_ADS}`)}
       </Button>
     </div>
+  </div>, document.body);
+}
+
+/**
+ * After a finished game on the website: one AdSense block, in the same places and as often as the owner allows.
+ * A missing code, a blocked request or an empty ad leaves the page untouched.
+ */
+export function AdsWebHost() {
+  const { userId } = useAuth();
+  const { lang } = useI18n();
+  const L = (ro: string, ru: string) => (lang === 'ru' ? ru : ro);
+  const native = useAdsNative();
+  const path = useRouterState({ select: (state) => state.location.pathname });
+  const settings = useAdSettings(!native && !!userId).data;
+  const [show, setShow] = useState(false);
+  const [closed, setClosed] = useState(false);
+  const entered = useRef<{ place: string; at: number } | null>(null);
+  const usable = !!settings?.webEnabled && validPublisher(settings.webPublisherId) && validAdSlot(settings.webSlotAfterGame);
+
+  useEffect(() => {
+    const place = adPlace(path);
+    if (place) {
+      if (entered.current?.place !== place) entered.current = { place, at: Date.now() };
+      setShow(false);
+      return;
+    }
+    const was = entered.current;
+    entered.current = null;
+    if (!was || !settings || !usable || closed) return;
+    const now = Date.now(), playedMs = now - was.at;
+    if (playedMs < AD_MIN_PLAY_MS) return;
+    const day = adDay();
+    const counters = countGame(readCounters(day), day);
+    saveCounters(counters);
+    if (!webAdsDue({ settings, counters, place: was.place, playedMs, toPath: path, now, signedIn: !!userId })) return;
+    saveCounters(countShown(counters, now));
+    setShow(true);
+  }, [path, settings, usable, closed, userId]);
+
+  if (!show || !settings) return null;
+  return createPortal(<div className="ad-web" role="complementary" aria-label={L('Reclamă', 'Реклама')}>
+    <button type="button" className="ad-web-close" aria-label={L('Închide', 'Закрыть')} onClick={() => { setShow(false); setClosed(true); }}>×</button>
+    <AdsenseSlot publisher={settings.webPublisherId} slot={settings.webSlotAfterGame} />
   </div>, document.body);
 }
 

@@ -5,6 +5,7 @@ export type AdKind = 'interstitial' | 'rewarded';
 export type AdSettings = {
   enabled: boolean; interstitialUnit: string; rewardedUnit: string; places: string[];
   everyGames: number; minGapSeconds: number; dailyCap: number; entryEnabled: boolean; entryCoins: number;
+  webEnabled: boolean; webPublisherId: string; webSlotAfterGame: string;
 };
 export type AdCounters = { day: string; shown: number; games: number; lastAt: number };
 
@@ -23,6 +24,11 @@ export const AD_MIN_PLAY_MS = 20_000;
 
 const UNIT = /^ca-app-pub-\d{16}\/\d{10}$/;
 export function validAdUnit(unit: string): boolean { return UNIT.test(unit); }
+
+/** An AdSense publisher code (ca-pub- + 16 digits) serves the website; an AdMob code never does. */
+export function validPublisher(publisher: string): boolean { return /^ca-pub-\d{16}$/.test(publisher); }
+/** An AdSense ad slot is a plain number; the owner copies it from the AdSense block they created. */
+export function validAdSlot(slot: string): boolean { return /^\d{10,20}$/.test(slot); }
 
 /** '/gaming/dame' → 'dame'; null outside a game. */
 export function adPlace(path: string): string | null {
@@ -53,6 +59,11 @@ export function interstitialDue(input: { settings: AdSettings; counters: AdCount
   if (counters.shown >= settings.dailyCap) return false;
   if (counters.games < settings.everyGames) return false;
   return !counters.lastAt || input.now - counters.lastAt >= settings.minGapSeconds * 1000;
+}
+
+/** The same after-game rule for the website: the owner's web switch decides, not the Android one. */
+export function webAdsDue(input: Parameters<typeof interstitialDue>[0]): boolean {
+  return interstitialDue({ ...input, settings: { ...input.settings, enabled: input.settings.webEnabled } });
 }
 
 const KEY = 'exg-ad-counters';
