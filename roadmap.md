@@ -2,6 +2,7 @@
 - [x] Hexagon wheel at entry (owner's picture): clothes for the flame, coins, 110/572 💎, 999 never; free daily, then 10 and 100 💎 with SKIP; equip screen, 360° turn, wardrobe on the flame page, Admin chances.
 - [x] Owner confirmed: the flame restarts once per account.
 - [x] Owner confirmed: F coins in the six spare cells.
+- [x] Diamonds stay off until Admin activates each tier and supplies its remaining prize count; 20 focused tests pass, real Admin save checked with a temporary admin at 0% test chance, then restored off/zero and removed.
 
 # Fast entry, cleaning page, Android 2.5 (Dec 14)
 - [x] Start shows only EX GAME and the bar; Android launch has no logo; entry screens use the performance engine; Curăță memoria once a day and in Settings; Android Studio 2.5 and BlueStacks 2.5-pc archives saved.

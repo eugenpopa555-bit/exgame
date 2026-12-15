@@ -2530,6 +2530,10 @@ export type Database = {
         Row: {
           cost_second: number
           cost_third: number
+          d110_enabled: boolean
+          d110_stock: number
+          d572_enabled: boolean
+          d572_stock: number
           enabled: boolean
           id: number
           pct_clothes: number
@@ -2541,6 +2545,10 @@ export type Database = {
         Insert: {
           cost_second?: number
           cost_third?: number
+          d110_enabled?: boolean
+          d110_stock?: number
+          d572_enabled?: boolean
+          d572_stock?: number
           enabled?: boolean
           id?: number
           pct_clothes?: number
@@ -2551,6 +2559,10 @@ export type Database = {
         Update: {
           cost_second?: number
           cost_third?: number
+          d110_enabled?: boolean
+          d110_stock?: number
+          d572_enabled?: boolean
+          d572_stock?: number
           enabled?: boolean
           id?: number
           pct_clothes?: number

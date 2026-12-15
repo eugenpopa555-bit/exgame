@@ -2,7 +2,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
 
-const MIGRATION = 'drizzle/migrations/0179_flame_outfit_wheel.sql';
+const MIGRATIONS = ['drizzle/migrations/0179_flame_outfit_wheel.sql', 'drizzle/migrations/0180_flame_outfit_admin_diamond_limits.sql'];
 const db = new PGlite();
 const player = '11111111-1111-4111-8111-111111111111', other = '22222222-2222-4222-8222-222222222222';
 beforeAll(async () => {
@@ -22,12 +22,12 @@ beforeAll(async () => {
       INSERT INTO public.coin_ledger(user_id,amount,kind,room_id) VALUES(_user,_amount,_kind,_room); RETURN b; END $$;
     CREATE TABLE entry_spin_planned(user_id uuid);CREATE TABLE ticket_cube_planned(user_id uuid);CREATE TABLE reaction_training_planned(user_id uuid);
     CREATE FUNCTION entry_gifts_waiting() RETURNS jsonb LANGUAGE sql AS $$ SELECT '{}'::jsonb $$;`);
-  await db.exec(readFileSync(MIGRATION, 'utf8'));
+  for (const migration of MIGRATIONS) await db.exec(readFileSync(migration, 'utf8'));
 });
 beforeEach(async () => {
   await db.exec(`TRUNCATE activity_audit,activity_claims,activity_days,activity_presence,prize_wallets,prize_wallet_ledger,coin_wallets,coin_ledger,outfit_spins,outfit_spin_planned,flame_wardrobes,flame_cycles,profiles;
     INSERT INTO profiles(id,ff_uid,ff_status) VALUES('${player}','12345678','verified'),('${other}','87654321','verified');
-    UPDATE outfit_spin_settings SET enabled=true,pct_clothes=0,pct_d110=0,pct_d572=0,cost_second=10,cost_third=100;
+    UPDATE outfit_spin_settings SET enabled=true,pct_clothes=0,pct_d110=0,pct_d572=0,cost_second=10,cost_third=100,d110_enabled=false,d572_enabled=false,d110_stock=0,d572_stock=0;
     SELECT set_config('test.day','2026-12-15',false);`);
   await as(player);
 });
@@ -80,13 +80,36 @@ it('a new day gives a new free spin and resets the paid prices', async () => {
 });
 
 it('never pays 999 diamonds, whatever the percentages', async () => {
-  await db.exec('UPDATE outfit_spin_settings SET pct_d572=50,pct_d110=50');
+  await db.exec('UPDATE outfit_spin_settings SET pct_d572=50,pct_d110=50,d110_enabled=true,d572_enabled=true,d110_stock=100,d572_stock=100');
   for (let i = 0; i < 40; i++) { await db.exec('DELETE FROM outfit_spins'); expect([110, 572]).toContain((await take()).diamonds); }
   await expect(db.exec(`INSERT INTO outfit_spins(user_id,day,kind,turn,outcome,diamonds) VALUES('${other}','2026-12-15','free',1,'d999',999)`)).rejects.toThrow();
 });
 
+it('diamonds never drop while switched off or without owner-supplied prizes', async () => {
+  await db.exec('UPDATE outfit_spin_settings SET pct_d572=50,pct_d110=50,d110_stock=10,d572_stock=10');
+  expect((await take()).diamonds).toBe(0);
+  expect(await wallet()).toBe(0);
+  expect((await db.query('SELECT d110_stock,d572_stock FROM outfit_spin_settings WHERE id=1')).rows[0]).toEqual({ d110_stock: 10, d572_stock: 10 });
+  await db.exec('DELETE FROM outfit_spins; UPDATE outfit_spin_settings SET d110_enabled=true,d110_stock=0,pct_d110=100,pct_d572=0');
+  expect((await take()).diamonds).toBe(0);
+  expect(await wallet()).toBe(0);
+});
+
+it('each active diamond tier stops automatically after its exact remaining count', async () => {
+  await db.exec('UPDATE outfit_spin_settings SET pct_d110=100,d110_enabled=true,d110_stock=2');
+  const at110: number[] = [];
+  for (let i = 0; i < 3; i++) { await db.exec('DELETE FROM outfit_spins'); at110.push((await take()).diamonds); }
+  expect(at110).toEqual([110, 110, 0]);
+  expect((await db.query('SELECT d110_stock FROM outfit_spin_settings WHERE id=1')).rows[0]).toEqual({ d110_stock: 0 });
+  await db.exec('DELETE FROM outfit_spins; UPDATE outfit_spin_settings SET pct_d110=0,d110_enabled=false,pct_d572=100,d572_enabled=true,d572_stock=1');
+  expect((await take()).diamonds).toBe(572);
+  await db.exec('DELETE FROM outfit_spins');
+  expect((await take()).diamonds).toBe(0);
+  expect((await db.query('SELECT d572_stock FROM outfit_spin_settings WHERE id=1')).rows[0]).toEqual({ d572_stock: 0 });
+});
+
 it('110 and 572 diamonds go into the wallet', async () => {
-  await db.exec('UPDATE outfit_spin_settings SET pct_d110=100');
+  await db.exec('UPDATE outfit_spin_settings SET pct_d110=100,d110_enabled=true,d110_stock=1');
   expect((await take()).diamonds).toBe(110);
   expect(await wallet()).toBe(110);
   expect((await db.query('SELECT amount,kind FROM prize_wallet_ledger')).rows).toEqual([{ amount: 110, kind: 'outfit_spin' }]);

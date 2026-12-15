@@ -1261,6 +1261,13 @@
       "when": 1797323317094,
       "tag": "0179_flame_outfit_wheel",
       "breakpoints": true
+    },
+    {
+      "idx": 180,
+      "version": "7",
+      "when": 1797326071042,
+      "tag": "0180_flame_outfit_admin_diamond_limits",
+      "breakpoints": true
     }
   ]
 }
