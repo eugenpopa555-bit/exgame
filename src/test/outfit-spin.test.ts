@@ -1,18 +1,20 @@
 import { expect, it } from 'vitest';
 import { GARMENTS, OUTFIT_CELLS, asOutfitResult, cellIndex, hopPath, nextSpin, outfitKey, pickOutfit, validOutfitChances } from '@/lib/outfit-spin';
 
-it('the 999 cell is shown on the board but no roll and no result can land on it', () => {
+it('999 has its own chance and can land only when that chance is positive', () => {
   expect(OUTFIT_CELLS.some((cell) => cell.id === 'd999')).toBe(true);
-  for (let roll = 0; roll < 100; roll += 0.01) expect(['d572', 'd110', 'clothes', 'coins']).toContain(pickOutfit(roll, { clothes: 20, d110: 0.3, d572: 0.02 }));
-  expect(cellIndex('d999')).toBe(-1);
-  expect(asOutfitResult({ outcome: 'd999', diamonds: 999, coins: 0, balance: 999 })).toBeNull();
+  const off = { clothes: 20, d110: 0.3, d572: 0.02, d999: 0 };
+  for (let roll = 0; roll < 100; roll += 0.01) expect(['d572', 'd110', 'clothes', 'coins']).toContain(pickOutfit(roll, off));
+  expect(pickOutfit(0, { clothes: 0, d110: 0, d572: 0, d999: 1 })).toBe('d999');
+  expect(cellIndex('d999')).toBeGreaterThanOrEqual(0);
+  expect(asOutfitResult({ outcome: 'd999', diamonds: 999, coins: 0, balance: 999 })).toMatchObject({ outcome: 'd999', diamonds: 999 });
 });
 
-it('the board holds 572, 110, every garment separately and the coin prizes', () => {
+it('the board holds 999, 572, 110, every garment separately and the coin prizes', () => {
   const ids = OUTFIT_CELLS.map((cell) => cell.id);
   expect(ids).toHaveLength(14);
   expect(new Set(ids).size).toBe(14);
-  for (const id of ['d572', 'd110a', 'd110b', ...GARMENTS, 'c5', 'c10', 'c15', 'c20', 'c30', 'c50']) expect(ids).toContain(id);
+  for (const id of ['d999', 'd572', 'd110a', 'd110b', ...GARMENTS, 'c5', 'c10', 'c15', 'c20', 'c30', 'c50']) expect(ids).toContain(id);
 });
 
 it('first spin is free, the second costs 10, the third 100, then nothing', () => {
@@ -38,8 +40,8 @@ it('each combination of garments has its own flame picture', () => {
   expect(outfitKey(['gloves', 'scarf', 'slippers', 'hat'])).toBe('hsgp');
 });
 
-it('chances never exceed 100 percent together', () => {
-  expect(validOutfitChances({ clothes: 20, d110: 0.3, d572: 0.02 })).toBe(true);
-  expect(validOutfitChances({ clothes: 99, d110: 1, d572: 1 })).toBe(false);
-  expect(validOutfitChances({ clothes: -1, d110: 0, d572: 0 })).toBe(false);
+it('all four prize chances never exceed 100 percent together', () => {
+  expect(validOutfitChances({ clothes: 20, d110: 0.3, d572: 0.02, d999: 0.01 })).toBe(true);
+  expect(validOutfitChances({ clothes: 98, d110: 1, d572: 1, d999: 1 })).toBe(false);
+  expect(validOutfitChances({ clothes: -1, d110: 0, d572: 0, d999: 0 })).toBe(false);
 });

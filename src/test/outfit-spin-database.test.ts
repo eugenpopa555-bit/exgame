@@ -2,7 +2,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
 
-const MIGRATIONS = ['drizzle/migrations/0179_flame_outfit_wheel.sql', 'drizzle/migrations/0180_flame_outfit_admin_diamond_limits.sql'];
+const MIGRATIONS = ['drizzle/migrations/0179_flame_outfit_wheel.sql', 'drizzle/migrations/0180_flame_outfit_admin_diamond_limits.sql', 'drizzle/migrations/0181_flame_outfit_admin_999.sql'];
 const db = new PGlite();
 const player = '11111111-1111-4111-8111-111111111111', other = '22222222-2222-4222-8222-222222222222';
 beforeAll(async () => {
@@ -27,7 +27,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   await db.exec(`TRUNCATE activity_audit,activity_claims,activity_days,activity_presence,prize_wallets,prize_wallet_ledger,coin_wallets,coin_ledger,outfit_spins,outfit_spin_planned,flame_wardrobes,flame_cycles,profiles;
     INSERT INTO profiles(id,ff_uid,ff_status) VALUES('${player}','12345678','verified'),('${other}','87654321','verified');
-    UPDATE outfit_spin_settings SET enabled=true,pct_clothes=0,pct_d110=0,pct_d572=0,cost_second=10,cost_third=100,d110_enabled=false,d572_enabled=false,d110_stock=0,d572_stock=0;
+    UPDATE outfit_spin_settings SET enabled=true,pct_clothes=0,pct_d110=0,pct_d572=0,pct_d999=0,cost_second=10,cost_third=100,d110_enabled=false,d572_enabled=false,d999_enabled=false,d110_stock=0,d572_stock=0,d999_stock=0;
     SELECT set_config('test.day','2026-12-15',false);`);
   await as(player);
 });
@@ -79,10 +79,18 @@ it('a new day gives a new free spin and resets the paid prices', async () => {
   expect((await take()).cost).toBe(0);
 });
 
-it('never pays 999 diamonds, whatever the percentages', async () => {
-  await db.exec('UPDATE outfit_spin_settings SET pct_d572=50,pct_d110=50,d110_enabled=true,d572_enabled=true,d110_stock=100,d572_stock=100');
-  for (let i = 0; i < 40; i++) { await db.exec('DELETE FROM outfit_spins'); expect([110, 572]).toContain((await take()).diamonds); }
-  await expect(db.exec(`INSERT INTO outfit_spins(user_id,day,kind,turn,outcome,diamonds) VALUES('${other}','2026-12-15','free',1,'d999',999)`)).rejects.toThrow();
+it('999 pays only when activated and stocked, then stops at the exact limit', async () => {
+  await db.exec('UPDATE outfit_spin_settings SET pct_d999=100,d999_stock=2');
+  expect((await take()).diamonds).toBe(0);
+  await db.exec('DELETE FROM outfit_spins; UPDATE outfit_spin_settings SET d999_enabled=true');
+  expect((await take()).diamonds).toBe(999);
+  await db.exec('DELETE FROM outfit_spins');
+  expect((await take()).diamonds).toBe(999);
+  await db.exec('DELETE FROM outfit_spins');
+  expect((await take()).diamonds).toBe(0);
+  expect(await wallet()).toBe(1998);
+  expect((await db.query('SELECT d999_stock FROM outfit_spin_settings WHERE id=1')).rows[0]).toEqual({ d999_stock: 0 });
+  await expect(db.exec(`INSERT INTO outfit_spins(user_id,day,kind,turn,outcome,diamonds) VALUES('${other}','2026-12-15','free',1,'d999',1000)`)).rejects.toThrow();
 });
 
 it('diamonds never drop while switched off or without owner-supplied prizes', async () => {

@@ -2534,11 +2534,14 @@ export type Database = {
           d110_stock: number
           d572_enabled: boolean
           d572_stock: number
+          d999_enabled: boolean
+          d999_stock: number
           enabled: boolean
           id: number
           pct_clothes: number
           pct_d110: number
           pct_d572: number
+          pct_d999: number
           updated_at: string
         }
         ComputedFields: never
@@ -2549,11 +2552,14 @@ export type Database = {
           d110_stock?: number
           d572_enabled?: boolean
           d572_stock?: number
+          d999_enabled?: boolean
+          d999_stock?: number
           enabled?: boolean
           id?: number
           pct_clothes?: number
           pct_d110?: number
           pct_d572?: number
+          pct_d999?: number
           updated_at?: string
         }
         Update: {
@@ -2563,11 +2569,14 @@ export type Database = {
           d110_stock?: number
           d572_enabled?: boolean
           d572_stock?: number
+          d999_enabled?: boolean
+          d999_stock?: number
           enabled?: boolean
           id?: number
           pct_clothes?: number
           pct_d110?: number
           pct_d572?: number
+          pct_d999?: number
           updated_at?: string
         }
         Relationships: []
@@ -5424,10 +5433,26 @@ export type Database = {
         Returns: boolean
       }
       outfit_spin_coins: { Args: { _roll: number }; Returns: number }
-      outfit_spin_pick: {
-        Args: { _clothes: number; _d110: number; _d572: number; _roll: number }
-        Returns: string
-      }
+      outfit_spin_pick:
+        | {
+            Args: {
+              _clothes: number
+              _d110: number
+              _d572: number
+              _roll: number
+            }
+            Returns: string
+          }
+        | {
+            Args: {
+              _clothes: number
+              _d110: number
+              _d572: number
+              _d999: number
+              _roll: number
+            }
+            Returns: string
+          }
       outfit_spin_status: { Args: Record<PropertyKey, never>; Returns: Json }
       outfit_spin_take: { Args: { _paid: boolean }; Returns: Json }
       perf_record: { Args: { _rows: Json }; Returns: undefined }

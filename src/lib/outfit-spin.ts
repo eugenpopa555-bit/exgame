@@ -2,12 +2,12 @@
 export const GARMENTS = ['hat', 'scarf', 'gloves', 'slippers'] as const;
 export type Garment = (typeof GARMENTS)[number];
 export const COIN_PRIZES = [5, 10, 15, 20, 30, 50] as const;
-export type OutfitChances = { clothes: number; d110: number; d572: number };
+export type OutfitChances = { clothes: number; d110: number; d572: number; d999: number };
 export type OutfitStatus = { enabled: boolean; freeDone: boolean; paid: number; costs: [number, number]; balance: number; owned: Garment[]; worn: Garment[] };
 export type OutfitResult = { outcome: string; diamonds: number; coins: number; item: Garment | null; cost: number; balance: number; paid: number; owned: Garment[] };
 export type OutfitCell = { id: string; x: number; y: number; w: number; tone: 'grey' | 'purple' | 'gold' };
 
-/** Hexagons of the owner's picture, in percent of the board; the order is the path the light travels. `d999` is shown but never won. */
+/** Hexagons of the owner's picture, in percent of the board; the order is the path the light travels. */
 export const OUTFIT_CELLS: readonly OutfitCell[] = [
   { id: 'hat', x: 50.1, y: 12.1, w: 22.7, tone: 'grey' },
   { id: 'c10', x: 69.5, y: 23.9, w: 22.1, tone: 'grey' },
@@ -28,19 +28,20 @@ export const OUTFIT_CELLS: readonly OutfitCell[] = [
 export const isGarment = (value: unknown): value is Garment => typeof value === 'string' && (GARMENTS as readonly string[]).includes(value);
 const garments = (value: unknown): Garment[] => (Array.isArray(value) ? GARMENTS.filter((item) => value.includes(item)) : []);
 
-/** Outcome for a roll in [0, 100): 572, then 110, then a garment; everything else is coins. Mirrors outfit_spin_pick; 999 is not an outcome. */
-export function pickOutfit(roll: number, c: OutfitChances): 'd572' | 'd110' | 'clothes' | 'coins' {
-  if (roll < c.d572) return 'd572';
-  if (roll < c.d572 + c.d110) return 'd110';
-  if (roll < c.d572 + c.d110 + c.clothes) return 'clothes';
+/** Outcome for a roll in [0, 100): 999, 572, 110, then a garment; everything else is coins. Mirrors outfit_spin_pick. */
+export function pickOutfit(roll: number, c: OutfitChances): 'd999' | 'd572' | 'd110' | 'clothes' | 'coins' {
+  if (roll < c.d999) return 'd999';
+  if (roll < c.d999 + c.d572) return 'd572';
+  if (roll < c.d999 + c.d572 + c.d110) return 'd110';
+  if (roll < c.d999 + c.d572 + c.d110 + c.clothes) return 'clothes';
   return 'coins';
 }
-export const outfitChancesTotal = (c: OutfitChances) => c.clothes + c.d110 + c.d572;
+export const outfitChancesTotal = (c: OutfitChances) => c.clothes + c.d110 + c.d572 + c.d999;
 export function validOutfitChances(c: OutfitChances): boolean {
-  return [c.clothes, c.d110, c.d572].every((value) => Number.isFinite(value) && value >= 0) && outfitChancesTotal(c) <= 100;
+  return [c.clothes, c.d110, c.d572, c.d999].every((value) => Number.isFinite(value) && value >= 0) && outfitChancesTotal(c) <= 100;
 }
 /** Diamonds given away per spin on average. */
-export const averageOutfitDiamonds = (c: OutfitChances) => (c.d110 * 110 + c.d572 * 572) / 100;
+export const averageOutfitDiamonds = (c: OutfitChances) => (c.d110 * 110 + c.d572 * 572 + c.d999 * 999) / 100;
 
 /** What the next spin of the day costs: free first, then the two paid prices, then nothing more. */
 export function nextSpin(status: Pick<OutfitStatus, 'freeDone' | 'paid' | 'costs'>): { cost: number } | null {
@@ -49,10 +50,9 @@ export function nextSpin(status: Pick<OutfitStatus, 'freeDone' | 'paid' | 'costs
   return status.paid < 2 && cost !== undefined ? { cost } : null;
 }
 
-/** The hexagon a database outcome lands on; the two 110 cells are interchangeable. Never the 999 cell. */
+/** The hexagon a database outcome lands on; the two 110 cells are interchangeable. */
 export function cellIndex(outcome: string, pick = 0): number {
   const id = outcome === 'd110' ? (pick % 2 === 0 ? 'd110a' : 'd110b') : outcome;
-  if (id === 'd999') return -1;
   return OUTFIT_CELLS.findIndex((cell) => cell.id === id);
 }
 /** Cells the light visits: `loops` full rounds from `start`, then on to the target. */

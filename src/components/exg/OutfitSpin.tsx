@@ -104,7 +104,7 @@ export function FlameDoll({ worn, spinKey = 0, className = '' }: { worn: readonl
 function CellContent({ id, owned }: { id: string; owned: readonly Garment[] }) {
   if (isGarment(id)) return <><img className="of-item" src={ITEM_ART[id]} alt="" width={256} height={256} draggable={false} />{owned.includes(id) && <i className="of-have" aria-hidden="true">✓</i>}</>;
   if (id.startsWith('c')) return <span className="of-coins"><img src={coinArt.url} alt="" width={64} height={64} draggable={false} /><b>×{id.slice(1)}</b></span>;
-  const amount = id === 'd999' ? 'X 999' : id === 'd572' ? '572' : '110';
+  const amount = id === 'd999' ? '999' : id === 'd572' ? '572' : '110';
   return <span className="of-gems"><b>{amount}</b><i aria-hidden="true">💎</i></span>;
 }
 
