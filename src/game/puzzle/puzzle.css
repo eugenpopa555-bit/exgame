@@ -15,13 +15,13 @@
 .pz-steps span { margin-left: 6px; font-family: var(--font-display); font-size: 12px; color: #7dd3fc; white-space: nowrap; }
 .pz-frame { flex: 1; min-height: 0; display: grid; place-items: center; container-type: size; }
 .pz-board { position: relative; width: min(100cqw, 75cqh); aspect-ratio: 3 / 4; border-radius: 14px; background: rgb(10 8 40 / 60%); box-shadow: 0 0 0 2px rgb(125 211 252 / 45%), 0 0 40px rgb(168 85 247 / 55%); touch-action: none; }
-.pz-tile { position: absolute; width: calc(100% / var(--cols)); height: calc(100% / var(--rows)); padding: 1.5px; transition: left .2s cubic-bezier(.2, .9, .3, 1.15), top .2s cubic-bezier(.2, .9, .3, 1.15), padding .25s; z-index: 2; animation: pz-deal .35s cubic-bezier(.2, .9, .3, 1.2) backwards; animation-delay: calc(var(--i) * 9ms); }
-.pz-tile > i { display: block; width: 100%; height: 100%; border-radius: 5px; background-size: calc(var(--cols) * 100%) calc(var(--rows) * 100%); background-repeat: no-repeat; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 35%), 0 2px 5px rgb(0 0 0 / 45%); transition: transform .22s, border-radius .25s, box-shadow .25s, filter .25s; filter: saturate(.9) brightness(.92); }
+.pz-tile { position: absolute; left: 0; top: 0; width: calc(100% / var(--cols)); height: calc(100% / var(--rows)); padding: 1.5px; transition: transform .18s cubic-bezier(.2, .9, .3, 1.15); z-index: 2; animation: pz-deal .35s cubic-bezier(.2, .9, .3, 1.2) backwards; animation-delay: calc(var(--i) * 6ms); }
+.pz-tile > i { display: block; width: 100%; height: 100%; border-radius: 5px; background-size: calc(var(--cols) * 100%) calc(var(--rows) * 100%); background-repeat: no-repeat; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 35%), 0 2px 5px rgb(0 0 0 / 45%); transition: transform .22s; }
 .pz-tile > i.is-flipped { transform: rotate(180deg); }
 .pz-tile.is-home { padding: 0; z-index: 1; }
-.pz-tile.is-home > i { border-radius: 0; box-shadow: none; filter: none; animation: pz-lock .45s ease-out; }
+.pz-tile.is-home > i { border-radius: 0; box-shadow: none; animation: pz-lock .4s ease-out; }
 .pz-tile.is-selected { z-index: 4; }
-.pz-tile.is-selected > i { box-shadow: 0 0 0 3px #fde68a, 0 0 18px 4px rgb(253 230 138 / 80%); filter: brightness(1.12); scale: 1.06; }
+.pz-tile.is-selected > i { box-shadow: 0 0 0 3px #fde68a, 0 0 18px 4px rgb(253 230 138 / 80%); scale: 1.06; }
 .pz-whole { position: absolute; inset: 0; z-index: 6; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; pointer-events: none; }
 .pz-whole.is-done { animation: pz-shine 1s ease-out; }
 .pz-cheer { position: absolute; z-index: 7; inset: 38% 0 auto; text-align: center; font-family: var(--font-display); font-style: italic; font-size: 46px; line-height: 1; color: #fde68a; text-shadow: 0 0 24px #a855f7, 0 3px 0 #312e81; pointer-events: none; animation: pz-cheer .9s cubic-bezier(.2, .9, .3, 1.3); }
@@ -49,10 +49,16 @@
 .pz-link { display: inline-block; margin-top: 14px; font-size: 14px; color: #bae6fd; }
 .pz-final { font-family: var(--font-display); font-size: 52px; line-height: 1.1; margin-top: 8px; font-variant-numeric: tabular-nums; color: #fde68a; text-shadow: 0 0 26px rgb(253 230 138 / 60%); }
 @keyframes pz-blink { 50% { opacity: .4; } }
-@keyframes pz-deal { from { opacity: 0; transform: scale(.4) rotate(-12deg); } }
-@keyframes pz-lock { 0% { filter: brightness(2) saturate(1.4); } 100% { filter: none; } }
+@keyframes pz-deal { from { opacity: 0; scale: .4; } }
+@keyframes pz-lock { 0% { opacity: .35; } 100% { opacity: 1; } }
 @keyframes pz-shine { 0% { filter: brightness(2.2) saturate(1.5); transform: scale(1.04); } 100% { filter: none; transform: none; } }
 @keyframes pz-cheer { 0% { opacity: 0; transform: scale(.3) rotate(-8deg); } 60% { opacity: 1; transform: scale(1.12) rotate(-3deg); } 100% { transform: scale(1) rotate(-3deg); } }
 @keyframes pz-card-in { from { opacity: 0; transform: translateY(18px) scale(.94); } }
 @media (max-height: 560px) { .pz-clock { font-size: 26px; } .pz-card { padding: 14px 16px; } .pz-how { display: none; } }
 @media (prefers-reduced-motion: reduce) { .pz-tile, .pz-card, .pz-cheer, .pz-whole.is-done, .pz-tile.is-home > i, .pz-clock.is-low, .pz-steps i.is-now { animation: none; } .pz-tile { transition: none; } }
+/* Weak phones and the computer build: no blur behind panels, no glow around the board and no dealing animation for up to 48 pieces. */
+html[data-perf="low"] .pz-panel { backdrop-filter: none; background: rgb(5 5 26 / 82%); }
+html[data-perf="low"] .pz-board { box-shadow: 0 0 0 2px rgb(125 211 252 / 45%); }
+html[data-perf="low"] :is(.pz-tile, .pz-tile.is-home > i, .pz-whole.is-done) { animation: none; }
+html[data-perf="low"] .pz-tile > i { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 35%); }
+html[data-perf="low"] .pz-clock { text-shadow: none; }

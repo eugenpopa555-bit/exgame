@@ -76,7 +76,7 @@ describe('EX PUZZLE rules', () => {
   });
   it('rejects moves that are fractional, outside the board or malformed', () => {
     expect(validPuzzleEvents([[0, 5], [29, 29]])).toBe(true);
-    expect(validPuzzleEvents([[0, 30]])).toBe(false);
+    expect(validPuzzleEvents([[0, 47]])).toBe(true); expect(validPuzzleEvents([[0, 48]])).toBe(false);
     expect(validPuzzleEvents([[1.5, 2]])).toBe(false);
     expect(validPuzzleEvents([[-1, 2]])).toBe(false);
     expect(validPuzzleEvents([[1, 2, 3]])).toBe(false);

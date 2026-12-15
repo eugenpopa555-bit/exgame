@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Eye, RotateCw, Volume2, VolumeX } from 'lucide-react';
 import { useServerFn } from '@tanstack/react-start';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -9,7 +9,7 @@ import { useI18n } from '@/lib/i18n';
 import { recordGamePlay } from '@/lib/game-plays.functions';
 import { refreshPrizeQueries } from '@/lib/prize-rewards';
 import { finishPuzzle, getPuzzleStatus, startPuzzle, type PuzzleResult } from '@/lib/puzzle.functions';
-import { PUZZLE_GOAL, PUZZLE_LEVELS, PUZZLE_MAX_EVENTS, PUZZLE_PRIZE, createPuzzle, movePuzzle, puzzleClock, puzzleNeighbours, puzzleNext, puzzlePlaced, puzzleSolved, puzzleTimeMs, replayPuzzle, type PuzzleEvent, type PuzzleState } from '@/game/puzzle/sim';
+import { PUZZLE_GOAL, PUZZLE_LEVELS, PUZZLE_RULES, PUZZLE_MAX_EVENTS, PUZZLE_PRIZE, createPuzzle, movePuzzle, puzzleClock, puzzleNeighbours, puzzleNext, puzzlePlaced, puzzleSolved, puzzleTimeMs, replayPuzzle, type PuzzleEvent, type PuzzleState } from '@/game/puzzle/sim';
 import { PUZZLE_PICTURES, nextPuzzlePictures, rotatePuzzlePictures } from '@/game/puzzle/pictures';
 import { closePuzzleSound, puzzleSound } from '@/game/puzzle/audio';
 import '@/game/puzzle/puzzle.css';
@@ -19,7 +19,7 @@ export const Route = createFileRoute('/gaming/ex-puzzle')({
   head: () => ({
     meta: [
       { title: 'EX Puzzle | EX GAMING' },
-      { name: 'description', content: 'EX Puzzle: glisează piesele la locul lor în 10 poze, de la 9 până la 30 de piese, fiecare cu timpul ei. Toate cele 10 poze aduc 110 diamante. O încercare pe zi.' },
+      { name: 'description', content: 'EX Puzzle: glisează piesele la locul lor în 10 poze, de la 12 până la 48 de piese, fiecare cu timpul ei. Toate cele 10 poze aduc 110 diamante. O încercare pe zi.' },
       { property: 'og:title', content: 'EX Puzzle | EX GAMING' },
       { property: 'og:description', content: 'Zece poze noi la fiecare joc, piese întoarse și timp pe fiecare poză: 10.000 de puncte aduc 110 diamante în portofel.' },
       { property: 'og:type', content: 'website' },
@@ -33,6 +33,14 @@ type Phase = 'ready' | 'starting' | 'playing' | 'saving' | 'failed' | 'done';
 const MUTE_KEY = 'exg:puzzle-muted';
 const COUNT = PUZZLE_LEVELS.length;
 const points = (n: number, ru: boolean) => n.toLocaleString(ru ? 'ru-RU' : 'ro-RO');
+
+/** One piece. It is drawn again only when its own place, side or highlight changes, so a move redraws two pieces and not the whole board. */
+const Tile = memo(function Tile({ piece, slot, cols, rows, home, selected, flipped, picture }: { piece: number; slot: number; cols: number; rows: number; home: boolean; selected: boolean; flipped: boolean; picture: string }) {
+  return <div data-piece={piece} data-slot={slot} className={`pz-tile${home ? ' is-home' : ''}${selected ? ' is-selected' : ''}`}
+    style={{ transform: `translate3d(${(slot % cols) * 100}%, ${Math.floor(slot / cols) * 100}%, 0)`, ['--i' as string]: slot }}>
+    <i className={flipped ? 'is-flipped' : ''} style={{ backgroundImage: `url("${picture}")`, backgroundPosition: `${((piece % cols) / (cols - 1)) * 100}% ${(Math.floor(piece / cols) / (rows - 1)) * 100}%` }} />
+  </div>;
+});
 
 function waitText(nextAt: string | null, offset: number, now: number, ru: boolean) {
   if (!nextAt) return null;
@@ -60,7 +68,7 @@ function ExPuzzlePage() {
   const [now, setNow] = useState(() => Date.now());
   const [, setRev] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
-  const [left, setLeft] = useState(puzzleTimeMs(0, true));
+  const [left, setLeft] = useState(puzzleTimeMs(0, PUZZLE_RULES));
   const [pictures, setPictures] = useState<string[]>([]);
   const [firstReady, setFirstReady] = useState(false);
   /** The picture just completed, shown whole for a moment. */
@@ -73,7 +81,7 @@ function ExPuzzlePage() {
   const boardRef = useRef<HTMLDivElement>(null);
   const game = useRef<PuzzleState>(createPuzzle(1));
   const events = useRef<PuzzleEvent[]>([]);
-  const session = useRef<string | null>(null), mutedRef = useRef(false), seed = useRef(1), startedAt = useRef(0), busy = useRef(false), lastTick = useRef(0);
+  const session = useRef<string | null>(null), mutedRef = useRef(false), seed = useRef(1), startedAt = useRef(0), busy = useRef(false), lastTick = useRef(0), shownSec = useRef(-1);
   const drag = useRef<{ id: number; slot: number; x: number; y: number; done: boolean } | null>(null);
   mutedRef.current = muted;
 
@@ -120,9 +128,10 @@ function ExPuzzlePage() {
     if (phase !== 'playing') return;
     const tick = () => {
       if (busy.current) return;
-      const rest = puzzleTimeMs(game.current.level, game.current.extreme) - (Date.now() - startedAt.current);
-      setLeft(rest);
+      const rest = puzzleTimeMs(game.current.level, game.current.version) - (Date.now() - startedAt.current);
       const sec = Math.ceil(rest / 1000);
+      // The page is drawn again once a second, when the clock text changes, not on every check.
+      if (sec !== shownSec.current) { shownSec.current = sec; setLeft(rest); }
       if (sec <= 10 && sec > 0 && sec !== lastTick.current) { lastTick.current = sec; sound('tick'); }
       if (rest <= 0 && phaseRef.current === 'playing') { setTimedOut(true); sound('over'); void saveRef.current(); }
     };
@@ -142,7 +151,7 @@ function ExPuzzlePage() {
     else {
       sound(s.won ? 'win' : 'done');
       busy.current = true; setShown(picture);
-      window.setTimeout(() => { busy.current = false; setShown(null); if (game.current.won) { void saveRef.current(); return; } startedAt.current = Date.now(); lastTick.current = 0; setLeft(puzzleTimeMs(game.current.level, game.current.extreme)); }, s.won ? 1400 : 1000);
+      window.setTimeout(() => { busy.current = false; setShown(null); if (game.current.won) { void saveRef.current(); return; } startedAt.current = Date.now(); lastTick.current = 0; setLeft(puzzleTimeMs(game.current.level, game.current.version)); }, s.won ? 1400 : 1000);
     }
     setRev((v) => v + 1);
   }, [pictures, sound]);
@@ -151,7 +160,7 @@ function ExPuzzlePage() {
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     const hook = { state: () => game.current, phase: () => phaseRef.current, seed: () => seed.current,
-      finish: (moves: PuzzleEvent[]) => { events.current = moves; game.current = replayPuzzle(seed.current, moves, game.current.extreme ? 2 : 0); setRev((v) => v + 1); return saveRef.current(); } };
+      finish: (moves: PuzzleEvent[]) => { events.current = moves; game.current = replayPuzzle(seed.current, moves, game.current.version); setRev((v) => v + 1); return saveRef.current(); } };
     (window as unknown as { __puzzle?: typeof hook }).__puzzle = hook;
     return () => { delete (window as unknown as { __puzzle?: typeof hook }).__puzzle; };
   }, []);
@@ -213,7 +222,7 @@ function ExPuzzlePage() {
       game.current = createPuzzle(granted.seed, granted.rulesVersion);
       events.current = []; busy.current = false; lastTick.current = 0; startedAt.current = Date.now();
       rotatePuzzlePictures(COUNT);
-      setSelected(null); setShown(null); setTimedOut(false); setLeft(puzzleTimeMs(0, true));
+      setSelected(null); setShown(null); setTimedOut(false); shownSec.current = -1; setLeft(puzzleTimeMs(0, granted.rulesVersion));
       setPhase('playing');
     } catch {
       setNotice(L('Jocul nu a pornit. Verifică internetul și încearcă din nou.', 'Игра не запустилась. Проверь интернет и попробуй снова.'));
@@ -243,7 +252,7 @@ function ExPuzzlePage() {
       <header className="pz-top">
         <Link to="/gaming" className="pz-icon" aria-label={L('Înapoi la jocuri', 'Назад к играм')}><ArrowLeft className="h-5 w-5" aria-hidden /></Link>
         <div className="pz-hud">
-          <div className={`pz-clock${inGame && left < 15_000 ? ' is-low' : ''}`} data-testid="puzzle-clock">{puzzleClock(inGame ? left : puzzleTimeMs(0, true))}</div>
+          <div className={`pz-clock${inGame && left < 15_000 ? ' is-low' : ''}`} data-testid="puzzle-clock">{puzzleClock(inGame ? left : puzzleTimeMs(0, PUZZLE_RULES))}</div>
           <div className="pz-sub">{L('POZA', 'КАРТИНКА')} <b data-testid="puzzle-level">{level + 1}/{COUNT}</b> · <b data-testid="puzzle-score">{points(s.score, ru)}</b> {L('puncte', 'очков')}</div>
         </div>
         <button type="button" className="pz-icon" onClick={toggleMute} aria-label={muted ? L('Pornește sunetul', 'Включить звук') : L('Oprește sunetul', 'Выключить звук')}>{muted ? <VolumeX className="h-5 w-5" aria-hidden /> : <Volume2 className="h-5 w-5" aria-hidden />}</button>
@@ -254,13 +263,7 @@ function ExPuzzlePage() {
         <div ref={boardRef} key={`${seed.current}:${s.level}`} className="pz-board" data-testid="puzzle-board" style={{ ['--cols' as string]: s.cols, ['--rows' as string]: s.rows }}
           onPointerDown={down} onPointerMove={drift} onPointerUp={(e) => up(e)} onPointerCancel={(e) => up(e, true)}
           role="img" aria-label={L(`Puzzle cu ${total} piese, ${placed} așezate`, `Пазл из ${total} кусочков, ${placed} на месте`)}>
-          {inGame && s.piece.map((p, slot) => {
-            const home = puzzleSolved(s, slot);
-            return <div key={p} data-piece={p} data-slot={slot} className={`pz-tile${home ? ' is-home' : ''}${selected === slot ? ' is-selected' : ''}`}
-              style={{ left: `${((slot % s.cols) / s.cols) * 100}%`, top: `${(Math.floor(slot / s.cols) / s.rows) * 100}%`, ['--i' as string]: slot }}>
-              <i className={s.flip[slot] ? 'is-flipped' : ''} style={{ backgroundImage: `url("${picture}")`, backgroundPosition: `${((p % s.cols) / (s.cols - 1)) * 100}% ${(Math.floor(p / s.cols) / (s.rows - 1)) * 100}%` }} />
-            </div>;
-          })}
+          {inGame && s.piece.map((p, slot) => <Tile key={p} piece={p} slot={slot} cols={s.cols} rows={s.rows} home={puzzleSolved(s, slot)} selected={selected === slot} flipped={s.flip[slot] === true} picture={picture} />)}
           {(peek || shown) && <img className={`pz-whole${shown ? ' is-done' : ''}`} src={shown ?? picture} alt="" draggable={false} />}
           {shown && <div className="pz-cheer">+1 000<small>{s.won ? L('TOATE POZELE!', 'ВСЕ КАРТИНКИ!') : L(`POZA ${s.level + 1} DIN ${COUNT}`, `КАРТИНКА ${s.level + 1} ИЗ ${COUNT}`)}</small></div>}
         </div>
@@ -276,11 +279,11 @@ function ExPuzzlePage() {
     {(phase === 'ready' || phase === 'starting') && <div className="pz-panel">
       <section className="pz-card">
         <h2>EX PUZZLE</h2>
-        <p>{L(`${COUNT} poze noi la fiecare joc. Fiecare poză are mai multe piese decât cea dinainte, de la 9 până la 30.`, `${COUNT} новых картинок в каждой игре. В каждой следующей больше кусочков: от 9 до 30.`)}</p>
+        <p>{L(`${COUNT} poze noi la fiecare joc. Fiecare poză are mai multe piese decât cea dinainte, de la 12 până la 48.`, `${COUNT} новых картинок в каждой игре. В каждой следующей больше кусочков: от 12 до 48.`)}</p>
         <ul className="pz-how">
           <li><span>👆</span><span>{L('Glisează o piesă în sus, în jos, la stânga sau la dreapta: își schimbă locul cu piesa de lângă ea. Nu poate sări peste alte piese.', 'Смахни кусочек вверх, вниз, влево или вправо: он меняется местами с соседним. Перепрыгивать через другие нельзя.')}</span></li>
-          <li><span>🔄</span><span>{L('De la poza 2, unele piese sunt cu capul în jos: apasă piesa, apoi Întoarce.', 'Со второй картинки некоторые кусочки перевёрнуты: нажми на кусочек, затем «Повернуть».')}</span></li>
-          <li><span>⏱️</span><span>{L('Fiecare poză are timpul ei, de la 31 de secunde la 3 minute și 30 de secunde. Dacă timpul se termină, ai pierdut. Ceasul nu se oprește nici dacă ieși din joc.', 'У каждой картинки своё время: от 31 секунды до 3 минут 30 секунд. Время вышло — ты проиграл. Часы идут, даже если выйти из игры.')}</span></li>
+          <li><span>🔄</span><span>{L('Multe piese sunt cu capul în jos, chiar de la prima poză: apasă piesa, apoi Întoarce.', 'Многие кусочки перевёрнуты уже с первой картинки: нажми на кусочек, затем «Повернуть».')}</span></li>
+          <li><span>⏱️</span><span>{L('Fiecare poză are timpul ei, de la 38 de secunde la 5 minute și 20 de secunde. Dacă timpul se termină, ai pierdut. Ceasul nu se oprește nici dacă ieși din joc.', 'У каждой картинки своё время: от 38 секунд до 5 минут 20 секунд. Время вышло — ты проиграл. Часы идут, даже если выйти из игры.')}</span></li>
           <li><span>👁️</span><span>{L('Ține apăsat pe Poza ca să vezi cum trebuie să arate.', 'Зажми «Образец», чтобы увидеть, как должна выглядеть картинка.')}</span></li>
         </ul>
         <div className="pz-prize">{COUNT} {L('poze', 'картинок')} = {points(PUZZLE_GOAL, ru)} = {PUZZLE_PRIZE} 💎</div>

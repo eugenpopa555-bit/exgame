@@ -1,0 +1,3 @@
+ALTER TABLE public.puzzle_sessions DROP CONSTRAINT IF EXISTS puzzle_sessions_rules_version_check;
+ALTER TABLE public.puzzle_sessions ADD CONSTRAINT puzzle_sessions_rules_version_check CHECK (rules_version IN (0, 2, 3));
+COMMENT ON COLUMN public.puzzle_sessions.rules_version IS 'Server-issued gameplay version; zero preserves old replays, two is extreme, three is the harder boards of December 2026.';

@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { puzzleAttemptWithinTime, PUZZLE_MAX_EVENTS, PUZZLE_MAX_SLOTS, replayPuzzle, validPuzzleEvents, type PuzzleEvent } from '@/game/puzzle/sim';
+import { PUZZLE_RULES, puzzleAttemptWithinTime, PUZZLE_MAX_EVENTS, PUZZLE_MAX_SLOTS, replayPuzzle, validPuzzleEvents, type PuzzleEvent } from '@/game/puzzle/sim';
 
 export type PuzzleStatus = { serverNow: string; closed: boolean; realPrizes: boolean; nextAt: string | null; best: number };
 export type PuzzleStart = { allowed: boolean; closed: boolean; id: string | null; seed: number; rulesVersion: number; realPrizes: boolean; nextAt: string | null };
@@ -23,7 +23,7 @@ export const startPuzzle = createServerFn({ method: 'POST' }).middleware([requir
   const v = record(data);
   const id = text(v['id']);
   const { markExtremeAttempt } = await import('./game-rules-version.server');
-  const rulesVersion = v['allowed'] === true && id ? await markExtremeAttempt('puzzle_sessions', id, context.userId) : 0;
+  const rulesVersion = v['allowed'] === true && id ? await markExtremeAttempt('puzzle_sessions', id, context.userId, PUZZLE_RULES) : 0;
   return { allowed: v['allowed'] === true, closed: v['closed'] === true, id, seed: Number(v['seed']) || 0, rulesVersion, realPrizes: v['realPrizes'] === true, nextAt: text(v['nextAt']) };
 });
 
