@@ -4436,6 +4436,7 @@ export type Database = {
       }
       swing_sessions: {
         Row: {
+          autopilot: boolean
           finished_at: string | null
           id: string
           real_prizes: boolean
@@ -4449,6 +4450,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          autopilot?: boolean
           finished_at?: string | null
           id?: string
           real_prizes?: boolean
@@ -4461,6 +4463,7 @@ export type Database = {
           verified?: boolean | null
         }
         Update: {
+          autopilot?: boolean
           finished_at?: string | null
           id?: string
           real_prizes?: boolean

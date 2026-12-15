@@ -1345,6 +1345,13 @@
       "when": 1797376487076,
       "tag": "0191_swing_slightly_easier_version",
       "breakpoints": true
+    },
+    {
+      "idx": 192,
+      "version": "7",
+      "when": 1797378526722,
+      "tag": "0192_swing_owner_autopilot",
+      "breakpoints": true
     }
   ]
 }

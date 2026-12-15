@@ -337,7 +337,7 @@ export const listWheelWinners = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async () => {
     const db = await admin();
-    const { data, error } = await db.from("game_prizes").select("id, user_id, game, created_at, diamonds")
+    const { data, error } = await db.from("game_prizes").select("id, user_id, game, created_at, diamonds, source_key")
       .is('prize_label',null).in('game',['lucky-wheel','diamond-racing','ex-runner','ex-jump','ex-dash','ex-swing','ex-puzzle']).gt("diamonds", 0).order("created_at", { ascending: false }).limit(80);
     if (error) throw error;
     // Only identity/result summaries leave this boundary; private race photos and rosters do not.
@@ -347,9 +347,13 @@ export const listWheelWinners = createServerFn({ method: "GET" })
     ]);
     if (raceError) throw raceError;
     if (rewardError) throw rewardError;
+    // The owner's autopilot wins are private: they never reach the public winners list.
+    const { data: auto, error: autoError } = await db.from("swing_sessions").select("id").eq("autopilot", true).limit(500);
+    if (autoError) throw autoError;
+    const hiddenKeys = new Set((auto ?? []).map((a) => `swing:${a.id}`));
     const rows = await publicRows([...new Set([...(data ?? []).map((r) => r.user_id), ...(races ?? []).map((r) => r.winner_id), ...(rewards ?? []).map((r) => r.user_id)])]);
     const winners: WheelWinner[] = [];
-    for (const r of data ?? []) { const p = rows.get(r.user_id); if (p) winners.push({ id: `prize:${r.id}`, spunAt: r.created_at, diamonds: r.diamonds, player: p, game: r.game === "lucky-wheel" ? "wheel" : r.game === "ex-runner" ? "ex-runner" : r.game === "ex-jump" ? "ex-jump" : r.game === "ex-dash" ? "ex-dash" : r.game === "ex-swing" ? "ex-swing" : r.game === "ex-puzzle" ? "ex-puzzle" : "diamond-race", opponents: [] }); }
+    for (const r of data ?? []) { if (hiddenKeys.has(r.source_key ?? '')) continue; const p = rows.get(r.user_id); if (p) winners.push({ id: `prize:${r.id}`, spunAt: r.created_at, diamonds: r.diamonds, player: p, game: r.game === "lucky-wheel" ? "wheel" : r.game === "ex-runner" ? "ex-runner" : r.game === "ex-jump" ? "ex-jump" : r.game === "ex-dash" ? "ex-dash" : r.game === "ex-swing" ? "ex-swing" : r.game === "ex-puzzle" ? "ex-puzzle" : "diamond-race", opponents: [] }); }
     for (const r of races ?? []) {
       const p = rows.get(r.winner_id);
       const opponents = Array.isArray(r.players) ? r.players.flatMap((v) => v && typeof v === "object" && !Array.isArray(v) && v['user_id'] !== r.winner_id && typeof v['nickname'] === "string" ? [clean(v['nickname'])] : []) : [];

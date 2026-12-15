@@ -1,7 +1,7 @@
 import { startVisibleFrames, writeHudText, writeHudProgress } from '@/game/render-loop';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeft, Lock, LockOpen, Volume2, VolumeX } from 'lucide-react';
 import { useServerFn } from '@tanstack/react-start';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { GameClosedNotice } from '@/components/exg/GameClosedNotice';
@@ -9,7 +9,7 @@ import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { recordGamePlay } from '@/lib/game-plays.functions';
 import { refreshPrizeQueries } from '@/lib/prize-rewards';
-import { finishSwing, getSwingStatus, startSwing, type SwingResult } from '@/lib/swing.functions';
+import { finishSwing, getSwingStatus, startSwing, swingAutopilot, type SwingResult } from '@/lib/swing.functions';
 import { BALANCED_SWING, SWING_RULES, swingRules, SWING, SWING_GOAL, SWING_HZ, SWING_MAX_EVENTS, SWING_MAX_TICKS, SWING_PRIZE, createSwing, replaySwing, stepSwing, swingScoreText, type SwingEvent, type SwingState } from '@/game/swing/sim';
 import type { SwingView } from '@/game/swing/render3d';
 import { createRenderBlend } from '@/game/render-blend';
@@ -31,7 +31,7 @@ export const Route = createFileRoute('/gaming/ex-swing')({
   component: ExSwingPage,
 });
 
-type Phase = 'ready' | 'starting' | 'armed' | 'playing' | 'paused' | 'saving' | 'failed' | 'done';
+type Phase = 'ready' | 'starting' | 'planning' | 'armed' | 'playing' | 'paused' | 'saving' | 'failed' | 'done';
 const STEP = 1000 / SWING_HZ;
 const MUTE_KEY = 'exg:swing-muted';
 const ICE = [0x7dd3fc, 0xffffff, 0x38bdf8], FIRE = [0xfde047, 0xfb923c, 0xef4444, 0xffffff], DUST = [0xf0abfc, 0xffffff, 0xc084fc];
@@ -49,9 +49,9 @@ function ExSwingPage() {
   const { lang } = useI18n();
   const ru = lang === 'ru';
   const L = (ro: string, r: string) => (ru ? r : ro);
-  const { userId } = useAuth();
+  const { userId, isAdmin } = useAuth();
   const queryClient = useQueryClient();
-  const trackPlay = useServerFn(recordGamePlay), readStatus = useServerFn(getSwingStatus), begin = useServerFn(startSwing), finish = useServerFn(finishSwing);
+  const trackPlay = useServerFn(recordGamePlay), readStatus = useServerFn(getSwingStatus), begin = useServerFn(startSwing), finish = useServerFn(finishSwing), unlock = useServerFn(swingAutopilot);
   const status = useQuery({ queryKey: ['swing-status', userId], queryFn: () => readStatus(), enabled: !!userId, staleTime: 0, refetchOnWindowFocus: false });
 
   const [phase, setPhaseState] = useState<Phase>('ready');
@@ -62,6 +62,13 @@ function ExSwingPage() {
   const [muted, setMuted] = useState(false);
   const [noGl, setNoGl] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  /** Owner-only autopilot: the lock form, the accepted code and the planning progress. */
+  const [lockOpen, setLockOpen] = useState(false), [code, setCode] = useState(''), [pilotCode, setPilotCode] = useState<string | null>(null);
+  const [lockError, setLockError] = useState<string | null>(null), [lockBusy, setLockBusy] = useState(false), [planned, setPlanned] = useState(0);
+  /** The planned finger inputs the autopilot plays back, and how many of them were already applied. */
+  const auto = useRef<{ events: SwingEvent[]; at: number } | null>(null), planGone = useRef(false);
+  useEffect(() => { planGone.current = false; return () => { planGone.current = true; }; }, []);
+  const planRef = useRef<(seed: number, version: number) => Promise<SwingEvent[] | null>>(async () => null);
 
   const phaseRef = useRef<Phase>('ready');
   const setPhase = useCallback((p: Phase) => { phaseRef.current = p; setPhaseState(p); }, []);
@@ -119,9 +126,15 @@ function ExSwingPage() {
         acc += dt;
         while (acc >= STEP && !s.dead && !s.won) {
           acc -= STEP;
-          const want = fingers.current.size > 0 || keyDown.current;
-          // When the recording is full the last told state stays, so the replay still matches.
-          if (want !== told.current && events.current.length < SWING_MAX_EVENTS) { told.current = want; events.current.push([s.tick + 1, want ? 1 : 0]); }
+          const plan = auto.current;
+          if (plan) {
+            // The autopilot's inputs are already the recording; they are only played back here.
+            for (let e = plan.events[plan.at]; e && e[0] <= s.tick + 1; e = plan.events[++plan.at]) told.current = e[1] === 1;
+          } else {
+            const want = fingers.current.size > 0 || keyDown.current;
+            // When the recording is full the last told state stays, so the replay still matches.
+            if (want !== told.current && events.current.length < SWING_MAX_EVENTS) { told.current = want; events.current.push([s.tick + 1, want ? 1 : 0]); }
+          }
           blend.mark(s);
           stepSwing(s, told.current);
           if (s.hit === 1) { sound('gem'); view?.burst(7, ICE, 4); }
@@ -175,10 +188,12 @@ function ExSwingPage() {
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     const hook = { state: () => game.current, phase: () => phaseRef.current, seed: () => seed.current, held: () => told.current,
+      /** Plans and plays the current armed attempt with the autopilot, without the owner's unlock (dev checks only). */
+      auto: async () => { const plan = await planRef.current(seed.current, game.current.rulesVersion); if (plan) { events.current = plan; auto.current = { events: plan, at: 0 }; setPhase('playing'); } return !!plan; },
       finish: (inputs: SwingEvent[], ticks: number) => { events.current = inputs; game.current = replaySwing(seed.current, inputs, ticks, game.current.rulesVersion); return saveRef.current(); } };
     (window as unknown as { __swing?: typeof hook }).__swing = hook;
     return () => { delete (window as unknown as { __swing?: typeof hook }).__swing; };
-  }, []);
+  }, [setPhase]);
 
   /** The touch that starts or resumes the run already throws the rope. */
   const wake = useCallback(() => {
@@ -212,15 +227,53 @@ function ExSwingPage() {
       session.current = granted.id; setNextAt(granted.nextAt); setRealRun(granted.realPrizes);
       seed.current = granted.seed;
       game.current = createSwing(granted.seed, granted.rulesVersion);
-      events.current = []; fingers.current.clear(); keyDown.current = false; told.current = false; marks.current = 0;
+      events.current = []; fingers.current.clear(); keyDown.current = false; told.current = false; marks.current = 0; auto.current = null;
       writeHudText(scoreRef.current, swingScoreText(0));
       if (barRef.current) barRef.current.style.height = '0%';
       if (furyRef.current) furyRef.current.style.width = '0%';
+      if (pilotCode && isAdmin) {
+        // The server checks the role and the code again and marks this attempt as private.
+        const granted2 = await unlock({ data: { code: pilotCode, id: granted.id } }).catch(() => null);
+        if (granted2?.ok) {
+          setPlanned(0); setPhase('planning');
+          const plan = await planAttempt(granted.seed, granted.rulesVersion);
+          if (planGone.current) return;
+          if (plan) { events.current = plan; auto.current = { events: plan, at: 0 }; setPhase('playing'); return; }
+          setNotice(L('Pilotul automat nu a găsit un drum sigur în acest joc. Joacă tu această încercare.', 'Автопилот не нашёл безопасный путь в этой игре. Сыграй эту попытку сам.'));
+        }
+      }
       setPhase('armed');
     } catch {
       setNotice(L('Jocul nu a pornit. Verifică internetul și încearcă din nou.', 'Игра не запустилась. Проверь интернет и попробуй снова.'));
       setPhase('ready');
     }
+  };
+
+  /** Plans the whole attempt in short slices, trying other search settings when one gets stuck. */
+  const planAttempt = async (planSeed: number, version: number): Promise<SwingEvent[] | null> => {
+    const m = await import('@/game/swing/autopilot');
+    for (let variant = 0; variant < m.AUTOPILOT_VARIANTS; variant++) {
+      const job = m.planSwingAttempt(planSeed, version, variant);
+      for (;;) {
+        const done = job.work(14);
+        if (planGone.current) return null;
+        if (done) { if (done.won) return done.events; break; }
+        setPlanned(Math.min(99, Math.floor((job.progress() / SWING_GOAL) * 100)));
+        await new Promise((r) => window.setTimeout(r, 0));
+      }
+    }
+    return null;
+  };
+  planRef.current = planAttempt;
+  const submitCode = async () => {
+    if (lockBusy) return;
+    setLockBusy(true); setLockError(null);
+    try {
+      const r = await unlock({ data: { code } });
+      if (r.ok) { setPilotCode(code); setLockOpen(false); setCode(''); }
+      else setLockError(r.error === 'wrong_code' ? L('Cod greșit.', 'Неверный код.') : L('Nu este disponibil.', 'Недоступно.'));
+    } catch { setLockError(L('Nu s-a putut verifica. Încearcă din nou.', 'Не удалось проверить. Попробуй ещё раз.')); }
+    setLockBusy(false);
   };
 
   const toggleMute = () => setMuted((m) => { try { window.localStorage.setItem(MUTE_KEY, m ? '0' : '1'); } catch { /* optional */ } return !m; });
@@ -242,6 +295,7 @@ function ExSwingPage() {
           <div className="swing-hi">{L('RECORD', 'РЕКОРД')} <b>{swingScoreText(best)}</b></div>
           {inGame && <><div className="swing-fury" data-testid="swing-fury"><i ref={furyRef} /></div><div className="swing-fury-label">🔥 {L('FURIA DRAGONULUI', 'ЯРОСТЬ ДРАКОНА')}</div></>}
         </div>
+        {isAdmin && (phase === 'ready' || phase === 'starting') && <button type="button" className="swing-icon swing-lock" data-on={pilotCode ? 'true' : undefined} onClick={() => { if (pilotCode) setPilotCode(null); else { setLockError(null); setLockOpen((o) => !o); } }} aria-label={pilotCode ? L('Oprește jocul automat', 'Выключить автоигру') : L('Joc automat', 'Автоигра')}>{pilotCode ? <LockOpen className="h-4 w-4" aria-hidden /> : <Lock className="h-4 w-4" aria-hidden />}</button>}
         <button type="button" className="swing-icon" onClick={toggleMute} aria-label={muted ? L('Pornește sunetul', 'Включить звук') : L('Oprește sunetul', 'Выключить звук')}>{muted ? <VolumeX className="h-5 w-5" aria-hidden /> : <Volume2 className="h-5 w-5" aria-hidden />}</button>
       </header>
       <div className="swing-climb" aria-hidden><i ref={barRef} /><b>💎</b><span>{SWING_PRIZE}</span></div>
@@ -268,12 +322,26 @@ function ExSwingPage() {
           <span>{L('Record', 'Рекорд')}: {swingScoreText(best)}</span>
           {status.data && !live && <span>{L('Mod de probă · fără premii', 'Пробный режим · без призов')}</span>}
         </div>
+        {isAdmin && lockOpen && !pilotCode && <form className="swing-code" onSubmit={(e) => { e.preventDefault(); void submitCode(); }}>
+          <input value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" maxLength={12} autoComplete="off" aria-label={L('Cod', 'Код')} placeholder={L('Cod', 'Код')} />
+          <button type="submit" disabled={lockBusy || !code}>OK</button>
+        </form>}
+        {isAdmin && lockError && lockOpen && <p role="alert">{lockError}</p>}
+        {isAdmin && pilotCode && <div className="swing-chips"><span>🔓 {L('Joc automat pornit · vezi doar tu', 'Автоигра включена · видишь только ты')}</span></div>}
         {notice && <p role="alert">{notice}</p>}
         {noGl && <p role="alert">{L('Acest telefon nu a putut porni grafica 3D a jocului.', 'Этот телефон не смог запустить 3D-графику игры.')}</p>}
         {wait ? <button type="button" className="swing-go" disabled>{L(`Următoarea încercare peste ${wait}`, `Следующая попытка через ${wait}`)}</button>
           : <button type="button" className="swing-go" disabled={phase === 'starting' || !status.data || noGl} onClick={() => void start()}>{phase === 'starting' || status.isPending ? L('Se pregătește…', 'Подготовка…') : 'START'}</button>}
         {status.isError && <p role="alert">{L('Jocul nu a putut fi verificat.', 'Не удалось проверить игру.')} <button type="button" className="underline" onClick={() => void status.refetch()}>{L('Reîncearcă', 'Повторить')}</button></p>}
         <Link to="/gaming" className="swing-link">{L('Înapoi la jocuri', 'Назад к играм')}</Link>
+      </section>
+    </div>}
+
+    {phase === 'planning' && <div className="swing-panel">
+      <section className="swing-card" role="status">
+        <h2>{L('Se pregătește jocul automat…', 'Готовим автоигру…')}</h2>
+        <div className="swing-final">{planned}%</div>
+        <p>{L('Durează până la un minut sau două. Nu închide pagina.', 'Это займёт минуту-две. Не закрывай страницу.')}</p>
       </section>
     </div>}
 

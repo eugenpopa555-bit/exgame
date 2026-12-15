@@ -719,3 +719,4 @@
 
 ## EX DRAGON SWING — slightly easier (Dec 15)
 - [x] New server-issued version 3 slightly extends rope reach, protection, cracked-crystal hold time and fury; retains two hearts, target and prize. Older attempts replay unchanged. 36 focused tests pass; physical-phone difficulty not measured.
+- [x] EX DRAGON SWING: lacăt cu codul 55 doar pentru proprietar — jocul joacă singur, câștigul real (210 💎) intră în portofel și nu apare la ceilalți jucători.

@@ -11,7 +11,8 @@ const call = listWheelWinners as unknown as (input: unknown) => Promise<{ winner
 beforeEach(() => {
   mocks.filters.length = 0;
   mocks.from.mockImplementation((table: string) => {
-    const data = table === "game_prizes" ? [{ id: 'wheel-win', game: 'lucky-wheel', user_id: "a", created_at: "2026-11-13T09:00:00Z", diamonds: 110 }]
+    const data = table === "game_prizes" ? [{ id: 'wheel-win', game: 'lucky-wheel', user_id: "a", created_at: "2026-11-13T09:00:00Z", diamonds: 110, source_key: 'wheel:1' }, { id: 'auto-win', game: 'ex-swing', user_id: "a", created_at: "2026-11-13T08:00:00Z", diamonds: 210, source_key: 'swing:auto-session' }]
+      : table === "swing_sessions" ? [{ id: 'auto-session' }]
       : table === "race_results" ? [{ id: "race", winner_id: "b", created_at: "2026-11-13T10:00:00Z", players: [{ user_id: "b", nickname: "Winner" }, { user_id: "a", nickname: "Rival", avatar: "private/path" }], finish_image_path: "private/photo.jpg" }]
       : table === "game_reward_orders" ? [{ id: "reward", user_id: "b", updated_at: "2026-11-13T11:00:00Z", diamonds: 110, supplier_order_id: "private" }]
       : table === "profiles" ? [{ id: "a", ff_nickname: "A", banned: false }, { id: "b", ff_nickname: "B", banned: false }]
@@ -33,6 +34,9 @@ it("includes wheel, DEMO versus and delivered DIAMOND results without private ph
   expect(mocks.filters).toContainEqual(["game_reward_orders", "game", "diamond-racing"]);
   expect(mocks.filters).toContainEqual(["game_reward_orders", "status", "delivered"]);
   expect(mocks.filters).toContainEqual(['game_prizes','prize_label',null]);
-  expect(mocks.filters).toContainEqual(['game_prizes','game',['lucky-wheel','diamond-racing']]);
+  expect(mocks.filters).toContainEqual(['game_prizes','game',['lucky-wheel','diamond-racing','ex-runner','ex-jump','ex-dash','ex-swing','ex-puzzle']]);
+  // The owner's autopilot win is never listed for other players.
+  expect(mocks.filters).toContainEqual(['swing_sessions','autopilot',true]);
+  expect(winners.some((w) => w.id === 'prize:auto-win')).toBe(false);
   expect(JSON.stringify(winners)).not.toContain("private");
 });

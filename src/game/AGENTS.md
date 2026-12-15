@@ -30,3 +30,5 @@
 - Game frame loops start through `startVisibleFrames` and write the HUD through `writeHudText`/`writeHudProgress` in `render-loop.ts`; why: no drawing while the app is hidden, no catch-up simulation on return and no layout work for unchanged values.
 
 - EX PUZZLE pieces are memoized tiles placed with transforms, and the clock redraws the page once a second; why: boards of up to 48 pieces must move without layout work on weak phones.
+
+- Dragon Swing's owner autopilot (`swing/autopilot.ts`, loaded on demand) only produces finger inputs by running copies of `stepSwing`; the page plays them back through the normal recording and `finishSwing` replay. The lock shows only to the superadmin, the server rechecks role and code and marks the caller's open attempt `autopilot`, and the winners list skips those wins. Why: the owner's automatic win must use the real rules and payment path, never a forged score, and stay private.

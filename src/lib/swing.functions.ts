@@ -58,3 +58,28 @@ export const finishSwing = createServerFn({ method: 'POST' }).middleware([requir
     const v = record(settled.data);
     return { score: Number(v['score']) || 0, verified: v['verified'] === true, prize: v['prize'] === true, test: v['test'] === true };
   });
+
+export type SwingAutopilot = { ok: true } | { ok: false; error: 'forbidden' | 'wrong_code' | 'unavailable' };
+
+/**
+ * Owner's autopilot lock. The code is a convenience lock, never a credential: the superadmin
+ * role is checked first. With an attempt id it marks that caller-owned unfinished attempt, so
+ * its win stays out of the public winners list.
+ */
+export const swingAutopilot = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .validator((value: unknown) => z.object({ code: z.string().max(12), id: z.string().uuid().optional() }).strict().parse(value))
+  .handler(async ({ data, context }): Promise<SwingAutopilot> => {
+    const { swingAutopilotAccess } = await import('./swing-autopilot.server');
+    return swingAutopilotAccess(data, {
+      hasSuperadmin: async () => {
+        const role = await context.supabase.rpc('has_role', { _user_id: context.userId, _role: 'superadmin' });
+        return !role.error && role.data === true;
+      },
+      mark: async (id) => {
+        const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+        const saved = await supabaseAdmin.from('swing_sessions').update({ autopilot: true })
+          .eq('id', id).eq('user_id', context.userId).is('finished_at', null).select('id').maybeSingle();
+        return !saved.error && !!saved.data;
+      },
+    });
+  });
