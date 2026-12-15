@@ -9,6 +9,8 @@ import { lookupForSignup, registerPlayer } from "@/lib/exg.functions";
 import { forgetUid, restoreSavedUid, signInFromDevice, signInWithId } from "@/lib/device-account";
 import { PageHeader } from "@/components/exg/AppFrame";
 import { ForgotPassword } from "@/components/exg/ForgotPassword";
+import { LoginHelp } from "@/components/exg/LoginHelp";
+import { loginHelpDue } from "@/lib/login-help";
 import { TempPasswordOffer } from "@/components/exg/TempPasswordOffer";
 import { btn, field } from "@/components/exg/ui";
 import { Button } from "@/components/ui/button";
@@ -64,6 +66,8 @@ function AuthPage() {
   const [clanName, setClanName] = useState("");
   const [guildId, setGuildId] = useState("");
   const [busy, setBusy] = useState(false);
+  const [failures, setFailures] = useState(0);
+  const [help, setHelp] = useState(false);
   const lookup = useServerFn(lookupForSignup);
   type Found = Extract<Awaited<ReturnType<typeof lookupForSignup>>, { ok: true }>;
   const [found, setFound] = useState<Found | null>(null);
@@ -110,7 +114,12 @@ function AuthPage() {
     setBusy(true);
     const ok = await signInWithId(uid, pw);
     setBusy(false);
-    if (!ok) toast.error(t("wrongLogin"));
+    if (!ok) {
+      toast.error(t("wrongLogin"));
+      const n = failures + 1;
+      setFailures(n);
+      if (loginHelpDue(n)) setHelp(true);
+    }
   };
 
   const submit = async (e: React.FormEvent) => {
@@ -153,6 +162,7 @@ function AuthPage() {
           void signInWithId(uid, password).then((ok) => { setBusy(false); if (!ok) toast.error(t("wrongLogin")); });
         }} />
       )}
+      {help && tab === "login" && !userId && <LoginHelp uid={uid} onClose={() => { setHelp(false); setFailures(0); }} />}
       <main className="winter-auth flex flex-1 flex-col justify-center px-4 py-8">
         <div className="auth-window dl-intro-wrap">
           <div className="dl-intro">
