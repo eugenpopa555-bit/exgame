@@ -1,5 +1,5 @@
-/** Prizes the wheel really has a sector for; the database accepts only these. */
-export const WHEEL_GIFT_PRIZES = [110, 572] as const;
+/** Prepared prizes; a 500 gift uses the 572 sector but credits exactly 500 diamonds. */
+export const WHEEL_GIFT_PRIZES = [110, 500, 572] as const;
 
 export type WheelPlayer = { id: string; ff_uid: string | null; ff_nickname: string | null };
 

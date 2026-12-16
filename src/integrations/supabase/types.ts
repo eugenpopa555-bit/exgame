@@ -2220,6 +2220,7 @@ export type Database = {
       lucky_wheel_spins: {
         Row: {
           diamonds: number
+          gift_diamonds: number | null
           segment: number
           spun_at: string
           user_id: string
@@ -2227,12 +2228,14 @@ export type Database = {
         ComputedFields: never
         Insert: {
           diamonds: number
+          gift_diamonds?: number | null
           segment: number
           spun_at: string
           user_id: string
         }
         Update: {
           diamonds?: number
+          gift_diamonds?: number | null
           segment?: number
           spun_at?: string
           user_id?: string

@@ -3,7 +3,9 @@ import { expect, it } from 'vitest';
 import { WHEEL_GIFT_PRIZES, filterWheelPlayers } from '@/lib/wheel-admin';
 
 const sql = readFileSync('drizzle/migrations/0125_admin_wheel_reset_and_chosen_prizes.sql', 'utf8');
+const giftSql = readFileSync('drizzle/migrations/0194_wheel_gift_500.sql', 'utf8');
 const part = (name: string) => { const a = sql.indexOf(`FUNCTION public.${name}(`); return sql.slice(a, sql.indexOf('END $function$', a)); };
+const giftPart = (name: string) => { const a = giftSql.indexOf(`FUNCTION public.${name}(`); return giftSql.slice(a, giftSql.indexOf('END $function$', a)); };
 
 it('lets only a non-banned superadmin, through the server, reset spins or choose prizes', () => {
   for (const fn of ['admin_wheel_reset', 'admin_wheel_gift']) {
@@ -18,10 +20,10 @@ it('reset clears only the waiting time, for everyone or one player, and announce
   expect(reset).toContain('send_global_announcement_with_link(ro, ru, _event, _admin)');
   expect(reset).toContain('WHERE d.user_id=_target');
 });
-it('accepts only the 110 and 572 sectors, and a repeated gift to one player is recorded again', () => {
-  expect([...WHEEL_GIFT_PRIZES]).toEqual([110, 572]);
-  expect(part('admin_wheel_gift')).toContain('_diamonds NOT IN (0,110,572)');
-  expect(part('admin_wheel_gift')).toContain('claimed_by=NULL, claimed_at=NULL');
+it('accepts only prepared 110, exact-500 and 572 prizes, and a repeated gift is recorded again', () => {
+  expect([...WHEEL_GIFT_PRIZES]).toEqual([110, 500, 572]);
+  expect(giftPart('admin_wheel_gift')).toContain('_diamonds NOT IN (0,110,500,572)');
+  expect(giftPart('admin_wheel_gift')).toContain('claimed_by=NULL, claimed_at=NULL');
   expect(part('spin_lucky_wheel')).toContain("floor(extract(epoch FROM gift.created_at))");
 });
 it('finds a player by ID or by name', () => {

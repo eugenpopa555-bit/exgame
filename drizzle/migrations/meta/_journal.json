@@ -1359,6 +1359,13 @@
       "when": 1797380931039,
       "tag": "0193_outfit_planned_110",
       "breakpoints": true
+    },
+    {
+      "idx": 194,
+      "version": "7",
+      "when": 1797426474809,
+      "tag": "0194_wheel_gift_500",
+      "breakpoints": true
     }
   ]
 }
