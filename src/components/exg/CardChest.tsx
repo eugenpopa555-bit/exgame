@@ -168,10 +168,10 @@ export function ChestOpener({ status, onClose, entry = false }: { status: ChestS
   </div>, document.body);
 }
 
-/** Once per day, after the other entry screens, a signed-in player opens the key chest; administrators skip it and open theirs from the Album. */
+/** Once per day, after the other entry screens, a signed-in player opens the key chest; the owner asked to get it at entry too, unlike the screens he skips. */
 export function CardChestGate() {
-  const { userId, profile, isAdmin } = useAuth();
-  const active = !!userId && !!profile && !isAdmin;
+  const { userId, profile } = useAuth();
+  const active = !!userId && !!profile;
   const client = useQueryClient();
   const inGame = useRouterState({ select: (state) => isGamePath(state.location.pathname) });
   const onAlbum = useRouterState({ select: (state) => state.location.pathname === '/album' });
