@@ -2,7 +2,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
 
-const MIGRATIONS = ['drizzle/migrations/0179_flame_outfit_wheel.sql', 'drizzle/migrations/0180_flame_outfit_admin_diamond_limits.sql', 'drizzle/migrations/0181_flame_outfit_admin_999.sql', 'drizzle/migrations/0182_flame_pose.sql', 'drizzle/migrations/0183_outfit_planned_garment.sql', 'drizzle/migrations/0184_outfit_planned_garment_grant.sql'];
+const MIGRATIONS = ['drizzle/migrations/0179_flame_outfit_wheel.sql', 'drizzle/migrations/0180_flame_outfit_admin_diamond_limits.sql', 'drizzle/migrations/0181_flame_outfit_admin_999.sql', 'drizzle/migrations/0182_flame_pose.sql', 'drizzle/migrations/0183_outfit_planned_garment.sql', 'drizzle/migrations/0184_outfit_planned_garment_grant.sql', 'drizzle/migrations/0193_outfit_planned_110.sql'];
 const db = new PGlite();
 const player = '11111111-1111-4111-8111-111111111111', other = '22222222-2222-4222-8222-222222222222';
 beforeAll(async () => {
@@ -210,4 +210,16 @@ it('a prepared spin shows its named garment only while the player does not own i
   await db.exec(`INSERT INTO outfit_spin_planned(user_id, garment) VALUES('${player}','hat')`);
   expect((await spin()).item).toBeNull();
   expect((await db.query<{ r: { owned: string[] } }>('SELECT outfit_spin_status() AS r')).rows[0]!.r.owned).toEqual(['hat']);
+});
+
+it('an owner-prepared 110 gift pays once without enabling public diamond prizes', async () => {
+  await take();
+  await db.exec(`INSERT INTO outfit_spin_planned(user_id, diamonds) VALUES('${player}',110)`);
+  expect((await status()).freeDone).toBe(false);
+  expect(await take()).toMatchObject({ outcome: 'd110', diamonds: 110, cost: 0, balance: 110 });
+  expect(await wallet()).toBe(110);
+  expect((await db.query('SELECT d110_enabled,d110_stock FROM outfit_spin_settings WHERE id=1')).rows[0]).toEqual({ d110_enabled: false, d110_stock: 0 });
+  expect((await db.query('SELECT amount,kind FROM prize_wallet_ledger')).rows).toEqual([{ amount: 110, kind: 'outfit_spin' }]);
+  await expect(take()).rejects.toThrow(/Already spun/);
+  await expect(db.exec(`INSERT INTO outfit_spin_planned(user_id, diamonds) VALUES('${player}',572)`)).rejects.toThrow();
 });
