@@ -14,6 +14,7 @@ import { Route as ExgamePCDotapkRouteImport } from './routes/Exgame-PC[.]apk'
 import { Route as ExgameDotapkRouteImport } from './routes/Exgame[.]apk'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AiRouteImport } from './routes/ai'
+import { Route as AlbumRouteImport } from './routes/album'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BancaRouteImport } from './routes/banca'
 import { Route as CartonaseRouteImport } from './routes/cartonase'
@@ -102,6 +103,11 @@ const AdminRoute = AdminRouteImport.update({
 const AiRoute = AiRouteImport.update({
   id: '/ai',
   path: '/ai',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AlbumRoute = AlbumRouteImport.update({
+  id: '/album',
+  path: '/album',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -438,6 +444,7 @@ export interface FileRoutesByFullPath {
   '/Exgame.apk': typeof ExgameDotapkRoute
   '/admin': typeof AdminRoute
   '/ai': typeof AiRouteWithChildren
+  '/album': typeof AlbumRoute
   '/auth': typeof AuthRoute
   '/banca': typeof BancaRoute
   '/cartonase': typeof CartonaseRoute
@@ -508,6 +515,7 @@ export interface FileRoutesByTo {
   '/Exgame-PC.apk': typeof ExgamePCDotapkRoute
   '/Exgame.apk': typeof ExgameDotapkRoute
   '/admin': typeof AdminRoute
+  '/album': typeof AlbumRoute
   '/auth': typeof AuthRoute
   '/banca': typeof BancaRoute
   '/cartonase': typeof CartonaseRoute
@@ -579,6 +587,7 @@ export interface FileRoutesById {
   '/Exgame.apk': typeof ExgameDotapkRoute
   '/admin': typeof AdminRoute
   '/ai': typeof AiRouteWithChildren
+  '/album': typeof AlbumRoute
   '/auth': typeof AuthRoute
   '/banca': typeof BancaRoute
   '/cartonase': typeof CartonaseRoute
@@ -652,6 +661,7 @@ export interface FileRouteTypes {
     | '/Exgame.apk'
     | '/admin'
     | '/ai'
+    | '/album'
     | '/auth'
     | '/banca'
     | '/cartonase'
@@ -722,6 +732,7 @@ export interface FileRouteTypes {
     | '/Exgame-PC.apk'
     | '/Exgame.apk'
     | '/admin'
+    | '/album'
     | '/auth'
     | '/banca'
     | '/cartonase'
@@ -792,6 +803,7 @@ export interface FileRouteTypes {
     | '/Exgame.apk'
     | '/admin'
     | '/ai'
+    | '/album'
     | '/auth'
     | '/banca'
     | '/cartonase'
@@ -864,6 +876,7 @@ export interface RootRouteChildren {
   ExgameDotapkRoute: typeof ExgameDotapkRoute
   AdminRoute: typeof AdminRoute
   AiRoute: typeof AiRouteWithChildren
+  AlbumRoute: typeof AlbumRoute
   AuthRoute: typeof AuthRoute
   BancaRoute: typeof BancaRoute
   CartonaseRoute: typeof CartonaseRoute
@@ -959,6 +972,13 @@ declare module '@tanstack/react-router' {
       path: '/ai'
       fullPath: '/ai'
       preLoaderRoute: typeof AiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/album': {
+      id: '/album'
+      path: '/album'
+      fullPath: '/album'
+      preLoaderRoute: typeof AlbumRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -1446,6 +1466,7 @@ const rootRouteChildren: RootRouteChildren = {
   ExgameDotapkRoute: ExgameDotapkRoute,
   AdminRoute: AdminRoute,
   AiRoute: AiRouteWithChildren,
+  AlbumRoute: AlbumRoute,
   AuthRoute: AuthRoute,
   BancaRoute: BancaRoute,
   CartonaseRoute: CartonaseRoute,

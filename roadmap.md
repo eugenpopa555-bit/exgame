@@ -720,3 +720,7 @@
 ## EX DRAGON SWING — slightly easier (Dec 15)
 - [x] New server-issued version 3 slightly extends rope reach, protection, cracked-crystal hold time and fury; retains two hearts, target and prize. Older attempts replay unchanged. 36 focused tests pass; physical-phone difficulty not measured.
 - [x] EX DRAGON SWING: lacăt cu codul 55 doar pentru proprietar — jocul joacă singur, câștigul real (210 💎) intră în portofel și nu apare la ceilalți jucători.
+
+## Key chest and card album (Dec 16)
+- [x] Daily key chest at entry (free, then 40 and 100 F coins) drops one of 12 collectible cards; Album page on the Home circle; duplicates and rarity sets pay F coins; Admin block for chances; replay button restarts it. Browser-checked at 430x860 with a test player (entry chest, roll, reveal, album 1/12, paid chest 200→160 coins). Not seen: Home circle button, Admin block, set/album claims (database test only), real phone.
+- [x] Owner's answer: the complete album pays real diamonds into the wallet, amount and number of prizes chosen in Admin; off with 0 prizes until he enables it.

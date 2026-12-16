@@ -1,5 +1,5 @@
 /** Pure geometry and gesture rules for the Home semicircular menu. */
-export const RADIAL_IDS = ['shop', 'gaming', 'sensi', 'calendar', 'flame', 'posts', 'wallet', 'tickets', 'bank', 'music', 'ai'] as const;
+export const RADIAL_IDS = ['shop', 'gaming', 'sensi', 'calendar', 'flame', 'posts', 'wallet', 'tickets', 'bank', 'album', 'music', 'ai'] as const;
 export type RadialId = (typeof RADIAL_IDS)[number];
 export const RADIAL_GUIDE_KEY = 'exg-guide:home-radial-menu';
 /** Second step: the player learns to hold a finger on a button so EX AI explains it. */

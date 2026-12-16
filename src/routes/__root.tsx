@@ -42,6 +42,7 @@ import { TicketCubeGate } from '../components/exg/TicketCube';
 import { ReactionTrainingGate } from '../components/exg/ReactionTraining';
 import { MissionsIntroGate } from '../components/exg/Missions';
 import { OutfitSpinGate } from '../components/exg/OutfitSpin';
+import { CardChestGate } from '../components/exg/CardChest';
 import { CacheCleanGate } from '../components/exg/CacheClean';
 import { AdEntryGate, AdsHost, AdsWebHost } from '../components/exg/Ads';
 import { startPerfEngine } from '../lib/perf-engine';
@@ -206,6 +207,7 @@ function RootComponent() {
           <AiExplainHost />
           <AiVoiceHost />
           <MissionsIntroGate />
+          <CardChestGate />
           <OutfitSpinGate />
           <ReactionTrainingGate />
           <TicketCubeGate />

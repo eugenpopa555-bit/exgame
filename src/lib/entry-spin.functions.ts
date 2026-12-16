@@ -49,9 +49,9 @@ export const adminSaveEntrySpin = createServerFn({ method: 'POST' }).middleware(
     return readState();
   });
 
-export type EntryReplayResult = { spins: number; cubes: number; trainings: number; outfits: number; sentToday: number };
+export type EntryReplayResult = { spins: number; cubes: number; trainings: number; outfits: number; chests: number; sentToday: number };
 
-/** Only a verified superadmin sends today's entry screens (reel, cube, training, flame wardrobe wheel) to every player again; the database rechecks the role. */
+/** Only a verified superadmin sends today's entry screens (reel, cube, training, flame wardrobe wheel, key chest) to every player again; the database rechecks the role. */
 export const adminReplayEntry = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<EntryReplayResult> => {
     const { data: isAdmin } = await context.supabase.rpc('has_role', { _user_id: context.userId, _role: 'superadmin' });
@@ -60,7 +60,7 @@ export const adminReplayEntry = createServerFn({ method: 'POST' }).middleware([r
     const { data, error } = await db.rpc('admin_entry_replay', { _admin: context.userId });
     if (error || !data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Entry screens could not be sent again');
     const count = (key: string) => { const value = data[key]; return typeof value === 'number' ? value : 0; };
-    const result = { spins: count('spins'), cubes: count('cubes'), trainings: count('trainings'), outfits: count('outfits'), sentToday: count('sentToday') };
+    const result = { spins: count('spins'), cubes: count('cubes'), trainings: count('trainings'), outfits: count('outfits'), chests: count('chests'), sentToday: count('sentToday') };
     await db.from('audit_logs').insert({ admin_id: context.userId, action: 'entry_replay', target: null, details: result });
     return result;
   });

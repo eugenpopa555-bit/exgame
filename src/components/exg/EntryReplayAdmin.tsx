@@ -20,7 +20,7 @@ export function EntryReplayAdmin() {
   return <section className="glass-card mb-6 space-y-4 p-4">
     <div className="flex items-start gap-3">
       <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><RotateCcw className="size-6" /></span>
-      <div><h2 className="text-xl">{L('Trimite din nou tuturor', 'Отправить всем заново')}</h2><p className="text-sm text-muted-foreground">{L('Toți jucătorii primesc azi încă o dată roata de la intrare, cubul cu cartonașe, antrenamentul cu monede și roata cu haine pentru foc, de la zero. Ce au câștigat deja rămâne la ei.', 'Все игроки сегодня ещё раз получают вращение при входе, куб с билетами, тренировку с монетами и колесо с одеждой для пламени, с нуля. Уже выигранное остаётся у них.')}</p></div>
+      <div><h2 className="text-xl">{L('Trimite din nou tuturor', 'Отправить всем заново')}</h2><p className="text-sm text-muted-foreground">{L('Toți jucătorii primesc azi încă o dată roata de la intrare, cubul cu cartonașe, antrenamentul cu monede, roata cu haine pentru foc și cufărul cu cheie, de la zero. Ce au câștigat deja rămâne la ei.', 'Все игроки сегодня ещё раз получают вращение при входе, куб с билетами, тренировку с монетами, колесо с одеждой для пламени и сундук с ключом, с нуля. Уже выигранное остаётся у них.')}</p></div>
     </div>
     {!asking
       ? <Button type="button" className="h-12 w-full rounded-full" disabled={busy} onClick={() => setAsking(true)}>{L('Trimite din nou tuturor', 'Отправить всем заново')}</Button>
@@ -43,6 +43,6 @@ export function EntryReplayAdmin() {
           }}>{L('Da, trimite', 'Да, отправить')}</Button>
         </div>
       </div>}
-    {last && <p className="text-sm text-muted-foreground" role="status">{L(`Reluat pentru cei care jucaseră azi: ${last.spins} la roată, ${last.cubes} la cub, ${last.trainings} la antrenament, ${last.outfits} la roata cu haine. Trimiteri azi: ${last.sentToday}.`, `Сброшено для тех, кто уже играл сегодня: ${last.spins} вращение, ${last.cubes} куб, ${last.trainings} тренировка, ${last.outfits} колесо с одеждой. Отправок сегодня: ${last.sentToday}.`)}</p>}
+    {last && <p className="text-sm text-muted-foreground" role="status">{L(`Reluat pentru cei care jucaseră azi: ${last.spins} la roată, ${last.cubes} la cub, ${last.trainings} la antrenament, ${last.outfits} la roata cu haine, ${last.chests} la cufăr. Trimiteri azi: ${last.sentToday}.`, `Сброшено для тех, кто уже играл сегодня: ${last.spins} вращение, ${last.cubes} куб, ${last.trainings} тренировка, ${last.outfits} колесо с одеждой, ${last.chests} сундук. Отправок сегодня: ${last.sentToday}.`)}</p>}
   </section>;
 }

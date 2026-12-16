@@ -568,6 +568,138 @@ export type Database = {
         }
         Relationships: []
       }
+      card_catalog: {
+        Row: {
+          card: string
+          pos: number
+          rarity: string
+        }
+        ComputedFields: never
+        Insert: {
+          card: string
+          pos: number
+          rarity: string
+        }
+        Update: {
+          card?: string
+          pos?: number
+          rarity?: string
+        }
+        Relationships: []
+      }
+      card_chest_opens: {
+        Row: {
+          card: string
+          coins: number
+          cost: number
+          created_at: string
+          day: string
+          duplicate: boolean
+          id: string
+          kind: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          card: string
+          coins?: number
+          cost?: number
+          created_at?: string
+          day: string
+          duplicate?: boolean
+          id?: string
+          kind: string
+          user_id: string
+        }
+        Update: {
+          card?: string
+          coins?: number
+          cost?: number
+          created_at?: string
+          day?: string
+          duplicate?: boolean
+          id?: string
+          kind?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "card_chest_opens_card_fkey"
+            columns: ["card"]
+            isOneToOne: false
+            referencedRelation: "card_catalog"
+            referencedColumns: ["card"]
+          },
+        ]
+      }
+      card_chest_settings: {
+        Row: {
+          album_diamonds: number
+          album_enabled: boolean
+          album_stock: number
+          enabled: boolean
+          id: number
+          pct_epic: number
+          pct_legend: number
+          pct_rare: number
+          price_three: number
+          price_two: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          album_diamonds?: number
+          album_enabled?: boolean
+          album_stock?: number
+          enabled?: boolean
+          id?: number
+          pct_epic?: number
+          pct_legend?: number
+          pct_rare?: number
+          price_three?: number
+          price_two?: number
+          updated_at?: string
+        }
+        Update: {
+          album_diamonds?: number
+          album_enabled?: boolean
+          album_stock?: number
+          enabled?: boolean
+          id?: number
+          pct_epic?: number
+          pct_legend?: number
+          pct_rare?: number
+          price_three?: number
+          price_two?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      card_set_rewards: {
+        Row: {
+          coins: number
+          created_at: string
+          diamonds: number
+          set_name: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          coins?: number
+          created_at?: string
+          diamonds?: number
+          set_name: string
+          user_id: string
+        }
+        Update: {
+          coins?: number
+          created_at?: string
+          diamonds?: number
+          set_name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       chat_preferences: {
         Row: {
           archived: boolean
@@ -1420,6 +1552,7 @@ export type Database = {
       entry_replays: {
         Row: {
           admin_id: string
+          chests: number
           created_at: string
           cubes: number
           day: string
@@ -1431,6 +1564,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           admin_id: string
+          chests?: number
           created_at?: string
           cubes?: number
           day: string
@@ -1441,6 +1575,7 @@ export type Database = {
         }
         Update: {
           admin_id?: string
+          chests?: number
           created_at?: string
           cubes?: number
           day?: string
@@ -2889,6 +3024,36 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      player_cards: {
+        Row: {
+          card: string
+          copies: number
+          first_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          card: string
+          copies?: number
+          first_at?: string
+          user_id: string
+        }
+        Update: {
+          card?: string
+          copies?: number
+          first_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_cards_card_fkey"
+            columns: ["card"]
+            isOneToOne: false
+            referencedRelation: "card_catalog"
+            referencedColumns: ["card"]
           },
         ]
       }
@@ -5226,6 +5391,15 @@ export type Database = {
         Args: { _target: string; _viewer: string }
         Returns: boolean
       }
+      card_chest_open: { Args: { _paid: boolean }; Returns: Json }
+      card_chest_pick: {
+        Args: { _epic: number; _legend: number; _rare: number; _roll: number }
+        Returns: string
+      }
+      card_chest_status: { Args: Record<PropertyKey, never>; Returns: Json }
+      card_duplicate_coins: { Args: { _rarity: string }; Returns: number }
+      card_set_claim: { Args: { _set: string }; Returns: Json }
+      card_set_coins: { Args: { _set: string }; Returns: number }
       chat_alert_allowed: {
         Args: { _message: string; _source: string; _user: string }
         Returns: boolean
