@@ -295,7 +295,6 @@ function ExSwingPage() {
           <div className="swing-hi">{L('RECORD', 'РЕКОРД')} <b>{swingScoreText(best)}</b></div>
           {inGame && <><div className="swing-fury" data-testid="swing-fury"><i ref={furyRef} /></div><div className="swing-fury-label">🔥 {L('FURIA DRAGONULUI', 'ЯРОСТЬ ДРАКОНА')}</div></>}
         </div>
-        {isAdmin && (phase === 'ready' || phase === 'starting') && <button type="button" className="swing-icon swing-lock" data-on={pilotCode ? 'true' : undefined} onClick={() => { if (pilotCode) setPilotCode(null); else { setLockError(null); setLockOpen((o) => !o); } }} aria-label={pilotCode ? L('Oprește jocul automat', 'Выключить автоигру') : L('Joc automat', 'Автоигра')}>{pilotCode ? <LockOpen className="h-4 w-4" aria-hidden /> : <Lock className="h-4 w-4" aria-hidden />}</button>}
         <button type="button" className="swing-icon" onClick={toggleMute} aria-label={muted ? L('Pornește sunetul', 'Включить звук') : L('Oprește sunetul', 'Выключить звук')}>{muted ? <VolumeX className="h-5 w-5" aria-hidden /> : <Volume2 className="h-5 w-5" aria-hidden />}</button>
       </header>
       <div className="swing-climb" aria-hidden><i ref={barRef} /><b>💎</b><span>{SWING_PRIZE}</span></div>
@@ -307,6 +306,7 @@ function ExSwingPage() {
 
     {(phase === 'ready' || phase === 'starting') && <div className="swing-panel">
       <section className="swing-card">
+        {isAdmin && (phase === 'ready' || phase === 'starting') && <button type="button" className="swing-lock" data-on={pilotCode ? 'true' : undefined} onClick={() => { if (pilotCode) setPilotCode(null); else { setLockError(null); setLockOpen((o) => !o); } }} aria-label={pilotCode ? L('Oprește jocul automat', 'Выключить автоигру') : L('Joc automat', 'Автоигра')}>{pilotCode ? <LockOpen className="h-4 w-4" aria-hidden /> : <Lock className="h-4 w-4" aria-hidden />}</button>}
         <h2>EX DRAGON SWING</h2>
         <div className="swing-chips"><span>{L('DIFICULTATE EXTREMĂ', 'ЭКСТРЕМАЛЬНАЯ СЛОЖНОСТЬ')}</span></div>
         <p>{L('Dragonul zboară peste prăpastie agățat de o frânghie de lumină. Tu alegi clipa în care o aruncă și clipa în care îi dă drumul.', 'Дракон летит над пропастью на световой верёвке. Ты решаешь, когда её бросить и когда отпустить.')}</p>
