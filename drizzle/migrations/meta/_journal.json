@@ -1373,6 +1373,13 @@
       "when": 1797429949221,
       "tag": "0195_card_chest_album",
       "breakpoints": true
+    },
+    {
+      "idx": 196,
+      "version": "7",
+      "when": 1797648981157,
+      "tag": "0196_wheel_gift_579",
+      "breakpoints": true
     }
   ]
 }

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { expect, it } from 'vitest';
 
-it('pays an owner-prepared 500-diamond wheel gift exactly once and keeps 500 after reload', async () => {
+it.each([500, 579])('pays an owner-prepared %i-diamond wheel gift exactly once and keeps the amount after reload', async (amount) => {
   const db = new PGlite();
   const user = '11111111-1111-4111-8111-111111111111';
   try {
@@ -31,15 +31,16 @@ it('pays an owner-prepared 500-diamond wheel gift exactly once and keeps 500 aft
       END $$;
     `);
     await db.exec(readFileSync('drizzle/migrations/0194_wheel_gift_500.sql', 'utf8'));
-    await db.query("INSERT INTO public.wheel_gifts(ff_uid,diamonds) VALUES('19391581644',500)");
+    await db.exec(readFileSync('drizzle/migrations/0196_wheel_gift_579.sql', 'utf8'));
+    await db.query("INSERT INTO public.wheel_gifts(ff_uid,diamonds) VALUES('19391581644',$1)", [amount]);
 
     const spun = await db.query<{ result: { spun: boolean; diamonds: number; segment: number; prizesAvailable: boolean } }>('SELECT public.spin_reward_wheel() AS result');
-    expect(spun.rows[0]?.result).toMatchObject({ spun: true, diamonds: 500, segment: 2, prizesAvailable: true });
-    expect((await db.query('SELECT diamonds FROM public.game_prizes')).rows).toEqual([{ diamonds: 500 }]);
+    expect(spun.rows[0]?.result).toMatchObject({ spun: true, diamonds: amount, segment: 2, prizesAvailable: true });
+    expect((await db.query('SELECT diamonds FROM public.game_prizes')).rows).toEqual([{ diamonds: amount }]);
     expect((await db.query('SELECT claimed_at IS NOT NULL AS claimed FROM public.wheel_gifts')).rows).toEqual([{ claimed: true }]);
 
     const reloaded = await db.query<{ result: { diamonds: number } }>('SELECT public.reward_wheel_status() AS result');
-    expect(reloaded.rows[0]?.result.diamonds).toBe(500);
+    expect(reloaded.rows[0]?.result.diamonds).toBe(amount);
 
     const repeated = await db.query<{ result: { spun: boolean } }>('SELECT public.spin_reward_wheel() AS result');
     expect(repeated.rows[0]?.result.spun).toBe(false);
@@ -47,4 +48,4 @@ it('pays an owner-prepared 500-diamond wheel gift exactly once and keeps 500 aft
   } finally {
     await db.close();
   }
-});
+}, 20_000);
