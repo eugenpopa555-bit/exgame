@@ -1,8 +1,8 @@
 import { type ReactNode, useState } from 'react';
-import { Link, useRouterState } from '@tanstack/react-router';
+import { useRouterState } from '@tanstack/react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { ArrowRight, ShieldCheck } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { adminSetMaintenance } from '@/lib/exg.functions';
@@ -30,7 +30,6 @@ export function MaintenanceGate({ children }: { children: ReactNode }) {
         <ArrowRight aria-hidden="true" />{status.isFetching ? 'Se verifică disponibilitatea…' : 'Verifică disponibilitatea'}
       </button>
       <p className="maintenance-note" role="status">{status.isError ? 'Nu putem verifica acum. Verifică conexiunea la internet.' : checked ? 'Lucrăm în continuare la actualizare. Revenim în curând!' : 'Mulțumim pentru răbdare!'}</p>
-      <Link className="maintenance-admin" to="/auth" search={{ next: '/admin' }}><ShieldCheck size={14} />Acces administrator</Link>
     </div>
   </main>;
 }
