@@ -4095,6 +4095,7 @@ export type Database = {
           hero_image_path: string | null
           hero_width: number | null
           id: number
+          maintenance_enabled: boolean
           rules_ro: string
           rules_ru: string
           updated_at: string
@@ -4111,6 +4112,7 @@ export type Database = {
           hero_image_path?: string | null
           hero_width?: number | null
           id?: number
+          maintenance_enabled?: boolean
           rules_ro?: string
           rules_ru?: string
           updated_at?: string
@@ -4126,6 +4128,7 @@ export type Database = {
           hero_image_path?: string | null
           hero_width?: number | null
           id?: number
+          maintenance_enabled?: boolean
           rules_ro?: string
           rules_ru?: string
           updated_at?: string
@@ -5715,6 +5718,7 @@ export type Database = {
       }
       leave_race_room: { Args: { _room: string }; Returns: string }
       lucky_wheel_status: { Args: Record<PropertyKey, never>; Returns: Json }
+      maintenance_status: { Args: Record<PropertyKey, never>; Returns: boolean }
       mark_game_prize_delivered: { Args: { _id: string }; Returns: undefined }
       missed_call_delivery_allowed: {
         Args: { _call: string; _user: string }

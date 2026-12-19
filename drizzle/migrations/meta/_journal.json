@@ -1380,6 +1380,13 @@
       "when": 1797648981157,
       "tag": "0196_wheel_gift_579",
       "breakpoints": true
+    },
+    {
+      "idx": 197,
+      "version": "7",
+      "when": 1797708514813,
+      "tag": "0197_maintenance_entry_screen",
+      "breakpoints": true
     }
   ]
 }

@@ -1,3 +1,4 @@
+import { MaintenanceAdmin } from '@/components/exg/Maintenance';
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -101,6 +102,7 @@ function Admin() {
       ) : (
         <>
           <h1 className="mb-3 text-2xl">{t("adminPanel")}</h1>
+          <MaintenanceAdmin />
           <SeasonControl />
           <AiCreditAdmin />
           <AdsAdmin />

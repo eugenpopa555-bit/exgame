@@ -2615,3 +2615,20 @@ html[data-perf="low"] .kc-chest, html[data-perf="low"] .kc-key { animation: none
 .ka-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .ka-all { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px; text-align: center; }
 .ka-gems { margin: 0; font-family: var(--font-display); font-size: 34px; color: #7a1fe0; }
+
+:root {
+  --maintenance-bg: oklch(0.12 0.035 290);
+  --maintenance-ink: oklch(0.98 0.008 290);
+  --maintenance-soft: oklch(0.78 0.028 290);
+  --maintenance-violet: oklch(0.65 0.29 305);
+  --maintenance-button: oklch(0.2 0.08 295);
+}
+.maintenance-screen { position: fixed; inset: 0; z-index: 200; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; background: var(--maintenance-bg); color: var(--maintenance-ink); padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+.maintenance-panel { min-width: 0; width: min(100%, 560px); margin: auto; text-align: center; padding-bottom: 20px; }
+.maintenance-panel > img { display: block; width: 100%; height: auto; }
+.maintenance-action { display: flex; justify-content: center; align-items: center; gap: 12px; width: 78%; min-height: 58px; margin: 8px auto 0; padding: 12px; border: 2px solid var(--maintenance-violet); border-radius: 22px; background: linear-gradient(160deg, var(--maintenance-button), var(--maintenance-bg)); color: var(--maintenance-ink); font: 700 clamp(16px, 3.5vw, 23px) 'Exo 2', sans-serif; box-shadow: 0 0 22px color-mix(in oklch, var(--maintenance-violet) 25%, transparent); cursor: pointer; }
+.maintenance-action:focus-visible, .maintenance-admin:focus-visible { outline: 3px solid var(--maintenance-ink); outline-offset: 4px; }
+.maintenance-action:disabled { opacity: 0.65; cursor: progress; }
+.maintenance-action svg { color: var(--maintenance-violet); flex-shrink: 0; }
+.maintenance-note { min-height: 38px; padding: 0 25px; margin: 16px 0 8px; font-size: 14px; color: var(--maintenance-soft); }
+.maintenance-admin { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--maintenance-soft); padding: 8px 12px; }

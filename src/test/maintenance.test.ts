@@ -1,0 +1,16 @@
+import { describe, expect, it } from 'vitest';
+import { maintenanceExempt } from '../lib/maintenance';
+describe('maintenance entry', () => {
+  it('blocks normal login and application pages', () => {
+    for (const path of ['/', '/index', '/auth', '/gaming/ex-swing', '/descarca']) expect(maintenanceExempt(path, {})).toBe(false);
+  });
+  it('keeps the administrator control and its login accessible', () => {
+    expect(maintenanceExempt('/admin', {})).toBe(true);
+    expect(maintenanceExempt('/auth', { next: '/admin' })).toBe(true);
+    expect(maintenanceExempt('/auth', { next: '/' })).toBe(false);
+    expect(maintenanceExempt('/', { next: '/admin' })).toBe(false);
+  });
+  it('keeps legal and privacy information accessible', () => {
+    for (const path of ['/confidentialitate', '/termeni', '/stergere-cont']) expect(maintenanceExempt(path, {})).toBe(true);
+  });
+});

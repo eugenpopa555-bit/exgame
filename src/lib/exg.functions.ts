@@ -344,6 +344,21 @@ export const adminSetSeason = createServerFn({ method: 'POST' })
     return saved;
   });
 
+export const adminSetMaintenance = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: { enabled: boolean }) => {
+    if (typeof d.enabled !== 'boolean') throw new Error('invalid');
+    return { enabled: d.enabled };
+  })
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context);
+    const db = await admin();
+    const { data: saved, error } = await db.from('site_settings').update({ maintenance_enabled: data.enabled, updated_at: new Date().toISOString() }).eq('id', 1).select('maintenance_enabled').single();
+    if (error || !saved) throw new Error('Setarea nu a fost salvată');
+    await audit(context.userId, 'maintenance_update', null, saved);
+    return saved;
+  });
+
 export const adminSaveSettings = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((d: { rules_ro: string; rules_ru: string; announcement_ro: string; announcement_ru: string }) => ({

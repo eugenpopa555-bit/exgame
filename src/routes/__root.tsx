@@ -1,3 +1,4 @@
+import { MaintenanceGate } from '@/components/exg/Maintenance';
 import { SCREEN_FIT_SCRIPT } from "@/lib/screen-fit";
 import { TempPasswordGate } from "@/components/exg/TempPasswordGate";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -174,12 +175,13 @@ function RootComponent() {
   }, [racing]);
 
   const recoveryPage = useRouterState({ select: state => state.location.pathname === '/reset-password' });
-  if (publicLegalPage || recoveryPage) return <QueryClientProvider client={queryClient}><I18nProvider><Outlet /><Toaster position="top-center" /></I18nProvider></QueryClientProvider>;
+  if (publicLegalPage || recoveryPage) return <QueryClientProvider client={queryClient}><I18nProvider><MaintenanceGate><Outlet /><Toaster position="top-center" /></MaintenanceGate></I18nProvider></QueryClientProvider>;
 
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <I18nProvider>
+        <MaintenanceGate>
         <AppUpdateGate>
         <SeasonProvider>
         <AuthProvider>
@@ -225,6 +227,7 @@ function RootComponent() {
         </AuthProvider>
         </SeasonProvider>
         </AppUpdateGate>
+        </MaintenanceGate>
       </I18nProvider>
     </QueryClientProvider>
   );
