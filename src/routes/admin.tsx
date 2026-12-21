@@ -1,4 +1,5 @@
 import { MaintenanceAdmin } from '@/components/exg/Maintenance';
+import { GuestTranslateAdmin } from '@/components/exg/GuestTranslateAdmin';
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -105,6 +106,7 @@ function Admin() {
           <MaintenanceAdmin />
           <SeasonControl />
           <AiCreditAdmin />
+          <GuestTranslateAdmin />
           <AdsAdmin />
           <EntryReplayAdmin />
           <EntrySpinAdmin />

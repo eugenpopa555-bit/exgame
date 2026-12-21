@@ -63,6 +63,7 @@ import { Route as KwroomIdRouteImport } from './routes/kwroom.$id'
 import { Route as PiesaIdRouteImport } from './routes/piesa.$id'
 import { Route as PlayerUidRouteImport } from './routes/player.$uid'
 import { Route as StiriIndexRouteImport } from './routes/stiri.index'
+import { Route as TraducatorKeyRouteImport } from './routes/traducator.$key'
 import { Route as ApiPublicAndroidVersionRouteImport } from './routes/api/public/android-version'
 import { Route as ApiPublicTelegramGreetingsRouteImport } from './routes/api/public/telegram-greetings'
 import { Route as GamingRaceRoomIdRouteImport } from './routes/gaming.race-room.$id'
@@ -351,6 +352,11 @@ const StiriIndexRoute = StiriIndexRouteImport.update({
   path: '/',
   getParentRoute: () => StiriRoute,
 } as any)
+const TraducatorKeyRoute = TraducatorKeyRouteImport.update({
+  id: '/traducator/$key',
+  path: '/traducator/$key',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicAndroidVersionRoute = ApiPublicAndroidVersionRouteImport.update({
   id: '/api/public/android-version',
   path: '/api/public/android-version',
@@ -490,6 +496,7 @@ export interface FileRoutesByFullPath {
   '/kwroom/$id': typeof KwroomIdRoute
   '/piesa/$id': typeof PiesaIdRoute
   '/player/$uid': typeof PlayerUidRoute
+  '/traducator/$key': typeof TraducatorKeyRoute
   '/ai/': typeof AiIndexRoute
   '/gaming/': typeof GamingIndexRoute
   '/stiri/': typeof StiriIndexRoute
@@ -560,6 +567,7 @@ export interface FileRoutesByTo {
   '/kwroom/$id': typeof KwroomIdRoute
   '/piesa/$id': typeof PiesaIdRoute
   '/player/$uid': typeof PlayerUidRoute
+  '/traducator/$key': typeof TraducatorKeyRoute
   '/ai': typeof AiIndexRoute
   '/gaming': typeof GamingIndexRoute
   '/stiri': typeof StiriIndexRoute
@@ -633,6 +641,7 @@ export interface FileRoutesById {
   '/kwroom/$id': typeof KwroomIdRoute
   '/piesa/$id': typeof PiesaIdRoute
   '/player/$uid': typeof PlayerUidRoute
+  '/traducator/$key': typeof TraducatorKeyRoute
   '/ai/': typeof AiIndexRoute
   '/gaming/': typeof GamingIndexRoute
   '/stiri/': typeof StiriIndexRoute
@@ -707,6 +716,7 @@ export interface FileRouteTypes {
     | '/kwroom/$id'
     | '/piesa/$id'
     | '/player/$uid'
+    | '/traducator/$key'
     | '/ai/'
     | '/gaming/'
     | '/stiri/'
@@ -777,6 +787,7 @@ export interface FileRouteTypes {
     | '/kwroom/$id'
     | '/piesa/$id'
     | '/player/$uid'
+    | '/traducator/$key'
     | '/ai'
     | '/gaming'
     | '/stiri'
@@ -849,6 +860,7 @@ export interface FileRouteTypes {
     | '/kwroom/$id'
     | '/piesa/$id'
     | '/player/$uid'
+    | '/traducator/$key'
     | '/ai/'
     | '/gaming/'
     | '/stiri/'
@@ -921,6 +933,7 @@ export interface RootRouteChildren {
   KwroomIdRoute: typeof KwroomIdRoute
   PiesaIdRoute: typeof PiesaIdRoute
   PlayerUidRoute: typeof PlayerUidRoute
+  TraducatorKeyRoute: typeof TraducatorKeyRoute
   GamingIndexRoute: typeof GamingIndexRoute
   ApiPublicAndroidVersionRoute: typeof ApiPublicAndroidVersionRoute
   ApiPublicTelegramGreetingsRoute: typeof ApiPublicTelegramGreetingsRoute
@@ -1317,6 +1330,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StiriIndexRouteImport
       parentRoute: typeof StiriRoute
     }
+    '/traducator/$key': {
+      id: '/traducator/$key'
+      path: '/traducator/$key'
+      fullPath: '/traducator/$key'
+      preLoaderRoute: typeof TraducatorKeyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/android-version': {
       id: '/api/public/android-version'
       path: '/api/public/android-version'
@@ -1512,6 +1532,7 @@ const rootRouteChildren: RootRouteChildren = {
   KwroomIdRoute: KwroomIdRoute,
   PiesaIdRoute: PiesaIdRoute,
   PlayerUidRoute: PlayerUidRoute,
+  TraducatorKeyRoute: TraducatorKeyRoute,
   GamingIndexRoute: GamingIndexRoute,
   ApiPublicAndroidVersionRoute: ApiPublicAndroidVersionRoute,
   ApiPublicTelegramGreetingsRoute: ApiPublicTelegramGreetingsRoute,

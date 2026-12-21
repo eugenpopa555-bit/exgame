@@ -2632,3 +2632,7 @@ html[data-perf="low"] .kc-chest, html[data-perf="low"] .kc-key { animation: none
 .maintenance-action svg { color: var(--maintenance-violet); flex-shrink: 0; }
 .maintenance-note { min-height: 38px; padding: 0 25px; margin: 16px 0 8px; font-size: 14px; color: var(--maintenance-soft); }
 .maintenance-admin { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--maintenance-soft); padding: 8px 12px; }
+/* Translator on its own link: a full-screen dark stage for the shared voice screen. */
+.guest-translate { position: fixed; inset: 0; background: oklch(0.11 0.03 275); }
+.guest-translate-note { margin: auto; padding: 0 28px; text-align: center; font-size: 16px; line-height: 1.45; color: var(--muted-foreground); }
+.guest-translate .exai-voice > .exai-voice-retry { align-self: center; margin-bottom: calc(env(safe-area-inset-bottom) + 28px); }

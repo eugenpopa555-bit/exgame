@@ -10,6 +10,10 @@ describe('maintenance entry', () => {
     expect(maintenanceExempt('/auth', { next: '/' })).toBe(false);
     expect(maintenanceExempt('/', { next: '/admin' })).toBe(false);
   });
+  it('keeps the translator link working for people without an account', () => {
+    expect(maintenanceExempt('/traducator/abc', {})).toBe(true);
+    expect(maintenanceExempt('/traducator', {})).toBe(false);
+  });
   it('keeps legal and privacy information accessible', () => {
     for (const path of ['/confidentialitate', '/termeni', '/stergere-cont']) expect(maintenanceExempt(path, {})).toBe(true);
   });

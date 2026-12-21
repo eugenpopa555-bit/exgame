@@ -384,6 +384,7 @@ export type Database = {
           consumed_at: string | null
           created_at: string
           expires_at: string
+          guest: boolean
           token: string
           user_id: string
         }
@@ -392,6 +393,7 @@ export type Database = {
           consumed_at?: string | null
           created_at?: string
           expires_at: string
+          guest?: boolean
           token?: string
           user_id: string
         }
@@ -399,6 +401,7 @@ export type Database = {
           consumed_at?: string | null
           created_at?: string
           expires_at?: string
+          guest?: boolean
           token?: string
           user_id?: string
         }
@@ -2083,6 +2086,42 @@ export type Database = {
           {
             foreignKeyName: "gaming_reminder_events_user_id_fkey"
             columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      guest_translate_link: {
+        Row: {
+          daily_limit: number
+          enabled: boolean
+          id: number
+          key: string | null
+          owner_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          daily_limit?: number
+          enabled?: boolean
+          id?: number
+          key?: string | null
+          owner_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          daily_limit?: number
+          enabled?: boolean
+          id?: number
+          key?: string | null
+          owner_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guest_translate_link_owner_id_fkey"
+            columns: ["owner_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
