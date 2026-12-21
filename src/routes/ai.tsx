@@ -1,7 +1,9 @@
 import { lazy, Suspense } from 'react';
-import { createFileRoute, Navigate, Outlet, useParams } from '@tanstack/react-router';
+import { createFileRoute, Navigate, Outlet, useParams, useRouterState } from '@tanstack/react-router';
 import { useAuth } from '@/lib/auth';
 import { isUuid } from '@/lib/ex-ai';
+import { shortAiPath } from '@/lib/guest-translate';
+import { GuestAiShort } from '@/components/exai/GuestAiShort';
 
 const ExAiPage = lazy(() => import('@/components/exai/ExAiPage').then((m) => ({ default: m.ExAiPage })));
 
@@ -22,8 +24,11 @@ export const Route = createFileRoute('/ai')({
 function ExAiGate() {
   const { ready, userId } = useAuth();
   const { threadId } = useParams({ strict: false });
+  const short = useRouterState({ select: (state) => shortAiPath(state.location.pathname) });
   if (!ready) return null;
-  if (!userId) return <Navigate to="/auth" search={{ next: '/ai' }} replace />;
+  const signIn = <Navigate to="/auth" search={{ next: '/ai' }} replace />;
+  // Without an account, exgame.app/AI opens the account-free EX AI page while the owner keeps it on.
+  if (!userId) return short ? <GuestAiShort fallback={signIn} /> : signIn;
   return <>
     <Suspense fallback={<div className="exai" />}><ExAiPage userId={userId} threadId={isUuid(threadId) ? threadId : null} /></Suspense>
     <Outlet />

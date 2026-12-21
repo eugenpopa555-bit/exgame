@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { allowAction } from './rate-limit.server';
 import { aiCreditsPaused } from './ex-ai-credit.server';
-import { GUEST_DAILY_MAX, GUEST_PER_VISITOR_DAILY, guestLinkOpen } from './guest-translate';
+import { GUEST_DAILY_MAX, GUEST_PER_VISITOR_DAILY, guestLinkOpen, guestShortKey } from './guest-translate';
 
 const keyInput = (value: unknown) => z.object({ key: z.string().max(60) }).parse(value);
 const DAY = 86400;
@@ -19,6 +19,17 @@ export const guestTranslateOpen = createServerFn({ method: 'POST' }).validator(k
     const db = await admin();
     const { data: row } = await db.from('guest_translate_link').select('key, enabled, owner_id').eq('id', 1).maybeSingle();
     return { open: guestLinkOpen(row, data.key) };
+  });
+
+/**
+ * The owner publishes the account-free EX AI page at exgame.app/AI, so this hands the current
+ * key to anyone while the link is switched on. The Admin switch and the daily caps still bound it.
+ */
+export const guestAiShortLink = createServerFn({ method: 'GET' })
+  .handler(async (): Promise<{ key: string | null }> => {
+    const db = await admin();
+    const { data: row } = await db.from('guest_translate_link').select('key, enabled, owner_id').eq('id', 1).maybeSingle();
+    return { key: guestShortKey(row) };
   });
 
 /**

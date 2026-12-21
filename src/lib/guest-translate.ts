@@ -65,3 +65,10 @@ export function guestDailyLimit(value: unknown): number {
 export function guestLinkPath(key: string) { return `/traducator/${key}`; }
 /** The whole EX AI page (chat, voice, translator) behind the same key. */
 export function guestAiPath(key: string) { return `/ex-ai/${key}`; }
+
+/** The short public address exgame.app/AI, in any letter case. */
+export function shortAiPath(path: string) { return path.replace(/\/+$/, '').toLowerCase() === '/ai'; }
+/** The key the short address forwards to; nothing while the owner has the link switched off. */
+export function guestShortKey(row: GuestLinkRow | null | undefined): string | null {
+  return row && row.enabled && row.owner_id && row.key && GUEST_KEY_PATTERN.test(row.key) ? row.key : null;
+}

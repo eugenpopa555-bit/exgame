@@ -7,6 +7,8 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { adminSetMaintenance } from '@/lib/exg.functions';
 import { maintenanceExempt } from '@/lib/maintenance';
+import { shortAiPath } from '@/lib/guest-translate';
+import { GuestAiShort } from '@/components/exai/GuestAiShort';
 import { useI18n } from '@/lib/i18n';
 import { Switch } from '@/components/ui/switch';
 import robot from '@/assets/ex-robot-maintenance-complete.webp.asset.json';
@@ -23,7 +25,7 @@ export function MaintenanceGate({ children }: { children: ReactNode }) {
   const status = useQuery({ queryKey: key, queryFn: readMaintenance, staleTime: 0, refetchInterval: 30_000, refetchOnWindowFocus: true });
   const [checked, setChecked] = useState(false);
   if (exempt || status.data === false) return children;
-  return <main className="maintenance-screen" aria-label="Revenim în curând">
+  const screen = <main className="maintenance-screen" aria-label="Revenim în curând">
     <div className="maintenance-panel">
       <img src={robot.url} width={768} height={940} fetchPriority="high" alt="Robot EX. Revenim în curând. Aplicația este momentan indisponibilă. Lucrăm la o nouă actualizare." />
       <button className="maintenance-action" disabled={status.isFetching} onClick={async () => { await status.refetch(); setChecked(true); }}>
@@ -32,6 +34,8 @@ export function MaintenanceGate({ children }: { children: ReactNode }) {
       <p className="maintenance-note" role="status">{status.isError ? 'Nu putem verifica acum. Verifică conexiunea la internet.' : checked ? 'Lucrăm în continuare la actualizare. Revenim în curând!' : 'Mulțumim pentru răbdare!'}</p>
     </div>
   </main>;
+  // exgame.app/AI leads to the account-free EX AI page, which the robot never covers.
+  return shortAiPath(location.pathname) ? <GuestAiShort fallback={screen} /> : screen;
 }
 export function MaintenanceAdmin() {
   const { lang } = useI18n();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GUEST_HISTORY_MAX, GUEST_TEXT_MAX, guestDailyLimit, guestLinkOpen, liveAccess, liveMode, parseGuestChat } from '@/lib/guest-translate';
+import { GUEST_HISTORY_MAX, GUEST_TEXT_MAX, guestDailyLimit, guestLinkOpen, guestShortKey, liveAccess, liveMode, parseGuestChat, shortAiPath } from '@/lib/guest-translate';
 
 const key = 'AbCdEfGhJkLmNpQrStUvWx23';
 const row = { key, enabled: true, owner_id: 'owner' };
@@ -14,6 +14,16 @@ describe('translator link without an account', () => {
     expect(guestLinkOpen(null, key)).toBe(false);
     expect(guestLinkOpen(row, '')).toBe(false);
     expect(guestLinkOpen(row, undefined)).toBe(false);
+  });
+
+  it('opens exgame.app/AI in any letter case and only while the link is switched on', () => {
+    for (const path of ['/AI', '/ai', '/Ai', '/AI/']) expect(shortAiPath(path)).toBe(true);
+    for (const path of ['/ai/123', '/', '/aim', '/ex-ai/x']) expect(shortAiPath(path)).toBe(false);
+    expect(guestShortKey(row)).toBe(key);
+    expect(guestShortKey({ ...row, enabled: false })).toBeNull();
+    expect(guestShortKey({ ...row, owner_id: null })).toBeNull();
+    expect(guestShortKey({ ...row, key: null })).toBeNull();
+    expect(guestShortKey(null)).toBeNull();
   });
 
   it('keeps a link call away from the owner\'s chats, name and saving tools', () => {
