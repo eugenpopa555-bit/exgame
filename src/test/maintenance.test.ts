@@ -13,6 +13,8 @@ describe('maintenance entry', () => {
   it('keeps the translator link working for people without an account', () => {
     expect(maintenanceExempt('/traducator/abc', {})).toBe(true);
     expect(maintenanceExempt('/traducator', {})).toBe(false);
+    expect(maintenanceExempt('/ex-ai/abc', {})).toBe(true);
+    expect(maintenanceExempt('/ex-ai', {})).toBe(false);
   });
   it('keeps legal and privacy information accessible', () => {
     for (const path of ['/confidentialitate', '/termeni', '/stergere-cont']) expect(maintenanceExempt(path, {})).toBe(true);

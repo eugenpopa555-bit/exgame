@@ -12,7 +12,7 @@ import { isUuid } from "./ex-ai";
 import { VOICE_IMAGE_TOOL, makeVoiceImage, parseVoiceImageArgs, reserveVoiceImage } from "./ex-ai-voice-image.server";
 import { VOICE_SEARCH_TOOL, findVoiceInfo, findVoicePhotos, parseVoiceSearchArgs, reserveVoiceSearch, saveVoiceSearch } from "./ex-ai-voice-search.server";
 import { translateLangName, translatePair, type TranslatePair } from "./ex-ai-translate";
-import { liveMode } from "./guest-translate";
+import { liveAccess, liveMode } from "./guest-translate";
 import { loadVoiceMemory, voiceMemoryInput, voiceOpening, type VoiceMemory } from "./ex-ai-voice-memory.server";
 import { VOICE_VIDEO_TOOL, findVoiceVideo, parseVoiceVideoArgs, reserveVoiceVideo, saveVoiceVideo } from "./ex-ai-voice-video.server";
 
@@ -34,6 +34,8 @@ export type LiveConfig = {
   oneWay?: boolean;
   /** The conversation open in the chat when the call started; ownership is rechecked before anything is written. */
   threadId: string | null;
+  /** Opened through the account-free link: no chat memory, no owner name, no tools that draw, search or save. */
+  guest?: boolean;
   /** Recent messages of that conversation, read server-side from the caller's own unlocked chat. */
   memory?: VoiceMemory;
 };
@@ -85,17 +87,19 @@ export async function authenticateLiveRequest(request: Request): Promise<LiveCon
   const { data: profile } = await db.from("profiles").select("banned, ff_nickname").eq("id", ticket.user_id).maybeSingle();
   if (!profile || profile.banned) return null;
   const ru = url.searchParams.get("lang") === "ru";
-  // A ticket from the public translator link never opens the EX AI conversation or its chat memory.
-  const mode = liveMode(url.searchParams.get("mode"), ticket.guest);
-  const threadId = mode === "translate" ? null : (isUuid(url.searchParams.get("thread")) ? url.searchParams.get("thread") : null);
+  // A ticket from the public link belongs to no account: it never opens a saved conversation or its memory.
+  const access = liveAccess(ticket.guest);
+  const mode = liveMode(url.searchParams.get("mode"));
+  const threadId = mode === "translate" || !access.memory ? null : (isUuid(url.searchParams.get("thread")) ? url.searchParams.get("thread") : null);
   let memory: VoiceMemory = [];
-  if (mode === "voice") { try { memory = await loadVoiceMemory(db, ticket.user_id, threadId); } catch { memory = []; } }
+  if (mode === "voice" && access.memory) { try { memory = await loadVoiceMemory(db, ticket.user_id, threadId); } catch { memory = []; } }
   return {
     ...getLiveConfig(),
     mode,
     ...(mode === "translate" ? { translate: translatePair(url.searchParams.get("mine"), url.searchParams.get("theirs"), ru), oneWay: url.searchParams.get("dir") === "in" } : {}),
     userId: ticket.user_id,
-    nickname: ticket.guest ? "" : String(profile.ff_nickname ?? "").slice(0, 40),
+    nickname: access.nickname ? String(profile.ff_nickname ?? "").slice(0, 40) : "",
+    ...(ticket.guest ? { guest: true } : {}),
     ru,
     threadId,
     memory,
@@ -163,6 +167,10 @@ Dacă auzi altă limbă, dacă e doar zgomot sau dacă nu înțelegi clar ce s-a
 Nu inventa niciodată: traduci strict cuvintele auzite.`;
 }
 
+/** Overrides the picture, YouTube and internet promises above for a visitor who came through the link. */
+const GUEST_VOICE_NOTE = `
+Vizitator fără cont: vorbești cu cineva care a deschis EX AI printr-un link, fără cont în aplicație, în orice limbă îți vorbește el. Regula aceasta este mai puternică decât cele de mai sus: în această conversație nu se pot crea imagini, arăta videoclipuri YouTube sau face căutări pe internet și nu ai funcții pentru ele. Dacă cere așa ceva, spune pe scurt că pe această pagină poate căuta pe internet în chatul scris, iar imaginile și videoclipurile sunt în aplicația EX GAME, cu cont. Nu pretinde că ai arătat sau ai creat ceva.`;
+
 export function conversationInstructions(config: LiveConfig) {
   if (config.mode === "translate") return translatorInstructions(config);
   return `Ești EX AI, asistentul vocal al aplicației EX GAMING. Vorbește ca un om real: calm, cald și natural, cu o voce masculină, fără să suni robotic.
@@ -174,7 +182,7 @@ Delegation policy:
 Backend tools: Backendul are ghidul complet și actualizat EX GAMING, poate formula răspunsuri atente la întrebări, poate crea imagini, poate căuta pe YouTube videoclipuri, filme, trailere și melodii și poate căuta pe internet fotografii reale și informații (setări, știri, date despre filme, jocuri, persoane, telefoane); tot ce găsește apare direct pe ecranul jucătorului, în fereastra din pagina vocală.
 Delegate to the backend when: Jucătorul întreabă despre aplicație, reguli, premii, pagini, jocuri, are nevoie de un răspuns complex, corectează o întrebare deja în lucru sau cere o imagine, o poză, un desen, un logo, un avatar ori schimbarea imaginii create, sau cere să vadă, să caute, să pună ori să arate ceva de pe YouTube (film, trailer, videoclip, melodie, canal), sau cere să caute ceva pe internet ori pe Google: poze, fotografii, imagini existente, setări, informații, știri. Nu spune niciodată că nu poți crea imagini, că nu ai conexiune la YouTube sau la internet, că nu poți căuta pe Google sau că nu poți arăta un videoclip ori poze: deleagă cererea de fiecare dată, chiar dacă o cerere asemănătoare a eșuat mai devreme.
 Do not delegate to the backend when: Saluturi, conversație simplă, clarificări sau repetarea unui răspuns încă actual. Așteaptă rezultatul verificat al backendului înainte de a prezenta răspunsul lui.
-${config.memory?.length ? "Memorie: aceasta este continuarea unei conversații salvate cu același jucător; mesajele ei de până acum sunt în context. Ține minte tot ce s-a discutat, folosește-le când răspunzi, nu te prezenta din nou și nu o lua de la capăt.\n" : ""}Nu promite diamante, premii, plăți sau acțiuni în cont. În afară de crearea imaginilor, arătarea videoclipurilor YouTube și căutările pe internet prin backend, nu executa acțiuni; doar explică și ghidează. Cât se creează o imagine, continuă conversația normal.`;
+${config.memory?.length ? "Memorie: aceasta este continuarea unei conversații salvate cu același jucător; mesajele ei de până acum sunt în context. Ține minte tot ce s-a discutat, folosește-le când răspunzi, nu te prezenta din nou și nu o lua de la capăt.\n" : ""}Nu promite diamante, premii, plăți sau acțiuni în cont. În afară de crearea imaginilor, arătarea videoclipurilor YouTube și căutările pe internet prin backend, nu executa acțiuni; doar explică și ghidează. Cât se creează o imagine, continuă conversația normal.${config.guest ? GUEST_VOICE_NOTE : ""}`;
 }
 
 function isListeningSound(text: string) {
@@ -204,8 +212,9 @@ Transcrierile pot fi incomplete sau corectate; folosește cea mai recentă corec
 Imagini: când jucătorul cere o imagine, o poză, un desen, un logo sau un avatar, apelează generate_image o singură dată pentru acea cerere și nu spune niciodată că nu poți crea imagini. Imaginea se creează în fundal și apare pe ecranul lui în pagina vocală; după apel spune doar ce ți-a întors funcția, pe scurt. Nu afirma că imaginea este gata până când nu primești confirmarea.
 YouTube: când jucătorul cere să vadă, să caute sau să pună ceva de pe YouTube (un film, un trailer, un videoclip, o melodie, un canal), apelează show_youtube_video o singură dată pentru acea cerere și nu spune niciodată că nu ai conexiune la YouTube sau că nu poți arăta videoclipuri: ai această funcție. Videoclipul găsit apare pe ecranul lui în pagina vocală și îl pornește el cu o atingere; spune pe scurt ce ai găsit, exact cum ți-a întors funcția, și nu inventa titluri. Filmele întregi sunt rar pe YouTube: dacă a apărut un trailer sau alt videoclip, spune asta deschis.
 Internet: când jucătorul cere să caute ceva pe internet sau pe Google — poze, fotografii ori imagini existente ale unui lucru, film, loc sau ale unei persoane (kind "photos"), sau setări, informații, știri, date despre ceva (kind "info") — apelează show_web_results o singură dată pentru acea cerere și nu spune niciodată că nu poți căuta pe internet. Rezultatul apare pe ecranul lui în fereastra din pagina vocală; spune pe scurt ce a apărut, exact cum ți-a întors funcția. Pentru o poză nouă, inventată, folosește generate_image; pentru poze care există deja, show_web_results.
-${AI_APP_GUIDE}`,
-      tools: [VOICE_IMAGE_TOOL, VOICE_VIDEO_TOOL, VOICE_SEARCH_TOOL],
+${AI_APP_GUIDE}${config.guest ? GUEST_VOICE_NOTE : ""}`,
+      // A visitor from the link gets a spoken answer only: nothing is drawn, searched or saved for them.
+      ...(config.guest ? {} : { tools: [VOICE_IMAGE_TOOL, VOICE_VIDEO_TOOL, VOICE_SEARCH_TOOL] }),
       reasoning: { effort: "low", summary: "auto" },
       include: ["reasoning.encrypted_content"],
     },
@@ -226,7 +235,7 @@ ${AI_APP_GUIDE}`,
   signal.throwIfAborted();
   if (incomplete || !completed || completed.status !== "completed") throw new Error("The backend response did not complete");
   const calls: { call_id: string; arguments: string; run: (rawArguments: string) => Promise<string> }[] = [];
-  const runners: Record<string, (rawArguments: string) => Promise<string>> = { [VOICE_IMAGE_TOOL.name]: startImage, [VOICE_VIDEO_TOOL.name]: showVideo, [VOICE_SEARCH_TOOL.name]: showSearch };
+  const runners: Record<string, (rawArguments: string) => Promise<string>> = config.guest ? {} : { [VOICE_IMAGE_TOOL.name]: startImage, [VOICE_VIDEO_TOOL.name]: showVideo, [VOICE_SEARCH_TOOL.name]: showSearch };
   for (const item of completed.output) {
     const run = item.type === "function_call" ? runners[item.name] : undefined;
     if (item.type === "function_call" && run) calls.push({ call_id: item.call_id, arguments: item.arguments, run });

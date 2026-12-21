@@ -20,7 +20,7 @@ function langLabel(code: TranslateLang, ui: Ui) {
 }
 
 /** The page speaks the visitor's phone language: Romanian, Russian, otherwise English. */
-function phoneUi(): Ui {
+export function phoneUi(): Ui {
   for (const tag of navigator.languages ?? [navigator.language]) {
     const code = tag.toLowerCase().slice(0, 2);
     if (code === 'ro' || code === 'ru') return code;

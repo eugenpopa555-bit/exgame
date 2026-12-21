@@ -42,7 +42,9 @@ import { Route as Char1057Char1082Char1072Char1095Char1072Char1090Char1100RouteI
 import { Route as AiIndexRouteImport } from './routes/ai.index'
 import { Route as AiThreadIdRouteImport } from './routes/ai.$threadId'
 import { Route as ApiAiChatRouteImport } from './routes/api/ai-chat'
+import { Route as ApiAiGuestChatRouteImport } from './routes/api/ai-guest-chat'
 import { Route as ClanIdRouteImport } from './routes/clan.$id'
+import { Route as ExAiKeyRouteImport } from './routes/ex-ai.$key'
 import { Route as GamingIndexRouteImport } from './routes/gaming.index'
 import { Route as GamingCombat3dRouteImport } from './routes/gaming.combat-3d'
 import { Route as GamingDameRouteImport } from './routes/gaming.dame'
@@ -247,9 +249,19 @@ const ApiAiChatRoute = ApiAiChatRouteImport.update({
   path: '/api/ai-chat',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAiGuestChatRoute = ApiAiGuestChatRouteImport.update({
+  id: '/api/ai-guest-chat',
+  path: '/api/ai-guest-chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ClanIdRoute = ClanIdRouteImport.update({
   id: '/clan/$id',
   path: '/clan/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExAiKeyRoute = ExAiKeyRouteImport.update({
+  id: '/ex-ai/$key',
+  path: '/ex-ai/$key',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GamingIndexRoute = GamingIndexRouteImport.update({
@@ -477,7 +489,9 @@ export interface FileRoutesByFullPath {
   '/скачать': typeof Char1057Char1082Char1072Char1095Char1072Char1090Char1100Route
   '/ai/$threadId': typeof AiThreadIdRoute
   '/api/ai-chat': typeof ApiAiChatRoute
+  '/api/ai-guest-chat': typeof ApiAiGuestChatRoute
   '/clan/$id': typeof ClanIdRoute
+  '/ex-ai/$key': typeof ExAiKeyRoute
   '/gaming/combat-3d': typeof GamingCombat3dRoute
   '/gaming/dame': typeof GamingDameRoute
   '/gaming/diamond-racing': typeof GamingDiamondRacingRoute
@@ -548,7 +562,9 @@ export interface FileRoutesByTo {
   '/скачать': typeof Char1057Char1082Char1072Char1095Char1072Char1090Char1100Route
   '/ai/$threadId': typeof AiThreadIdRoute
   '/api/ai-chat': typeof ApiAiChatRoute
+  '/api/ai-guest-chat': typeof ApiAiGuestChatRoute
   '/clan/$id': typeof ClanIdRoute
+  '/ex-ai/$key': typeof ExAiKeyRoute
   '/gaming/combat-3d': typeof GamingCombat3dRoute
   '/gaming/dame': typeof GamingDameRoute
   '/gaming/diamond-racing': typeof GamingDiamondRacingRoute
@@ -622,7 +638,9 @@ export interface FileRoutesById {
   '/скачать': typeof Char1057Char1082Char1072Char1095Char1072Char1090Char1100Route
   '/ai/$threadId': typeof AiThreadIdRoute
   '/api/ai-chat': typeof ApiAiChatRoute
+  '/api/ai-guest-chat': typeof ApiAiGuestChatRoute
   '/clan/$id': typeof ClanIdRoute
+  '/ex-ai/$key': typeof ExAiKeyRoute
   '/gaming/combat-3d': typeof GamingCombat3dRoute
   '/gaming/dame': typeof GamingDameRoute
   '/gaming/diamond-racing': typeof GamingDiamondRacingRoute
@@ -697,7 +715,9 @@ export interface FileRouteTypes {
     | '/скачать'
     | '/ai/$threadId'
     | '/api/ai-chat'
+    | '/api/ai-guest-chat'
     | '/clan/$id'
+    | '/ex-ai/$key'
     | '/gaming/combat-3d'
     | '/gaming/dame'
     | '/gaming/diamond-racing'
@@ -768,7 +788,9 @@ export interface FileRouteTypes {
     | '/скачать'
     | '/ai/$threadId'
     | '/api/ai-chat'
+    | '/api/ai-guest-chat'
     | '/clan/$id'
+    | '/ex-ai/$key'
     | '/gaming/combat-3d'
     | '/gaming/dame'
     | '/gaming/diamond-racing'
@@ -841,7 +863,9 @@ export interface FileRouteTypes {
     | '/скачать'
     | '/ai/$threadId'
     | '/api/ai-chat'
+    | '/api/ai-guest-chat'
     | '/clan/$id'
+    | '/ex-ai/$key'
     | '/gaming/combat-3d'
     | '/gaming/dame'
     | '/gaming/diamond-racing'
@@ -914,7 +938,9 @@ export interface RootRouteChildren {
   TurneuRoute: typeof TurneuRoute
   Char1057Char1082Char1072Char1095Char1072Char1090Char1100Route: typeof Char1057Char1082Char1072Char1095Char1072Char1090Char1100Route
   ApiAiChatRoute: typeof ApiAiChatRoute
+  ApiAiGuestChatRoute: typeof ApiAiGuestChatRoute
   ClanIdRoute: typeof ClanIdRoute
+  ExAiKeyRoute: typeof ExAiKeyRoute
   GamingCombat3dRoute: typeof GamingCombat3dRoute
   GamingDameRoute: typeof GamingDameRoute
   GamingDiamondRacingRoute: typeof GamingDiamondRacingRoute
@@ -1183,11 +1209,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAiChatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/ai-guest-chat': {
+      id: '/api/ai-guest-chat'
+      path: '/api/ai-guest-chat'
+      fullPath: '/api/ai-guest-chat'
+      preLoaderRoute: typeof ApiAiGuestChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/clan/$id': {
       id: '/clan/$id'
       path: '/clan/$id'
       fullPath: '/clan/$id'
       preLoaderRoute: typeof ClanIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ex-ai/$key': {
+      id: '/ex-ai/$key'
+      path: '/ex-ai/$key'
+      fullPath: '/ex-ai/$key'
+      preLoaderRoute: typeof ExAiKeyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/gaming/': {
@@ -1513,7 +1553,9 @@ const rootRouteChildren: RootRouteChildren = {
   Char1057Char1082Char1072Char1095Char1072Char1090Char1100Route:
     Char1057Char1082Char1072Char1095Char1072Char1090Char1100Route,
   ApiAiChatRoute: ApiAiChatRoute,
+  ApiAiGuestChatRoute: ApiAiGuestChatRoute,
   ClanIdRoute: ClanIdRoute,
+  ExAiKeyRoute: ExAiKeyRoute,
   GamingCombat3dRoute: GamingCombat3dRoute,
   GamingDameRoute: GamingDameRoute,
   GamingDiamondRacingRoute: GamingDiamondRacingRoute,

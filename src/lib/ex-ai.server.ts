@@ -5,12 +5,12 @@ import { AI_APP_GUIDE } from './ex-ai-guide.server';
 import { aiCreditsPaused } from './ex-ai-credit.server';
 import { AI_BUCKET, AI_DAILY_IMAGES, AI_DAILY_MESSAGES, AI_ERRORS, AI_FILE_MAX, AI_TEXT_MAX, AI_IDEAS_MARK, isUuid, parseAttachments, splitIdeas, threadTitle, type AiAttachment, type AiErrorCode, type AiStreamEvent } from './ex-ai';
 
-const CHAT_MODEL = 'openai/gpt-6-astra';
+export const CHAT_MODEL = 'openai/gpt-6-astra';
 const IMAGE_MODEL = 'openai/gpt-image-2.5-sunburst';
 const HISTORY = 24;
 const DAY = 86400;
 
-const INSTRUCTIONS = `Ești EX AI, asistentul din aplicația EX GAMING, o comunitate de jucători Free Fire din Moldova și România.
+export const INSTRUCTIONS = `Ești EX AI, asistentul din aplicația EX GAMING, o comunitate de jucători Free Fire din Moldova și România.
 Ajuți cu orice: întrebări generale, teme, texte, traduceri, idei, cod, sfaturi de joc și setări pentru Free Fire.
 Răspunde în limba în care scrie jucătorul (de obicei română sau rusă), prietenos, clar și la obiect. Folosește Markdown când ajută.
 Poți crea și modifica imagini: când jucătorul cere o imagine, un logo, un avatar, un banner sau modificarea unei poze, apelează funcția generate_image. Nu spune niciodată că nu poți genera imagini.
@@ -72,7 +72,7 @@ export async function callerId(request: Request): Promise<string | null> {
 const toBase64 = (bytes: Uint8Array) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
 const fromBase64 = (value: string) => Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
 
-function errorCode(error: unknown): AiErrorCode {
+export function errorCode(error: unknown): AiErrorCode {
   if (error instanceof PaymentRequiredError) return 'credits';
   if (error instanceof RateLimitError) return 'busy';
   return 'failed';

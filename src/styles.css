@@ -2634,5 +2634,11 @@ html[data-perf="low"] .kc-chest, html[data-perf="low"] .kc-key { animation: none
 .maintenance-admin { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--maintenance-soft); padding: 8px 12px; }
 /* Translator on its own link: a full-screen dark stage for the shared voice screen. */
 .guest-translate { position: fixed; inset: 0; background: oklch(0.11 0.03 275); }
+.guest-ai-closed { align-items: center; justify-content: center; gap: 12px; padding: 0 24px; }
+.guest-ai-start { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 22px; }
+.guest-ai-start > * { display: inline-flex; align-items: center; gap: 9px; min-height: 48px; padding: 0 20px; border-radius: 9999px; border: 1px solid var(--border); background: var(--card); color: var(--foreground); font-size: 16px; font-weight: 600; box-shadow: var(--exai-shadow); touch-action: manipulation; }
+.guest-ai-start > *:active { background: var(--secondary); }
+.guest-ai-start svg { width: 21px; height: 21px; color: var(--primary); }
+.exai > .guest-translate { z-index: 5; }
 .guest-translate-note { margin: auto; padding: 0 28px; text-align: center; font-size: 16px; line-height: 1.45; color: var(--muted-foreground); }
 .guest-translate .exai-voice > .exai-voice-retry { align-self: center; margin-bottom: calc(env(safe-area-inset-bottom) + 28px); }

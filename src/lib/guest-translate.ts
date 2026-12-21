@@ -16,9 +16,45 @@ export function guestLinkOpen(row: GuestLinkRow | null | undefined, given: unkno
   return diff === 0;
 }
 
-/** A ticket issued through the link can only ever translate; it never opens the EX AI conversation. */
-export function liveMode(requested: string | null, guest: boolean): 'voice' | 'translate' {
-  return guest || requested === 'translate' ? 'translate' : 'voice';
+/** What a call does: the translator when asked for, otherwise the EX AI conversation. */
+export function liveMode(requested: string | null): 'voice' | 'translate' {
+  return requested === 'translate' ? 'translate' : 'voice';
+}
+
+/**
+ * What a call may touch. A ticket issued through the link belongs to nobody's account: it never
+ * reads the owner's chats, never learns the owner's name and never runs the tools that draw,
+ * search or save into a conversation.
+ */
+export function liveAccess(guest: boolean): { memory: boolean; tools: boolean; nickname: boolean } {
+  return { memory: !guest, tools: !guest, nickname: !guest };
+}
+
+/** Written chat through the link: how much one visitor and all visitors together may send per day. */
+export const GUEST_MSG_PER_VISITOR = 40;
+export const GUEST_MSG_DAILY = 300;
+export const GUEST_TEXT_MAX = 2000;
+export const GUEST_HISTORY_MAX = 12;
+export type GuestUi = 'ro' | 'ru' | 'en';
+export type GuestTurn = { role: 'user' | 'assistant'; text: string };
+export type GuestChatInput = { key: string; text: string; history: GuestTurn[]; lang: GuestUi };
+
+/** Reads the link page's chat request; the conversation lives on the visitor's phone, so its size is bounded here. */
+export function parseGuestChat(raw: unknown): GuestChatInput | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const body = raw as Record<string, unknown>;
+  const key = body['key'];
+  const text = typeof body['text'] === 'string' ? body['text'].trim().slice(0, GUEST_TEXT_MAX) : '';
+  if (typeof key !== 'string' || !GUEST_KEY_PATTERN.test(key) || !text) return null;
+  const history: GuestTurn[] = [];
+  for (const item of Array.isArray(body['history']) ? body['history'].slice(-GUEST_HISTORY_MAX) : []) {
+    if (!item || typeof item !== 'object') continue;
+    const turn = item as Record<string, unknown>;
+    const said = typeof turn['text'] === 'string' ? turn['text'].trim().slice(0, GUEST_TEXT_MAX) : '';
+    if (said && (turn['role'] === 'user' || turn['role'] === 'assistant')) history.push({ role: turn['role'], text: said });
+  }
+  const lang = body['lang'] === 'ru' || body['lang'] === 'en' ? body['lang'] : 'ro';
+  return { key, text, history, lang };
 }
 
 export function guestDailyLimit(value: unknown): number {
@@ -27,3 +63,5 @@ export function guestDailyLimit(value: unknown): number {
 }
 
 export function guestLinkPath(key: string) { return `/traducator/${key}`; }
+/** The whole EX AI page (chat, voice, translator) behind the same key. */
+export function guestAiPath(key: string) { return `/ex-ai/${key}`; }
