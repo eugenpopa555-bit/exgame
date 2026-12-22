@@ -16,6 +16,7 @@ Nu trebuie Node.js și nu trebuie rulat niciun script înainte.
 - Conectarea cu Google apare direct în aplicație (fereastra de conturi a telefonului). Dacă telefonul nu o poate arăta, conectarea continuă în browserul telefonului și se întoarce singură în EX AI.
 - Numele aplicației: `app_name` în același fișier. Versiunea: `versionCode` și `versionName` în `app/build.gradle`.
 - Aplicația cere doar microfonul, pentru voce și traducător. Butonul **+** din chat deschide camera, pozele și fișierele telefonului fără alte permisiuni.
+- Aplicația spune paginii EX AI numele telefonului și jocurile instalate pe el, ca ideile de pe ecranul de start să se potrivească telefonului. Lista rămâne în pagină; pleacă spre EX AI doar dacă omul apasă o idee și trimite întrebarea. Pentru Google Play, acest lucru trebuie declarat la „Data safety” (lista aplicațiilor instalate).
 - Aplicația nu ține o copie a paginii: la fiecare deschidere încarcă versiunea publicată pe exgame.app. După **Publish** nu trebuie construită din nou; se construiește din nou doar când se schimbă acest proiect.
 - Este o aplicație diferită de EX GAMING (`app.exgame.ai`), deci se instalează alături de ea.
 - Pentru Google Play ai nevoie de o cheie de semnare proprie (**Build → Generate Signed App Bundle / APK**). Cheia nu este inclusă.

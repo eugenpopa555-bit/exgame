@@ -6,7 +6,9 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.net.Uri;
@@ -50,7 +52,12 @@ import androidx.credentials.exceptions.GetCredentialException;
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.io.File;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.concurrent.Executor;
 
 /**
@@ -131,6 +138,7 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 if (!failed) offline.setVisibility(View.GONE);
+                if (!failed && insideExAi(Uri.parse(String.valueOf(url)))) sharePhone();
             }
 
             @Override
@@ -261,6 +269,66 @@ public class MainActivity extends Activity {
             + ";var i=document.createElement('input');i.type='hidden';i.name='native_token';i.value=" + org.json.JSONObject.quote(idToken)
             + ";f.appendChild(i);document.body.appendChild(f);f.submit();})()";
         web.evaluateJavascript(script, null);
+    }
+
+    /** Games that do not label themselves as games in their own app details. */
+    private static final String[] KNOWN_GAMES = {
+        "com.dts.freefire", "com.tencent.ig", "com.pubg.", "com.activision.callofduty", "com.garena.game", "com.mojang.minecraftpe",
+        "com.roblox.client", "com.supercell.", "com.mobile.legends", "com.ea.gp.", "com.kiloo.subwaysurf", "com.innersloth.spacemafia",
+        "com.miHoYo.", "com.riotgames.", "com.epicgames.", "com.king.", "com.gameloft.", "com.rockstargames.", "com.nianticlabs.", "com.blizzard."
+    };
+    private volatile String phoneNote;
+
+    /**
+     * Tells the EX AI page which phone this is and which games are on it, so its start cards fit the phone.
+     * The note is written into the app's own page only (never into a video or another embedded page) and nothing is sent anywhere by the app.
+     */
+    private void sharePhone() {
+        if (phoneNote != null) { writePhoneNote(); return; }
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                phoneNote = readPhone();
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() { writePhoneNote(); }
+                });
+            }
+        }).start();
+    }
+
+    private void writePhoneNote() {
+        if (web == null || phoneNote == null || !insideExAi(Uri.parse(String.valueOf(web.getUrl())))) return;
+        web.evaluateJavascript("window.__exaiPhone=" + phoneNote + ";window.dispatchEvent(new Event('exai-phone'));", null);
+    }
+
+    @SuppressWarnings("deprecation")
+    private String readPhone() {
+        JSONObject note = new JSONObject();
+        try {
+            note.put("brand", String.valueOf(Build.MANUFACTURER));
+            note.put("model", String.valueOf(Build.MODEL));
+            note.put("android", String.valueOf(Build.VERSION.RELEASE));
+            Set<String> names = new LinkedHashSet<>();
+            PackageManager packages = getPackageManager();
+            Intent launch = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+            for (ResolveInfo item : packages.queryIntentActivities(launch, 0)) {
+                if (item.activityInfo == null || item.activityInfo.applicationInfo == null) continue;
+                ApplicationInfo app = item.activityInfo.applicationInfo;
+                if (getPackageName().equals(app.packageName)) continue;
+                boolean game = (app.flags & ApplicationInfo.FLAG_IS_GAME) != 0
+                    || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && app.category == ApplicationInfo.CATEGORY_GAME);
+                for (int i = 0; !game && i < KNOWN_GAMES.length; i++) game = app.packageName.startsWith(KNOWN_GAMES[i]);
+                if (!game) continue;
+                CharSequence label = app.loadLabel(packages);
+                if (label != null && label.length() > 0) names.add(label.toString());
+                if (names.size() >= 12) break;
+            }
+            note.put("games", new JSONArray(names));
+        } catch (Exception ignored) {
+            // Without the list the page simply shows its general cards.
+        }
+        return note.toString();
     }
 
     /** Only the EX AI page, its translator and the last step of sign-in stay inside the app. */

@@ -10,7 +10,7 @@ import { Shimmer } from '@/components/ai-elements/shimmer';
 import { useChatViewport } from '@/components/exg/ChatComposer';
 import { prepareImage } from '@/lib/storage';
 import { AI_ATTACH_MAX, AI_FALLBACK_IDEAS, AI_FILE_MAX, aiShownBody, aiThanks, fileType, parseAttachments, readEvents, visibleAiThreads, type AiAttachment, type AiErrorCode } from '@/lib/ex-ai';
-import { aiIdeaBrand, aiIdeaCards, aiIdeaSets, aiPhoneName } from '@/lib/ex-ai-ideas';
+import { aiAccountIdeaCards, aiIdeaBrand, aiIdeaSets, aiInterests, aiPhoneFacts } from '@/lib/ex-ai-ideas';
 import { saveAiPicture } from '@/lib/ex-ai-save';
 import { createExaiTranslateRoom, exaiChat, exaiChats, exaiDeleteAccount, exaiFileUrl, exaiGallery, exaiLike, exaiSaveVoice, exaiSignOut, prepareExaiVoice } from '@/lib/exai-account.functions';
 import { ACCOUNT_ERRORS, ACCOUNT_TEXT_MAX, ACCOUNT_VOICE_TURNS, APP_AGENT, type AccountInfo, type AccountLine, type AccountUi } from '@/lib/exai-account';
@@ -284,7 +284,16 @@ export function AccountChat({ account, ui, onLeft }: { account: AccountInfo; ui:
   const empty = !messages.length && !loading && !busy;
   const answered = !busy && !loading && !text && !drafts.length && messages.at(-1)?.role === 'assistant';
   const followUps = answered ? (next.length ? next : ui === 'en' ? MORE_IDEAS_EN : AI_FALLBACK_IDEAS[ru ? 1 : 0] ?? []) : [];
-  const ideaSets = useMemo(() => aiIdeaSets(aiIdeaCards(ru, aiPhoneName(null)), []), [ru]);
+  // The Android app leaves a short note about the phone (its name and installed games) on its own page; a browser has none.
+  const [phone, setPhone] = useState(() => aiPhoneFacts(null));
+  useEffect(() => {
+    const read = () => setPhone(aiPhoneFacts((window as { __exaiPhone?: unknown }).__exaiPhone));
+    read();
+    window.addEventListener('exai-phone', read);
+    return () => window.removeEventListener('exai-phone', read);
+  }, []);
+  const titles = chats.data?.chats;
+  const ideaSets = useMemo(() => aiIdeaSets(aiAccountIdeaCards(ui, phone), aiInterests((titles ?? []).map((chat) => chat.title))), [ui, phone, titles]);
   const ideas = ideaSets.length ? ideaSets[ideaTurn % ideaSets.length]! : [];
   const rotate = empty && !open && view === 'chat' && !overlay && ideaSets.length > 1;
   useEffect(() => {
