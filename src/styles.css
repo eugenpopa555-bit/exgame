@@ -2694,3 +2694,33 @@ html[data-perf="low"] .kc-chest, html[data-perf="low"] .kc-key { animation: none
 .translate-join label { font-size: 15px; font-weight: 600; }
 .translate-join input { width: min(100%, 260px); min-height: 60px; border-radius: 20px; text-align: center; font-size: 32px; letter-spacing: .14em; font-variant-numeric: tabular-nums; color: var(--foreground); background: color-mix(in oklab, var(--card) 86%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--neural-blue) 34%, transparent); }
 .translate-join input:focus-visible { outline: 2px solid var(--neural-blue); outline-offset: 3px; }
+
+/* EX AI Studio: the liquid-glass semicircle of specialist assistants in the EX AI account chat. */
+.exai-studio-launcher.exai-studio-launcher { padding: 0; border: 0; background: none; backdrop-filter: none; box-shadow: none; border-radius: 14px; overflow: visible; filter: drop-shadow(0 6px 12px color-mix(in oklab, var(--foreground) 28%, transparent)); }
+.exai-studio-launcher::before { display: none; }
+.exai-studio-launcher img { width: 46px; height: 46px; object-fit: contain; pointer-events: none; }
+.exai-studio { position: fixed; inset: 0; z-index: 90; overflow: clip; background: color-mix(in oklab, var(--foreground) 64%, transparent); backdrop-filter: blur(16px) saturate(140%); animation: exai-studio-in .22s ease both; }
+.exai-studio-stage { position: relative; height: 100%; max-width: 28rem; margin: 0 auto; overflow: clip; touch-action: none; user-select: none; }
+.exai-studio-arc { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; fill: none; }
+.exai-studio-arc-body { stroke: color-mix(in oklab, var(--card) 26%, transparent); stroke-width: 34; }
+.exai-studio-arc-edge { stroke: color-mix(in oklab, var(--card) 70%, transparent); stroke-width: 1.5; transform: translateX(17px); }
+.exai-studio-arc-light { stroke: color-mix(in oklab, var(--card) 88%, transparent); stroke-width: 2; transform: translateX(-15px); filter: drop-shadow(0 0 6px var(--card)); }
+.exai-studio-item { position: absolute; left: 0; top: 0; width: 76px; height: 76px; padding: 0; border: 0; background: none; will-change: transform, opacity; filter: drop-shadow(0 8px 14px color-mix(in oklab, var(--foreground) 45%, transparent)); }
+.exai-studio-item[data-center="true"] { filter: drop-shadow(0 0 16px color-mix(in oklab, var(--card) 80%, transparent)) drop-shadow(0 8px 14px color-mix(in oklab, var(--foreground) 45%, transparent)); }
+.exai-studio-item img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.exai-studio-item:focus-visible { outline: 2px solid var(--card); outline-offset: 4px; border-radius: 20px; }
+.exai-studio-label { position: absolute; top: 50%; right: clamp(196px, 54%, 256px); width: min(46%, 200px); transform: translateY(-50%); display: grid; gap: 6px; justify-items: end; text-align: right; color: var(--card); animation: exai-studio-label .26s ease both; }
+.exai-studio-label strong { font-family: var(--font-display); font-size: 1rem; line-height: 1.15; text-shadow: 0 1px 10px color-mix(in oklab, var(--foreground) 60%, transparent); }
+.exai-studio-label small { font-size: .78rem; line-height: 1.3; opacity: .9; }
+.exai-studio-label button { margin-top: 4px; padding: 8px 18px; border-radius: 9999px; border: 1px solid color-mix(in oklab, var(--card) 70%, transparent); background: color-mix(in oklab, var(--card) 24%, transparent); backdrop-filter: blur(12px); color: var(--card); font-weight: 600; font-size: .85rem; box-shadow: inset 0 1px 0 color-mix(in oklab, var(--card) 60%, transparent); }
+.exai-studio-close.exai-studio-close { position: absolute; left: 14px; top: calc(env(safe-area-inset-top) + 14px); color: var(--card); border-color: color-mix(in oklab, var(--card) 60%, transparent); background: color-mix(in oklab, var(--card) 20%, transparent); backdrop-filter: blur(12px); }
+.exai-studio-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 4px 8px; }
+.exai-studio-chip { display: inline-flex; align-items: center; gap: 6px; min-width: 0; padding: 4px 6px 4px 6px; border-radius: 9999px; border: 1px solid var(--border); background: var(--card); box-shadow: var(--exai-shadow); font-size: .78rem; font-weight: 600; }
+.exai-studio-chip img { width: 22px; height: 22px; border-radius: 6px; background: color-mix(in oklab, var(--foreground) 55%, transparent); }
+.exai-studio-chip-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.exai-studio-chip-x { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 9999px; background: var(--secondary); }
+.exai-studio-chip-x svg { width: 13px; height: 13px; }
+.exai-studio-sensi { padding: 7px 14px; border-radius: 9999px; background: var(--primary); color: var(--primary-foreground); font-size: .8rem; font-weight: 600; }
+@keyframes exai-studio-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes exai-studio-label { from { opacity: 0; transform: translate(12px, -50%); } to { opacity: 1; transform: translate(0, -50%); } }
+@media (prefers-reduced-motion: reduce) { .exai-studio, .exai-studio-label { animation: none; } }

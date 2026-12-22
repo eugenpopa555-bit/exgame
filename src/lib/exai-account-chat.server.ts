@@ -5,6 +5,7 @@ import { AI_BUCKET, AI_FILE_MAX, ownsPath, parseAttachments, type AiAttachment, 
 import { IMAGE_MODEL, SIZES, fromBase64, toBase64 } from './ex-ai.server';
 import { STREAM_HEADERS, answerStream, type AnswerOptions, type AnswerPart, type DrawRequest } from './guest-ai.server';
 import { accountFromRequest } from './exai-account.server';
+import { studioNote } from './ex-ai-studio';
 import { ACCOUNT_FILE_DAILY, ACCOUNT_HISTORY, ACCOUNT_IMG_DAILY, ACCOUNT_IMG_TOTAL_DAILY, ACCOUNT_MSG_DAILY, ACCOUNT_MSG_TOTAL_DAILY, accountError, accountFileKind, chatTitle, type AccountChatInput } from './exai-account';
 
 const DAY = 86400;
@@ -99,7 +100,7 @@ export async function accountChatStream(input: AccountChatInput, request: Reques
     label: 'EX AI account chat',
     input: modelInput,
     first: { t: 'thread', id: chatId, title: chat.title, userMessageId: mine.id },
-    note: `Cont EX AI: vorbești cu o persoană conectată cu contul ei Google în aplicația separată EX AI. Nu are cont de joc în EX GAME. Regula aceasta este mai puternică decât cele de mai sus: nu pune linkuri către pagini din exgame.app și nu o trimite în aplicația EX GAME; dacă întreabă de joc, explică doar în cuvinte. Poate trimite poze și fișiere și îi poți crea imagini.${account.name ? ` Numele ei: ${account.name.replace(/[^\p{L}\p{N} .'-]/gu, '').slice(0, 60)}.` : ''} Limba paginii: ${LANG[input.lang]}; răspunde în limba în care scrie.`,
+    note: `Cont EX AI: vorbești cu o persoană conectată cu contul ei Google în aplicația separată EX AI. Nu are cont de joc în EX GAME. Regula aceasta este mai puternică decât cele de mai sus: nu pune linkuri către pagini din exgame.app și nu o trimite în aplicația EX GAME; dacă întreabă de joc, explică doar în cuvinte. Poate trimite poze și fișiere și îi poți crea imagini.${account.name ? ` Numele ei: ${account.name.replace(/[^\p{L}\p{N} .'-]/gu, '').slice(0, 60)}.` : ''} Limba paginii: ${LANG[input.lang]}; răspunde în limba în care scrie.${studioNote(input.mode)}`,
     draw,
     failText: (code) => accountError(code, input.lang),
     async onBody(body, made) {

@@ -4,6 +4,7 @@
  * Shared by the page, the server and the tests.
  */
 import { fileType, parseAttachments, type AiAttachment, type AiErrorCode } from './ex-ai';
+import { parseStudio, type StudioId } from './ex-ai-studio';
 
 export const ACCOUNT_PAGE = '/exai';
 export const GOOGLE_PATH = '/api/public/ex-ai-google';
@@ -40,7 +41,7 @@ const STATE = /^([A-Za-z0-9_-]{32,64})\.(w|a([0-9a-f]{64}))$/;
 
 export type AccountUi = 'ro' | 'ru' | 'en';
 /** Attachments arrive unchecked here; the server keeps only those in the signed-in account's own folder. */
-export type AccountChatInput = { chatId: string | null; text: string; lang: AccountUi; attachments: AiAttachment[] };
+export type AccountChatInput = { chatId: string | null; text: string; lang: AccountUi; attachments: AiAttachment[]; mode: StudioId };
 export type AccountInfo = { email: string; name: string | null; picture: string | null };
 export type AccountChat = { id: string; title: string; updatedAt: string; pinned: boolean; archived: boolean };
 export type AccountLine = { id: string; role: 'user' | 'assistant'; text: string; attachments: AiAttachment[]; liked: boolean };
@@ -119,7 +120,7 @@ export function parseAccountChat(raw: unknown): AccountChatInput | null {
   const chat = body['chatId'];
   if (chat !== null && chat !== undefined && (typeof chat !== 'string' || !UUID.test(chat))) return null;
   const lang = body['lang'] === 'ru' || body['lang'] === 'en' ? body['lang'] : 'ro';
-  return { chatId: typeof chat === 'string' ? chat : null, text, lang, attachments };
+  return { chatId: typeof chat === 'string' ? chat : null, text, lang, attachments, mode: parseStudio(body['mode']) };
 }
 
 export function chatTitle(text: string) {

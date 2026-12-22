@@ -19,6 +19,9 @@ import face from '@/assets/ex-ai-logo.webp.asset.json';
 import { AI_MARKDOWN, AiFilms, AiShortcuts, AiVideos, IdeaMark } from './AiAnswerParts';
 import { AiCopyButton } from './AiCopyButton';
 import { AccountThreadMenu } from './AccountThreadMenu';
+import { STUDIO, STUDIO_KEY, STUDIO_SENSI_PATH, parseStudio, studioPick, type StudioId } from '@/lib/ex-ai-studio';
+import launcherArt from '@/assets/exai-studio/launcher.webp.asset.json';
+import { STUDIO_ART, StudioMenu } from './StudioMenu';
 import { GuestVoice, type Words } from './GuestAi';
 import { GuestTranslate } from './GuestTranslate';
 
@@ -51,7 +54,7 @@ function AccountViewer({ path, T, onClose }: { path: string; T: Words; onClose: 
 }
 
 /** The round glass button that floats over the chat; it can be dragged anywhere and remembers its place on this phone. */
-function Launcher({ storeKey, top, label, hint, onOpen, children }: { storeKey: string; top: number; label: string; hint: string; onOpen: () => void; children: ReactNode }) {
+function Launcher({ storeKey, top, label, hint, onOpen, bare, children }: { storeKey: string; top: number; label: string; hint: string; onOpen: () => void; bare?: boolean; children: ReactNode }) {
   const SIZE = 46;
   const clamp = (x: number, y: number) => ({ x: Math.min(Math.max(8, x), Math.max(8, window.innerWidth - SIZE - 8)), y: Math.min(Math.max(8, y), Math.max(8, window.innerHeight - SIZE - 8)) });
   const [position, setPosition] = useState<{ x: number; y: number } | null>(null);
@@ -92,7 +95,7 @@ function Launcher({ storeKey, top, label, hint, onOpen, children }: { storeKey: 
     try { event.currentTarget.releasePointerCapture(event.pointerId); } catch { /* Already released. */ }
   };
   if (!position) return null;
-  return <button type="button" className="exai-round exai-voice-launcher" aria-label={label} title={hint} data-dragging={dragging} style={{ left: position.x, top: position.y }}
+  return <button type="button" className={bare ? 'exai-round exai-voice-launcher exai-studio-launcher' : 'exai-round exai-voice-launcher'} aria-label={label} title={hint} data-dragging={dragging} style={{ left: position.x, top: position.y }}
     onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null; setDragging(false); }}
     onClick={(event) => { if (suppress.current) { suppress.current = false; event.preventDefault(); return; } onOpen(); }}>{children}</button>;
 }
@@ -125,7 +128,12 @@ export function AccountChat({ account, ui, onLeft }: { account: AccountInfo; ui:
   const [menu, setMenu] = useState(false);
   const [side, setSide] = useState(false);
   const [view, setView] = useState<'chat' | 'images'>('chat');
-  const [overlay, setOverlay] = useState<'voice' | 'translate' | null>(null);
+  const [overlay, setOverlay] = useState<'voice' | 'translate' | 'studio' | null>(null);
+  // The assistant chosen from the glass semicircle; only the choice is remembered on this phone.
+  const [mode, setMode] = useState<StudioId>('general');
+  useEffect(() => { try { setMode(parseStudio(localStorage.getItem(STUDIO_KEY))); } catch { /* The universal assistant is used. */ } }, []);
+  const chooseMode = (id: StudioId) => { setMode(id); setOverlay(null); try { localStorage.setItem(STUDIO_KEY, id); } catch { /* The choice still holds until the page closes. */ } };
+  const closeStudio = useCallback(() => setOverlay(null), []);
   const [viewer, setViewer] = useState<string | null>(null);
   const [find, setFind] = useState<string | null>(null);
   const [rowMenu, setRowMenu] = useState<string | null>(null);
@@ -217,7 +225,7 @@ export function AccountChat({ account, ui, onLeft }: { account: AccountInfo; ui:
     };
     const failed = (code: AiErrorCode) => patch((m) => ({ ...m, text: m.text || T(...ACCOUNT_ERRORS[code]) }));
     try {
-      const response = await fetch('/api/ex-ai-account-chat', { method: 'POST', signal: control.signal, credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chatId: current.current, text: body, attachments, lang: ui }) });
+      const response = await fetch('/api/ex-ai-account-chat', { method: 'POST', signal: control.signal, credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chatId: current.current, text: body, attachments, lang: ui, mode }) });
       if (response.status === 401) { onLeft(); failed('failed'); return; }
       if (!response.ok || !response.body) { failed('failed'); return; }
       const reader = response.body.getReader();
@@ -245,7 +253,7 @@ export function AccountChat({ account, ui, onLeft }: { account: AccountInfo; ui:
       if (abort.current === control) { abort.current = null; setStatus('ready'); setDrawing(false); setSearching(false); }
       refresh();
     }
-  }, [text, drafts, uploading, ui]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [text, drafts, uploading, ui, mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const voiceClosed = (turns: GuestTurn[]) => {
     setOverlay(null);
@@ -295,7 +303,8 @@ export function AccountChat({ account, ui, onLeft }: { account: AccountInfo; ui:
   const titles = chats.data?.chats;
   const ideaSets = useMemo(() => aiIdeaSets(aiAccountIdeaCards(ui, phone), aiInterests((titles ?? []).map((chat) => chat.title))), [ui, phone, titles]);
   const ideas = ideaSets.length ? ideaSets[ideaTurn % ideaSets.length]! : [];
-  const rotate = empty && !open && view === 'chat' && !overlay && ideaSets.length > 1;
+  const special = mode !== 'general';
+  const rotate = empty && !special && !open && view === 'chat' && !overlay && ideaSets.length > 1;
   useEffect(() => {
     if (!rotate) return;
     const timer = window.setInterval(() => { if (document.visibilityState === 'visible') setIdeaTurn((turn) => turn + 1); }, 2000);
@@ -322,9 +331,10 @@ export function AccountChat({ account, ui, onLeft }: { account: AccountInfo; ui:
         : <p className="exai-note">{gallery.isLoading ? T('Se încarcă…', 'Загрузка…', 'Loading…') : gallery.isError ? T('Imaginile nu au putut fi încărcate.', 'Не удалось загрузить изображения.', 'The pictures could not be loaded.') : T('Aici apar imaginile create în chat.', 'Здесь появятся картинки, созданные в чате.', 'Pictures made in the chat appear here.')}</p>}
     </div> : empty ? <div className="exai-empty">
       <img src={face.url} alt="EX AI" width={720} height={252} className="exai-face" />
-      <h1>{first ? T(`Salut, ${first}! 👋`, `Привет, ${first}! 👋`, `Hi, ${first}! 👋`) : T('Salut! 👋', 'Привет! 👋', 'Hi! 👋')}</h1>
-      <p>{T('Cu ce te pot ajuta?', 'Чем могу помочь?', 'How can I help?')}</p>
-      {!open && <ul className="exai-ideas" key={ideaTurn % Math.max(1, ideaSets.length)} aria-live="polite">{ideas.map(({ icon, title, hint, prompt, topic }, index) => <li key={title} style={{ animationDelay: `${index * 90}ms` }}><button type="button" data-platform={aiIdeaBrand({ topic, prompt }) ?? 'chat'} onClick={() => { if (prompt) setText(prompt); else setMenu(true); field.current?.focus(); }}><IdeaMark brand={aiIdeaBrand({ topic, prompt })} icon={icon} /><span><strong>{title}</strong><small>{hint}</small></span></button></li>)}</ul>}
+      {special ? <><h1>{STUDIO[mode].name}</h1><p>{studioPick(STUDIO[mode].hint, ui)}</p></> : <><h1>{first ? T(`Salut, ${first}! 👋`, `Привет, ${first}! 👋`, `Hi, ${first}! 👋`) : T('Salut! 👋', 'Привет! 👋', 'Hi! 👋')}</h1>
+      <p>{T('Cu ce te pot ajuta?', 'Чем могу помочь?', 'How can I help?')}</p></>}
+      {!open && special && <ul className="exai-ideas" key={mode}>{STUDIO[mode].ideas.map((idea, index) => { const prompt = studioPick(idea.prompt, ui); return <li key={idea.icon} style={{ animationDelay: `${index * 90}ms` }}><button type="button" data-platform="chat" onClick={() => { if (prompt) setText(prompt); else setMenu(true); field.current?.focus(); }}><IdeaMark brand={null} icon={idea.icon} /><span><strong>{studioPick(idea.title, ui)}</strong></span></button></li>; })}</ul>}
+      {!open && !special && <ul className="exai-ideas" key={ideaTurn % Math.max(1, ideaSets.length)} aria-live="polite">{ideas.map(({ icon, title, hint, prompt, topic }, index) => <li key={title} style={{ animationDelay: `${index * 90}ms` }}><button type="button" data-platform={aiIdeaBrand({ topic, prompt }) ?? 'chat'} onClick={() => { if (prompt) setText(prompt); else setMenu(true); field.current?.focus(); }}><IdeaMark brand={aiIdeaBrand({ topic, prompt })} icon={icon} /><span><strong>{title}</strong><small>{hint}</small></span></button></li>)}</ul>}
     </div> : <Conversation className="exai-log">
       <ConversationContent className="exai-log-content">
         {loading && <p className="exai-note">{T('Se încarcă…', 'Загрузка…', 'Loading…')}</p>}
@@ -343,6 +353,10 @@ export function AccountChat({ account, ui, onLeft }: { account: AccountInfo; ui:
     </Conversation>}
 
     {view === 'chat' && <div className="exai-composer" data-open={open} data-typing={focused}>
+      {special && <div className="exai-studio-bar">
+        <span className="exai-studio-chip"><img src={STUDIO_ART[mode]} alt="" width={22} height={22} /><button type="button" className="exai-studio-chip-name" onClick={() => setOverlay('studio')}>{STUDIO[mode].name}</button><button type="button" className="exai-studio-chip-x" aria-label={T('Înapoi la EX AI obișnuit', 'Вернуться к обычному EX AI', 'Back to the regular EX AI')} onClick={() => chooseMode('general')}><X /></button></span>
+        {mode === 'gaming' && <a className="exai-studio-sensi" href={STUDIO_SENSI_PATH} target="_blank" rel="noopener">{T('Generează setări Free Fire', 'Создать настройки Free Fire', 'Generate Free Fire settings')}</a>}
+      </div>}
       {followUps.length > 0 && <div className="exai-next" role="group" aria-label={T('Idei pentru continuare', 'Идеи для продолжения', 'Ideas to continue')}>{followUps.map((idea) => <button key={idea} type="button" onClick={() => void send(idea)}>{idea}</button>)}</div>}
       {menu && <>
         <button type="button" className="exai-menu-shade" aria-label={T('Închide meniul', 'Закрыть меню', 'Close the menu')} onClick={() => setMenu(false)} />
@@ -373,6 +387,7 @@ export function AccountChat({ account, ui, onLeft }: { account: AccountInfo; ui:
     {launchers && <>
       <Launcher storeKey="exai-acc-voice-position" top={72} label={T('Vorbește cu EX AI', 'Говорить с EX AI', 'Talk with EX AI')} hint={T('Trage butonul unde vrei pe ecran', 'Перетащи кнопку в удобное место', 'Drag the button anywhere on the screen')} onOpen={() => setOverlay('voice')}><svg className="exai-voice-symbol" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M7 13v6M13 5v22M19 9v14M25 13v6" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" /></svg></Launcher>
       <Launcher storeKey="exai-acc-translate-position" top={130} label={T('Traducător', 'Переводчик', 'Translator')} hint={T('Trage butonul unde vrei pe ecran', 'Перетащи кнопку в удобное место', 'Drag the button anywhere on the screen')} onOpen={() => setOverlay('translate')}><svg className="exai-voice-symbol" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4 9h13M10.5 7v14" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" /><path d="M16 27l5-11 5 11M17.6 23.5h6.8" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg></Launcher>
+      <Launcher bare storeKey="exai-acc-studio-position" top={188} label={T('Asistenți EX AI', 'Помощники EX AI', 'EX AI assistants')} hint={T('Trage butonul unde vrei pe ecran', 'Перетащи кнопку в удобное место', 'Drag the button anywhere on the screen')} onOpen={() => { setMenu(false); setOverlay('studio'); }}><img src={launcherArt.url} alt="" width={46} height={46} draggable={false} /></Launcher>
     </>}
 
     {side && <aside className="exai-side" aria-label={T('Conversațiile EX AI', 'Чаты EX AI', 'EX AI conversations')}>
@@ -403,6 +418,7 @@ export function AccountChat({ account, ui, onLeft }: { account: AccountInfo; ui:
     </aside>}
     {rowMenu && <AccountThreadMenu key={rowMenu} chat={chats.data?.chats.find((chat) => chat.id === rowMenu) ?? null} T={T} locale={ui} onClose={() => setRowMenu(null)} onOpen={(id) => void pick(id)} onChanged={refresh} onDeleted={(id) => { if (id === chatId) fresh(); }} />}
     {viewer && <AccountViewer path={viewer} T={T} onClose={() => setViewer(null)} />}
+    {overlay === 'studio' && <StudioMenu active={mode} lang={ui} T={T} onPick={chooseMode} onClose={closeStudio} />}
     {overlay === 'voice' && <GuestVoice prepare={() => prepareVoice()} ui={ui} T={T} onClose={voiceClosed} />}
   </div>;
 }
