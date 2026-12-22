@@ -30,11 +30,15 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 /**
- * EX AI as its own app: one screen that shows the EX AI page of exgame.app.
+ * EX AI as its own app: one screen that shows the EX AI page of exgame.app, with its own
+ * Google accounts. Google refuses sign-in inside an app page, so the sign-in opens in the phone
+ * browser and returns here through exai://login with a single-use code.
  * The page address is the string "ex_ai_link" in res/values/strings.xml.
  */
 public class MainActivity extends Activity {
     private static final int MICROPHONE_REQUEST = 41;
+    private static final String SIGN_IN_PATH = "/api/public/ex-ai-google";
+    private static final String APP_AGENT = " EXAIApp/2";
 
     private WebView web;
     private LinearLayout offline;
@@ -72,6 +76,9 @@ public class MainActivity extends Activity {
         settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setTextZoom(100);
+        // The page recognises the app by this word and sends Google sign-in through the phone browser.
+        settings.setUserAgentString(settings.getUserAgentString() + APP_AGENT);
+        android.webkit.CookieManager.getInstance().setAcceptCookie(true);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setBackgroundColor(Color.WHITE);
 
@@ -130,15 +137,37 @@ public class MainActivity extends Activity {
             public void onHideCustomView() { closeFullscreen(); }
         });
 
+        if (finishSignIn(getIntent())) return;
         if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) web.loadUrl(home.toString());
     }
 
-    /** Only the EX AI page and its translator stay inside the app. */
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        finishSignIn(intent);
+    }
+
+    /** Takes the single-use code the phone browser returned and lets the site turn it into a sign-in. */
+    private boolean finishSignIn(Intent intent) {
+        Uri data = intent == null ? null : intent.getData();
+        if (data == null || !"exai".equals(data.getScheme()) || !"login".equals(data.getHost())) return false;
+        String code = data.getQueryParameter("code");
+        if (code == null || !code.matches("[0-9a-f]{64}")) return false;
+        intent.setData(null);
+        web.loadUrl(home.buildUpon().path(SIGN_IN_PATH).clearQuery().appendQueryParameter("code", code).build().toString());
+        return true;
+    }
+
+    /** Only the EX AI page, its translator and the last step of sign-in stay inside the app. */
     private boolean insideExAi(Uri target) {
         if (target == null || !"https".equals(target.getScheme())) return false;
         if (!TextUtils.equals(target.getHost(), home.getHost())) return false;
         String path = target.getPath();
-        return path != null && (path.startsWith("/ex-ai/") || path.startsWith("/traducator/"));
+        if (path == null) return false;
+        // Starting a Google sign-in must leave the app; only its return, which carries a code, stays.
+        if (path.equals(SIGN_IN_PATH)) return target.getQueryParameter("code") != null;
+        return path.equals("/exai") || path.equals("/exai/") || path.startsWith("/ex-ai/") || path.startsWith("/traducator/");
     }
 
     private void openOutside(Uri target) {

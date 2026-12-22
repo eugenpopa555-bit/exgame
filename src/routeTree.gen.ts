@@ -22,6 +22,7 @@ import { Route as ClanuriRouteImport } from './routes/clanuri'
 import { Route as CodRouteImport } from './routes/cod'
 import { Route as ConfidentialitateRouteImport } from './routes/confidentialitate'
 import { Route as DescarcaRouteImport } from './routes/descarca'
+import { Route as ExaiRouteImport } from './routes/exai'
 import { Route as KwCautaRouteImport } from './routes/kw-cauta'
 import { Route as KwCerereRouteImport } from './routes/kw-cerere'
 import { Route as KwCereriRouteImport } from './routes/kw-cereri'
@@ -44,6 +45,7 @@ import { Route as AiIndexRouteImport } from './routes/ai.index'
 import { Route as AiThreadIdRouteImport } from './routes/ai.$threadId'
 import { Route as ApiAiChatRouteImport } from './routes/api/ai-chat'
 import { Route as ApiAiGuestChatRouteImport } from './routes/api/ai-guest-chat'
+import { Route as ApiExAiAccountChatRouteImport } from './routes/api/ex-ai-account-chat'
 import { Route as ClanIdRouteImport } from './routes/clan.$id'
 import { Route as ExAiKeyRouteImport } from './routes/ex-ai.$key'
 import { Route as GamingIndexRouteImport } from './routes/gaming.index'
@@ -68,6 +70,7 @@ import { Route as PlayerUidRouteImport } from './routes/player.$uid'
 import { Route as StiriIndexRouteImport } from './routes/stiri.index'
 import { Route as TraducatorKeyRouteImport } from './routes/traducator.$key'
 import { Route as ApiPublicAndroidVersionRouteImport } from './routes/api/public/android-version'
+import { Route as ApiPublicExAiGoogleRouteImport } from './routes/api/public/ex-ai-google'
 import { Route as ApiPublicTelegramGreetingsRouteImport } from './routes/api/public/telegram-greetings'
 import { Route as GamingRaceRoomIdRouteImport } from './routes/gaming.race-room.$id'
 import { Route as StiriComentariiIdRouteImport } from './routes/stiri.comentarii.$id'
@@ -147,6 +150,11 @@ const ConfidentialitateRoute = ConfidentialitateRouteImport.update({
 const DescarcaRoute = DescarcaRouteImport.update({
   id: '/descarca',
   path: '/descarca',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExaiRoute = ExaiRouteImport.update({
+  id: '/exai',
+  path: '/exai',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KwCautaRoute = KwCautaRouteImport.update({
@@ -258,6 +266,11 @@ const ApiAiChatRoute = ApiAiChatRouteImport.update({
 const ApiAiGuestChatRoute = ApiAiGuestChatRouteImport.update({
   id: '/api/ai-guest-chat',
   path: '/api/ai-guest-chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiExAiAccountChatRoute = ApiExAiAccountChatRouteImport.update({
+  id: '/api/ex-ai-account-chat',
+  path: '/api/ex-ai-account-chat',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ClanIdRoute = ClanIdRouteImport.update({
@@ -380,6 +393,11 @@ const ApiPublicAndroidVersionRoute = ApiPublicAndroidVersionRouteImport.update({
   path: '/api/public/android-version',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicExAiGoogleRoute = ApiPublicExAiGoogleRouteImport.update({
+  id: '/api/public/ex-ai-google',
+  path: '/api/public/ex-ai-google',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicTelegramGreetingsRoute =
   ApiPublicTelegramGreetingsRouteImport.update({
     id: '/api/public/telegram-greetings',
@@ -476,6 +494,7 @@ export interface FileRoutesByFullPath {
   '/cod': typeof CodRoute
   '/confidentialitate': typeof ConfidentialitateRoute
   '/descarca': typeof DescarcaRoute
+  '/exai': typeof ExaiRoute
   '/kw-cauta': typeof KwCautaRoute
   '/kw-cerere': typeof KwCerereRoute
   '/kw-cereri': typeof KwCereriRoute
@@ -497,6 +516,7 @@ export interface FileRoutesByFullPath {
   '/ai/$threadId': typeof AiThreadIdRoute
   '/api/ai-chat': typeof ApiAiChatRoute
   '/api/ai-guest-chat': typeof ApiAiGuestChatRoute
+  '/api/ex-ai-account-chat': typeof ApiExAiAccountChatRoute
   '/clan/$id': typeof ClanIdRoute
   '/ex-ai/$key': typeof ExAiKeyRoute
   '/gaming/combat-3d': typeof GamingCombat3dRoute
@@ -522,6 +542,7 @@ export interface FileRoutesByFullPath {
   '/gaming/': typeof GamingIndexRoute
   '/stiri/': typeof StiriIndexRoute
   '/api/public/android-version': typeof ApiPublicAndroidVersionRoute
+  '/api/public/ex-ai-google': typeof ApiPublicExAiGoogleRoute
   '/api/public/telegram-greetings': typeof ApiPublicTelegramGreetingsRoute
   '/gaming/race-room/$id': typeof GamingRaceRoomIdRoute
   '/stiri/comentarii/$id': typeof StiriComentariiIdRoute
@@ -551,6 +572,7 @@ export interface FileRoutesByTo {
   '/cod': typeof CodRoute
   '/confidentialitate': typeof ConfidentialitateRoute
   '/descarca': typeof DescarcaRoute
+  '/exai': typeof ExaiRoute
   '/kw-cauta': typeof KwCautaRoute
   '/kw-cerere': typeof KwCerereRoute
   '/kw-cereri': typeof KwCereriRoute
@@ -571,6 +593,7 @@ export interface FileRoutesByTo {
   '/ai/$threadId': typeof AiThreadIdRoute
   '/api/ai-chat': typeof ApiAiChatRoute
   '/api/ai-guest-chat': typeof ApiAiGuestChatRoute
+  '/api/ex-ai-account-chat': typeof ApiExAiAccountChatRoute
   '/clan/$id': typeof ClanIdRoute
   '/ex-ai/$key': typeof ExAiKeyRoute
   '/gaming/combat-3d': typeof GamingCombat3dRoute
@@ -596,6 +619,7 @@ export interface FileRoutesByTo {
   '/gaming': typeof GamingIndexRoute
   '/stiri': typeof StiriIndexRoute
   '/api/public/android-version': typeof ApiPublicAndroidVersionRoute
+  '/api/public/ex-ai-google': typeof ApiPublicExAiGoogleRoute
   '/api/public/telegram-greetings': typeof ApiPublicTelegramGreetingsRoute
   '/gaming/race-room/$id': typeof GamingRaceRoomIdRoute
   '/stiri/comentarii/$id': typeof StiriComentariiIdRoute
@@ -627,6 +651,7 @@ export interface FileRoutesById {
   '/cod': typeof CodRoute
   '/confidentialitate': typeof ConfidentialitateRoute
   '/descarca': typeof DescarcaRoute
+  '/exai': typeof ExaiRoute
   '/kw-cauta': typeof KwCautaRoute
   '/kw-cerere': typeof KwCerereRoute
   '/kw-cereri': typeof KwCereriRoute
@@ -648,6 +673,7 @@ export interface FileRoutesById {
   '/ai/$threadId': typeof AiThreadIdRoute
   '/api/ai-chat': typeof ApiAiChatRoute
   '/api/ai-guest-chat': typeof ApiAiGuestChatRoute
+  '/api/ex-ai-account-chat': typeof ApiExAiAccountChatRoute
   '/clan/$id': typeof ClanIdRoute
   '/ex-ai/$key': typeof ExAiKeyRoute
   '/gaming/combat-3d': typeof GamingCombat3dRoute
@@ -673,6 +699,7 @@ export interface FileRoutesById {
   '/gaming/': typeof GamingIndexRoute
   '/stiri/': typeof StiriIndexRoute
   '/api/public/android-version': typeof ApiPublicAndroidVersionRoute
+  '/api/public/ex-ai-google': typeof ApiPublicExAiGoogleRoute
   '/api/public/telegram-greetings': typeof ApiPublicTelegramGreetingsRoute
   '/gaming/race-room/$id': typeof GamingRaceRoomIdRoute
   '/stiri/comentarii/$id': typeof StiriComentariiIdRoute
@@ -705,6 +732,7 @@ export interface FileRouteTypes {
     | '/cod'
     | '/confidentialitate'
     | '/descarca'
+    | '/exai'
     | '/kw-cauta'
     | '/kw-cerere'
     | '/kw-cereri'
@@ -726,6 +754,7 @@ export interface FileRouteTypes {
     | '/ai/$threadId'
     | '/api/ai-chat'
     | '/api/ai-guest-chat'
+    | '/api/ex-ai-account-chat'
     | '/clan/$id'
     | '/ex-ai/$key'
     | '/gaming/combat-3d'
@@ -751,6 +780,7 @@ export interface FileRouteTypes {
     | '/gaming/'
     | '/stiri/'
     | '/api/public/android-version'
+    | '/api/public/ex-ai-google'
     | '/api/public/telegram-greetings'
     | '/gaming/race-room/$id'
     | '/stiri/comentarii/$id'
@@ -780,6 +810,7 @@ export interface FileRouteTypes {
     | '/cod'
     | '/confidentialitate'
     | '/descarca'
+    | '/exai'
     | '/kw-cauta'
     | '/kw-cerere'
     | '/kw-cereri'
@@ -800,6 +831,7 @@ export interface FileRouteTypes {
     | '/ai/$threadId'
     | '/api/ai-chat'
     | '/api/ai-guest-chat'
+    | '/api/ex-ai-account-chat'
     | '/clan/$id'
     | '/ex-ai/$key'
     | '/gaming/combat-3d'
@@ -825,6 +857,7 @@ export interface FileRouteTypes {
     | '/gaming'
     | '/stiri'
     | '/api/public/android-version'
+    | '/api/public/ex-ai-google'
     | '/api/public/telegram-greetings'
     | '/gaming/race-room/$id'
     | '/stiri/comentarii/$id'
@@ -855,6 +888,7 @@ export interface FileRouteTypes {
     | '/cod'
     | '/confidentialitate'
     | '/descarca'
+    | '/exai'
     | '/kw-cauta'
     | '/kw-cerere'
     | '/kw-cereri'
@@ -876,6 +910,7 @@ export interface FileRouteTypes {
     | '/ai/$threadId'
     | '/api/ai-chat'
     | '/api/ai-guest-chat'
+    | '/api/ex-ai-account-chat'
     | '/clan/$id'
     | '/ex-ai/$key'
     | '/gaming/combat-3d'
@@ -901,6 +936,7 @@ export interface FileRouteTypes {
     | '/gaming/'
     | '/stiri/'
     | '/api/public/android-version'
+    | '/api/public/ex-ai-google'
     | '/api/public/telegram-greetings'
     | '/gaming/race-room/$id'
     | '/stiri/comentarii/$id'
@@ -932,6 +968,7 @@ export interface RootRouteChildren {
   CodRoute: typeof CodRoute
   ConfidentialitateRoute: typeof ConfidentialitateRoute
   DescarcaRoute: typeof DescarcaRoute
+  ExaiRoute: typeof ExaiRoute
   KwCautaRoute: typeof KwCautaRoute
   KwCerereRoute: typeof KwCerereRoute
   KwCereriRoute: typeof KwCereriRoute
@@ -952,6 +989,7 @@ export interface RootRouteChildren {
   Char1057Char1082Char1072Char1095Char1072Char1090Char1100Route: typeof Char1057Char1082Char1072Char1095Char1072Char1090Char1100Route
   ApiAiChatRoute: typeof ApiAiChatRoute
   ApiAiGuestChatRoute: typeof ApiAiGuestChatRoute
+  ApiExAiAccountChatRoute: typeof ApiExAiAccountChatRoute
   ClanIdRoute: typeof ClanIdRoute
   ExAiKeyRoute: typeof ExAiKeyRoute
   GamingCombat3dRoute: typeof GamingCombat3dRoute
@@ -975,6 +1013,7 @@ export interface RootRouteChildren {
   TraducatorKeyRoute: typeof TraducatorKeyRoute
   GamingIndexRoute: typeof GamingIndexRoute
   ApiPublicAndroidVersionRoute: typeof ApiPublicAndroidVersionRoute
+  ApiPublicExAiGoogleRoute: typeof ApiPublicExAiGoogleRoute
   ApiPublicTelegramGreetingsRoute: typeof ApiPublicTelegramGreetingsRoute
   GamingRaceRoomIdRoute: typeof GamingRaceRoomIdRoute
   ApiPublicCallsDeclineRoute: typeof ApiPublicCallsDeclineRoute
@@ -1080,6 +1119,13 @@ declare module '@tanstack/react-router' {
       path: '/descarca'
       fullPath: '/descarca'
       preLoaderRoute: typeof DescarcaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/exai': {
+      id: '/exai'
+      path: '/exai'
+      fullPath: '/exai'
+      preLoaderRoute: typeof ExaiRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/kw-cauta': {
@@ -1234,6 +1280,13 @@ declare module '@tanstack/react-router' {
       path: '/api/ai-guest-chat'
       fullPath: '/api/ai-guest-chat'
       preLoaderRoute: typeof ApiAiGuestChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/ex-ai-account-chat': {
+      id: '/api/ex-ai-account-chat'
+      path: '/api/ex-ai-account-chat'
+      fullPath: '/api/ex-ai-account-chat'
+      preLoaderRoute: typeof ApiExAiAccountChatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/clan/$id': {
@@ -1404,6 +1457,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicAndroidVersionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/ex-ai-google': {
+      id: '/api/public/ex-ai-google'
+      path: '/api/public/ex-ai-google'
+      fullPath: '/api/public/ex-ai-google'
+      preLoaderRoute: typeof ApiPublicExAiGoogleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/telegram-greetings': {
       id: '/api/public/telegram-greetings'
       path: '/api/public/telegram-greetings'
@@ -1554,6 +1614,7 @@ const rootRouteChildren: RootRouteChildren = {
   CodRoute: CodRoute,
   ConfidentialitateRoute: ConfidentialitateRoute,
   DescarcaRoute: DescarcaRoute,
+  ExaiRoute: ExaiRoute,
   KwCautaRoute: KwCautaRoute,
   KwCerereRoute: KwCerereRoute,
   KwCereriRoute: KwCereriRoute,
@@ -1575,6 +1636,7 @@ const rootRouteChildren: RootRouteChildren = {
     Char1057Char1082Char1072Char1095Char1072Char1090Char1100Route,
   ApiAiChatRoute: ApiAiChatRoute,
   ApiAiGuestChatRoute: ApiAiGuestChatRoute,
+  ApiExAiAccountChatRoute: ApiExAiAccountChatRoute,
   ClanIdRoute: ClanIdRoute,
   ExAiKeyRoute: ExAiKeyRoute,
   GamingCombat3dRoute: GamingCombat3dRoute,
@@ -1598,6 +1660,7 @@ const rootRouteChildren: RootRouteChildren = {
   TraducatorKeyRoute: TraducatorKeyRoute,
   GamingIndexRoute: GamingIndexRoute,
   ApiPublicAndroidVersionRoute: ApiPublicAndroidVersionRoute,
+  ApiPublicExAiGoogleRoute: ApiPublicExAiGoogleRoute,
   ApiPublicTelegramGreetingsRoute: ApiPublicTelegramGreetingsRoute,
   GamingRaceRoomIdRoute: GamingRaceRoomIdRoute,
   ApiPublicCallsDeclineRoute: ApiPublicCallsDeclineRoute,

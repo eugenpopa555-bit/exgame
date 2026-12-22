@@ -1,4 +1,5 @@
 # android-ex-ai
-- Dependency-free single-WebView Android project for the no-sign-in EX AI link only (no Capacitor, no Node step); why: it must open in Android Studio as is.
-- Navigation stays on the EX AI page and its translator, other addresses open in the phone browser, and the page is granted only the microphone; why: this app must never reach the signed-in app.
-- The link lives in `res/values/strings.xml` (`ex_ai_link`); a new Admin link needs a new build.
+- Dependency-free single-WebView Android project for the EX AI page with its own Google accounts (`/exai`; no Capacitor, no Node step); why: it must open in Android Studio as is.
+- Navigation stays on `/exai`, the account-free EX AI page and the translator; other addresses open in the phone browser, and the page is granted only the microphone; why: this app must never reach the game.
+- Google sign-in starts in the phone browser (Google refuses app pages) and returns through `exai://login?code=…`; the app only forwards that single-use code to the site, which sets the session; the app adds `EXAIApp` to its browser name so the site knows to use this path. Why: no Google key or session logic lives in the APK.
+- The page address lives in `res/values/strings.xml` (`ex_ai_link`).

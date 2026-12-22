@@ -1710,6 +1710,163 @@ export type Database = {
         }
         Relationships: []
       }
+      exai_accounts: {
+        Row: {
+          blocked: boolean
+          created_at: string
+          email: string
+          google_sub: string
+          id: string
+          last_seen_at: string
+          name: string | null
+          picture: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          blocked?: boolean
+          created_at?: string
+          email: string
+          google_sub: string
+          id?: string
+          last_seen_at?: string
+          name?: string | null
+          picture?: string | null
+        }
+        Update: {
+          blocked?: boolean
+          created_at?: string
+          email?: string
+          google_sub?: string
+          id?: string
+          last_seen_at?: string
+          name?: string | null
+          picture?: string | null
+        }
+        Relationships: []
+      }
+      exai_chats: {
+        Row: {
+          account_id: string
+          created_at: string
+          id: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          created_at?: string
+          id?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string
+          created_at?: string
+          id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exai_chats_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "exai_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      exai_login_codes: {
+        Row: {
+          account_id: string
+          code_hash: string
+          expires_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          code_hash: string
+          expires_at: string
+        }
+        Update: {
+          account_id?: string
+          code_hash?: string
+          expires_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exai_login_codes_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "exai_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      exai_messages: {
+        Row: {
+          body: string
+          chat_id: string
+          created_at: string
+          id: string
+          role: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          chat_id: string
+          created_at?: string
+          id?: string
+          role: string
+        }
+        Update: {
+          body?: string
+          chat_id?: string
+          created_at?: string
+          id?: string
+          role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exai_messages_chat_id_fkey"
+            columns: ["chat_id"]
+            isOneToOne: false
+            referencedRelation: "exai_chats"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      exai_sessions: {
+        Row: {
+          account_id: string
+          created_at: string
+          expires_at: string
+          token_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          created_at?: string
+          expires_at: string
+          token_hash: string
+        }
+        Update: {
+          account_id?: string
+          created_at?: string
+          expires_at?: string
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exai_sessions_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "exai_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ff_api_keys: {
         Row: {
           activated_at: string

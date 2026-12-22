@@ -18,9 +18,9 @@ import { createNeuralLevels, NeuralVoiceDock, type NeuralPhase } from './NeuralV
 const CHAT_KEY = 'ex-guest-ai-chat';
 const KEEP = 60;
 type Line = GuestTurn & { id: string };
-type Words = (ro: string, ru: string, en: string) => string;
+export type Words = (ro: string, ru: string, en: string) => string;
 
-const ERRORS: Record<AiErrorCode, [string, string, string]> = {
+export const GUEST_ERRORS: Record<AiErrorCode, [string, string, string]> = {
   limit: ['Limita de mesaje de azi a fost atinsă. Revino mâine.', 'Лимит сообщений на сегодня исчерпан. Возвращайся завтра.', "Today's message limit has been reached. Come back tomorrow."],
   image_limit: ['Imaginile nu sunt disponibile aici.', 'Изображения здесь недоступны.', 'Pictures are not available here.'],
   credits: ['EX AI este oprit temporar. Încearcă mai târziu.', 'EX AI временно остановлен. Попробуй позже.', 'EX AI is paused for now. Try again later.'],
@@ -33,8 +33,8 @@ const ERRORS: Record<AiErrorCode, [string, string, string]> = {
  * The spoken conversation with EX AI for a visitor without an account. It runs on a ticket from
  * the link, so nothing is remembered or saved on a server; what was said goes back to the page.
  */
-function GuestVoice({ linkKey, ui, T, onClose }: { linkKey: string; ui: GuestUi; T: Words; onClose: (turns: GuestTurn[]) => void }) {
-  const prepare = useServerFn(prepareGuestTranslate);
+export type VoiceTicket = { token: string } | { error: 'closed' | 'credits' | 'limit' | 'failed' };
+export function GuestVoice({ prepare, ui, T, onClose }: { prepare: () => Promise<VoiceTicket>; ui: GuestUi; T: Words; onClose: (turns: GuestTurn[]) => void }) {
   const levels = useRef(createNeuralLevels()).current;
   const [turns, setTurns] = useState<Line[]>([]);
   const said = useRef<Line[]>([]);
@@ -63,7 +63,7 @@ function GuestVoice({ linkKey, ui, T, onClose }: { linkKey: string; ui: GuestUi;
     const current = ++attempt.current;
     setProblem(null); setPreparing(true);
     try {
-      const reply = await prepare({ data: { key: linkKey } });
+      const reply = await prepare();
       if (current !== attempt.current) return;
       if ('error' in reply) {
         setProblem(reply.error === 'limit' ? T('Limita de convorbiri de azi a fost atinsă. Încearcă mâine.', 'Лимит разговоров на сегодня исчерпан. Попробуй завтра.', "Today's limit of voice calls has been reached. Try again tomorrow.")
@@ -128,6 +128,7 @@ function GuestVoice({ linkKey, ui, T, onClose }: { linkKey: string; ui: GuestUi;
  */
 export function GuestAi({ linkKey }: { linkKey: string }) {
   const check = useServerFn(guestTranslateOpen);
+  const prepareVoice = useServerFn(prepareGuestTranslate);
   const [ui, setUi] = useState<GuestUi>('ro');
   const [messages, setMessages] = useState<Line[]>([]);
   const [restored, setRestored] = useState(false);
@@ -178,7 +179,7 @@ export function GuestAi({ linkKey }: { linkKey: string }) {
     const patch = (change: (old: string) => string) => setMessages((old) => (old.some((m) => m.id === answer)
       ? old.map((m) => (m.id === answer ? { ...m, text: change(m.text) } : m))
       : [...old, { id: answer, role: 'assistant', text: change('') }]));
-    const failed = (code: AiErrorCode) => patch((old) => old || T(...ERRORS[code]));
+    const failed = (code: AiErrorCode) => patch((old) => old || T(...GUEST_ERRORS[code]));
     try {
       const response = await fetch('/api/ai-guest-chat', { method: 'POST', signal: control.signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: linkKey, text: body, history, lang: ui }) });
       if (response.status === 403) { void link.refetch(); failed('failed'); return; }
@@ -262,6 +263,6 @@ export function GuestAi({ linkKey }: { linkKey: string }) {
       </PromptInput>
     </div>
 
-    {speaking && <GuestVoice linkKey={linkKey} ui={ui} T={T} onClose={voiceClosed} />}
+    {speaking && <GuestVoice prepare={() => prepareVoice({ data: { key: linkKey } })} ui={ui} T={T} onClose={voiceClosed} />}
   </div>;
 }

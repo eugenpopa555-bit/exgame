@@ -2654,6 +2654,22 @@ html[data-perf="low"] .kc-chest, html[data-perf="low"] .kc-key { animation: none
 .maintenance-admin { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--maintenance-soft); padding: 8px 12px; }
 /* Translator on its own link: a full-screen dark stage for the shared voice screen. */
 .guest-translate { position: fixed; inset: 0; background: oklch(0.11 0.03 275); }
+.exai-signin { align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; }
+.exai-signin .exai-face { width: 220px; max-width: 72%; flex: none; }
+.exai-signin h1 { font-size: 30px; font-weight: 600; }
+.exai-signin > p { max-width: 320px; font-size: 17px; color: var(--muted-foreground); }
+.exai-signin > small { max-width: 300px; font-size: 13px; color: var(--muted-foreground); }
+.exai-signin .exai-signin-error { color: var(--destructive); }
+/* Google's light button: its own colours, never the app's. */
+.exai-google { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; margin: 14px 0 6px; padding: 0 12px; border-radius: 9999px; border: 1px solid #747775; background: #ffffff; color: #1f1f1f; font-family: "Google Sans", "Exo 2", system-ui, sans-serif; font-size: 14px; line-height: 20px; font-weight: 500; touch-action: manipulation; }
+.exai-google:active { background: #f2f2f2; }
+.exai-google:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.exai-acc-head { margin: 22px 0 4px; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted-foreground); }
+.exai-acc-mail { font-size: 15px; color: var(--muted-foreground); overflow-wrap: anywhere; }
+.exai-acc-nav { padding-right: 0; }
+.exai-acc-nav button { font-size: 18px; }
+.exai-acc-nav button[data-danger="true"] { color: var(--destructive); }
+.translate-back { position: absolute; left: 14px; bottom: 2px; min-height: 40px; padding: 0 14px; border-radius: 9999px; border: 1px solid oklch(1 0 0 / 0.18); color: oklch(1 0 0 / 0.86); font-size: 14px; }
 .guest-ai-closed { align-items: center; justify-content: center; gap: 12px; padding: 0 24px; }
 .guest-ai-start { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 22px; }
 .guest-ai-start > * { display: inline-flex; align-items: center; gap: 9px; min-height: 48px; padding: 0 20px; border-radius: 9999px; border: 1px solid var(--border); background: var(--card); color: var(--foreground); font-size: 16px; font-weight: 600; box-shadow: var(--exai-shadow); touch-action: manipulation; }

@@ -38,7 +38,14 @@ export function phoneUi(): Ui {
  * The translator on its own address, for people without an account. Each person opens it on
  * their own phone with their own headphones and hears the others in their language.
  */
-export function GuestTranslate({ linkKey, joinCode }: { linkKey: string | null; joinCode?: string }) {
+/** A signed-in EX AI account runs the same translator on its own tickets instead of the link key. */
+export type TranslateAccount = {
+  prepare: () => Promise<{ token: string } | { error: 'closed' | 'credits' | 'limit' | 'failed' }>;
+  createRoom: (pair: TranslatePair) => Promise<{ code: string; secret: string } | { error: 'closed' | 'limit' | 'failed' }>;
+  onClose: () => void;
+};
+export function GuestTranslate({ linkKey, joinCode, account }: { linkKey: string | null; joinCode?: string; account?: TranslateAccount }) {
+  const hosted = linkKey !== null || account !== undefined;
   const createRoom = useServerFn(createGuestTranslateRoom);
   const join = useServerFn(joinTranslateRoom);
   const [room, setRoom] = useState<TranslateRoom | null>(null);
@@ -57,7 +64,7 @@ export function GuestTranslate({ linkKey, joinCode }: { linkKey: string | null; 
   const attempt = useRef(0);
   const T = (ro: string, ru: string, en: string) => (ui === 'ru' ? ru : ui === 'en' ? en : ro);
 
-  const link = useQuery({ queryKey: ['guest-translate-open', linkKey], queryFn: () => (linkKey ? check({ data: { key: linkKey } }) : { open: true }), staleTime: 60_000, retry: 1 });
+  const link = useQuery({ queryKey: ['guest-translate-open', linkKey], queryFn: () => (linkKey && !account ? check({ data: { key: linkKey } }) : { open: true }), staleTime: 60_000, retry: 1 });
 
   const voice = useLiveVoice({
     onEvent(event) {
@@ -103,8 +110,8 @@ export function GuestTranslate({ linkKey, joinCode }: { linkKey: string | null; 
     setProblem(null); setSpeaking(true); setPreparing(true); setRunning(true); setFragments([]);
     try { localStorage.setItem(PAIR_KEY, JSON.stringify(pair)); } catch { /* The choice still works for this visit. */ }
     try {
-      const joined = linkKey ? null : await join({ data: { code: typed } });
-      const reply = joined ?? await prepare({ data: { key: linkKey ?? '' } });
+      const joined = hosted ? null : await join({ data: { code: typed } });
+      const reply = joined ?? await (account ? account.prepare() : prepare({ data: { key: linkKey ?? '' } }));
       if (current !== attempt.current) return;
       if ('error' in reply) {
         setRunning(false);
@@ -119,7 +126,7 @@ export function GuestTranslate({ linkKey, joinCode }: { linkKey: string | null; 
       // Someone who entered with a code speaks the language the host chose for them.
       const used: TranslatePair = joined && 'mine' in joined ? { mine: joined.mine, theirs: joined.theirs } : pair;
       if (used !== pair) setPair(used);
-      voice.start(`/api/live?ticket=${encodeURIComponent(reply.token)}&lang=${ui === 'ru' ? 'ru' : 'ro'}&mode=translate&mine=${used.mine}&theirs=${used.theirs}${oneWay || room || !linkKey ? '&dir=in' : ''}`);
+      voice.start(`/api/live?ticket=${encodeURIComponent(reply.token)}&lang=${ui === 'ru' ? 'ru' : 'ro'}&mode=translate&mine=${used.mine}&theirs=${used.theirs}${oneWay || room || !hosted ? '&dir=in' : ''}`);
     } catch {
       if (current !== attempt.current) return;
       setRunning(false);
@@ -148,7 +155,7 @@ export function GuestTranslate({ linkKey, joinCode }: { linkKey: string | null; 
           : voice.muted ? T('Microfonul este oprit', 'Микрофон выключен', 'Microphone is off')
             : `${T('Ascult', 'Слушаю', 'Listening')}: ${pairLabel}`;
 
-  const top = <header className="exai-voice-top"><strong>EX AI</strong><span>{T('TRADUCĂTOR', 'ПЕРЕВОДЧИК', 'TRANSLATOR')}</span></header>;
+  const top = <header className="exai-voice-top">{account && !running && <button type="button" className="translate-back" onClick={account.onClose}>{T('Înapoi', 'Назад', 'Back')}</button>}<strong>EX AI</strong><span>{T('TRADUCĂTOR', 'ПЕРЕВОДЧИК', 'TRANSLATOR')}</span></header>;
   const voiceSwitch = <button type="button" className="exai-voice-switch" aria-pressed={speaking} onClick={() => setSpeaking((value) => !value)}>
     {speaking ? <Volume2 /> : <VolumeX />}{T('Traducere cu voce', 'Перевод голосом', 'Spoken translation')}
   </button>;
@@ -158,7 +165,7 @@ export function GuestTranslate({ linkKey, joinCode }: { linkKey: string | null; 
     {link.isPending ? <div className="exai-voice">{top}<p className="guest-translate-note" role="status">{T('Se deschide…', 'Открываю…', 'Opening…')}</p></div>
       : link.isError ? <div className="exai-voice">{top}<p className="guest-translate-note" role="alert">{T('Nu am putut deschide pagina. Verifică internetul.', 'Не удалось открыть страницу. Проверь интернет.', 'The page could not open. Check your internet connection.')}</p><button type="button" className="exai-voice-retry" onClick={() => void link.refetch()}>{T('Încearcă iar', 'Ещё раз', 'Try again')}</button></div>
         : !link.data.open ? <div className="exai-voice">{top}<p className="guest-translate-note" role="alert">{T('Acest link nu mai este activ. Cere unul nou.', 'Эта ссылка больше не работает. Попроси новую.', 'This link is no longer active. Ask for a new one.')}</p></div>
-          : !running && !linkKey ? <div className="exai-voice">
+          : !running && !hosted ? <div className="exai-voice">
             {top}
             <form className="exai-translate-pick" onSubmit={(event) => { event.preventDefault(); void begin(); }}>
               <div className="translate-join">
@@ -187,7 +194,7 @@ export function GuestTranslate({ linkKey, joinCode }: { linkKey: string | null; 
               <p className="exai-translate-hint">{oneWay
                 ? T('Pune căștile. Auzi în limba ta ce spun ceilalți; când vorbești tu, el tace.', 'Надень наушники. Ты слышишь на своём языке, что говорят другие; когда говоришь ты, он молчит.', 'Put your headphones on. You hear what the others say in your language; it stays silent while you speak.')
                 : T('Vorbiți pe rând: el traduce ce spun ei în limba ta, iar ce spui tu în limba lor.', 'Говорите по очереди: он переводит их слова на твой язык, а твои — на их язык.', 'Take turns: it translates what they say into your language and what you say into theirs.')}</p>
-              <TranslateCodeHost ui={ui} room={room} onRoom={setRoom} create={() => createRoom({ data: { key: linkKey ?? '', pair } })} />
+              <TranslateCodeHost ui={ui} room={room} onRoom={setRoom} create={() => (account ? account.createRoom(pair) : createRoom({ data: { key: linkKey ?? '', pair } }))} />
               <Link to="/traducator/$key" params={{ key: 'cod' }} className="exai-translate-hint">{T('Am primit un cod', 'У меня есть код', 'I have a code')}</Link>
               {problem && <p role="alert" className="exai-voice-error">{problem}</p>}
               <button type="button" className="exai-voice-retry translate-start" disabled={preparing} onClick={() => void begin()}>{T('Începe', 'Начать', 'Start')}</button>

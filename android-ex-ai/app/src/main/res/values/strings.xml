@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">EX AI</string>
-    <!-- Linkul paginii EX AI. Dacă apeși „Link nou” în Admin, pune aici linkul nou și construiește din nou aplicația. -->
-    <string name="ex_ai_link" translatable="false">https://exgame.app/ex-ai/6b9f7bd8c779cbdae9869af0</string>
+    <!-- Pagina EX AI cu conectare Google. Nu trebuie schimbată când apeși „Link nou” în Admin. -->
+    <string name="ex_ai_link" translatable="false">https://exgame.app/exai</string>
     <string name="offline_title">Nu există conexiune</string>
     <string name="offline_text">Verifică internetul și încearcă din nou.</string>
     <string name="offline_button">Deschide din nou</string>

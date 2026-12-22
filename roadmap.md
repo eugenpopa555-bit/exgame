@@ -737,9 +737,7 @@
 - [x] Supplied robot screen before app/login, availability button and role-checked Admin switch; focused tests pass.
 
 # EX AI app with Google sign-in (Dec 22)
-Owner's answers: separate EX AI-only accounts for anyone with Gmail (saved conversations, no Free Fire), Google screen without the Lovable name, he creates his own Google keys with my steps.
-- [ ] Waits on the owner: his Google "Client ID" (Web application, origins exgame.app). Steps were sent in chat.
-- [ ] Accounts kept apart from players: Google identity checked on the server with his Client ID, own session, own service-only tables — a Google account must never get a player session (new sign-ups automatically get a player profile, and prize games only check that).
-- [ ] Saved conversations and a per-account daily limit for these accounts; credits pause respected.
-- [ ] Android project: sign-in opens in the phone browser (Google refuses sign-in inside an app page) and returns to the app with a single-use code; new ZIP.
-- Addresses given to the owner for his Google client (Dec 22) — build to match exactly: origins https://exgame.app and https://www.exgame.app; redirect URIs https://exgame.app/api/public/ex-ai-google and https://www.exgame.app/api/public/ex-ai-google.
+- [x] Separate EX AI accounts through Google on the owner's client (ID-token flow, no client secret), own session and service-only tables; page /exai with saved conversations, voice, translator, sign out, delete account; per-account and total daily caps. Browser-checked signed in with a test account (chat, reload, reopen, delete, translator, sign out).
+- [ ] Not possible before Publish: a real Google sign-in (Google only returns to exgame.app) and the Android return from the phone browser; owner to try both after publishing.
+- [ ] Possible follow-up if the owner asks: Admin view of EX AI accounts with block and editable limits.
+- Addresses registered with Google: origins https://exgame.app and https://www.exgame.app; redirect URIs https://exgame.app/api/public/ex-ai-google and https://www.exgame.app/api/public/ex-ai-google.
