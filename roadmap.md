@@ -742,3 +742,4 @@ Owner's answers: separate EX AI-only accounts for anyone with Gmail (saved conve
 - [ ] Accounts kept apart from players: Google identity checked on the server with his Client ID, own session, own service-only tables — a Google account must never get a player session (new sign-ups automatically get a player profile, and prize games only check that).
 - [ ] Saved conversations and a per-account daily limit for these accounts; credits pause respected.
 - [ ] Android project: sign-in opens in the phone browser (Google refuses sign-in inside an app page) and returns to the app with a single-use code; new ZIP.
+- Addresses given to the owner for his Google client (Dec 22) — build to match exactly: origins https://exgame.app and https://www.exgame.app; redirect URIs https://exgame.app/api/public/ex-ai-google and https://www.exgame.app/api/public/ex-ai-google.
