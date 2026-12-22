@@ -22,8 +22,10 @@ import { supportMail, type LangChoice } from '@/lib/exai-legal';
 import { AiBooks } from './AiBooks';
 import { AiDocs } from './AiDocs';
 import { AiSongs } from './AiSongs';
+import { AiMidis } from './AiMidi';
 import { MUSIC_MIME, musicShownBody } from '@/lib/ex-music';
 import { docShownBody, docWriting } from '@/lib/ex-doc';
+import { midiShownBody, midiWriting } from '@/lib/ex-midi';
 import { AiGalleries, AiMovies, AiSources, VideoFacts, useVideoFacts } from './AiLive';
 import { liveShownBody, type LiveStage } from '@/lib/ex-live';
 import { FaqText, LANG_CHOICES, LANG_NAMES, LEGAL_TITLE, LegalText, type LegalKind } from './ExaiLegal';
@@ -74,7 +76,7 @@ function AccountViewer({ path, T, onClose }: { path: string; T: Words; onClose: 
 function AnswerCards({ body, T, ui }: { body: string; T: Words; ui: AccountUi }) {
   const facts = useVideoFacts(body);
   return <>
-    <AiDocs body={body} T={T} /><AiMovies body={body} ui={ui} T={T} /><AiBooks body={body} T={T} ui={ui} /><AiGalleries body={body} T={T} />
+    <AiDocs body={body} T={T} /><AiMidis body={body} T={T} /><AiMovies body={body} ui={ui} T={T} /><AiBooks body={body} T={T} ui={ui} /><AiGalleries body={body} T={T} />
     <AiVideos body={body} ru={ui === 'ru'} extra={(track) => <VideoFacts id={track.videoId} title={track.title} facts={facts[track.videoId]} T={T} />} />
     <AiSources body={body} T={T} />
   </>;
@@ -386,13 +388,14 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
         {messages.map((message) => <Message key={message.id} from={message.role}>
           {message.attachments.some((f) => f.kind === 'image') && <div className="exai-images">{message.attachments.filter((f) => f.kind === 'image').map((file) => <AccountImage key={file.path} file={file} onOpen={setViewer} label={openImage} />)}</div>}
           {message.attachments.filter((f) => f.kind === 'file' && f.mime !== MUSIC_MIME).map((file) => <span key={file.path} className="exai-file"><FileText />{file.name}</span>)}
-          {message.text && <MessageContent>{message.role === 'assistant' ? <MessageResponse components={AI_MARKDOWN}>{musicShownBody(docShownBody(liveShownBody(message.text)))}</MessageResponse> : <span className="whitespace-pre-wrap break-words">{message.text}</span>}</MessageContent>}
+          {message.text && <MessageContent>{message.role === 'assistant' ? <MessageResponse components={AI_MARKDOWN}>{musicShownBody(midiShownBody(docShownBody(liveShownBody(message.text))))}</MessageResponse> : <span className="whitespace-pre-wrap break-words">{message.text}</span>}</MessageContent>}
           {message.role === 'assistant' && !(busy && message === messages.at(-1)) && <><AnswerCards body={message.text} T={T} ui={ui} /><AiSongs id={message.id} body={message.text} attachments={message.attachments} T={T} onMade={(file) => setMessages((list) => list.map((item) => (item.id === message.id ? { ...item, attachments: [...item.attachments, file] } : item)))} /><AiShortcuts body={message.text} ru={ru} apps={false} />{message.text.trim() && <div className="exai-actions"><AiCopyButton body={message.text} ru={ru} /><button type="button" className="exai-copy exai-like" data-liked={message.liked} aria-pressed={message.liked} aria-label={message.liked ? T('Retrage aprecierea', 'Убрать «нравится»', 'Remove the like') : T('Apreciază răspunsul', 'Нравится ответ', 'Like the answer')} onClick={() => void toggleLike(message.id, !message.liked)}><Heart aria-hidden="true" fill={message.liked ? 'currentColor' : 'none'} /><span>{message.liked ? T('Apreciat', 'Нравится', 'Liked') : T('Apreciază', 'Нравится', 'Like')}</span></button></div>}{message.liked && ui !== 'en' && <p className="exai-thanks" role="status">{aiThanks(message.id, ru)}</p>}</>}
           {message.role === 'user' && message.text.trim() && <AiCopyButton own body={message.text} ru={ru} />}
         </Message>)}
         {status === 'submitted' && <Message from="assistant"><Shimmer className="exai-thinking">{T('Mă gândesc…', 'Думаю…', 'Thinking…')}</Shimmer></Message>}
         {stage && !drawing && <Message from="assistant"><Shimmer className="exai-thinking">{stage === 'search' ? T('Se caută pe internet…', 'Ищу в интернете…', 'Searching the internet…') : stage === 'read' ? T('Se analizează sursele…', 'Анализирую источники…', 'Reading the sources…') : T('Se pregătește răspunsul…', 'Готовлю ответ…', 'Preparing the answer…')}</Shimmer></Message>}
         {busy && !drawing && docWriting(messages.at(-1)?.text ?? '') && <Message from="assistant"><Shimmer className="exai-thinking">{T('Scriu documentul…', 'Пишу документ…', 'Writing the document…')}</Shimmer></Message>}
+        {busy && !drawing && midiWriting(messages.at(-1)?.text ?? '') && <Message from="assistant"><Shimmer className="exai-thinking">{T('Scriu notele…', 'Пишу ноты…', 'Writing the notes…')}</Shimmer></Message>}
         {drawing && <Message from="assistant"><span className="exai-image-wait exai-drawing" /><Shimmer className="exai-thinking">{T('Creez imaginea…', 'Создаю изображение…', 'Making the picture…')}</Shimmer></Message>}
       </ConversationContent>
       <ConversationScrollButton className="exai-down" aria-label={T('Jos', 'Вниз', 'Down')} />

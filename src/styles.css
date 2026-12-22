@@ -2962,6 +2962,22 @@ a.exlive-credit { text-decoration: underline; }
 .exink-sheet canvas[data-pen] { pointer-events: auto; touch-action: none; cursor: crosshair; }
 .exink-wait { padding: 40px 16px; text-align: center; font-size: .9rem; color: var(--muted-foreground); }
 
+/* EX AI: a MIDI file written in an answer, with its notes drawn and played. */
+.exmidi { display: grid; align-content: start; gap: 14px; width: 100%; max-width: 40rem; margin: 0 auto; }
+.exmidi-facts { display: flex; flex-wrap: wrap; gap: 8px; }
+.exmidi-facts span { padding: 5px 12px; border-radius: 9999px; background: color-mix(in oklab, var(--foreground) 7%, transparent); font-size: .8rem; font-weight: 600; }
+.exmidi-roll { position: relative; height: 13rem; border-radius: 18px; border: 1px solid var(--border); background: var(--card); overflow: hidden; }
+.exmidi-roll svg { display: block; width: 100%; height: 100%; }
+.exmidi-bar { stroke: color-mix(in oklab, var(--foreground) 14%, transparent); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.exmidi-roll i { position: absolute; top: 0; bottom: 0; left: 0; width: 2px; background: var(--primary); opacity: 0; }
+.exmidi-roll[data-playing] i { opacity: 1; animation: exmidi-run var(--exmidi-time) linear .12s both; }
+@keyframes exmidi-run { from { left: 0; } to { left: 100%; } }
+.exmidi-tracks { display: grid; gap: 6px; }
+.exmidi-tracks li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 16px; background: color-mix(in oklab, var(--foreground) 5%, transparent); }
+.exmidi-tracks b { width: 12px; height: 12px; border-radius: 9999px; }
+.exmidi-tracks strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; }
+.exmidi-tracks small { font-size: .75rem; color: var(--muted-foreground); }
+
 /* EX AI: a song offered in an answer. */
 .exsong { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px 12px; width: 100%; max-width: 26rem; margin-top: 8px; padding: 12px 14px; border-radius: 22px; border: 1px solid color-mix(in oklab, var(--border) 80%, transparent); background: color-mix(in oklab, var(--card) 78%, transparent); box-shadow: inset 0 1px 0 var(--card), var(--exai-shadow); }
 .exsong > .exglass-pill, .exsong-player, .exsong-problem, .exsong-wait { grid-column: 1 / -1; }
