@@ -2942,3 +2942,11 @@ a.exlive-credit { text-decoration: underline; }
 .exsong-player { width: 100%; height: 40px; }
 .exsong-wait { height: 40px; border-radius: 9999px; background: color-mix(in oklab, var(--foreground) 8%, transparent); }
 .exsong-problem { font-size: .8rem; color: var(--destructive); }
+
+/* EX AI: the settings button sits above the search one; the settings page holds account, language and help. */
+.exai-side-tools { display: grid; gap: 10px; justify-items: end; }
+.exai-settings { width: 100%; max-width: 34rem; margin: 0 auto; padding-inline: 26px; }
+.exai-settings .exai-acc-head:first-child { margin-top: 4px; }
+.exai-settings .exai-side-nav a { display: flex; align-items: center; gap: 16px; padding: 12px 0; font-size: 18px; }
+.exai-settings .exai-side-nav [data-danger="true"] { color: var(--destructive); }
+.exai-side-bar { align-items: flex-end; }

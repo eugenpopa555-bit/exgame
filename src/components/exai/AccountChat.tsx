@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { Archive, ArrowUp, Bug, Camera, CircleHelp, Download, FileText, Globe, Heart, Home, Image as ImageIcon, Images, LogOut, Mail, MessageSquareText, MoreHorizontal, Paperclip, Plus, ScrollText, Search, ShieldCheck, SquarePen, UserX, X } from 'lucide-react';
+import { Archive, ArrowUp, Bug, Camera, CircleHelp, Download, FileText, Globe, Heart, Home, Image as ImageIcon, Images, LogOut, Mail, MessageSquareText, MoreHorizontal, Paperclip, Plus, ScrollText, Search, Settings, ShieldCheck, SquarePen, UserX, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Conversation, ConversationContent, ConversationScrollButton } from '@/components/ai-elements/conversation';
 import { Message, MessageContent, MessageResponse } from '@/components/ai-elements/message';
@@ -166,6 +166,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
   const [viewer, setViewer] = useState<string | null>(null);
   const [help, setHelp] = useState<LegalKind | 'faq' | null>(null);
   const [feedback, setFeedback] = useState<FeedbackKind | null>(null);
+  const [settings, setSettings] = useState(false);
   const [find, setFind] = useState<string | null>(null);
   const [rowMenu, setRowMenu] = useState<string | null>(null);
   const [archived, setArchived] = useState(false);
@@ -208,7 +209,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
     try {
       const reply = remove ? await removeAccount() : await signOut();
       if (!reply.ok) throw new Error('failed');
-      fresh(); setConfirmDelete(false);
+      fresh(); setConfirmDelete(false); setSettings(false);
       client.removeQueries({ queryKey: ['exai-chats'] }); client.removeQueries({ queryKey: ['exai-gallery'] }); client.removeQueries({ queryKey: ['exai-file'] });
       onLeft();
     } catch { toast.error(T('Nu a reușit. Verifică internetul și încearcă din nou.', 'Не получилось. Проверь интернет и попробуй снова.', 'That did not work. Check your internet connection and try again.')); }
@@ -350,7 +351,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
   </li>;
   const openImage = T('Deschide imaginea', 'Открыть изображение', 'Open the picture');
   const launchers = !side && !viewer && !rowMenu && !overlay && !help && !feedback;
-  const closeSide = () => { setSide(false); setFind(null); setRowMenu(null); setConfirmDelete(false); };
+  const closeSide = () => { setSide(false); setFind(null); setRowMenu(null); setConfirmDelete(false); setSettings(false); };
   // The phone's Back button closes what is open, newest first, before it leaves the page.
   useBackClose(view === 'images', () => setView('chat'));
   useBackClose(side, closeSide);
@@ -448,6 +449,16 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
         {pinned.length > 0 && <><h2>{T('Fixate', 'Закреплено', 'Pinned')}</h2><ul>{pinned.map(row)}</ul></>}
         <h2>{T('Conversații', 'Чаты', 'Conversations')}</h2>
         {rest.length > 0 ? <ul>{rest.map(row)}</ul> : <p className="exai-note">{chats.isLoading ? T('Se încarcă…', 'Загрузка…', 'Loading…') : chats.isError ? T('Conversațiile nu s-au încărcat.', 'Чаты не загрузились.', 'The conversations did not load.') : find ? T('Nimic găsit.', 'Ничего не найдено.', 'Nothing found.') : pinned.length ? '' : T('Aici apar conversațiile tale cu EX AI.', 'Здесь появятся твои чаты с EX AI.', 'Your conversations with EX AI appear here.')}</p>}
+      </div>
+      <div className="exai-side-bar">
+        <button type="button" className="exai-new" onClick={fresh}><SquarePen />{T('Chat nou', 'Новый чат', 'New chat')}</button>
+        <span className="exai-side-tools"><button type="button" className="exai-round" aria-label={T('Setări', 'Настройки', 'Settings')} onClick={() => setSettings(true)}><Settings /></button>
+        <button type="button" className="exai-round" aria-label={T('Caută în conversații', 'Поиск по чатам', 'Search conversations')} aria-pressed={find !== null} onClick={() => setFind(find === null ? '' : null)}><Search /></button></span>
+      </div>
+    </aside>}
+    {rowMenu && <AccountThreadMenu key={rowMenu} chat={chats.data?.chats.find((chat) => chat.id === rowMenu) ?? null} T={T} locale={ui} onClose={() => setRowMenu(null)} onOpen={(id) => void pick(id)} onChanged={refresh} onDeleted={(id) => { if (id === chatId) fresh(); }} />}
+    {viewer && <AccountViewer path={viewer} T={T} onClose={() => setViewer(null)} />}
+    {settings && <GlassOverlay label={T('Setări', 'Настройки', 'Settings')} closeLabel={back} onClose={() => { setSettings(false); setConfirmDelete(false); }}><div className="exglass-body exai-settings">
         <h2 className="exai-acc-head">{T('Cont', 'Аккаунт', 'Account')}</h2>
         <p className="exai-acc-mail">{account.name ? `${account.name} · ` : ''}{account.email}</p>
         <nav className="exai-side-nav exai-acc-nav">
@@ -467,14 +478,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
           <button type="button" onClick={() => setHelp('privacy')}><ShieldCheck />{T('Politica de confidențialitate', 'Политика конфиденциальности', 'Privacy Policy')}</button>
           <button type="button" onClick={() => setHelp('terms')}><ScrollText />{T('Termeni și condiții', 'Условия использования', 'Terms of Service')}</button>
         </nav>
-      </div>
-      <div className="exai-side-bar">
-        <button type="button" className="exai-new" onClick={fresh}><SquarePen />{T('Chat nou', 'Новый чат', 'New chat')}</button>
-        <button type="button" className="exai-round" aria-label={T('Caută în conversații', 'Поиск по чатам', 'Search conversations')} aria-pressed={find !== null} onClick={() => setFind(find === null ? '' : null)}><Search /></button>
-      </div>
-    </aside>}
-    {rowMenu && <AccountThreadMenu key={rowMenu} chat={chats.data?.chats.find((chat) => chat.id === rowMenu) ?? null} T={T} locale={ui} onClose={() => setRowMenu(null)} onOpen={(id) => void pick(id)} onChanged={refresh} onDeleted={(id) => { if (id === chatId) fresh(); }} />}
-    {viewer && <AccountViewer path={viewer} T={T} onClose={() => setViewer(null)} />}
+    </div></GlassOverlay>}
     {help && <GlassOverlay label={help === 'faq' ? T('Întrebări frecvente', 'Частые вопросы', 'Frequently asked questions') : T(...LEGAL_TITLE[help])} closeLabel={back} onClose={() => setHelp(null)}><div className="exglass-body">{help === 'faq' ? <FaqText ui={ui} /> : <LegalText kind={help} ui={ui} />}</div></GlassOverlay>}
     {feedback && <AccountFeedback start={feedback} ui={ui} T={T} onClose={() => setFeedback(null)} />}
     {overlay === 'studio' && <StudioMenu active={mode} lang={ui} T={T} onPick={chooseMode} onClose={closeStudio} />}
