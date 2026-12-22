@@ -1,54 +1,147 @@
+import { editImage, generateImage } from '@lovable.dev/ai-gateway';
 import { allowAction } from './rate-limit.server';
 import { aiCreditsPaused } from './ex-ai-credit.server';
-import type { AiErrorCode, AiStreamEvent } from './ex-ai';
-import { STREAM_HEADERS, answerStream } from './guest-ai.server';
+import { AI_BUCKET, AI_FILE_MAX, ownsPath, parseAttachments, type AiAttachment, type AiErrorCode, type AiStreamEvent } from './ex-ai';
+import { IMAGE_MODEL, SIZES, fromBase64, toBase64 } from './ex-ai.server';
+import { STREAM_HEADERS, answerStream, type AnswerOptions, type AnswerPart, type DrawRequest } from './guest-ai.server';
 import { accountFromRequest } from './exai-account.server';
-import { ACCOUNT_HISTORY, ACCOUNT_MSG_DAILY, ACCOUNT_MSG_TOTAL_DAILY, chatTitle, type AccountChatInput } from './exai-account';
+import { ACCOUNT_FILE_DAILY, ACCOUNT_HISTORY, ACCOUNT_IMG_DAILY, ACCOUNT_IMG_TOTAL_DAILY, ACCOUNT_MSG_DAILY, ACCOUNT_MSG_TOTAL_DAILY, accountError, accountFileKind, chatTitle, type AccountChatInput } from './exai-account';
 
 const DAY = 86400;
 const LANG = { ro: 'română', ru: 'rusă', en: 'engleză' } as const;
 
 /**
- * Answers one written message for a signed-in EX AI account and keeps the conversation in that
- * account's own saved chats. The account is read from its session cookie on every request; the
- * credit pause and the daily caps decide whether the owner's credits are spent.
+ * Answers one message for a signed-in EX AI account and keeps the conversation in that account's
+ * own saved chats. The account is read from its session cookie on every request; photos and files
+ * count only from that account's own folder; the credit pause and the daily caps decide whether
+ * the owner's credits are spent.
  */
 export async function accountChatStream(input: AccountChatInput, request: Request): Promise<Response> {
   const account = await accountFromRequest(request);
   if (!account) return new Response('Unauthorized', { status: 401 });
+  const owner = account.id;
+  const attachments = input.attachments.filter((file) => ownsPath(owner, file.path));
+  if (!input.text && !attachments.length) return new Response('Bad request', { status: 400 });
   const fail = (code: AiErrorCode) => new Response(`${JSON.stringify({ t: 'error', code } satisfies AiStreamEvent)}\n`, { headers: STREAM_HEADERS });
   if (await aiCreditsPaused()) return fail('credits');
-  if (!(await allowAction(`exai-account-msg:${account.id}`, ACCOUNT_MSG_DAILY, DAY))) return fail('limit');
+  if (!(await allowAction(`exai-account-msg:${owner}`, ACCOUNT_MSG_DAILY, DAY))) return fail('limit');
   if (!(await allowAction('exai-account-msg:all', ACCOUNT_MSG_TOTAL_DAILY, DAY))) return fail('limit');
 
   const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
   let chat: { id: string; title: string } | null = null;
-  let history: { role: 'user' | 'assistant'; content: string }[] = [];
+  let rows: { role: string; body: string; attachments: unknown; liked: boolean }[] = [];
   if (input.chatId) {
     // A conversation is opened only together with its owner's id, never by its id alone.
-    const { data } = await db.from('exai_chats').select('id, title').eq('id', input.chatId).eq('account_id', account.id).maybeSingle();
+    const { data } = await db.from('exai_chats').select('id, title').eq('id', input.chatId).eq('account_id', owner).maybeSingle();
     if (!data) return new Response('Not found', { status: 404 });
     chat = data;
-    const { data: rows } = await db.from('exai_messages').select('role, body').eq('chat_id', chat.id).order('created_at', { ascending: false }).limit(ACCOUNT_HISTORY);
-    history = (rows ?? []).reverse().map((row) => ({ role: row.role === 'assistant' ? 'assistant' as const : 'user' as const, content: row.body.slice(0, 4000) }));
+    const { data: history } = await db.from('exai_messages').select('role, body, attachments, liked').eq('chat_id', chat.id).order('created_at', { ascending: false }).limit(ACCOUNT_HISTORY);
+    rows = (history ?? []).reverse();
   } else {
-    const { data } = await db.from('exai_chats').insert({ account_id: account.id, title: chatTitle(input.text) }).select('id, title').single();
+    const { data } = await db.from('exai_chats').insert({ account_id: owner, title: chatTitle(input.text || attachments[0]?.name || '') }).select('id, title').single();
     if (!data) return fail('failed');
     chat = data;
   }
   const chatId = chat.id;
-  const { data: mine } = await db.from('exai_messages').insert({ chat_id: chatId, role: 'user', body: input.text }).select('id').single();
+  const { data: mine } = await db.from('exai_messages').insert({ chat_id: chatId, role: 'user', body: input.text, attachments }).select('id').single();
   if (!mine) return fail('failed');
+
+  const modelInput: AnswerOptions['input'] = rows.map((row) => {
+    const files = parseAttachments(row.attachments, owner);
+    const notes = files.map((f) => (f.generated ? `[imagine generată: ${f.prompt ?? ''}]` : f.kind === 'image' ? '[poză atașată]' : `[fișier atașat: ${f.name}]`)).join(' ');
+    const content = ([row.body.slice(0, 4000), notes, row.role === 'assistant' && row.liked ? '[persoana a apreciat acest răspuns]' : ''].filter(Boolean).join('\n') || '…');
+    return row.role === 'assistant' ? { role: 'assistant' as const, content } : { role: 'user' as const, content };
+  });
+  const parts: AnswerPart[] = [];
+  if (input.text) parts.push({ type: 'input_text', text: input.text });
+  for (const file of attachments) {
+    if (file.kind === 'image') {
+      const { data: link } = await db.storage.from(AI_BUCKET).createSignedUrl(file.path, 900);
+      if (link?.signedUrl) parts.push({ type: 'input_image', image_url: link.signedUrl, detail: 'auto' });
+      continue;
+    }
+    const { data: blob } = await db.storage.from(AI_BUCKET).download(file.path);
+    if (!blob || blob.size > AI_FILE_MAX) continue;
+    if (file.path.toLowerCase().endsWith('.pdf')) parts.push({ type: 'input_file', filename: file.name, file_data: `data:application/pdf;base64,${toBase64(new Uint8Array(await blob.arrayBuffer()))}` });
+    else parts.push({ type: 'input_text', text: `Fișierul „${file.name}”:\n${(await blob.text()).slice(0, 30000)}` });
+  }
+  if (!parts.length) parts.push({ type: 'input_text', text: '…' });
+  modelInput.push({ role: 'user', content: parts });
+
+  /** The picture to edit: the newest one in this message, else the newest in the conversation. */
+  const lastImage = () => {
+    const now = attachments.filter((f) => f.kind === 'image').at(-1);
+    if (now) return now.path;
+    for (const row of [...rows].reverse()) { const hit = parseAttachments(row.attachments, owner).filter((f) => f.kind === 'image').at(-1); if (hit) return hit.path; }
+    return null;
+  };
+  const draw = async (args: DrawRequest): Promise<AiAttachment | AiErrorCode> => {
+    if (!(await allowAction(`exai-account-img:${owner}`, ACCOUNT_IMG_DAILY, DAY))) return 'image_limit';
+    if (!(await allowAction('exai-account-img:all', ACCOUNT_IMG_TOTAL_DAILY, DAY))) return 'image_limit';
+    const source = args.edit_existing ? lastImage() : null;
+    let b64: string | undefined;
+    if (source) {
+      const { data: blob } = await db.storage.from(AI_BUCKET).download(source);
+      if (!blob) return 'failed';
+      const result = await editImage({ model: IMAGE_MODEL, image: new File([blob], 'source.jpg', { type: blob.type || 'image/jpeg' }), prompt: args.prompt, quality: 'medium', output_format: 'jpeg' });
+      b64 = result.data?.[0]?.b64_json;
+    } else {
+      const result = await generateImage({ model: IMAGE_MODEL, prompt: args.prompt, size: SIZES[args.shape], quality: 'medium', output_format: 'jpeg' });
+      b64 = result.data?.[0]?.b64_json;
+    }
+    if (!b64) return 'refused';
+    const path = `${owner}/gen-${crypto.randomUUID()}.jpg`;
+    const { error } = await db.storage.from(AI_BUCKET).upload(path, fromBase64(b64), { contentType: 'image/jpeg' });
+    return error ? 'failed' : { kind: 'image', path, name: 'ex-ai.jpg', mime: 'image/jpeg', generated: true, prompt: args.prompt.slice(0, 600) };
+  };
 
   return answerStream({
     label: 'EX AI account chat',
-    input: [...history, { role: 'user', content: input.text }],
+    input: modelInput,
     first: { t: 'thread', id: chatId, title: chat.title, userMessageId: mine.id },
-    note: `Cont EX AI: vorbești cu o persoană conectată cu contul ei Google în aplicația separată EX AI. Nu are cont de joc în EX GAME. Regula aceasta este mai puternică decât cele de mai sus: aici nu poți crea sau modifica imagini și nu ai funcția generate_image, iar persoana nu poate trimite poze sau fișiere. Dacă cere așa ceva, spune pe scurt că acestea sunt în aplicația EX GAME, cu cont de joc.${account.name ? ` Numele ei: ${account.name.replace(/[^\p{L}\p{N} .'-]/gu, '').slice(0, 60)}.` : ''} Limba paginii: ${LANG[input.lang]}; răspunde în limba în care scrie.`,
-    async onBody(body) {
-      const { data: saved } = await db.from('exai_messages').insert({ chat_id: chatId, role: 'assistant', body }).select('id').single();
+    note: `Cont EX AI: vorbești cu o persoană conectată cu contul ei Google în aplicația separată EX AI. Nu are cont de joc în EX GAME. Regula aceasta este mai puternică decât cele de mai sus: nu pune linkuri către pagini din exgame.app și nu o trimite în aplicația EX GAME; dacă întreabă de joc, explică doar în cuvinte. Poate trimite poze și fișiere și îi poți crea imagini.${account.name ? ` Numele ei: ${account.name.replace(/[^\p{L}\p{N} .'-]/gu, '').slice(0, 60)}.` : ''} Limba paginii: ${LANG[input.lang]}; răspunde în limba în care scrie.`,
+    draw,
+    failText: (code) => accountError(code, input.lang),
+    async onBody(body, made) {
+      const { data: saved } = await db.from('exai_messages').insert({ chat_id: chatId, role: 'assistant', body, attachments: made }).select('id').single();
       await db.from('exai_chats').update({ updated_at: new Date().toISOString() }).eq('id', chatId);
       return saved?.id ?? null;
     },
   });
+}
+
+/**
+ * Keeps one photo or file a signed-in EX AI account sends for analysis, in that account's own
+ * private folder. The content is judged by its bytes, capped in size and counted per day.
+ */
+export async function storeAccountFile(request: Request): Promise<Response> {
+  const account = await accountFromRequest(request);
+  if (!account) return new Response('Unauthorized', { status: 401 });
+  if (Number(request.headers.get('content-length') ?? '0') > AI_FILE_MAX || !request.body) return new Response('Too large', { status: 413 });
+  if (!(await allowAction(`exai-account-file:${account.id}`, ACCOUNT_FILE_DAILY, DAY))) return new Response('Too many', { status: 429 });
+  // Read in pieces and stop early, so an oversized upload is never held in memory whole.
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > AI_FILE_MAX) { void reader.cancel(); return new Response('Too large', { status: 413 }); }
+    chunks.push(value);
+  }
+  if (!size) return new Response('Bad request', { status: 400 });
+  const bytes = new Uint8Array(size);
+  let at = 0;
+  for (const chunk of chunks) { bytes.set(chunk, at); at += chunk.length; }
+  let name = 'fișier';
+  try { name = decodeURIComponent(request.headers.get('x-file-name') ?? '').replace(/[\u0000-\u001f/\\]/g, '').trim().slice(0, 80) || name; } catch { /* A damaged name is replaced by the default. */ }
+  const type = accountFileKind(bytes, name);
+  if (!type) return new Response('Unsupported', { status: 415 });
+  const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
+  const path = `${account.id}/${crypto.randomUUID()}.${type.ext}`;
+  const { error } = await db.storage.from(AI_BUCKET).upload(path, bytes, { contentType: type.mime });
+  if (error) return new Response('Failed', { status: 500 });
+  const attachment: AiAttachment = { kind: type.kind, path, name, mime: type.mime };
+  return Response.json({ attachment }, { headers: { 'cache-control': 'no-store' } });
 }

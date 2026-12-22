@@ -1,6 +1,6 @@
 # EX AI · aplicație Android separată
 
-Proiect Android Studio care deschide doar **EX AI** (chat scris cu conversații salvate, voce și traducător), cu conectare prin **Google**. Conturile sunt doar pentru EX AI, separate de cele din EX GAMING.
+Proiect Android Studio care deschide doar **EX AI** (chat cu conversații salvate, poze și fișiere pentru analiză, imagini create în chat, voce și traducător), cu conectare prin **Google**. Conturile sunt doar pentru EX AI, separate de cele din EX GAMING.
 
 ## Cum îl deschizi
 1. Dezarhivează ZIP-ul.
@@ -15,7 +15,8 @@ Nu trebuie Node.js și nu trebuie rulat niciun script înainte.
 - Adresa paginii este în `app/src/main/res/values/strings.xml`, la `ex_ai_link` (`https://exgame.app/exai`). Nu se schimbă când apeși „Link nou” în Admin.
 - Conectarea cu Google apare direct în aplicație (fereastra de conturi a telefonului). Dacă telefonul nu o poate arăta, conectarea continuă în browserul telefonului și se întoarce singură în EX AI.
 - Numele aplicației: `app_name` în același fișier. Versiunea: `versionCode` și `versionName` în `app/build.gradle`.
-- Aplicația cere doar microfonul, pentru voce și traducător.
+- Aplicația cere doar microfonul, pentru voce și traducător. Butonul **+** din chat deschide camera, pozele și fișierele telefonului fără alte permisiuni.
+- Aplicația nu ține o copie a paginii: la fiecare deschidere încarcă versiunea publicată pe exgame.app. După **Publish** nu trebuie construită din nou; se construiește din nou doar când se schimbă acest proiect.
 - Este o aplicație diferită de EX GAMING (`app.exgame.ai`), deci se instalează alături de ea.
 - Pentru Google Play ai nevoie de o cheie de semnare proprie (**Build → Generate Signed App Bundle / APK**). Cheia nu este inclusă.
 

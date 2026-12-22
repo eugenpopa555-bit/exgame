@@ -6,7 +6,7 @@ import { aiCreditsPaused } from './ex-ai-credit.server';
 import { AI_BUCKET, AI_DAILY_IMAGES, AI_DAILY_MESSAGES, AI_ERRORS, AI_FILE_MAX, AI_TEXT_MAX, AI_IDEAS_MARK, isUuid, parseAttachments, splitIdeas, threadTitle, type AiAttachment, type AiErrorCode, type AiStreamEvent } from './ex-ai';
 
 export const CHAT_MODEL = 'openai/gpt-6-astra';
-const IMAGE_MODEL = 'openai/gpt-image-2.5-sunburst';
+export const IMAGE_MODEL = 'openai/gpt-image-2.5-sunburst';
 const HISTORY = 24;
 const DAY = 86400;
 
@@ -24,7 +24,7 @@ La sfârșitul fiecărui răspuns adaugă o linie nouă care începe exact cu ${
 ${AI_APP_GUIDE}
 Reguli: nu ai acces la datele contului jucătorului (sold din portofel, clasament, puncte, premii câștigate, mesaje); nu le inventa, ci spune unde le vede în aplicație. Nu promite diamante, premii sau resetări de parolă. Nu ajuta cu hack-uri, cheat-uri, aim-bot, furt de conturi sau alte lucruri care încalcă regulile jocului.`;
 
-const IMAGE_TOOL = {
+export const IMAGE_TOOL = {
   type: 'function' as const,
   name: 'generate_image',
   description: 'Creează o imagine nouă sau modifică poza trimisă de jucător ori ultima imagine din conversație. Imaginea apare direct în chat.',
@@ -41,7 +41,7 @@ const IMAGE_TOOL = {
     },
   },
 };
-const SIZES = { square: '1024x1024', wide: '1536x1024', tall: '1024x1536' } as const;
+export const SIZES = { square: '1024x1024', wide: '1536x1024', tall: '1024x1536' } as const;
 
 type Row = { role: string; body: string; attachments: unknown; liked?: boolean | null };
 export type ChatRequest = { threadId: string | null; text: string; attachments: AiAttachment[]; ru: boolean };
@@ -69,8 +69,8 @@ export async function callerId(request: Request): Promise<string | null> {
   return !error && isUuid(sub) ? sub : null;
 }
 
-const toBase64 = (bytes: Uint8Array) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
-const fromBase64 = (value: string) => Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
+export const toBase64 = (bytes: Uint8Array) => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
+export const fromBase64 = (value: string) => Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
 
 export function errorCode(error: unknown): AiErrorCode {
   if (error instanceof PaymentRequiredError) return 'credits';

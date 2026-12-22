@@ -3,6 +3,8 @@
  * They are not players: they have no game profile and never receive a game session.
  * Shared by the page, the server and the tests.
  */
+import { fileType, parseAttachments, type AiAttachment, type AiErrorCode } from './ex-ai';
+
 export const ACCOUNT_PAGE = '/exai';
 export const GOOGLE_PATH = '/api/public/ex-ai-google';
 /** The only hosts registered with Google for this sign-in. */
@@ -24,6 +26,10 @@ export const ACCOUNT_MSG_DAILY = 60;
 export const ACCOUNT_MSG_TOTAL_DAILY = 600;
 export const ACCOUNT_VOICE_DAILY = 6;
 export const ACCOUNT_VOICE_TOTAL_DAILY = 40;
+/** Pictures made in the chat and files sent for analysis, per account and for all accounts together. */
+export const ACCOUNT_IMG_DAILY = 2;
+export const ACCOUNT_IMG_TOTAL_DAILY = 20;
+export const ACCOUNT_FILE_DAILY = 40;
 export const ACCOUNT_TEXT_MAX = 2000;
 export const ACCOUNT_HISTORY = 16;
 export const ACCOUNT_CHATS_SHOWN = 100;
@@ -33,10 +39,38 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STATE = /^([A-Za-z0-9_-]{32,64})\.(w|a([0-9a-f]{64}))$/;
 
 export type AccountUi = 'ro' | 'ru' | 'en';
-export type AccountChatInput = { chatId: string | null; text: string; lang: AccountUi };
+/** Attachments arrive unchecked here; the server keeps only those in the signed-in account's own folder. */
+export type AccountChatInput = { chatId: string | null; text: string; lang: AccountUi; attachments: AiAttachment[] };
 export type AccountInfo = { email: string; name: string | null; picture: string | null };
-export type AccountChat = { id: string; title: string; updatedAt: string };
-export type AccountLine = { id: string; role: 'user' | 'assistant'; text: string };
+export type AccountChat = { id: string; title: string; updatedAt: string; pinned: boolean; archived: boolean };
+export type AccountLine = { id: string; role: 'user' | 'assistant'; text: string; attachments: AiAttachment[]; liked: boolean };
+
+export const ACCOUNT_ERRORS: Record<AiErrorCode, [string, string, string]> = {
+  limit: ['Limita de mesaje de azi a fost atinsă. Revino mâine.', 'Лимит сообщений на сегодня исчерпан. Возвращайся завтра.', "Today's message limit has been reached. Come back tomorrow."],
+  image_limit: [`Limita de ${ACCOUNT_IMG_DAILY} imagini pe zi a fost atinsă. Încearcă din nou mâine.`, `Лимит в ${ACCOUNT_IMG_DAILY} изображения в день исчерпан. Попробуй завтра.`, `The limit of ${ACCOUNT_IMG_DAILY} pictures a day has been reached. Try again tomorrow.`],
+  credits: ['EX AI este oprit temporar. Încearcă mai târziu.', 'EX AI временно остановлен. Попробуй позже.', 'EX AI is paused for now. Try again later.'],
+  busy: ['EX AI este foarte ocupat acum. Încearcă din nou peste puțin timp.', 'EX AI сейчас очень занят. Попробуй чуть позже.', 'EX AI is very busy right now. Try again in a moment.'],
+  refused: ['Nu pot ajuta cu această cerere.', 'Я не могу помочь с этим запросом.', "I can't help with this request."],
+  failed: ['Nu am putut răspunde. Încearcă din nou.', 'Не удалось ответить. Попробуй ещё раз.', 'I could not answer. Try again.'],
+};
+export const accountError = (code: AiErrorCode, lang: AccountUi) => ACCOUNT_ERRORS[code][lang === 'ru' ? 1 : lang === 'en' ? 2 : 0];
+
+const starts = (bytes: Uint8Array, at: number, text: string) => [...text].every((letter, index) => bytes[at + index] === letter.charCodeAt(0));
+/**
+ * What an uploaded file really is, judged by its first bytes and not by what the browser claims:
+ * a photo, a PDF or plain text. Anything else is refused.
+ */
+export function accountFileKind(bytes: Uint8Array, name: string): { kind: 'image' | 'file'; ext: string; mime: string } | null {
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return { kind: 'image', ext: 'jpg', mime: 'image/jpeg' };
+  if (bytes[0] === 0x89 && starts(bytes, 1, 'PNG')) return { kind: 'image', ext: 'png', mime: 'image/png' };
+  if (starts(bytes, 0, 'RIFF') && starts(bytes, 8, 'WEBP')) return { kind: 'image', ext: 'webp', mime: 'image/webp' };
+  if (starts(bytes, 0, 'GIF8')) return { kind: 'image', ext: 'gif', mime: 'image/gif' };
+  const type = fileType(name);
+  if (!type) return null;
+  if (type.ext === 'pdf') return starts(bytes, 0, '%PDF') ? { kind: 'file', ...type } : null;
+  // Text files hold no zero bytes; a renamed program or archive does.
+  return bytes.subarray(0, 4096).includes(0) ? null : { kind: 'file', ...type };
+}
 
 /** The address Google returns to; only the registered hosts are ever used. */
 export function googleRedirect(host: string | null | undefined): string | null {
@@ -80,11 +114,12 @@ export function parseAccountChat(raw: unknown): AccountChatInput | null {
   if (!raw || typeof raw !== 'object') return null;
   const body = raw as Record<string, unknown>;
   const text = typeof body['text'] === 'string' ? body['text'].trim().slice(0, ACCOUNT_TEXT_MAX) : '';
-  if (!text) return null;
+  const attachments = parseAttachments(body['attachments']).map(({ kind, path, name, mime }) => ({ kind, path, name, mime }));
+  if (!text && !attachments.length) return null;
   const chat = body['chatId'];
   if (chat !== null && chat !== undefined && (typeof chat !== 'string' || !UUID.test(chat))) return null;
   const lang = body['lang'] === 'ru' || body['lang'] === 'en' ? body['lang'] : 'ro';
-  return { chatId: typeof chat === 'string' ? chat : null, text, lang };
+  return { chatId: typeof chat === 'string' ? chat : null, text, lang, attachments };
 }
 
 export function chatTitle(text: string) {

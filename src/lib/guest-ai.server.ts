@@ -1,8 +1,8 @@
 import { streamResponse, GatewayError } from '@lovable.dev/ai-gateway';
 import { allowAction } from './rate-limit.server';
 import { aiCreditsPaused } from './ex-ai-credit.server';
-import { CHAT_MODEL, INSTRUCTIONS, errorCode } from './ex-ai.server';
-import { splitIdeas, type AiErrorCode, type AiStreamEvent } from './ex-ai';
+import { CHAT_MODEL, IMAGE_TOOL, INSTRUCTIONS, errorCode } from './ex-ai.server';
+import { splitIdeas, type AiAttachment, type AiErrorCode, type AiStreamEvent } from './ex-ai';
 import { GUEST_MSG_DAILY, GUEST_MSG_PER_VISITOR, guestLinkOpen, type GuestChatInput } from './guest-translate';
 
 const DAY = 86400;
@@ -16,17 +16,23 @@ async function visitorKey(request: Request): Promise<string> {
 }
 
 export const STREAM_HEADERS = { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no' };
+export type AnswerPart = { type: 'input_text'; text: string } | { type: 'input_image'; image_url: string; detail: 'auto' } | { type: 'input_file'; filename: string; file_data: string };
+export type DrawRequest = { prompt: string; edit_existing: boolean; shape: 'square' | 'wide' | 'tall' };
 export type AnswerOptions = {
   /** Added after the shared EX AI instructions: who is asking and what is unavailable to them. */
   note: string;
-  input: { role: 'user' | 'assistant'; content: string }[];
+  input: ({ role: 'assistant'; content: string } | { role: 'user'; content: string | AnswerPart[] })[];
   label: string;
   first?: AiStreamEvent;
-  /** Stores the finished answer and returns its id. */
-  onBody?: (body: string) => Promise<string | null>;
+  /** Given only where pictures are allowed: draws one and stores it for the asker. Without it the answer has no picture tool. */
+  draw?: (request: DrawRequest) => Promise<AiAttachment | AiErrorCode>;
+  /** The asker's wording for a failure that has to be said inside the answer, such as the picture limit. */
+  failText?: (code: AiErrorCode) => string;
+  /** Stores the finished answer with the pictures made for it and returns its id. */
+  onBody?: (body: string, made: AiAttachment[]) => Promise<string | null>;
 };
 
-/** One written answer with internet search only: no pictures, no files, nothing from a game account. */
+/** One written answer with internet search; pictures only when the caller supplies `draw`. Nothing from a game account. */
 export function answerStream(options: AnswerOptions): Response {
   const headers = STREAM_HEADERS;
   const encoder = new TextEncoder();
@@ -36,6 +42,8 @@ export function answerStream(options: AnswerOptions): Response {
       const send = (event: AiStreamEvent) => { if (!stopped) { try { controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`)); } catch { stopped = true; } } };
       const ping = setInterval(() => send({ t: 'ping' }), 10000);
       let raw = '', sent = 0;
+      const made: AiAttachment[] = [];
+      const draw = options.draw;
       let failure: AiErrorCode | null = null;
       if (options.first) send(options.first);
       try {
@@ -44,7 +52,7 @@ export function answerStream(options: AnswerOptions): Response {
           instructions: `${INSTRUCTIONS}
 ${options.note}`,
           input: options.input,
-          tools: [{ type: 'web_search', search_context_size: 'medium' }],
+          tools: draw ? [IMAGE_TOOL, { type: 'web_search', search_context_size: 'medium' }] : [{ type: 'web_search', search_context_size: 'medium' }],
           reasoning: { effort: 'low' },
         });
         for await (const event of events) {
@@ -52,6 +60,19 @@ ${options.note}`,
           if (event.type === 'response.output_text.delta') { raw += event.delta; const shown = splitIdeas(raw).body; if (shown.length > sent) { send({ t: 'delta', text: shown.slice(sent) }); sent = shown.length; } }
           else if (event.type === 'response.refusal.delta') failure = 'refused';
           else if (event.type === 'response.web_search_call.in_progress' || event.type === 'response.web_search_call.searching') send({ t: 'searching' });
+          else if (draw && event.type === 'response.output_item.added' && event.item.type === 'function_call') send({ t: 'drawing' });
+          else if (draw && event.type === 'response.output_item.done' && event.item.type === 'function_call' && event.item.name === 'generate_image') {
+            let args: { prompt?: unknown; caption?: unknown; edit_existing?: unknown; shape?: unknown } = {};
+            try { args = JSON.parse(event.item.arguments) as typeof args; } catch { /* Handled below as a failed drawing. */ }
+            const prompt = typeof args.prompt === 'string' ? args.prompt.slice(0, 4000) : '';
+            const shape = args.shape === 'wide' || args.shape === 'tall' ? args.shape : 'square';
+            const result = prompt ? await draw({ prompt, edit_existing: args.edit_existing === true, shape }) : 'failed';
+            if (typeof result === 'string') failure = result;
+            else {
+              made.push(result); send({ t: 'image', attachment: result });
+              if (!splitIdeas(raw).body.trim() && typeof args.caption === 'string') { raw = args.caption.slice(0, 600); send({ t: 'delta', text: raw }); sent = raw.length; }
+            }
+          }
         }
       } catch (error) {
         failure = errorCode(error);
@@ -60,11 +81,16 @@ ${options.note}`,
       }
       clearInterval(ping);
       const split = splitIdeas(raw);
-      const body = split.body.trim().slice(0, 24000);
-      if (body) {
+      let text = split.body;
+      if (failure && options.failText) {
+        if (!text.trim() && !made.length) text = options.failText(failure);
+        else if (failure === 'image_limit' || (!made.length && failure !== 'failed')) text = `${text.trim()}\n\n${options.failText(failure)}`;
+      }
+      const body = text.trim().slice(0, 24000);
+      if (body || made.length) {
         // The answer is stored even when the reader already left, so a saved conversation stays whole.
         let id: string = crypto.randomUUID();
-        if (options.onBody) { try { id = (await options.onBody(body)) ?? id; } catch { console.error(`${options.label} could not be saved`); } }
+        if (options.onBody) { try { id = (await options.onBody(body, made)) ?? id; } catch { console.error(`${options.label} could not be saved`); } }
         send({ t: 'done', id, body });
         if (!failure && split.ideas.length) send({ t: 'ideas', items: split.ideas });
       } else send({ t: 'error', code: failure ?? 'failed' });

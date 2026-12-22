@@ -1415,6 +1415,13 @@
       "when": 1797955237592,
       "tag": "0201_exai_login_code_challenge",
       "breakpoints": true
+    },
+    {
+      "idx": 202,
+      "version": "7",
+      "when": 1797960849349,
+      "tag": "0202_exai_account_chat_parity",
+      "breakpoints": true
     }
   ]
 }

@@ -1747,23 +1747,29 @@ export type Database = {
       exai_chats: {
         Row: {
           account_id: string
+          archived: boolean
           created_at: string
           id: string
+          pinned: boolean
           title: string
           updated_at: string
         }
         ComputedFields: never
         Insert: {
           account_id: string
+          archived?: boolean
           created_at?: string
           id?: string
+          pinned?: boolean
           title: string
           updated_at?: string
         }
         Update: {
           account_id?: string
+          archived?: boolean
           created_at?: string
           id?: string
+          pinned?: boolean
           title?: string
           updated_at?: string
         }
@@ -1809,25 +1815,31 @@ export type Database = {
       }
       exai_messages: {
         Row: {
+          attachments: NonNullable<Json>
           body: string
           chat_id: string
           created_at: string
           id: string
+          liked: boolean
           role: string
         }
         ComputedFields: never
         Insert: {
+          attachments?: NonNullable<Json>
           body: string
           chat_id: string
           created_at?: string
           id?: string
+          liked?: boolean
           role: string
         }
         Update: {
+          attachments?: NonNullable<Json>
           body?: string
           chat_id?: string
           created_at?: string
           id?: string
+          liked?: boolean
           role?: string
         }
         Relationships: [

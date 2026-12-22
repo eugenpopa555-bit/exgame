@@ -1,0 +1,399 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useServerFn } from '@tanstack/react-start';
+import { Archive, ArrowUp, Camera, Download, FileText, Heart, Home, Image as ImageIcon, Images, LogOut, MoreHorizontal, Paperclip, Plus, Search, SquarePen, UserX, X } from 'lucide-react';
+import { toast } from 'sonner';
+import { Conversation, ConversationContent, ConversationScrollButton } from '@/components/ai-elements/conversation';
+import { Message, MessageContent, MessageResponse } from '@/components/ai-elements/message';
+import { PromptInput, PromptInputButton, PromptInputFooter, PromptInputHeader, PromptInputSubmit, PromptInputTextarea } from '@/components/ai-elements/prompt-input';
+import { Shimmer } from '@/components/ai-elements/shimmer';
+import { useChatViewport } from '@/components/exg/ChatComposer';
+import { prepareImage } from '@/lib/storage';
+import { AI_ATTACH_MAX, AI_FALLBACK_IDEAS, AI_FILE_MAX, aiShownBody, aiThanks, fileType, parseAttachments, readEvents, visibleAiThreads, type AiAttachment, type AiErrorCode } from '@/lib/ex-ai';
+import { aiIdeaBrand, aiIdeaCards, aiIdeaSets, aiPhoneName } from '@/lib/ex-ai-ideas';
+import { saveAiPicture } from '@/lib/ex-ai-save';
+import { createExaiTranslateRoom, exaiChat, exaiChats, exaiDeleteAccount, exaiFileUrl, exaiGallery, exaiLike, exaiSaveVoice, exaiSignOut, prepareExaiVoice } from '@/lib/exai-account.functions';
+import { ACCOUNT_ERRORS, ACCOUNT_TEXT_MAX, ACCOUNT_VOICE_TURNS, APP_AGENT, type AccountInfo, type AccountLine, type AccountUi } from '@/lib/exai-account';
+import type { GuestTurn } from '@/lib/guest-translate';
+import face from '@/assets/ex-ai-logo.webp.asset.json';
+import { AI_MARKDOWN, AiFilms, AiShortcuts, AiVideos, IdeaMark } from './AiAnswerParts';
+import { AiCopyButton } from './AiCopyButton';
+import { AccountThreadMenu } from './AccountThreadMenu';
+import { GuestVoice, type Words } from './GuestAi';
+import { GuestTranslate } from './GuestTranslate';
+
+type Draft = { id: string; name: string; kind: 'image' | 'file'; preview: string | null; attachment: AiAttachment | null };
+type Status = 'ready' | 'submitted' | 'streaming';
+const MORE_IDEAS_EN = ['Explain it more simply', 'Give me an example', 'Tell me more'];
+
+/** A private file of the signed-in account is shown through a short-lived address asked from the server. */
+function useAccountFile(path: string | null) {
+  const ask = useServerFn(exaiFileUrl);
+  return useQuery({ queryKey: ['exai-file', path], enabled: !!path, staleTime: 50 * 60_000, gcTime: 55 * 60_000, retry: 1, queryFn: async () => (await ask({ data: { path: path! } })).url }).data ?? null;
+}
+
+function AccountImage({ file, onOpen, label }: { file: AiAttachment; onOpen: (path: string) => void; label: string }) {
+  const url = useAccountFile(file.path);
+  return <button type="button" className="exai-image" aria-label={label} onClick={() => onOpen(file.path)}>
+    {url ? <img src={url} alt={file.prompt ?? file.name} loading="lazy" /> : <span className="exai-image-wait" />}
+  </button>;
+}
+
+function AccountViewer({ path, T, onClose }: { path: string; T: Words; onClose: () => void }) {
+  const url = useAccountFile(path);
+  return <div className="exai-viewer" role="dialog" aria-modal="true" aria-label={T('Imagine', 'Изображение', 'Picture')} onClick={onClose}>
+    {url && <img src={url} alt="" onClick={(e) => e.stopPropagation()} />}
+    <div className="exai-viewer-bar" onClick={(e) => e.stopPropagation()}>
+      <button type="button" className="exai-round" aria-label={T('Salvează', 'Сохранить', 'Save')} onClick={() => { if (!url) return; /* The EX AI app has no share sheet: it hands the picture to the phone browser, which downloads it. */ if (navigator.userAgent.includes(APP_AGENT)) window.location.href = `${url}${url.includes('?') ? '&' : '?'}download=ex-ai.jpg`; else void saveAiPicture(url); }}><Download /></button>
+      <button type="button" className="exai-round" aria-label={T('Închide', 'Закрыть', 'Close')} onClick={onClose}><X /></button>
+    </div>
+  </div>;
+}
+
+/** The round glass button that floats over the chat; it can be dragged anywhere and remembers its place on this phone. */
+function Launcher({ storeKey, top, label, hint, onOpen, children }: { storeKey: string; top: number; label: string; hint: string; onOpen: () => void; children: ReactNode }) {
+  const SIZE = 46;
+  const clamp = (x: number, y: number) => ({ x: Math.min(Math.max(8, x), Math.max(8, window.innerWidth - SIZE - 8)), y: Math.min(Math.max(8, y), Math.max(8, window.innerHeight - SIZE - 8)) });
+  const [position, setPosition] = useState<{ x: number; y: number } | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const drag = useRef<{ id: number; startX: number; startY: number; originX: number; originY: number; moved: boolean } | null>(null);
+  const suppress = useRef(false);
+  useEffect(() => {
+    let start = clamp(window.innerWidth - SIZE - 16, top);
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem(storeKey) ?? 'null');
+      if (saved && typeof saved === 'object') { const point = saved as Record<string, unknown>; if (typeof point['x'] === 'number' && typeof point['y'] === 'number') start = clamp(point['x'], point['y']); }
+    } catch { /* The default place is used. */ }
+    setPosition(start);
+    const fit = () => setPosition((old) => (old ? clamp(old.x, old.y) : old));
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [storeKey, top]); // eslint-disable-line react-hooks/exhaustive-deps
+  const keep = (point: { x: number; y: number }) => { try { localStorage.setItem(storeKey, JSON.stringify(point)); } catch { /* Dragging still works without storage. */ } };
+  const down = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (!position) return;
+    drag.current = { id: event.pointerId, startX: event.clientX, startY: event.clientY, originX: position.x, originY: position.y, moved: false };
+    try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* Dragging still follows the finger over the button. */ }
+  };
+  const move = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const current = drag.current;
+    if (!current || current.id !== event.pointerId) return;
+    const dx = event.clientX - current.startX, dy = event.clientY - current.startY;
+    if (!current.moved && Math.hypot(dx, dy) < 6) return;
+    current.moved = true; setDragging(true);
+    setPosition(clamp(current.originX + dx, current.originY + dy));
+    event.preventDefault();
+  };
+  const up = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const current = drag.current;
+    if (!current || current.id !== event.pointerId) return;
+    suppress.current = current.moved; drag.current = null; setDragging(false);
+    if (current.moved) setPosition((old) => { if (old) keep(old); return old; });
+    try { event.currentTarget.releasePointerCapture(event.pointerId); } catch { /* Already released. */ }
+  };
+  if (!position) return null;
+  return <button type="button" className="exai-round exai-voice-launcher" aria-label={label} title={hint} data-dragging={dragging} style={{ left: position.x, top: position.y }}
+    onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null; setDragging(false); }}
+    onClick={(event) => { if (suppress.current) { suppress.current = false; event.preventDefault(); return; } onOpen(); }}>{children}</button>;
+}
+
+/**
+ * The EX AI chat for a signed-in EX AI account, drawn like the chat inside the game: saved
+ * conversations with pin, archive and rename, photos and files for analysis, pictures made in the
+ * chat, the floating voice and translator buttons. Everything is read and written through the
+ * account's own session, never through a game account.
+ */
+export function AccountChat({ account, ui, onLeft }: { account: AccountInfo; ui: AccountUi; onLeft: () => void }) {
+  const listChats = useServerFn(exaiChats), openChat = useServerFn(exaiChat), listImages = useServerFn(exaiGallery), like = useServerFn(exaiLike);
+  const signOut = useServerFn(exaiSignOut), removeAccount = useServerFn(exaiDeleteAccount), saveVoice = useServerFn(exaiSaveVoice);
+  const prepareVoice = useServerFn(prepareExaiVoice), createRoom = useServerFn(createExaiTranslateRoom);
+  const client = useQueryClient();
+  useChatViewport();
+  const ru = ui === 'ru';
+  const T: Words = (ro, russian, en) => (ui === 'ru' ? russian : ui === 'en' ? en : ro);
+
+  const [chatId, setChatId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<AccountLine[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [status, setStatus] = useState<Status>('ready');
+  const [drawing, setDrawing] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const [text, setText] = useState('');
+  const [drafts, setDrafts] = useState<Draft[]>([]);
+  const [focused, setFocused] = useState(false);
+  const [next, setNext] = useState<string[]>([]);
+  const [menu, setMenu] = useState(false);
+  const [side, setSide] = useState(false);
+  const [view, setView] = useState<'chat' | 'images'>('chat');
+  const [overlay, setOverlay] = useState<'voice' | 'translate' | null>(null);
+  const [viewer, setViewer] = useState<string | null>(null);
+  const [find, setFind] = useState<string | null>(null);
+  const [rowMenu, setRowMenu] = useState<string | null>(null);
+  const [archived, setArchived] = useState(false);
+  const [ideaTurn, setIdeaTurn] = useState(0);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const camera = useRef<HTMLInputElement>(null);
+  const photo = useRef<HTMLInputElement>(null);
+  const files = useRef<HTMLInputElement>(null);
+  const abort = useRef<AbortController | null>(null);
+  const current = useRef<string | null>(null);
+  current.current = chatId;
+  const busy = status !== 'ready';
+
+  useEffect(() => () => abort.current?.abort(), []);
+  const chats = useQuery({ queryKey: ['exai-chats'], queryFn: () => listChats(), staleTime: 30_000 });
+  const gallery = useQuery({ queryKey: ['exai-gallery'], queryFn: () => listImages(), enabled: view === 'images', staleTime: 30_000 });
+  const refresh = () => { void client.invalidateQueries({ queryKey: ['exai-chats'] }); void client.invalidateQueries({ queryKey: ['exai-gallery'] }); };
+
+  const fresh = () => { abort.current?.abort(); abort.current = null; setStatus('ready'); setSearching(false); setDrawing(false); setChatId(null); setMessages([]); setNext([]); setText(''); setDrafts([]); setMenu(false); setSide(false); setView('chat'); setRowMenu(null); setFind(null); };
+
+  const pick = async (id: string) => {
+    setSide(false); setView('chat'); setRowMenu(null); setFind(null);
+    if (id === current.current) return;
+    abort.current?.abort(); abort.current = null; setStatus('ready'); setSearching(false); setDrawing(false);
+    setNext([]); setLoading(true); setChatId(id); current.current = id; setMessages([]);
+    try {
+      const reply = await openChat({ data: { id } });
+      if (current.current !== id) return;
+      if ('error' in reply) { setChatId(null); toast.error(T('Conversația nu mai există.', 'Этот чат больше не существует.', 'This conversation no longer exists.')); void chats.refetch(); }
+      else setMessages(reply.lines);
+    } catch {
+      if (current.current === id) { setChatId(null); toast.error(T('Conversația nu a putut fi deschisă.', 'Не удалось открыть чат.', 'The conversation could not be opened.')); }
+    } finally { if (current.current === id || current.current === null) setLoading(false); }
+  };
+
+  const leave = async (remove: boolean) => {
+    try {
+      const reply = remove ? await removeAccount() : await signOut();
+      if (!reply.ok) throw new Error('failed');
+      fresh(); setConfirmDelete(false);
+      client.removeQueries({ queryKey: ['exai-chats'] }); client.removeQueries({ queryKey: ['exai-gallery'] }); client.removeQueries({ queryKey: ['exai-file'] });
+      onLeft();
+    } catch { toast.error(T('Nu a reușit. Verifică internetul și încearcă din nou.', 'Не получилось. Проверь интернет и попробуй снова.', 'That did not work. Check your internet connection and try again.')); }
+  };
+
+  const addFiles = useCallback(async (list: File[]) => {
+    const refuse = () => toast.error(T('Poți atașa poze, PDF sau fișiere text de cel mult 8 MB.', 'Можно прикрепить фото, PDF или текстовый файл до 8 МБ.', 'You can attach photos, PDFs or text files of at most 8 MB.'));
+    for (const file of list) {
+      const image = file.type.startsWith('image/') || /\.(heic|heif|jpe?g|png|webp)$/i.test(file.name);
+      const type = image ? null : fileType(file.name);
+      if (!image && (!type || file.size > AI_FILE_MAX)) { refuse(); continue; }
+      const id = crypto.randomUUID();
+      const draft: Draft = { id, name: file.name, kind: image ? 'image' : 'file', preview: image ? URL.createObjectURL(file) : null, attachment: null };
+      let full = false;
+      setDrafts((old) => { if (old.length >= AI_ATTACH_MAX) { full = true; return old; } return [...old, draft]; });
+      if (full) { toast.error(T(`Cel mult ${AI_ATTACH_MAX} fișiere într-un mesaj.`, `Не больше ${AI_ATTACH_MAX} файлов в сообщении.`, `At most ${AI_ATTACH_MAX} files in one message.`)); break; }
+      // Photos are made smaller on the phone first; the server then checks what the file really is.
+      const blob: Blob | null = image ? await prepareImage(file, 6, 1600) : file;
+      let attachment: AiAttachment | null = null;
+      if (blob) {
+        try {
+          const reply = await fetch('/api/ex-ai-account-file', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': blob.type || 'application/octet-stream', 'x-file-name': encodeURIComponent(file.name.slice(0, 80)) }, body: blob });
+          if (reply.ok) attachment = parseAttachments([(await reply.json() as { attachment?: unknown }).attachment])[0] ?? null;
+        } catch { /* Reported below. */ }
+      }
+      if (!attachment) { setDrafts((old) => old.filter((d) => d.id !== id)); toast.error(T('Fișierul nu s-a încărcat.', 'Файл не загрузился.', 'The file did not upload.')); continue; }
+      const stored = attachment;
+      setDrafts((old) => old.map((d) => (d.id === id ? { ...d, attachment: stored } : d)));
+    }
+  }, [ui]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const uploading = drafts.some((d) => !d.attachment);
+  const canSend = !busy && !uploading && (text.trim().length > 0 || drafts.length > 0);
+
+  const send = useCallback(async (preset?: string) => {
+    const body = (preset ?? text).trim().slice(0, ACCOUNT_TEXT_MAX);
+    const attachments = drafts.flatMap((d) => (d.attachment ? [d.attachment] : []));
+    if (abort.current || uploading || (!body && !attachments.length)) return;
+    setMessages((old) => [...old, { id: crypto.randomUUID(), role: 'user', text: body, attachments, liked: false }]);
+    setText(''); setDrafts([]); setMenu(false); setNext([]); setStatus('submitted');
+    const control = new AbortController();
+    abort.current = control;
+    let answer: string = crypto.randomUUID();
+    const patch = (change: (line: AccountLine) => AccountLine) => {
+      const key = answer;
+      setMessages((old) => (old.some((m) => m.id === key) ? old.map((m) => (m.id === key ? change(m) : m)) : [...old, change({ id: key, role: 'assistant', text: '', attachments: [], liked: false })]));
+    };
+    const failed = (code: AiErrorCode) => patch((m) => ({ ...m, text: m.text || T(...ACCOUNT_ERRORS[code]) }));
+    try {
+      const response = await fetch('/api/ex-ai-account-chat', { method: 'POST', signal: control.signal, credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chatId: current.current, text: body, attachments, lang: ui }) });
+      if (response.status === 401) { onLeft(); failed('failed'); return; }
+      if (!response.ok || !response.body) { failed('failed'); return; }
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const read = readEvents(buffer + decoder.decode(value, { stream: true }));
+        buffer = read.rest;
+        for (const event of read.events) {
+          if (event.t === 'thread') { current.current = event.id; setChatId(event.id); }
+          else if (event.t === 'delta') { setStatus('streaming'); setSearching(false); patch((m) => ({ ...m, text: m.text + event.text })); }
+          else if (event.t === 'drawing') { setStatus('streaming'); setDrawing(true); }
+          else if (event.t === 'searching') { setStatus('streaming'); setSearching(true); }
+          else if (event.t === 'image') { setDrawing(false); const made = parseAttachments([event.attachment]); patch((m) => ({ ...m, attachments: [...m.attachments, ...made] })); }
+          else if (event.t === 'done') { patch((m) => ({ ...m, id: event.id, text: event.body })); answer = event.id; }
+          else if (event.t === 'ideas') setNext(event.items.filter((item) => typeof item === 'string' && item.trim()).slice(0, 3));
+          else if (event.t === 'error') failed(event.code);
+        }
+      }
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) failed('failed');
+    } finally {
+      if (abort.current === control) { abort.current = null; setStatus('ready'); setDrawing(false); setSearching(false); }
+      refresh();
+    }
+  }, [text, drafts, uploading, ui]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const voiceClosed = (turns: GuestTurn[]) => {
+    setOverlay(null);
+    if (!turns.length) return;
+    const kept = turns.slice(-ACCOUNT_VOICE_TURNS).map((turn) => ({ role: turn.role, text: turn.text.slice(0, ACCOUNT_TEXT_MAX * 2) }));
+    setMessages((old) => [...old, ...kept.map((turn) => ({ ...turn, id: crypto.randomUUID(), attachments: [], liked: false }))]);
+    const into = current.current;
+    const problem = () => toast.error(T('Convorbirea nu a putut fi salvată.', 'Разговор не удалось сохранить.', 'The call could not be saved.'));
+    void saveVoice({ data: { chatId: into, turns: kept } }).then((reply) => {
+      if ('error' in reply) { problem(); return; }
+      if (current.current === into) { current.current = reply.chatId; setChatId(reply.chatId); }
+      refresh();
+    }).catch(problem);
+  };
+
+  const toggleLike = async (id: string, liked: boolean) => {
+    const set = (value: boolean) => setMessages((list) => list.map((item) => (item.id === id ? { ...item, liked: value } : item)));
+    set(liked);
+    try { if (!(await like({ data: { id, liked } })).ok) throw new Error('failed'); }
+    catch { set(!liked); toast.error(T('Aprecierea nu a putut fi salvată. Încearcă din nou.', 'Не удалось сохранить оценку. Попробуй ещё раз.', 'The like could not be saved. Try again.')); }
+  };
+
+  const threads = useMemo(() => (chats.data?.chats ?? []).map((chat) => ({ id: chat.id, title: chat.title, pinned: chat.pinned, archived: chat.archived, locked: false, updated_at: chat.updatedAt })), [chats.data]);
+  const shown = useMemo(() => visibleAiThreads(threads, archived, find ?? ''), [threads, archived, find]);
+  const pinned = shown.filter((t) => t.pinned), rest = shown.filter((t) => !t.pinned);
+
+  const paste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
+    const list = Array.from(event.clipboardData.files);
+    if (list.length) { event.preventDefault(); void addFiles(list); }
+  };
+  const choose = (input: HTMLInputElement | null) => { setMenu(false); input?.click(); };
+  const picked = (input: HTMLInputElement) => { setMenu(false); const list = Array.from(input.files ?? []); input.value = ''; if (list.length) void addFiles(list); };
+
+  const first = account.name?.split(' ')[0];
+  const open = focused || text.length > 0 || drafts.length > 0 || busy;
+  const empty = !messages.length && !loading && !busy;
+  const answered = !busy && !loading && !text && !drafts.length && messages.at(-1)?.role === 'assistant';
+  const followUps = answered ? (next.length ? next : ui === 'en' ? MORE_IDEAS_EN : AI_FALLBACK_IDEAS[ru ? 1 : 0] ?? []) : [];
+  const ideaSets = useMemo(() => aiIdeaSets(aiIdeaCards(ru, aiPhoneName(null)), []), [ru]);
+  const ideas = ideaSets.length ? ideaSets[ideaTurn % ideaSets.length]! : [];
+  const rotate = empty && !open && view === 'chat' && !overlay && ideaSets.length > 1;
+  useEffect(() => {
+    if (!rotate) return;
+    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') setIdeaTurn((turn) => turn + 1); }, 2000);
+    return () => window.clearInterval(timer);
+  }, [rotate]);
+  const row = (thread: (typeof threads)[number]) => <li key={thread.id} className="exai-thread" data-active={thread.id === chatId}>
+    <button type="button" className="exai-thread-open" onClick={() => void pick(thread.id)}>{thread.title || T('Chat nou', 'Новый чат', 'New chat')}</button>
+    <button type="button" className="exai-thread-more" aria-label={`${T('Acțiuni', 'Действия', 'Actions')}: ${thread.title}`} aria-expanded={rowMenu === thread.id} onClick={() => setRowMenu(thread.id)}><MoreHorizontal /></button>
+  </li>;
+  const openImage = T('Deschide imaginea', 'Открыть изображение', 'Open the picture');
+  const launchers = !side && !viewer && !rowMenu && !overlay;
+
+  if (overlay === 'translate') return <GuestTranslate linkKey={null} account={{ prepare: () => prepareVoice(), createRoom: (pair) => createRoom({ data: pair }), onClose: () => setOverlay(null) }} />;
+
+  return <div className="exai" lang={ui}>
+    <header className="exai-top">
+      <button type="button" className="exai-round" aria-label={T('Conversații și cont', 'Чаты и аккаунт', 'Conversations and account')} onClick={() => { setMenu(false); setSide(true); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16M4 15h10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></button>
+      {view === 'images' && <h1 className="exai-title">{T('Imagini', 'Изображения', 'Pictures')}</h1>}
+      <div className="exai-top-actions">{view === 'images' && <button type="button" className="exai-round" aria-label={T('Înapoi la chat', 'Назад в чат', 'Back to the chat')} onClick={() => setView('chat')}><X /></button>}</div>
+    </header>
+
+    {view === 'images' ? <div className="exai-gallery">
+      {gallery.data?.images.length ? <div className="exai-gallery-grid">{gallery.data.images.map((file) => <AccountImage key={file.path} file={file} onOpen={setViewer} label={openImage} />)}</div>
+        : <p className="exai-note">{gallery.isLoading ? T('Se încarcă…', 'Загрузка…', 'Loading…') : gallery.isError ? T('Imaginile nu au putut fi încărcate.', 'Не удалось загрузить изображения.', 'The pictures could not be loaded.') : T('Aici apar imaginile create în chat.', 'Здесь появятся картинки, созданные в чате.', 'Pictures made in the chat appear here.')}</p>}
+    </div> : empty ? <div className="exai-empty">
+      <img src={face.url} alt="EX AI" width={720} height={252} className="exai-face" />
+      <h1>{first ? T(`Salut, ${first}! 👋`, `Привет, ${first}! 👋`, `Hi, ${first}! 👋`) : T('Salut! 👋', 'Привет! 👋', 'Hi! 👋')}</h1>
+      <p>{T('Cu ce te pot ajuta?', 'Чем могу помочь?', 'How can I help?')}</p>
+      {!open && <ul className="exai-ideas" key={ideaTurn % Math.max(1, ideaSets.length)} aria-live="polite">{ideas.map(({ icon, title, hint, prompt, topic }, index) => <li key={title} style={{ animationDelay: `${index * 90}ms` }}><button type="button" data-platform={aiIdeaBrand({ topic, prompt }) ?? 'chat'} onClick={() => { if (prompt) setText(prompt); else setMenu(true); field.current?.focus(); }}><IdeaMark brand={aiIdeaBrand({ topic, prompt })} icon={icon} /><span><strong>{title}</strong><small>{hint}</small></span></button></li>)}</ul>}
+    </div> : <Conversation className="exai-log">
+      <ConversationContent className="exai-log-content">
+        {loading && <p className="exai-note">{T('Se încarcă…', 'Загрузка…', 'Loading…')}</p>}
+        {messages.map((message) => <Message key={message.id} from={message.role}>
+          {message.attachments.some((f) => f.kind === 'image') && <div className="exai-images">{message.attachments.filter((f) => f.kind === 'image').map((file) => <AccountImage key={file.path} file={file} onOpen={setViewer} label={openImage} />)}</div>}
+          {message.attachments.filter((f) => f.kind === 'file').map((file) => <span key={file.path} className="exai-file"><FileText />{file.name}</span>)}
+          {message.text && <MessageContent>{message.role === 'assistant' ? <MessageResponse components={AI_MARKDOWN}>{aiShownBody(message.text)}</MessageResponse> : <span className="whitespace-pre-wrap break-words">{message.text}</span>}</MessageContent>}
+          {message.role === 'assistant' && !(busy && message === messages.at(-1)) && <><AiFilms body={message.text} /><AiVideos body={message.text} ru={ru} /><AiShortcuts body={message.text} ru={ru} apps={false} />{message.text.trim() && <div className="exai-actions"><AiCopyButton body={message.text} ru={ru} /><button type="button" className="exai-copy exai-like" data-liked={message.liked} aria-pressed={message.liked} aria-label={message.liked ? T('Retrage aprecierea', 'Убрать «нравится»', 'Remove the like') : T('Apreciază răspunsul', 'Нравится ответ', 'Like the answer')} onClick={() => void toggleLike(message.id, !message.liked)}><Heart aria-hidden="true" fill={message.liked ? 'currentColor' : 'none'} /><span>{message.liked ? T('Apreciat', 'Нравится', 'Liked') : T('Apreciază', 'Нравится', 'Like')}</span></button></div>}{message.liked && ui !== 'en' && <p className="exai-thanks" role="status">{aiThanks(message.id, ru)}</p>}</>}
+          {message.role === 'user' && message.text.trim() && <AiCopyButton own body={message.text} ru={ru} />}
+        </Message>)}
+        {status === 'submitted' && <Message from="assistant"><Shimmer className="exai-thinking">{T('Mă gândesc…', 'Думаю…', 'Thinking…')}</Shimmer></Message>}
+        {searching && !drawing && <Message from="assistant"><Shimmer className="exai-thinking">{T('Caut pe internet…', 'Ищу в интернете…', 'Searching the internet…')}</Shimmer></Message>}
+        {drawing && <Message from="assistant"><span className="exai-image-wait exai-drawing" /><Shimmer className="exai-thinking">{T('Creez imaginea…', 'Создаю изображение…', 'Making the picture…')}</Shimmer></Message>}
+      </ConversationContent>
+      <ConversationScrollButton className="exai-down" aria-label={T('Jos', 'Вниз', 'Down')} />
+    </Conversation>}
+
+    {view === 'chat' && <div className="exai-composer" data-open={open} data-typing={focused}>
+      {followUps.length > 0 && <div className="exai-next" role="group" aria-label={T('Idei pentru continuare', 'Идеи для продолжения', 'Ideas to continue')}>{followUps.map((idea) => <button key={idea} type="button" onClick={() => void send(idea)}>{idea}</button>)}</div>}
+      {menu && <>
+        <button type="button" className="exai-menu-shade" aria-label={T('Închide meniul', 'Закрыть меню', 'Close the menu')} onClick={() => setMenu(false)} />
+        <div className="exai-menu" role="menu">
+          <button type="button" role="menuitem" onClick={() => choose(camera.current)}><span><Camera /></span>{T('Cameră', 'Камера', 'Camera')}</button>
+          <button type="button" role="menuitem" onClick={() => choose(photo.current)}><span><ImageIcon /></span>{T('Poze', 'Фото', 'Photos')}</button>
+          <button type="button" role="menuitem" onClick={() => choose(files.current)}><span><Paperclip /></span>{T('Fișiere', 'Файлы', 'Files')}</button>
+        </div>
+      </>}
+      <input ref={camera} hidden type="file" accept="image/*" capture="environment" onChange={(e) => picked(e.currentTarget)} />
+      <input ref={photo} hidden type="file" accept="image/*" multiple onChange={(e) => picked(e.currentTarget)} />
+      <input ref={files} hidden type="file" accept=".pdf,.txt,.md,.csv,.json,.log,image/*" multiple onChange={(e) => picked(e.currentTarget)} />
+      <PromptInput className="exai-form" onSubmit={() => { void send(); }} onFocus={() => setFocused(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false); }}>
+        {drafts.length > 0 && <PromptInputHeader className="exai-drafts">{drafts.map((draft) => <span key={draft.id} className="exai-draft" data-wait={!draft.attachment}>
+          {draft.preview ? <img src={draft.preview} alt="" /> : <FileText />}
+          {!draft.preview && <em>{draft.name}</em>}
+          <button type="button" aria-label={T('Scoate fișierul', 'Убрать файл', 'Remove the file')} onClick={() => setDrafts((old) => old.filter((d) => d.id !== draft.id))}><X /></button>
+        </span>)}</PromptInputHeader>}
+        <PromptInputTextarea ref={field} className="exai-field" rows={1} value={text} maxLength={ACCOUNT_TEXT_MAX} placeholder={T('Întreabă orice', 'Спросите что угодно', 'Ask anything')} aria-label={T('Mesaj pentru EX AI', 'Сообщение для EX AI', 'Message for EX AI')} onChange={(e) => setText(e.currentTarget.value)} onPaste={paste} />
+        <PromptInputFooter className="exai-foot">
+          <PromptInputButton className="exai-plus" aria-label={T('Adaugă poze sau fișiere', 'Добавить фото или файл', 'Add photos or files')} aria-expanded={menu} onClick={() => setMenu((v) => !v)}><Plus /></PromptInputButton>
+          {busy ? <PromptInputSubmit className="exai-send" status={status} onStop={() => abort.current?.abort()} aria-label={T('Oprește', 'Остановить', 'Stop')} />
+            : (text.trim() || drafts.length > 0) && <PromptInputSubmit className="exai-send" disabled={!canSend} aria-label={T('Trimite', 'Отправить', 'Send')}><ArrowUp /></PromptInputSubmit>}
+        </PromptInputFooter>
+      </PromptInput>
+    </div>}
+
+    {launchers && <>
+      <Launcher storeKey="exai-acc-voice-position" top={72} label={T('Vorbește cu EX AI', 'Говорить с EX AI', 'Talk with EX AI')} hint={T('Trage butonul unde vrei pe ecran', 'Перетащи кнопку в удобное место', 'Drag the button anywhere on the screen')} onOpen={() => setOverlay('voice')}><svg className="exai-voice-symbol" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M7 13v6M13 5v22M19 9v14M25 13v6" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" /></svg></Launcher>
+      <Launcher storeKey="exai-acc-translate-position" top={130} label={T('Traducător', 'Переводчик', 'Translator')} hint={T('Trage butonul unde vrei pe ecran', 'Перетащи кнопку в удобное место', 'Drag the button anywhere on the screen')} onOpen={() => setOverlay('translate')}><svg className="exai-voice-symbol" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4 9h13M10.5 7v14" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" /><path d="M16 27l5-11 5 11M17.6 23.5h6.8" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg></Launcher>
+    </>}
+
+    {side && <aside className="exai-side" aria-label={T('Conversațiile EX AI', 'Чаты EX AI', 'EX AI conversations')}>
+      <button type="button" className="exai-round exai-side-close" aria-label={T('Închide', 'Закрыть', 'Close')} onClick={() => { setSide(false); setFind(null); setRowMenu(null); setConfirmDelete(false); }}><X /></button>
+      <div className="exai-side-scroll">
+        <nav className="exai-side-nav">
+          <button type="button" onClick={fresh}><Home />{T('Acasă', 'Главная', 'Home')}</button>
+          <button type="button" onClick={() => { setSide(false); setView('images'); }}><Images />{T('Imagini', 'Изображения', 'Pictures')}</button>
+          <button type="button" aria-pressed={archived} onClick={() => setArchived((value) => !value)}><Archive />{archived ? T('Toate conversațiile', 'Все чаты', 'All conversations') : T('Arhivate', 'Архив', 'Archived')}</button>
+        </nav>
+        {find !== null && <input className="exai-find" autoFocus value={find} placeholder={T('Caută în conversații', 'Поиск по чатам', 'Search conversations')} aria-label={T('Caută în conversații', 'Поиск по чатам', 'Search conversations')} onChange={(e) => setFind(e.currentTarget.value)} />}
+        {pinned.length > 0 && <><h2>{T('Fixate', 'Закреплено', 'Pinned')}</h2><ul>{pinned.map(row)}</ul></>}
+        <h2>{T('Conversații', 'Чаты', 'Conversations')}</h2>
+        {rest.length > 0 ? <ul>{rest.map(row)}</ul> : <p className="exai-note">{chats.isLoading ? T('Se încarcă…', 'Загрузка…', 'Loading…') : chats.isError ? T('Conversațiile nu s-au încărcat.', 'Чаты не загрузились.', 'The conversations did not load.') : find ? T('Nimic găsit.', 'Ничего не найдено.', 'Nothing found.') : pinned.length ? '' : T('Aici apar conversațiile tale cu EX AI.', 'Здесь появятся твои чаты с EX AI.', 'Your conversations with EX AI appear here.')}</p>}
+        <h2 className="exai-acc-head">{T('Cont', 'Аккаунт', 'Account')}</h2>
+        <p className="exai-acc-mail">{account.name ? `${account.name} · ` : ''}{account.email}</p>
+        <nav className="exai-side-nav exai-acc-nav">
+          <button type="button" onClick={() => void leave(false)}><LogOut />{T('Ieși din cont', 'Выйти', 'Sign out')}</button>
+          {confirmDelete
+            ? <button type="button" data-danger="true" onClick={() => void leave(true)}><UserX />{T('Da, șterge contul și conversațiile', 'Да, удалить аккаунт и чаты', 'Yes, delete the account and chats')}</button>
+            : <button type="button" data-danger="true" onClick={() => setConfirmDelete(true)}><UserX />{T('Șterge contul EX AI', 'Удалить аккаунт EX AI', 'Delete the EX AI account')}</button>}
+        </nav>
+      </div>
+      <div className="exai-side-bar">
+        <button type="button" className="exai-new" onClick={fresh}><SquarePen />{T('Chat nou', 'Новый чат', 'New chat')}</button>
+        <button type="button" className="exai-round" aria-label={T('Caută în conversații', 'Поиск по чатам', 'Search conversations')} aria-pressed={find !== null} onClick={() => setFind(find === null ? '' : null)}><Search /></button>
+      </div>
+    </aside>}
+    {rowMenu && <AccountThreadMenu key={rowMenu} chat={chats.data?.chats.find((chat) => chat.id === rowMenu) ?? null} T={T} locale={ui} onClose={() => setRowMenu(null)} onOpen={(id) => void pick(id)} onChanged={refresh} onDeleted={(id) => { if (id === chatId) fresh(); }} />}
+    {viewer && <AccountViewer path={viewer} T={T} onClose={() => setViewer(null)} />}
+    {overlay === 'voice' && <GuestVoice prepare={() => prepareVoice()} ui={ui} T={T} onClose={voiceClosed} />}
+  </div>;
+}

@@ -3,6 +3,8 @@ package app.exgame.ai;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
@@ -13,6 +15,7 @@ import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.MediaStore;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
@@ -21,6 +24,7 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -33,6 +37,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.core.content.FileProvider;
 import androidx.credentials.Credential;
 import androidx.credentials.CredentialManager;
 import androidx.credentials.CredentialManagerCallback;
@@ -45,16 +50,18 @@ import androidx.credentials.exceptions.GetCredentialException;
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 
+import java.io.File;
 import java.util.concurrent.Executor;
 
 /**
  * EX AI as its own app: one screen that shows the EX AI page of exgame.app, with its own
- * Google accounts. Google refuses sign-in inside an app page, so the sign-in opens in the phone
+ * Google accounts. The chat's + button opens the phone camera, photos and files. Google refuses sign-in inside an app page, so the sign-in opens in the phone
  * browser and returns here through exai://login with a single-use code.
  * The page address is the string "ex_ai_link" in res/values/strings.xml.
  */
 public class MainActivity extends Activity {
     private static final int MICROPHONE_REQUEST = 41;
+    private static final int FILE_REQUEST = 42;
     private static final String SIGN_IN_PATH = "/api/public/ex-ai-google";
     private static final String APP_AGENT = " EXAIApp/2";
 
@@ -64,6 +71,9 @@ public class MainActivity extends Activity {
     private View fullscreenView;
     private WebChromeClient.CustomViewCallback fullscreenCallback;
     private PermissionRequest waitingMicrophone;
+    private ValueCallback<Uri[]> waitingFiles;
+    private Uri cameraPhoto;
+    private File cameraFile;
     private Uri home;
     private boolean failed;
     private boolean signingIn;
@@ -143,6 +153,12 @@ public class MainActivity extends Activity {
             @Override
             public void onPermissionRequestCanceled(PermissionRequest request) {
                 if (waitingMicrophone == request) waitingMicrophone = null;
+            }
+
+            // The + button of the chat: Camera, Photos and Files.
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                return chooseFiles(callback, params);
             }
 
             @Override
@@ -267,6 +283,85 @@ public class MainActivity extends Activity {
     }
 
     /** The page may use the microphone only: nothing else is ever granted, and only to the EX AI site. */
+    /**
+     * Opens the phone camera or the file picker for the page. A camera photo is written to this
+     * app's own cache through a FileProvider, so no camera or storage permission is asked.
+     */
+    private boolean chooseFiles(ValueCallback<Uri[]> callback, WebChromeClient.FileChooserParams params) {
+        if (waitingFiles != null) waitingFiles.onReceiveValue(null);
+        waitingFiles = callback;
+        cameraPhoto = null;
+        cameraFile = null;
+        Intent intent = null;
+        if (params.isCaptureEnabled()) {
+            try {
+                File folder = new File(getCacheDir(), "camera");
+                if (!folder.exists() && !folder.mkdirs()) throw new IllegalStateException("camera folder");
+                // Photos the page has long since read are cleared, so the cache does not grow.
+                File[] old = folder.listFiles();
+                if (old != null) for (File stale : old) if (System.currentTimeMillis() - stale.lastModified() > 3600000L) stale.delete();
+                cameraFile = new File(folder, "photo-" + System.currentTimeMillis() + ".jpg");
+                cameraPhoto = FileProvider.getUriForFile(this, getPackageName() + ".files", cameraFile);
+                intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                intent.putExtra(MediaStore.EXTRA_OUTPUT, cameraPhoto);
+                intent.setClipData(ClipData.newRawUri("", cameraPhoto));
+                intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            } catch (RuntimeException e) {
+                intent = null;
+                cameraPhoto = null;
+                cameraFile = null;
+            }
+        }
+        if (intent == null) {
+            intent = new Intent(Intent.ACTION_GET_CONTENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            String[] accepted = params.getAcceptTypes();
+            boolean onlyPhotos = accepted != null && accepted.length == 1 && accepted[0] != null && accepted[0].startsWith("image/");
+            if (onlyPhotos) intent.setType("image/*");
+            else {
+                intent.setType("*/*");
+                intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[] { "image/*", "application/pdf", "text/*", "application/json" });
+            }
+            if (params.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        }
+        try {
+            startActivityForResult(intent, FILE_REQUEST);
+            return true;
+        } catch (ActivityNotFoundException | SecurityException e) {
+            waitingFiles = null;
+            cameraPhoto = null;
+            cameraFile = null;
+            Toast.makeText(this, R.string.no_file_app, Toast.LENGTH_LONG).show();
+            return false;
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != FILE_REQUEST) return;
+        ValueCallback<Uri[]> callback = waitingFiles;
+        Uri photo = cameraPhoto;
+        File file = cameraFile;
+        waitingFiles = null;
+        cameraPhoto = null;
+        cameraFile = null;
+        if (callback == null) return;
+        Uri[] picked = null;
+        if (resultCode == RESULT_OK) {
+            if (photo != null) {
+                if (file != null && file.length() > 0) picked = new Uri[] { photo };
+            } else if (data != null) {
+                ClipData clip = data.getClipData();
+                if (clip != null && clip.getItemCount() > 0) {
+                    picked = new Uri[clip.getItemCount()];
+                    for (int i = 0; i < picked.length; i++) picked[i] = clip.getItemAt(i).getUri();
+                } else if (data.getData() != null) picked = new Uri[] { data.getData() };
+            }
+        }
+        callback.onReceiveValue(picked);
+    }
+
     private void answerMicrophone(PermissionRequest request) {
         boolean wantsMicrophone = false;
         for (String resource : request.getResources()) {
@@ -416,6 +511,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         if (waitingMicrophone != null) { waitingMicrophone.deny(); waitingMicrophone = null; }
+        if (waitingFiles != null) { waitingFiles.onReceiveValue(null); waitingFiles = null; }
         root.removeView(web);
         web.destroy();
         super.onDestroy();

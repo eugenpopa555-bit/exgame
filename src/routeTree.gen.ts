@@ -46,6 +46,7 @@ import { Route as AiThreadIdRouteImport } from './routes/ai.$threadId'
 import { Route as ApiAiChatRouteImport } from './routes/api/ai-chat'
 import { Route as ApiAiGuestChatRouteImport } from './routes/api/ai-guest-chat'
 import { Route as ApiExAiAccountChatRouteImport } from './routes/api/ex-ai-account-chat'
+import { Route as ApiExAiAccountFileRouteImport } from './routes/api/ex-ai-account-file'
 import { Route as ClanIdRouteImport } from './routes/clan.$id'
 import { Route as ExAiKeyRouteImport } from './routes/ex-ai.$key'
 import { Route as GamingIndexRouteImport } from './routes/gaming.index'
@@ -271,6 +272,11 @@ const ApiAiGuestChatRoute = ApiAiGuestChatRouteImport.update({
 const ApiExAiAccountChatRoute = ApiExAiAccountChatRouteImport.update({
   id: '/api/ex-ai-account-chat',
   path: '/api/ex-ai-account-chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiExAiAccountFileRoute = ApiExAiAccountFileRouteImport.update({
+  id: '/api/ex-ai-account-file',
+  path: '/api/ex-ai-account-file',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ClanIdRoute = ClanIdRouteImport.update({
@@ -517,6 +523,7 @@ export interface FileRoutesByFullPath {
   '/api/ai-chat': typeof ApiAiChatRoute
   '/api/ai-guest-chat': typeof ApiAiGuestChatRoute
   '/api/ex-ai-account-chat': typeof ApiExAiAccountChatRoute
+  '/api/ex-ai-account-file': typeof ApiExAiAccountFileRoute
   '/clan/$id': typeof ClanIdRoute
   '/ex-ai/$key': typeof ExAiKeyRoute
   '/gaming/combat-3d': typeof GamingCombat3dRoute
@@ -594,6 +601,7 @@ export interface FileRoutesByTo {
   '/api/ai-chat': typeof ApiAiChatRoute
   '/api/ai-guest-chat': typeof ApiAiGuestChatRoute
   '/api/ex-ai-account-chat': typeof ApiExAiAccountChatRoute
+  '/api/ex-ai-account-file': typeof ApiExAiAccountFileRoute
   '/clan/$id': typeof ClanIdRoute
   '/ex-ai/$key': typeof ExAiKeyRoute
   '/gaming/combat-3d': typeof GamingCombat3dRoute
@@ -674,6 +682,7 @@ export interface FileRoutesById {
   '/api/ai-chat': typeof ApiAiChatRoute
   '/api/ai-guest-chat': typeof ApiAiGuestChatRoute
   '/api/ex-ai-account-chat': typeof ApiExAiAccountChatRoute
+  '/api/ex-ai-account-file': typeof ApiExAiAccountFileRoute
   '/clan/$id': typeof ClanIdRoute
   '/ex-ai/$key': typeof ExAiKeyRoute
   '/gaming/combat-3d': typeof GamingCombat3dRoute
@@ -755,6 +764,7 @@ export interface FileRouteTypes {
     | '/api/ai-chat'
     | '/api/ai-guest-chat'
     | '/api/ex-ai-account-chat'
+    | '/api/ex-ai-account-file'
     | '/clan/$id'
     | '/ex-ai/$key'
     | '/gaming/combat-3d'
@@ -832,6 +842,7 @@ export interface FileRouteTypes {
     | '/api/ai-chat'
     | '/api/ai-guest-chat'
     | '/api/ex-ai-account-chat'
+    | '/api/ex-ai-account-file'
     | '/clan/$id'
     | '/ex-ai/$key'
     | '/gaming/combat-3d'
@@ -911,6 +922,7 @@ export interface FileRouteTypes {
     | '/api/ai-chat'
     | '/api/ai-guest-chat'
     | '/api/ex-ai-account-chat'
+    | '/api/ex-ai-account-file'
     | '/clan/$id'
     | '/ex-ai/$key'
     | '/gaming/combat-3d'
@@ -990,6 +1002,7 @@ export interface RootRouteChildren {
   ApiAiChatRoute: typeof ApiAiChatRoute
   ApiAiGuestChatRoute: typeof ApiAiGuestChatRoute
   ApiExAiAccountChatRoute: typeof ApiExAiAccountChatRoute
+  ApiExAiAccountFileRoute: typeof ApiExAiAccountFileRoute
   ClanIdRoute: typeof ClanIdRoute
   ExAiKeyRoute: typeof ExAiKeyRoute
   GamingCombat3dRoute: typeof GamingCombat3dRoute
@@ -1287,6 +1300,13 @@ declare module '@tanstack/react-router' {
       path: '/api/ex-ai-account-chat'
       fullPath: '/api/ex-ai-account-chat'
       preLoaderRoute: typeof ApiExAiAccountChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/ex-ai-account-file': {
+      id: '/api/ex-ai-account-file'
+      path: '/api/ex-ai-account-file'
+      fullPath: '/api/ex-ai-account-file'
+      preLoaderRoute: typeof ApiExAiAccountFileRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/clan/$id': {
@@ -1637,6 +1657,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAiChatRoute: ApiAiChatRoute,
   ApiAiGuestChatRoute: ApiAiGuestChatRoute,
   ApiExAiAccountChatRoute: ApiExAiAccountChatRoute,
+  ApiExAiAccountFileRoute: ApiExAiAccountFileRoute,
   ClanIdRoute: ClanIdRoute,
   ExAiKeyRoute: ExAiKeyRoute,
   GamingCombat3dRoute: GamingCombat3dRoute,

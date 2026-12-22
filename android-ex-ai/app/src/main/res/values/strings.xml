@@ -10,4 +10,5 @@
     <string name="offline_text">Verifică internetul și încearcă din nou.</string>
     <string name="offline_button">Deschide din nou</string>
     <string name="mic_denied">Fără microfon, EX AI nu te poate auzi. Îl poți permite din setările telefonului.</string>
+    <string name="no_file_app">Nu am găsit o aplicație pentru poze sau fișiere pe acest telefon.</string>
 </resources>

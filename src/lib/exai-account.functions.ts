@@ -6,6 +6,7 @@ import { aiCreditsPaused } from './ex-ai-credit.server';
 import { accountFromRequest, appCookie, appProof, endSession, sessionCookie } from './exai-account.server';
 import { ACCOUNT_CHATS_SHOWN, ACCOUNT_TEXT_MAX, ACCOUNT_VOICE_DAILY, ACCOUNT_VOICE_TOTAL_DAILY, ACCOUNT_VOICE_TURNS, chatTitle, type AccountChat, type AccountInfo, type AccountLine } from './exai-account';
 import { guestShortKey } from './guest-translate';
+import { AI_BUCKET, ownsPath, parseAttachments, type AiAttachment } from './ex-ai';
 import { isTranslateLang, type TranslateLang } from './ex-ai-translate';
 import { ROOM_CREATE_DAILY, ROOM_WAIT_MS } from './translate-room';
 
@@ -52,6 +53,9 @@ export const exaiDeleteAccount = createServerFn({ method: 'POST' })
     const db = await admin();
     const { error } = await db.from('exai_accounts').delete().eq('id', account.id);
     if (error) return { ok: false };
+    // The account's photos, files and pictures go with it.
+    const { data: files } = await db.storage.from(AI_BUCKET).list(account.id, { limit: 1000 });
+    if (files?.length) await db.storage.from(AI_BUCKET).remove(files.map((file) => `${account.id}/${file.name}`));
     setResponseHeader('Set-Cookie', sessionCookie(null));
     return { ok: true };
   });
@@ -62,8 +66,8 @@ export const exaiChats = createServerFn({ method: 'GET' })
     const account = await accountFromRequest(getRequest());
     if (!account) return { chats: [] };
     const db = await admin();
-    const { data } = await db.from('exai_chats').select('id, title, updated_at').eq('account_id', account.id).order('updated_at', { ascending: false }).order('id', { ascending: true }).limit(ACCOUNT_CHATS_SHOWN);
-    return { chats: (data ?? []).map((row) => ({ id: row.id, title: row.title, updatedAt: row.updated_at })) };
+    const { data } = await db.from('exai_chats').select('id, title, updated_at, pinned, archived').eq('account_id', account.id).order('updated_at', { ascending: false }).order('id', { ascending: true }).limit(ACCOUNT_CHATS_SHOWN);
+    return { chats: (data ?? []).map((row) => ({ id: row.id, title: row.title, updatedAt: row.updated_at, pinned: row.pinned, archived: row.archived })) };
   });
 
 export const exaiChat = createServerFn({ method: 'POST' }).validator(idInput)
@@ -73,8 +77,8 @@ export const exaiChat = createServerFn({ method: 'POST' }).validator(idInput)
     const db = await admin();
     const { data: chat } = await db.from('exai_chats').select('id').eq('id', data.id).eq('account_id', account.id).maybeSingle();
     if (!chat) return { error: 'missing' };
-    const { data: rows } = await db.from('exai_messages').select('id, role, body').eq('chat_id', chat.id).order('created_at', { ascending: false }).order('id', { ascending: true }).limit(200);
-    return { lines: (rows ?? []).reverse().map((row) => ({ id: row.id, role: row.role === 'assistant' ? 'assistant' : 'user', text: row.body })) };
+    const { data: rows } = await db.from('exai_messages').select('id, role, body, attachments, liked').eq('chat_id', chat.id).order('created_at', { ascending: false }).order('id', { ascending: true }).limit(200);
+    return { lines: (rows ?? []).reverse().map((row) => ({ id: row.id, role: row.role === 'assistant' ? 'assistant' : 'user', text: row.body, attachments: parseAttachments(row.attachments, account.id), liked: row.liked })) };
   });
 
 export const exaiDeleteChat = createServerFn({ method: 'POST' }).validator(idInput)
@@ -82,8 +86,68 @@ export const exaiDeleteChat = createServerFn({ method: 'POST' }).validator(idInp
     const account = await accountFromRequest(getRequest());
     if (!account) return { ok: false };
     const db = await admin();
-    const { error } = await db.from('exai_chats').delete().eq('id', data.id).eq('account_id', account.id);
+    const { data: chat } = await db.from('exai_chats').select('id').eq('id', data.id).eq('account_id', account.id).maybeSingle();
+    if (!chat) return { ok: false };
+    const { data: rows } = await db.from('exai_messages').select('attachments').eq('chat_id', chat.id).neq('attachments', '[]');
+    const { error } = await db.from('exai_chats').delete().eq('id', chat.id).eq('account_id', account.id);
+    if (error) return { ok: false };
+    const paths = (rows ?? []).flatMap((row) => parseAttachments(row.attachments, account.id).map((file) => file.path));
+    if (paths.length) await db.storage.from(AI_BUCKET).remove(paths);
+    return { ok: true };
+  });
+
+/** Pin, archive or rename one of the account's own conversations. */
+export const exaiUpdateChat = createServerFn({ method: 'POST' })
+  .validator((value: unknown) => z.object({ id: z.string().uuid(), pinned: z.boolean().optional(), archived: z.boolean().optional(), title: z.string().trim().min(1).max(120).optional() }).parse(value))
+  .handler(async ({ data }): Promise<{ ok: boolean }> => {
+    const account = await accountFromRequest(getRequest());
+    if (!account) return { ok: false };
+    const patch = { ...(data.pinned === undefined ? {} : { pinned: data.pinned }), ...(data.archived === undefined ? {} : { archived: data.archived }), ...(data.title === undefined ? {} : { title: data.title }) };
+    if (!Object.keys(patch).length) return { ok: false };
+    const db = await admin();
+    const { data: rows, error } = await db.from('exai_chats').update(patch).eq('id', data.id).eq('account_id', account.id).select('id');
+    return { ok: !error && !!rows?.length };
+  });
+
+/** The heart under an answer, kept only for an answer in one of the account's own conversations. */
+export const exaiLike = createServerFn({ method: 'POST' })
+  .validator((value: unknown) => z.object({ id: z.string().uuid(), liked: z.boolean() }).parse(value))
+  .handler(async ({ data }): Promise<{ ok: boolean }> => {
+    const account = await accountFromRequest(getRequest());
+    if (!account) return { ok: false };
+    const db = await admin();
+    const { data: message } = await db.from('exai_messages').select('id, chat_id').eq('id', data.id).eq('role', 'assistant').maybeSingle();
+    if (!message) return { ok: false };
+    const { data: chat } = await db.from('exai_chats').select('id').eq('id', message.chat_id).eq('account_id', account.id).maybeSingle();
+    if (!chat) return { ok: false };
+    const { error } = await db.from('exai_messages').update({ liked: data.liked }).eq('id', message.id);
     return { ok: !error };
+  });
+
+/** A one-hour address for a photo, file or picture in the account's own folder; other folders are refused. */
+export const exaiFileUrl = createServerFn({ method: 'POST' })
+  .validator((value: unknown) => z.object({ path: z.string().min(1).max(200) }).parse(value))
+  .handler(async ({ data }): Promise<{ url: string | null }> => {
+    setResponseHeader('Cache-Control', 'private, no-store');
+    const account = await accountFromRequest(getRequest());
+    if (!account || !ownsPath(account.id, data.path)) return { url: null };
+    const db = await admin();
+    const { data: link } = await db.storage.from(AI_BUCKET).createSignedUrl(data.path, 3600);
+    return { url: link?.signedUrl ?? null };
+  });
+
+/** Pictures EX AI made in the account's conversations, newest first. */
+export const exaiGallery = createServerFn({ method: 'GET' })
+  .handler(async (): Promise<{ images: AiAttachment[] }> => {
+    setResponseHeader('Cache-Control', 'private, no-store');
+    const account = await accountFromRequest(getRequest());
+    if (!account) return { images: [] };
+    const db = await admin();
+    const { data: chats } = await db.from('exai_chats').select('id').eq('account_id', account.id).order('updated_at', { ascending: false }).limit(ACCOUNT_CHATS_SHOWN);
+    const ids = (chats ?? []).map((chat) => chat.id);
+    if (!ids.length) return { images: [] };
+    const { data: rows } = await db.from('exai_messages').select('attachments').in('chat_id', ids).eq('role', 'assistant').neq('attachments', '[]').order('created_at', { ascending: false }).limit(200);
+    return { images: (rows ?? []).flatMap((row) => parseAttachments(row.attachments, account.id).filter((file) => file.generated)) };
   });
 
 /** Keeps what was said in a voice conversation in the account's own chat; nothing is spent here. */

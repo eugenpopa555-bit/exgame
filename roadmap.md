@@ -1,3 +1,8 @@
+# EX AI app like the game chat (Dec 22)
+- [x] Google-account EX AI page redrawn like the game chat: idea cards, + (Cameră/Poze/Fișiere), photo and file analysis, pictures made in chat, Imagini, copy/like, pin/rename/archive/search, floating voice and translator buttons; Android 2.3 with camera/photo/file pickers.
+- [x] Checked in a phone-sized browser with a temporary account (photo read, like, pin, reload, delete); 6 rule tests pass; Android debug build and lint pass. Not checked: a real phone, the camera/file pickers inside the APK, picture creation (no paid picture was made), real Google sign-in.
+- [ ] Still game-only: EX Search, code-locked chats, pictures/YouTube/searches inside a voice call, small floating call, YouTube favourites.
+
 # Translator connection by code (Dec 22)
 - [x] Six-digit code on the language screen (app and account-free page), join page exgame.app/traducator/cod, host sees the join, both in headphones mode.
 - [x] 22 tests pass; two simulated phones connected by code in the browser. Not checked: real spoken translation on two phones with Bluetooth headphones (the test environment closes voice calls), and the in-app button with a signed-in account.
