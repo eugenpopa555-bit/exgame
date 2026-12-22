@@ -1825,6 +1825,46 @@ export type Database = {
           },
         ]
       }
+      exai_feedback: {
+        Row: {
+          account_id: string | null
+          body: string
+          created_at: string
+          device: string
+          email: string
+          id: string
+          kind: string
+          lang: string
+          name: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id?: string | null
+          body: string
+          created_at?: string
+          device?: string
+          email: string
+          id?: string
+          kind: string
+          lang?: string
+          name?: string | null
+          status?: string
+        }
+        Update: {
+          account_id?: string | null
+          body?: string
+          created_at?: string
+          device?: string
+          email?: string
+          id?: string
+          kind?: string
+          lang?: string
+          name?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
       exai_live_cache: {
         Row: {
           expires_at: string

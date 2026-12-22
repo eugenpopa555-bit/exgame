@@ -2900,3 +2900,37 @@ a.exlive-credit { text-decoration: underline; }
 @media (min-width: 40rem) { .exlive-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { .exlive-tile[data-wait="true"] { animation: none; } }
 .exlive-block > .exglass-pill { justify-self: start; }
+
+/* EX AI: the "write to us" window. */
+.exfb { display: grid; align-content: start; gap: 14px; width: 100%; max-width: 34rem; margin: 0 auto; }
+.exfb h2 { font-size: 1.25rem; font-weight: 700; line-height: 1.25; }
+.exfb-kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.exfb-kind { display: grid; justify-items: center; gap: 6px; min-width: 0; padding: 12px 6px; border-radius: 20px; border: 1px solid color-mix(in oklab, var(--border) 80%, transparent); background: color-mix(in oklab, var(--card) 72%, transparent); font-size: .78rem; font-weight: 600; text-align: center; box-shadow: inset 0 1px 0 var(--card), var(--exai-shadow); touch-action: manipulation; }
+.exfb-kind svg { width: 22px; height: 22px; }
+.exfb-kind[aria-checked="true"] { border-color: var(--primary); background: color-mix(in oklab, var(--primary) 12%, var(--card)); color: var(--primary); }
+.exfb-text { width: 100%; min-height: 9rem; padding: 14px 16px; border-radius: 22px; border: 1px solid color-mix(in oklab, var(--border) 80%, transparent); background: color-mix(in oklab, var(--card) 80%, transparent); color: var(--foreground); font-size: 1rem; line-height: 1.45; resize: vertical; outline: none; box-shadow: inset 0 1px 0 var(--card), var(--exai-shadow); }
+.exfb-text:focus { border-color: var(--primary); }
+.exfb-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.exfb-row small, .exfb-note { font-size: .75rem; color: var(--muted-foreground); }
+.exfb-main { background: var(--primary); color: var(--primary-foreground); border-color: transparent; min-height: 42px; padding-inline: 18px; }
+.exfb-main:disabled { opacity: .5; }
+.exfb-done { display: grid; justify-items: center; gap: 10px; padding: 28px 0; text-align: center; }
+.exfb-done-mark { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 9999px; background: color-mix(in oklab, var(--primary) 14%, var(--card)); color: var(--primary); }
+.exfb-done-mark svg { width: 30px; height: 30px; }
+.exfb-done p { color: var(--muted-foreground); }
+
+/* EX AI: documents written in an answer. */
+.exdoc-list { display: grid; gap: 8px; margin-top: 8px; }
+.exdoc-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; max-width: 26rem; padding: 12px 14px; border-radius: 22px; border: 1px solid color-mix(in oklab, var(--border) 80%, transparent); background: color-mix(in oklab, var(--card) 78%, transparent); text-align: left; box-shadow: inset 0 1px 0 var(--card), var(--exai-shadow); touch-action: manipulation; }
+.exdoc-mark { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: color-mix(in oklab, var(--primary) 12%, var(--card)); color: var(--primary); }
+.exdoc-mark svg { width: 22px; height: 22px; }
+.exdoc-text { display: grid; min-width: 0; }
+.exdoc-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .95rem; }
+.exdoc-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .75rem; color: var(--muted-foreground); }
+.exdoc-eye { width: 18px; height: 18px; color: var(--muted-foreground); }
+.exdoc-body { display: grid; align-content: start; }
+.exdoc-page { width: 100%; max-width: 40rem; margin: 0 auto; padding: 22px 20px; border-radius: 18px; background: var(--card); box-shadow: var(--exai-shadow); overflow-x: auto; }
+.exdoc-page h1 { margin-bottom: 12px; font-size: 1.4rem; font-weight: 700; line-height: 1.25; }
+.exdoc-edit { width: 100%; max-width: 40rem; min-height: 60dvh; margin: 0 auto; padding: 16px; border-radius: 18px; border: 1px solid color-mix(in oklab, var(--border) 80%, transparent); background: var(--card); color: var(--foreground); font: .9rem/1.5 ui-monospace, monospace; outline: none; resize: vertical; }
+.exdoc-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 16px calc(env(safe-area-inset-bottom) + 10px); border-top: 1px solid color-mix(in oklab, var(--border) 70%, transparent); }
+.exdoc-bar small { min-width: 0; font-size: .78rem; color: var(--muted-foreground); }

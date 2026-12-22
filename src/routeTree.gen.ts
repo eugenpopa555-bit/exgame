@@ -41,11 +41,13 @@ import { Route as SuportRouteImport } from './routes/suport'
 import { Route as TermeniRouteImport } from './routes/termeni'
 import { Route as TurneuRouteImport } from './routes/turneu'
 import { Route as Char1057Char1082Char1072Char1095Char1072Char1090Char1100RouteImport } from './routes/скачать'
+import { Route as AdminExaiRouteImport } from './routes/admin_.exai'
 import { Route as AiIndexRouteImport } from './routes/ai.index'
 import { Route as AiThreadIdRouteImport } from './routes/ai.$threadId'
 import { Route as ApiAiChatRouteImport } from './routes/api/ai-chat'
 import { Route as ApiAiGuestChatRouteImport } from './routes/api/ai-guest-chat'
 import { Route as ApiExAiAccountChatRouteImport } from './routes/api/ex-ai-account-chat'
+import { Route as ApiExAiAccountDocRouteImport } from './routes/api/ex-ai-account-doc'
 import { Route as ApiExAiAccountFileRouteImport } from './routes/api/ex-ai-account-file'
 import { Route as ApiExAiBookTextRouteImport } from './routes/api/ex-ai-book-text'
 import { Route as ClanIdRouteImport } from './routes/clan.$id'
@@ -252,6 +254,11 @@ const Char1057Char1082Char1072Char1095Char1072Char1090Char1100Route =
     path: '/скачать',
     getParentRoute: () => rootRouteImport,
   } as any)
+const AdminExaiRoute = AdminExaiRouteImport.update({
+  id: '/admin_/exai',
+  path: '/admin/exai',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AiIndexRoute = AiIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -275,6 +282,11 @@ const ApiAiGuestChatRoute = ApiAiGuestChatRouteImport.update({
 const ApiExAiAccountChatRoute = ApiExAiAccountChatRouteImport.update({
   id: '/api/ex-ai-account-chat',
   path: '/api/ex-ai-account-chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiExAiAccountDocRoute = ApiExAiAccountDocRouteImport.update({
+  id: '/api/ex-ai-account-doc',
+  path: '/api/ex-ai-account-doc',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiExAiAccountFileRoute = ApiExAiAccountFileRouteImport.update({
@@ -537,10 +549,12 @@ export interface FileRoutesByFullPath {
   '/termeni': typeof TermeniRoute
   '/turneu': typeof TurneuRoute
   '/скачать': typeof Char1057Char1082Char1072Char1095Char1072Char1090Char1100Route
+  '/admin/exai': typeof AdminExaiRoute
   '/ai/$threadId': typeof AiThreadIdRoute
   '/api/ai-chat': typeof ApiAiChatRoute
   '/api/ai-guest-chat': typeof ApiAiGuestChatRoute
   '/api/ex-ai-account-chat': typeof ApiExAiAccountChatRoute
+  '/api/ex-ai-account-doc': typeof ApiExAiAccountDocRoute
   '/api/ex-ai-account-file': typeof ApiExAiAccountFileRoute
   '/api/ex-ai-book-text': typeof ApiExAiBookTextRoute
   '/clan/$id': typeof ClanIdRoute
@@ -618,10 +632,12 @@ export interface FileRoutesByTo {
   '/termeni': typeof TermeniRoute
   '/turneu': typeof TurneuRoute
   '/скачать': typeof Char1057Char1082Char1072Char1095Char1072Char1090Char1100Route
+  '/admin/exai': typeof AdminExaiRoute
   '/ai/$threadId': typeof AiThreadIdRoute
   '/api/ai-chat': typeof ApiAiChatRoute
   '/api/ai-guest-chat': typeof ApiAiGuestChatRoute
   '/api/ex-ai-account-chat': typeof ApiExAiAccountChatRoute
+  '/api/ex-ai-account-doc': typeof ApiExAiAccountDocRoute
   '/api/ex-ai-account-file': typeof ApiExAiAccountFileRoute
   '/api/ex-ai-book-text': typeof ApiExAiBookTextRoute
   '/clan/$id': typeof ClanIdRoute
@@ -702,10 +718,12 @@ export interface FileRoutesById {
   '/termeni': typeof TermeniRoute
   '/turneu': typeof TurneuRoute
   '/скачать': typeof Char1057Char1082Char1072Char1095Char1072Char1090Char1100Route
+  '/admin_/exai': typeof AdminExaiRoute
   '/ai/$threadId': typeof AiThreadIdRoute
   '/api/ai-chat': typeof ApiAiChatRoute
   '/api/ai-guest-chat': typeof ApiAiGuestChatRoute
   '/api/ex-ai-account-chat': typeof ApiExAiAccountChatRoute
+  '/api/ex-ai-account-doc': typeof ApiExAiAccountDocRoute
   '/api/ex-ai-account-file': typeof ApiExAiAccountFileRoute
   '/api/ex-ai-book-text': typeof ApiExAiBookTextRoute
   '/clan/$id': typeof ClanIdRoute
@@ -787,10 +805,12 @@ export interface FileRouteTypes {
     | '/termeni'
     | '/turneu'
     | '/скачать'
+    | '/admin/exai'
     | '/ai/$threadId'
     | '/api/ai-chat'
     | '/api/ai-guest-chat'
     | '/api/ex-ai-account-chat'
+    | '/api/ex-ai-account-doc'
     | '/api/ex-ai-account-file'
     | '/api/ex-ai-book-text'
     | '/clan/$id'
@@ -868,10 +888,12 @@ export interface FileRouteTypes {
     | '/termeni'
     | '/turneu'
     | '/скачать'
+    | '/admin/exai'
     | '/ai/$threadId'
     | '/api/ai-chat'
     | '/api/ai-guest-chat'
     | '/api/ex-ai-account-chat'
+    | '/api/ex-ai-account-doc'
     | '/api/ex-ai-account-file'
     | '/api/ex-ai-book-text'
     | '/clan/$id'
@@ -951,10 +973,12 @@ export interface FileRouteTypes {
     | '/termeni'
     | '/turneu'
     | '/скачать'
+    | '/admin_/exai'
     | '/ai/$threadId'
     | '/api/ai-chat'
     | '/api/ai-guest-chat'
     | '/api/ex-ai-account-chat'
+    | '/api/ex-ai-account-doc'
     | '/api/ex-ai-account-file'
     | '/api/ex-ai-book-text'
     | '/clan/$id'
@@ -1035,9 +1059,11 @@ export interface RootRouteChildren {
   TermeniRoute: typeof TermeniRoute
   TurneuRoute: typeof TurneuRoute
   Char1057Char1082Char1072Char1095Char1072Char1090Char1100Route: typeof Char1057Char1082Char1072Char1095Char1072Char1090Char1100Route
+  AdminExaiRoute: typeof AdminExaiRoute
   ApiAiChatRoute: typeof ApiAiChatRoute
   ApiAiGuestChatRoute: typeof ApiAiGuestChatRoute
   ApiExAiAccountChatRoute: typeof ApiExAiAccountChatRoute
+  ApiExAiAccountDocRoute: typeof ApiExAiAccountDocRoute
   ApiExAiAccountFileRoute: typeof ApiExAiAccountFileRoute
   ApiExAiBookTextRoute: typeof ApiExAiBookTextRoute
   ClanIdRoute: typeof ClanIdRoute
@@ -1306,6 +1332,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof Char1057Char1082Char1072Char1095Char1072Char1090Char1100RouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin_/exai': {
+      id: '/admin_/exai'
+      path: '/admin/exai'
+      fullPath: '/admin/exai'
+      preLoaderRoute: typeof AdminExaiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ai/': {
       id: '/ai/'
       path: '/'
@@ -1339,6 +1372,13 @@ declare module '@tanstack/react-router' {
       path: '/api/ex-ai-account-chat'
       fullPath: '/api/ex-ai-account-chat'
       preLoaderRoute: typeof ApiExAiAccountChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/ex-ai-account-doc': {
+      id: '/api/ex-ai-account-doc'
+      path: '/api/ex-ai-account-doc'
+      fullPath: '/api/ex-ai-account-doc'
+      preLoaderRoute: typeof ApiExAiAccountDocRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/ex-ai-account-file': {
@@ -1714,9 +1754,11 @@ const rootRouteChildren: RootRouteChildren = {
   TurneuRoute: TurneuRoute,
   Char1057Char1082Char1072Char1095Char1072Char1090Char1100Route:
     Char1057Char1082Char1072Char1095Char1072Char1090Char1100Route,
+  AdminExaiRoute: AdminExaiRoute,
   ApiAiChatRoute: ApiAiChatRoute,
   ApiAiGuestChatRoute: ApiAiGuestChatRoute,
   ApiExAiAccountChatRoute: ApiExAiAccountChatRoute,
+  ApiExAiAccountDocRoute: ApiExAiAccountDocRoute,
   ApiExAiAccountFileRoute: ApiExAiAccountFileRoute,
   ApiExAiBookTextRoute: ApiExAiBookTextRoute,
   ClanIdRoute: ClanIdRoute,

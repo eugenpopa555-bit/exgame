@@ -20,10 +20,14 @@ import { AI_MARKDOWN, AiShortcuts, AiVideos, IdeaMark } from './AiAnswerParts';
 import { useBackClose } from '@/lib/back-stack';
 import { supportMail, type LangChoice } from '@/lib/exai-legal';
 import { AiBooks } from './AiBooks';
+import { AiDocs } from './AiDocs';
+import { docShownBody, docWriting } from '@/lib/ex-doc';
 import { AiGalleries, AiMovies, AiSources, VideoFacts, useVideoFacts } from './AiLive';
 import { liveShownBody, type LiveStage } from '@/lib/ex-live';
 import { FaqText, LANG_CHOICES, LANG_NAMES, LEGAL_TITLE, LegalText, type LegalKind } from './ExaiLegal';
 import { GlassOverlay } from './GlassOverlay';
+import { AccountFeedback } from './AccountFeedback';
+import type { FeedbackKind } from '@/lib/exai-feedback';
 import { AiCopyButton } from './AiCopyButton';
 import { AccountThreadMenu } from './AccountThreadMenu';
 import { STUDIO, STUDIO_KEY, STUDIO_SENSI_PATH, parseStudio, studioPick, type StudioId } from '@/lib/ex-ai-studio';
@@ -68,7 +72,7 @@ function AccountViewer({ path, T, onClose }: { path: string; T: Words; onClose: 
 function AnswerCards({ body, T, ui }: { body: string; T: Words; ui: AccountUi }) {
   const facts = useVideoFacts(body);
   return <>
-    <AiMovies body={body} ui={ui} T={T} /><AiBooks body={body} T={T} ui={ui} /><AiGalleries body={body} T={T} />
+    <AiDocs body={body} T={T} /><AiMovies body={body} ui={ui} T={T} /><AiBooks body={body} T={T} ui={ui} /><AiGalleries body={body} T={T} />
     <AiVideos body={body} ru={ui === 'ru'} extra={(track) => <VideoFacts id={track.videoId} title={track.title} facts={facts[track.videoId]} T={T} />} />
     <AiSources body={body} T={T} />
   </>;
@@ -159,6 +163,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
   const closeStudio = useCallback(() => setOverlay(null), []);
   const [viewer, setViewer] = useState<string | null>(null);
   const [help, setHelp] = useState<LegalKind | 'faq' | null>(null);
+  const [feedback, setFeedback] = useState<FeedbackKind | null>(null);
   const [find, setFind] = useState<string | null>(null);
   const [rowMenu, setRowMenu] = useState<string | null>(null);
   const [archived, setArchived] = useState(false);
@@ -342,7 +347,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
     <button type="button" className="exai-thread-more" aria-label={`${T('Acțiuni', 'Действия', 'Actions')}: ${thread.title}`} aria-expanded={rowMenu === thread.id} onClick={() => setRowMenu(thread.id)}><MoreHorizontal /></button>
   </li>;
   const openImage = T('Deschide imaginea', 'Открыть изображение', 'Open the picture');
-  const launchers = !side && !viewer && !rowMenu && !overlay && !help;
+  const launchers = !side && !viewer && !rowMenu && !overlay && !help && !feedback;
   const closeSide = () => { setSide(false); setFind(null); setRowMenu(null); setConfirmDelete(false); };
   // The phone's Back button closes what is open, newest first, before it leaves the page.
   useBackClose(view === 'images', () => setView('chat'));
@@ -378,12 +383,13 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
         {messages.map((message) => <Message key={message.id} from={message.role}>
           {message.attachments.some((f) => f.kind === 'image') && <div className="exai-images">{message.attachments.filter((f) => f.kind === 'image').map((file) => <AccountImage key={file.path} file={file} onOpen={setViewer} label={openImage} />)}</div>}
           {message.attachments.filter((f) => f.kind === 'file').map((file) => <span key={file.path} className="exai-file"><FileText />{file.name}</span>)}
-          {message.text && <MessageContent>{message.role === 'assistant' ? <MessageResponse components={AI_MARKDOWN}>{liveShownBody(message.text)}</MessageResponse> : <span className="whitespace-pre-wrap break-words">{message.text}</span>}</MessageContent>}
+          {message.text && <MessageContent>{message.role === 'assistant' ? <MessageResponse components={AI_MARKDOWN}>{docShownBody(liveShownBody(message.text))}</MessageResponse> : <span className="whitespace-pre-wrap break-words">{message.text}</span>}</MessageContent>}
           {message.role === 'assistant' && !(busy && message === messages.at(-1)) && <><AnswerCards body={message.text} T={T} ui={ui} /><AiShortcuts body={message.text} ru={ru} apps={false} />{message.text.trim() && <div className="exai-actions"><AiCopyButton body={message.text} ru={ru} /><button type="button" className="exai-copy exai-like" data-liked={message.liked} aria-pressed={message.liked} aria-label={message.liked ? T('Retrage aprecierea', 'Убрать «нравится»', 'Remove the like') : T('Apreciază răspunsul', 'Нравится ответ', 'Like the answer')} onClick={() => void toggleLike(message.id, !message.liked)}><Heart aria-hidden="true" fill={message.liked ? 'currentColor' : 'none'} /><span>{message.liked ? T('Apreciat', 'Нравится', 'Liked') : T('Apreciază', 'Нравится', 'Like')}</span></button></div>}{message.liked && ui !== 'en' && <p className="exai-thanks" role="status">{aiThanks(message.id, ru)}</p>}</>}
           {message.role === 'user' && message.text.trim() && <AiCopyButton own body={message.text} ru={ru} />}
         </Message>)}
         {status === 'submitted' && <Message from="assistant"><Shimmer className="exai-thinking">{T('Mă gândesc…', 'Думаю…', 'Thinking…')}</Shimmer></Message>}
         {stage && !drawing && <Message from="assistant"><Shimmer className="exai-thinking">{stage === 'search' ? T('Se caută pe internet…', 'Ищу в интернете…', 'Searching the internet…') : stage === 'read' ? T('Se analizează sursele…', 'Анализирую источники…', 'Reading the sources…') : T('Se pregătește răspunsul…', 'Готовлю ответ…', 'Preparing the answer…')}</Shimmer></Message>}
+        {busy && !drawing && docWriting(messages.at(-1)?.text ?? '') && <Message from="assistant"><Shimmer className="exai-thinking">{T('Scriu documentul…', 'Пишу документ…', 'Writing the document…')}</Shimmer></Message>}
         {drawing && <Message from="assistant"><span className="exai-image-wait exai-drawing" /><Shimmer className="exai-thinking">{T('Creez imaginea…', 'Создаю изображение…', 'Making the picture…')}</Shimmer></Message>}
       </ConversationContent>
       <ConversationScrollButton className="exai-down" aria-label={T('Jos', 'Вниз', 'Down')} />
@@ -453,8 +459,8 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
         <h2 className="exai-acc-head">{T('Ajutor și suport', 'Помощь и поддержка', 'Help and support')}</h2>
         <nav className="exai-side-nav exai-acc-nav">
           <a href={supportMail('EX AI Support', phoneNote)}><Mail />{T('Contactează-ne', 'Связаться с нами', 'Contact us')}</a>
-          <a href={supportMail('EX AI Support — problem', `${T('Ce s-a întâmplat:', 'Что случилось:', 'What happened:')} ${phoneNote}`)}><Bug />{T('Raportează o problemă', 'Сообщить о проблеме', 'Report a problem')}</a>
-          <a href={supportMail('EX AI Support — feedback', phoneNote)}><MessageSquareText />{T('Trimite feedback', 'Отправить отзыв', 'Send feedback')}</a>
+          <button type="button" onClick={() => setFeedback('problem')}><Bug />{T('Raportează o problemă', 'Сообщить о проблеме', 'Report a problem')}</button>
+          <button type="button" onClick={() => setFeedback('like')}><MessageSquareText />{T('Trimite feedback', 'Отправить отзыв', 'Send feedback')}</button>
           <button type="button" onClick={() => setHelp('faq')}><CircleHelp />{T('Întrebări frecvente', 'Частые вопросы', 'Frequently asked questions')}</button>
           <button type="button" onClick={() => setHelp('privacy')}><ShieldCheck />{T('Politica de confidențialitate', 'Политика конфиденциальности', 'Privacy Policy')}</button>
           <button type="button" onClick={() => setHelp('terms')}><ScrollText />{T('Termeni și condiții', 'Условия использования', 'Terms of Service')}</button>
@@ -468,6 +474,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
     {rowMenu && <AccountThreadMenu key={rowMenu} chat={chats.data?.chats.find((chat) => chat.id === rowMenu) ?? null} T={T} locale={ui} onClose={() => setRowMenu(null)} onOpen={(id) => void pick(id)} onChanged={refresh} onDeleted={(id) => { if (id === chatId) fresh(); }} />}
     {viewer && <AccountViewer path={viewer} T={T} onClose={() => setViewer(null)} />}
     {help && <GlassOverlay label={help === 'faq' ? T('Întrebări frecvente', 'Частые вопросы', 'Frequently asked questions') : T(...LEGAL_TITLE[help])} closeLabel={back} onClose={() => setHelp(null)}><div className="exglass-body">{help === 'faq' ? <FaqText ui={ui} /> : <LegalText kind={help} ui={ui} />}</div></GlassOverlay>}
+    {feedback && <AccountFeedback start={feedback} ui={ui} T={T} onClose={() => setFeedback(null)} />}
     {overlay === 'studio' && <StudioMenu active={mode} lang={ui} T={T} onPick={chooseMode} onClose={closeStudio} />}
     {overlay === 'voice' && <Suspense fallback={null}><GuestVoice prepare={() => prepareVoice()} ui={ui} T={T} onClose={voiceClosed} /></Suspense>}
   </div>;

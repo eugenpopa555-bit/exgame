@@ -104,6 +104,7 @@ function Admin() {
       ) : (
         <>
           <h1 className="mb-3 text-2xl">{t("adminPanel")}</h1>
+          <Link to="/admin/exai" className="glass-card mb-3 block p-3 text-center text-sm font-semibold text-primary">{lang === "ru" ? "Открыть админ EX AI" : "Deschide Admin EX AI"}</Link>
           <MaintenanceAdmin />
           <SeasonControl />
           <AiCreditAdmin />
