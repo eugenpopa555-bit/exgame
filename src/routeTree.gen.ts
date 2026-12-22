@@ -19,6 +19,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BancaRouteImport } from './routes/banca'
 import { Route as CartonaseRouteImport } from './routes/cartonase'
 import { Route as ClanuriRouteImport } from './routes/clanuri'
+import { Route as CodRouteImport } from './routes/cod'
 import { Route as ConfidentialitateRouteImport } from './routes/confidentialitate'
 import { Route as DescarcaRouteImport } from './routes/descarca'
 import { Route as KwCautaRouteImport } from './routes/kw-cauta'
@@ -131,6 +132,11 @@ const CartonaseRoute = CartonaseRouteImport.update({
 const ClanuriRoute = ClanuriRouteImport.update({
   id: '/clanuri',
   path: '/clanuri',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CodRoute = CodRouteImport.update({
+  id: '/cod',
+  path: '/cod',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConfidentialitateRoute = ConfidentialitateRouteImport.update({
@@ -467,6 +473,7 @@ export interface FileRoutesByFullPath {
   '/banca': typeof BancaRoute
   '/cartonase': typeof CartonaseRoute
   '/clanuri': typeof ClanuriRoute
+  '/cod': typeof CodRoute
   '/confidentialitate': typeof ConfidentialitateRoute
   '/descarca': typeof DescarcaRoute
   '/kw-cauta': typeof KwCautaRoute
@@ -541,6 +548,7 @@ export interface FileRoutesByTo {
   '/banca': typeof BancaRoute
   '/cartonase': typeof CartonaseRoute
   '/clanuri': typeof ClanuriRoute
+  '/cod': typeof CodRoute
   '/confidentialitate': typeof ConfidentialitateRoute
   '/descarca': typeof DescarcaRoute
   '/kw-cauta': typeof KwCautaRoute
@@ -616,6 +624,7 @@ export interface FileRoutesById {
   '/banca': typeof BancaRoute
   '/cartonase': typeof CartonaseRoute
   '/clanuri': typeof ClanuriRoute
+  '/cod': typeof CodRoute
   '/confidentialitate': typeof ConfidentialitateRoute
   '/descarca': typeof DescarcaRoute
   '/kw-cauta': typeof KwCautaRoute
@@ -693,6 +702,7 @@ export interface FileRouteTypes {
     | '/banca'
     | '/cartonase'
     | '/clanuri'
+    | '/cod'
     | '/confidentialitate'
     | '/descarca'
     | '/kw-cauta'
@@ -767,6 +777,7 @@ export interface FileRouteTypes {
     | '/banca'
     | '/cartonase'
     | '/clanuri'
+    | '/cod'
     | '/confidentialitate'
     | '/descarca'
     | '/kw-cauta'
@@ -841,6 +852,7 @@ export interface FileRouteTypes {
     | '/banca'
     | '/cartonase'
     | '/clanuri'
+    | '/cod'
     | '/confidentialitate'
     | '/descarca'
     | '/kw-cauta'
@@ -917,6 +929,7 @@ export interface RootRouteChildren {
   BancaRoute: typeof BancaRoute
   CartonaseRoute: typeof CartonaseRoute
   ClanuriRoute: typeof ClanuriRoute
+  CodRoute: typeof CodRoute
   ConfidentialitateRoute: typeof ConfidentialitateRoute
   DescarcaRoute: typeof DescarcaRoute
   KwCautaRoute: typeof KwCautaRoute
@@ -1046,6 +1059,13 @@ declare module '@tanstack/react-router' {
       path: '/clanuri'
       fullPath: '/clanuri'
       preLoaderRoute: typeof ClanuriRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cod': {
+      id: '/cod'
+      path: '/cod'
+      fullPath: '/cod'
+      preLoaderRoute: typeof CodRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/confidentialitate': {
@@ -1531,6 +1551,7 @@ const rootRouteChildren: RootRouteChildren = {
   BancaRoute: BancaRoute,
   CartonaseRoute: CartonaseRoute,
   ClanuriRoute: ClanuriRoute,
+  CodRoute: CodRoute,
   ConfidentialitateRoute: ConfidentialitateRoute,
   DescarcaRoute: DescarcaRoute,
   KwCautaRoute: KwCautaRoute,

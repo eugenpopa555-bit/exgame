@@ -15,6 +15,8 @@ describe('maintenance entry', () => {
     expect(maintenanceExempt('/traducator', {})).toBe(false);
     expect(maintenanceExempt('/ex-ai/abc', {})).toBe(true);
     expect(maintenanceExempt('/ex-ai', {})).toBe(false);
+    expect(maintenanceExempt('/cod', {})).toBe(true);
+    expect(maintenanceExempt('/code', {})).toBe(false);
   });
   it('keeps legal and privacy information accessible', () => {
     for (const path of ['/confidentialitate', '/termeni', '/stergere-cont']) expect(maintenanceExempt(path, {})).toBe(true);

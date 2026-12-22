@@ -165,7 +165,11 @@ export function GuestTranslate({ linkKey, joinCode }: { linkKey: string | null; 
                 <div className="translate-water" aria-hidden="true"><i /><i /><i /><span /></div>
                 <label htmlFor="translate-join-code">{T('Scrie codul primit', 'Введи полученный код', 'Type the code you were given')}</label>
                 <input id="translate-join-code" inputMode="numeric" autoComplete="off" maxLength={9} placeholder="000 000" value={typed} onChange={(event) => { setTyped(event.target.value.replace(/[^0-9 -]/g, '')); setProblem(null); }} />
-                <p className="exai-translate-hint">{T('Pune căștile. Auzi în limba ta ce spune cealaltă persoană.', 'Надень наушники. Ты слышишь на своём языке, что говорит собеседник.', 'Put your headphones on. You hear what the other person says in your language.')}</p>
+                <ol className="translate-steps">
+                  <li>{T('Cere codul de 6 cifre de la persoana cu care vorbești.', 'Попроси у собеседника код из 6 цифр.', 'Ask the person you are talking with for the 6-digit code.')}</li>
+                  <li>{T('Scrie-l mai sus și apasă Intră, apoi permite microfonul.', 'Введи его выше и нажми «Войти», затем разреши микрофон.', 'Type it above and press Join, then allow the microphone.')}</li>
+                  <li>{T('Pune căștile: auzi în limba ta ce spune cealaltă persoană.', 'Надень наушники: ты слышишь на своём языке, что говорит собеседник.', 'Put your headphones on: you hear what the other person says in your language.')}</li>
+                </ol>
                 {problem && <p role="alert" className="exai-voice-error">{problem}</p>}
                 <button type="submit" className="exai-voice-retry translate-start" disabled={preparing || !normalizeRoomCode(typed)}>{T('Intră', 'Войти', 'Join')}</button>
               </div>

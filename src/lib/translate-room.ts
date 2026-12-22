@@ -27,5 +27,7 @@ export function roomJoinable(row: RoomRow | null | undefined, now: number): row 
   return Number.isFinite(until) && until > now;
 }
 
+/** The short address the other person types in a browser: exgame.app/cod, in any letter case. */
+export function roomShortPath(path: string) { return path.replace(/\/+$/, '').toLowerCase() === '/cod'; }
 /** The address the other person opens; the code can ride along so they only press one button. */
-export function roomJoinPath(code?: string) { return code ? `/traducator/cod?c=${code}` : '/traducator/cod'; }
+export function roomJoinPath(code?: string) { return code ? `/cod?c=${code}` : '/cod'; }

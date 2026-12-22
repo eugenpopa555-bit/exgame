@@ -2671,6 +2671,9 @@ html[data-perf="low"] .kc-chest, html[data-perf="low"] .kc-key { animation: none
 .translate-code p svg { flex: none; width: 16px; height: 16px; margin-top: 1px; }
 .translate-code[data-joined="true"] { box-shadow: inset 0 0 0 2px var(--neural-violet); }
 .translate-code[data-joined="true"] p { color: var(--foreground); font-weight: 600; }
+.translate-code-qr { width: 148px; height: 148px; border-radius: 14px; margin: 4px 0; }
+.translate-steps { display: grid; gap: 6px; width: 100%; max-width: 320px; margin: 0; padding: 0 0 0 20px; list-style: decimal; text-align: left; font-size: 13px; line-height: 1.4; color: var(--muted-foreground); }
+.translate-steps b { color: var(--foreground); white-space: nowrap; }
 .translate-join { display: flex; flex-direction: column; align-items: center; gap: 14px; margin: auto 0; text-align: center; }
 .translate-join label { font-size: 15px; font-weight: 600; }
 .translate-join input { width: min(100%, 260px); min-height: 60px; border-radius: 20px; text-align: center; font-size: 32px; letter-spacing: .14em; font-variant-numeric: tabular-nums; color: var(--foreground); background: color-mix(in oklab, var(--card) 86%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--neural-blue) 34%, transparent); }

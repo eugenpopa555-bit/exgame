@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatRoomCode, normalizeRoomCode, roomJoinable, roomJoinPath } from '@/lib/translate-room';
+import { formatRoomCode, normalizeRoomCode, roomJoinable, roomJoinPath, roomShortPath } from '@/lib/translate-room';
 
 describe('translator connection by code', () => {
   it('accepts only a six-digit code, however it was typed', () => {
@@ -20,7 +20,12 @@ describe('translator connection by code', () => {
 
   it('shows the code in two groups and puts it in the address to share', () => {
     expect(formatRoomCode('123456')).toBe('123 456');
-    expect(roomJoinPath('123456')).toBe('/traducator/cod?c=123456');
-    expect(roomJoinPath()).toBe('/traducator/cod');
+    expect(roomJoinPath('123456')).toBe('/cod?c=123456');
+    expect(roomJoinPath()).toBe('/cod');
+  });
+
+  it('opens the code page at the short address exgame.app/cod only', () => {
+    for (const path of ['/cod', '/COD', '/Cod/']) expect(roomShortPath(path)).toBe(true);
+    for (const path of ['/code', '/cod/1', '/', '/traducator']) expect(roomShortPath(path)).toBe(false);
   });
 });

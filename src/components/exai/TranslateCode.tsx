@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { Check, Copy, Link2 } from 'lucide-react';
+import { Check, Copy, Link2, Share2 } from 'lucide-react';
 import { translateRoomStatus } from '@/lib/translate-room.functions';
 import { formatRoomCode, roomJoinPath } from '@/lib/translate-room';
 
@@ -19,21 +19,55 @@ function Waiting({ room, ui }: { room: TranslateRoom; ui: Ui }) {
     refetchInterval: (query) => (query.state.data?.joined || query.state.data?.alive === false ? false : 3000),
     retry: 2,
   });
-  const copy = async () => {
+  const [qr, setQr] = useState<{ size: number; path: string } | null>(null);
+  // The square the other person scans with the phone camera: it opens the page with the code already filled in.
+  useEffect(() => {
+    let live = true;
+    void import('qrcode').then((loaded) => {
+      const lib = ('default' in loaded && loaded.default ? loaded.default : loaded) as typeof import('qrcode');
+      const { modules } = lib.create(`${window.location.origin}${roomJoinPath(room.code)}`, { errorCorrectionLevel: 'M' });
+      let path = '';
+      for (let row = 0; row < modules.size; row++) for (let col = 0; col < modules.size; col++) if (modules.get(row, col)) path += `M${col} ${row}h1v1h-1z`;
+      if (live) setQr({ size: modules.size, path });
+    }).catch(() => { /* The typed code still works without the square. */ });
+    return () => { live = false; };
+  }, [room.code]);
+  const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+  const send = async () => {
+    const url = `${window.location.origin}${roomJoinPath(room.code)}`;
+    if (canShare) {
+      try {
+        await navigator.share({ title: 'EX AI', text: T(`Intră în traducătorul EX AI ca să vorbim. Cod: ${formatRoomCode(room.code)}`, `Зайди в переводчик EX AI, чтобы поговорить. Код: ${formatRoomCode(room.code)}`, `Join the EX AI translator so we can talk. Code: ${formatRoomCode(room.code)}`), url });
+        return;
+      } catch (error) {
+        // Closing the share sheet is not a failure; anything else falls back to copying.
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+      }
+    }
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}${roomJoinPath(room.code)}`);
+      await navigator.clipboard.writeText(url);
       setCopied(true);
     } catch { setCopied(false); }
   };
-  return <div className="translate-code" data-joined={state.data?.joined === true}>
+  const joined = state.data?.joined === true;
+  const expired = state.data?.alive === false;
+  return <div className="translate-code" data-joined={joined}>
     <small>{T('Codul conversației', 'Код разговора', 'Conversation code')}</small>
     <strong aria-label={T('Cod', 'Код', 'Code')}>{formatRoomCode(room.code)}</strong>
-    <p role="status">{state.data?.joined
+    {!joined && !expired && <>
+      {qr && <svg className="translate-code-qr" viewBox={`-2 -2 ${qr.size + 4} ${qr.size + 4}`} role="img" aria-label={T('Pătrat de scanat cu camera telefonului', 'Квадрат для сканирования камерой телефона', 'Square to scan with the phone camera')} shapeRendering="crispEdges"><rect x="-2" y="-2" width={qr.size + 4} height={qr.size + 4} fill="#fff" /><path d={qr.path} fill="#000" /></svg>}
+      <ol className="translate-steps">
+        <li>{T('Persoana scanează pătratul cu camera telefonului sau deschide în browser ', 'Собеседник сканирует квадрат камерой телефона или открывает в браузере ', 'The other person scans the square with the phone camera or opens in a browser ')}<b>exgame.app/cod</b></li>
+        <li>{T('Scrie codul de mai sus și apasă Intră.', 'Вводит код выше и нажимает «Войти».', 'They type the code above and press Join.')}</li>
+        <li>{T('Puneți căștile, apoi tu apeși Începe.', 'Наденьте наушники, затем ты нажимаешь «Начать».', 'Both put your headphones on, then you press Start.')}</li>
+      </ol>
+    </>}
+    <p role="status">{joined
       ? <><Check />{T('Persoana s-a conectat. Puneți căștile și apasă Începe.', 'Собеседник подключился. Наденьте наушники и нажми «Начать».', 'The other person has joined. Put your headphones on and press Start.')}</>
-      : state.data?.alive === false
+      : expired
         ? T('Codul a expirat. Cere unul nou.', 'Код истёк. Запроси новый.', 'The code has expired. Ask for a new one.')
-        : T('Persoana deschide exgame.app/traducator/cod pe telefonul ei și scrie codul. Aștept…', 'Собеседник открывает exgame.app/traducator/cod на своём телефоне и вводит код. Жду…', 'The other person opens exgame.app/traducator/cod on their phone and types the code. Waiting…')}</p>
-    <button type="button" className="exai-voice-switch" onClick={() => void copy()}>{copied ? <Check /> : <Copy />}{copied ? T('Link copiat', 'Ссылка скопирована', 'Link copied') : T('Copiază linkul cu cod', 'Скопировать ссылку с кодом', 'Copy the link with the code')}</button>
+        : T('Aștept persoana…', 'Жду собеседника…', 'Waiting for the other person…')}</p>
+    {!joined && !expired && <button type="button" className="exai-voice-switch" onClick={() => void send()}>{copied ? <Check /> : canShare ? <Share2 /> : <Copy />}{copied ? T('Link copiat', 'Ссылка скопирована', 'Link copied') : canShare ? T('Trimite linkul persoanei', 'Отправить ссылку собеседнику', 'Send the link to the person') : T('Copiază linkul cu cod', 'Скопировать ссылку с кодом', 'Copy the link with the code')}</button>}
   </div>;
 }
 

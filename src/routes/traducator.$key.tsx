@@ -4,7 +4,7 @@ import { normalizeRoomCode } from '@/lib/translate-room';
 
 export const Route = createFileRoute('/traducator/$key')({
   staticData: { sitemap: false },
-  // exgame.app/traducator/cod?c=123456 carries the conversation code the other person was sent.
+  // Shared links now use exgame.app/cod; /traducator/cod stays for older links and the separate Android app.
   validateSearch: (search: Record<string, unknown>): { c?: string } => {
     const code = normalizeRoomCode(search['c']);
     return code ? { c: code } : {};
