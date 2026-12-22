@@ -2934,3 +2934,11 @@ a.exlive-credit { text-decoration: underline; }
 .exdoc-edit { width: 100%; max-width: 40rem; min-height: 60dvh; margin: 0 auto; padding: 16px; border-radius: 18px; border: 1px solid color-mix(in oklab, var(--border) 80%, transparent); background: var(--card); color: var(--foreground); font: .9rem/1.5 ui-monospace, monospace; outline: none; resize: vertical; }
 .exdoc-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 16px calc(env(safe-area-inset-bottom) + 10px); border-top: 1px solid color-mix(in oklab, var(--border) 70%, transparent); }
 .exdoc-bar small { min-width: 0; font-size: .78rem; color: var(--muted-foreground); }
+
+/* EX AI: a song offered in an answer. */
+.exsong { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px 12px; width: 100%; max-width: 26rem; margin-top: 8px; padding: 12px 14px; border-radius: 22px; border: 1px solid color-mix(in oklab, var(--border) 80%, transparent); background: color-mix(in oklab, var(--card) 78%, transparent); box-shadow: inset 0 1px 0 var(--card), var(--exai-shadow); }
+.exsong > .exglass-pill, .exsong-player, .exsong-problem, .exsong-wait { grid-column: 1 / -1; }
+.exsong > .exglass-pill { justify-self: start; }
+.exsong-player { width: 100%; height: 40px; }
+.exsong-wait { height: 40px; border-radius: 9999px; background: color-mix(in oklab, var(--foreground) 8%, transparent); }
+.exsong-problem { font-size: .8rem; color: var(--destructive); }

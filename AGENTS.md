@@ -62,3 +62,4 @@
 
 - Prize-game difficulty is versioned per server-issued attempt through `game-rules-version.server.ts`; simulations consume that version in browser and replay, never from finish input. Why: preserve older valid wins and forbid client-selected easier rules.
 - Bottom navigation is a glass pill with plain dark line symbols and the caller's equipped photo via StoredAvatar (not clan logo); preserve Links and unread badges. Why: owner's reference look and a current private-safe avatar.
+- EX AI account extras (messages to the owner, documents, songs) identify the caller only by the EX AI session cookie on the server; documents are built in the browser and paid media is composed only on the account holder's tap from the stored answer, under a per-answer claim, daily caps and the credit pause; the EX AI admin reuses the superadmin role check. Why: no forged senders, cross-account files or double billing.

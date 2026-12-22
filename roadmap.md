@@ -1,3 +1,9 @@
+# EX AI: messages, own admin, documents, music (Dec 22)
+- [x] "Scrie-ne" window (feedback / problem), stored, e-mailed to the owner; Admin EX AI at /admin/exai (messages, accounts, services).
+- [x] PDF, Word, Excel, PowerPoint documents with preview, editing and download; 30-second songs on tap (ElevenLabs).
+- [x] Checked in a phone-sized browser with a temporary account (deleted): message sent and owner e-mail logged as sent, all four formats built, a real PDF card opened, a real 30-second song composed and played; 34 rule tests pass. Not checked: the Admin EX AI page signed in as the owner, downloads inside the Android app, a real phone.
+- [ ] Not built: 3D models, maps/travel, shopping with prices; e-mail from the owner's own domain (needs a domain); the same cards inside EX AI in EX GAMING.
+
 # EX AI app like the game chat (Dec 22)
 - [x] Google-account EX AI page redrawn like the game chat: idea cards, + (Cameră/Poze/Fișiere), photo and file analysis, pictures made in chat, Imagini, copy/like, pin/rename/archive/search, floating voice and translator buttons; Android 2.3 with camera/photo/file pickers.
 - [x] Checked in a phone-sized browser with a temporary account (photo read, like, pin, reload, delete); 6 rule tests pass; Android debug build and lint pass. Not checked: a real phone, the camera/file pickers inside the APK, picture creation (no paid picture was made), real Google sign-in.
