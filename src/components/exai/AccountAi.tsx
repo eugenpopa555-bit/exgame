@@ -165,7 +165,6 @@ export function AccountAi({ problem }: { problem?: string }) {
       {inApp && !proof.data
         ? proof.isError ? <button type="button" className="exai-new" onClick={() => void proof.refetch()}>{T('Încearcă iar', 'Ещё раз', 'Try again')}</button> : <p className="exai-note" role="status">{T('Se pregătește conectarea…', 'Готовлю вход…', 'Preparing sign-in…')}</p>
         : <a className="exai-google" href={`${GOOGLE_PATH}?start=1${inApp && proof.data ? `&app=${proof.data.proof}` : ''}`}><GoogleMark />{T('Continuă cu Google', 'Продолжить с Google', 'Continue with Google')}</a>}
-      <small>{T('Este un cont doar pentru EX AI, separat de contul de joc.', 'Это аккаунт только для EX AI, отдельный от игрового.', 'This account is for EX AI only, separate from the game account.')}</small>
     </main>;
   }
 
