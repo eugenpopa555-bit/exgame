@@ -1663,6 +1663,12 @@ button.exai-video:focus-visible { outline: 2px solid var(--ring); outline-offset
 .exai-composer[data-open="false"] [data-slot="input-group"] { flex-direction: row; align-items: center; border-radius: 9999px; }
 .exai-composer[data-open="false"] .exai-foot { order: -1; width: auto; min-height: 0; padding: 0 0 0 8px; }
 .exai-composer[data-open="false"] .exai-field { min-height: 0; height: 54px; padding: 15px 56px 15px 6px; text-align: center; overflow: hidden; }
+/* The internet globe sits on the right side of the writing field, in both states. */
+.exai-foot .exai-globe { margin-left: auto; }
+.exai-foot .exai-globe ~ .exai-send { margin-left: 0; }
+.exai-composer[data-open="false"] [data-slot="input-group"] { position: relative; }
+.exai-composer[data-open="false"] .exai-globe { position: absolute; right: 6px; top: 50%; translate: 0 -50%; padding: 0; }
+.exai-composer[data-open="false"] .exai-globe span { display: none; }
 .exai-drafts { padding: 12px 14px 0; gap: 8px; }
 .exai-draft { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 56px; min-width: 56px; max-width: 170px; border-radius: 14px; border: 1px solid var(--border); background: var(--secondary); overflow: hidden; color: var(--foreground); }
 .exai-draft[data-wait="true"] { opacity: .55; }
