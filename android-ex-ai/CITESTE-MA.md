@@ -13,8 +13,19 @@ Nu trebuie Node.js și nu trebuie rulat niciun script înainte.
 ## Ce trebuie să știi
 - Aplicația arată pagina de pe **exgame.app**, deci site-ul trebuie să fie publicat cu pagina EX AI.
 - Adresa paginii este în `app/src/main/res/values/strings.xml`, la `ex_ai_link` (`https://exgame.app/exai`). Nu se schimbă când apeși „Link nou” în Admin.
-- Conectarea cu Google se deschide în browserul telefonului (Google nu permite conectarea într-o pagină din aplicație) și se întoarce singură în EX AI.
+- Conectarea cu Google apare direct în aplicație (fereastra de conturi a telefonului). Dacă telefonul nu o poate arăta, conectarea continuă în browserul telefonului și se întoarce singură în EX AI.
 - Numele aplicației: `app_name` în același fișier. Versiunea: `versionCode` și `versionName` în `app/build.gradle`.
 - Aplicația cere doar microfonul, pentru voce și traducător.
 - Este o aplicație diferită de EX GAMING (`app.exgame.ai`), deci se instalează alături de ea.
 - Pentru Google Play ai nevoie de o cheie de semnare proprie (**Build → Generate Signed App Bundle / APK**). Cheia nu este inclusă.
+
+## Conectarea Google în aplicație: clientul Android
+
+Ca fereastra Google să meargă, în același proiect Google Cloud în care ai clientul Web trebuie și un client de tip **Android**:
+
+1. În Android Studio deschide **Terminal** (jos) și scrie `gradlew signingReport` (pe Mac/Linux `./gradlew signingReport`). Copiază rândul **SHA1** de la `Variant: debug`.
+2. În console.cloud.google.com → **Clients** → **Create client** → tip **Android**.
+3. **Package name:** `app.exgame.ai`. **SHA-1 certificate fingerprint:** valoarea copiată. Apoi **Create**.
+4. Pentru aplicația semnată cu cheia ta (Google Play) faci încă un client Android, cu SHA-1 al acelei chei. Dacă Google Play semnează aplicația, SHA-1 se ia din Play Console → App integrity.
+
+Client ID-ul Android nu se pune nicăieri în proiect. În `res/values/strings.xml`, `google_web_client_id` este Client ID-ul de tip **Web** și trebuie să rămână cel folosit de site.

@@ -10,6 +10,9 @@ import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.CancellationSignal;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
@@ -30,6 +33,20 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.credentials.Credential;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.CustomCredential;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.GetCredentialCancellationException;
+import androidx.credentials.exceptions.GetCredentialException;
+
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
+
+import java.util.concurrent.Executor;
+
 /**
  * EX AI as its own app: one screen that shows the EX AI page of exgame.app, with its own
  * Google accounts. Google refuses sign-in inside an app page, so the sign-in opens in the phone
@@ -49,6 +66,7 @@ public class MainActivity extends Activity {
     private PermissionRequest waitingMicrophone;
     private Uri home;
     private boolean failed;
+    private boolean signingIn;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -88,6 +106,7 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri target = request.getUrl();
+                if (startsGoogleSignIn(target)) { signInWithGoogle(target); return true; }
                 if (insideExAi(target)) return false;
                 // Everything else (sources, videos, the rest of the site) opens in the phone browser.
                 openOutside(target);
@@ -159,6 +178,73 @@ public class MainActivity extends Activity {
         intent.setData(null);
         web.loadUrl(home.buildUpon().path(SIGN_IN_PATH).clearQuery().appendQueryParameter("code", code).build().toString());
         return true;
+    }
+
+    /** The page's "Continue with Google" link, carrying the fingerprint that ties the sign-in to this app's page. */
+    private boolean startsGoogleSignIn(Uri target) {
+        if (target == null || !"https".equals(target.getScheme()) || !TextUtils.equals(target.getHost(), home.getHost()) || !SIGN_IN_PATH.equals(target.getPath())) return false;
+        String proof = target.getQueryParameter("app");
+        return target.getQueryParameter("start") != null && proof != null && proof.matches("[0-9a-f]{64}");
+    }
+
+    /**
+     * Shows Google's account window inside the app. Google signs the page's fingerprint into its answer,
+     * so the site accepts the answer only in this app's page. When the phone cannot show the window,
+     * sign-in continues in the phone browser as before.
+     */
+    private void signInWithGoogle(final Uri link) {
+        if (signingIn) return;
+        final String proof = link.getQueryParameter("app");
+        String clientId = getString(R.string.google_web_client_id).trim();
+        if (clientId.isEmpty() || proof == null) { openOutside(link); return; }
+        signingIn = true;
+        final Handler main = new Handler(Looper.getMainLooper());
+        Executor onMain = new Executor() {
+            @Override
+            public void execute(Runnable task) { main.post(task); }
+        };
+        try {
+            GetSignInWithGoogleOption option = new GetSignInWithGoogleOption.Builder(clientId).setNonce(proof).build();
+            GetCredentialRequest request = new GetCredentialRequest.Builder().addCredentialOption(option).build();
+            CredentialManager.create(this).getCredentialAsync(this, request, new CancellationSignal(), onMain,
+                new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                    @Override
+                    public void onResult(GetCredentialResponse response) {
+                        signingIn = false;
+                        Credential credential = response.getCredential();
+                        if (credential instanceof CustomCredential && GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(credential.getType())) {
+                            try {
+                                sendGoogleAnswer(GoogleIdTokenCredential.createFrom(credential.getData()).getIdToken());
+                                return;
+                            } catch (Exception ignored) {
+                                // Falls through to the message below.
+                            }
+                        }
+                        Toast.makeText(MainActivity.this, R.string.sign_in_failed, Toast.LENGTH_LONG).show();
+                    }
+
+                    @Override
+                    public void onError(GetCredentialException error) {
+                        signingIn = false;
+                        if (error instanceof GetCredentialCancellationException) return;
+                        // The short reason helps to see whether the Android client or its SHA-1 is missing at Google.
+                        Toast.makeText(MainActivity.this, getString(R.string.sign_in_failed) + " (" + error.getClass().getSimpleName() + ")", Toast.LENGTH_LONG).show();
+                        openOutside(link);
+                    }
+                });
+        } catch (Exception error) {
+            signingIn = false;
+            openOutside(link);
+        }
+    }
+
+    /** Hands Google's signed answer to the site from the app's own page, which holds the matching secret. */
+    private void sendGoogleAnswer(String idToken) {
+        if (!insideExAi(Uri.parse(String.valueOf(web.getUrl())))) return;
+        String script = "(function(){var f=document.createElement('form');f.method='POST';f.action=" + org.json.JSONObject.quote(SIGN_IN_PATH)
+            + ";var i=document.createElement('input');i.type='hidden';i.name='native_token';i.value=" + org.json.JSONObject.quote(idToken)
+            + ";f.appendChild(i);document.body.appendChild(f);f.submit();})()";
+        web.evaluateJavascript(script, null);
     }
 
     /** Only the EX AI page, its translator and the last step of sign-in stay inside the app. */

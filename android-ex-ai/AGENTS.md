@@ -1,6 +1,7 @@
 # android-ex-ai
-- Dependency-free single-WebView Android project for the EX AI page with its own Google accounts (`/exai`; no Capacitor, no Node step); why: it must open in Android Studio as is.
+- Single-WebView Android project whose only libraries are Google's sign-in ones (Credential Manager + Google ID; no Capacitor, no Node step) for the EX AI page with its own Google accounts (`/exai`; no Capacitor, no Node step); why: it must open in Android Studio as is.
 - Navigation stays on `/exai`, the account-free EX AI page and the translator; other addresses open in the phone browser, and the page is granted only the microphone; why: this app must never reach the game.
 - Google sign-in starts in the phone browser (Google refuses app pages) and returns through `exai://login?code=…`; the app only forwards that single-use code to the site, which sets the session; the app adds `EXAIApp` to its browser name so the site knows to use this path. Why: no Google key or session logic lives in the APK.
 - The page address lives in `res/values/strings.xml` (`ex_ai_link`).
 - `MainActivity` hides only the status bar (transient on swipe, re-hidden on resume and window focus) and draws into the cutout edge with inset padding; why: the owner wants no clock bar while Back/Home keep working.
+- Google sign-in is shown in the app with Credential Manager, using the owner's Web client ID from `google_web_client_id` and the page's proof as nonce; the signed answer is posted from the app's own page, and the phone-browser path stays as fallback. An Android client (package `app.exgame.ai` + SHA-1) must exist in the same Google project. Why: owner wants sign-in inside the app, with no session logic in the APK.

@@ -3,6 +3,9 @@
     <string name="app_name">EX AI</string>
     <!-- Pagina EX AI cu conectare Google. Nu trebuie schimbată când apeși „Link nou” în Admin. -->
     <string name="ex_ai_link" translatable="false">https://exgame.app/exai</string>
+    <!-- Client ID-ul de tip WEB de la Google (nu cel Android). Site-ul verifică conectarea cu el. Nu este secret. -->
+    <string name="google_web_client_id" translatable="false">688103657468-lusi09u0b8fv2gj16l2iggg1oh9oht27.apps.googleusercontent.com</string>
+    <string name="sign_in_failed">Conectarea cu Google nu a mers</string>
     <string name="offline_title">Nu există conexiune</string>
     <string name="offline_text">Verifică internetul și încearcă din nou.</string>
     <string name="offline_button">Deschide din nou</string>

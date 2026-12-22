@@ -80,6 +80,11 @@ export async function takeCode(code: string, verifier: string | null): Promise<s
   return sameText(await digest(verifier), data.challenge) ? data.account_id : null;
 }
 
+/** The fingerprint Google must have signed for the secret this app page holds; null without a valid secret. */
+export async function appChallenge(verifier: string | null): Promise<string | null> {
+  return verifier && APP_PROOF.test(verifier) ? digest(verifier) : null;
+}
+
 /** A fresh secret for the app's page and the fingerprint that travels through Google and back. */
 export async function appProof(): Promise<{ verifier: string; challenge: string }> {
   const verifier = randomToken();

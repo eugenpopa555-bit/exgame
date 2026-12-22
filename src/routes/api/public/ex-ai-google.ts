@@ -56,6 +56,22 @@ export const Route = createFileRoute('/api/public/ex-ai-google')({
         const clear = [stateCookie(null)];
         let form: FormData;
         try { form = await request.formData(); } catch { return back('google', clear); }
+        const native = form.get('native_token');
+        if (native !== null) {
+          // The EX AI app showed Google's window itself. Google signed this page's fingerprint into the
+          // answer, so it opens a session only in the app page that still holds the matching secret.
+          const gone = [...clear, (await import('@/lib/exai-account.server')).appCookie(null)];
+          if (typeof native !== 'string' || native.length > 8192 || !(request.headers.get('user-agent') ?? '').includes(APP_AGENT)) return back('google', gone);
+          const server = await import('@/lib/exai-account.server');
+          const expected = await server.appChallenge(readCookie(request.headers.get('cookie'), APP_COOKIE));
+          const identity = expected ? await server.verifyGoogle(native, expected) : null;
+          if (!identity) return back('google', gone);
+          const account = await server.accountFor(identity);
+          if (!account) return back('google', gone);
+          if (account.blocked) return back('blocked', gone);
+          const token = await server.createSession(account.id);
+          return token ? back(undefined, [...gone, server.sessionCookie(token)]) : back('google', gone);
+        }
         const posted = form.get('state'), proof = form.get('id_token');
         const state = stateMatches(readCookie(request.headers.get('cookie'), STATE_COOKIE), posted);
         if (!state || typeof proof !== 'string' || proof.length > 8192) return back('google', clear);
