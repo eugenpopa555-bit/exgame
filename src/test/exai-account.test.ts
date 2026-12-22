@@ -35,7 +35,7 @@ describe('EX AI Google accounts', () => {
   });
 
   it('bounds a written message and refuses a conversation id that is not one', () => {
-    expect(parseAccountChat({ text: '  salut  ' })).toEqual({ chatId: null, text: 'salut', lang: 'ro', attachments: [], mode: 'general' });
+    expect(parseAccountChat({ text: '  salut  ' })).toEqual({ chatId: null, text: 'salut', lang: 'ro', attachments: [], mode: 'general', web: false });
     // Only a known assistant is accepted; anything else falls back to the universal one.
     expect(parseAccountChat({ text: 'hi', mode: 'school' })?.mode).toBe('school');
     expect(parseAccountChat({ text: 'hi', mode: 'admin' })?.mode).toBe('general');
