@@ -9,6 +9,9 @@ export const GOOGLE_PATH = '/api/public/ex-ai-google';
 export const GOOGLE_HOSTS = ['exgame.app', 'www.exgame.app'] as const;
 export const SESSION_COOKIE = 'exai_session';
 export const STATE_COOKIE = 'exai_state';
+/** Held only by the app's own page: proves that this phone started the sign-in a code belongs to. */
+export const APP_COOKIE = 'exai_app';
+export const APP_PROOF = /^[0-9a-f]{64}$/;
 export const SESSION_SECONDS = 30 * 86400;
 export const STATE_SECONDS = 600;
 export const CODE_MS = 120_000;
@@ -27,7 +30,7 @@ export const ACCOUNT_CHATS_SHOWN = 100;
 export const ACCOUNT_VOICE_TURNS = 40;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const STATE = /^([A-Za-z0-9_-]{32,64})\.(a|w)$/;
+const STATE = /^([A-Za-z0-9_-]{32,64})\.(w|a([0-9a-f]{64}))$/;
 
 export type AccountUi = 'ro' | 'ru' | 'en';
 export type AccountChatInput = { chatId: string | null; text: string; lang: AccountUi };
@@ -49,11 +52,15 @@ export function readCookie(header: string | null | undefined, name: string): str
   return null;
 }
 
-/** The value that ties Google's answer to the browser that asked; "a" marks the Android app. */
-export function makeState(nonce: string, app: boolean) { return `${nonce}.${app ? 'a' : 'w'}`; }
-export function parseState(value: unknown): { nonce: string; app: boolean } | null {
+/**
+ * The value that ties Google's answer to the browser that asked. A sign-in started by the Android
+ * app also carries the fingerprint of a secret kept in that app's page, so the code it produces
+ * works only on the phone that asked for it.
+ */
+export function makeState(nonce: string, appProof: string | null) { return `${nonce}.${appProof ? `a${appProof}` : 'w'}`; }
+export function parseState(value: unknown): { nonce: string; appProof: string | null } | null {
   const match = typeof value === 'string' ? STATE.exec(value) : null;
-  return match?.[1] ? { nonce: match[1], app: match[2] === 'a' } : null;
+  return match?.[1] ? { nonce: match[1], appProof: match[3] ?? null } : null;
 }
 
 export function sameText(a: string, b: string): boolean {
@@ -64,7 +71,7 @@ export function sameText(a: string, b: string): boolean {
 }
 
 /** Google's answer is accepted only when it carries the same value as this browser's cookie. */
-export function stateMatches(cookie: string | null, posted: unknown): { nonce: string; app: boolean } | null {
+export function stateMatches(cookie: string | null, posted: unknown): { nonce: string; appProof: string | null } | null {
   const parsed = parseState(posted);
   return parsed && cookie && typeof posted === 'string' && sameText(cookie, posted) ? parsed : null;
 }

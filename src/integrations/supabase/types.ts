@@ -1780,17 +1780,20 @@ export type Database = {
       exai_login_codes: {
         Row: {
           account_id: string
+          challenge: string | null
           code_hash: string
           expires_at: string
         }
         ComputedFields: never
         Insert: {
           account_id: string
+          challenge?: string | null
           code_hash: string
           expires_at: string
         }
         Update: {
           account_id?: string
+          challenge?: string | null
           code_hash?: string
           expires_at?: string
         }

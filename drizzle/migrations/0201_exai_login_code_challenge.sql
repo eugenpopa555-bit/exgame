@@ -1,0 +1,1 @@
+ALTER TABLE public.exai_login_codes ADD COLUMN challenge text;

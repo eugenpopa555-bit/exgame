@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { ACCOUNT_PAGE, APP_AGENT, APP_RETURN, GOOGLE_PATH, STATE_COOKIE, STATE_SECONDS, googleRedirect, makeState, readCookie, stateMatches } from '@/lib/exai-account';
+import { ACCOUNT_PAGE, APP_AGENT, APP_COOKIE, APP_PROOF, APP_RETURN, GOOGLE_PATH, STATE_COOKIE, STATE_SECONDS, googleRedirect, makeState, readCookie, stateMatches } from '@/lib/exai-account';
 
 const stateCookie = (value: string | null) => `${STATE_COOKIE}=${value ?? ''}; Path=${GOOGLE_PATH}; HttpOnly; Secure; SameSite=None; Max-Age=${value ? STATE_SECONDS : 0}`;
 
@@ -33,14 +33,16 @@ export const Route = createFileRoute('/api/public/ex-ai-google')({
           // Only the EX AI app finishes a sign-in with a code; a link opened in a browser cannot.
           if (!(request.headers.get('user-agent') ?? '').includes(APP_AGENT)) return back('code');
           const server = await import('@/lib/exai-account.server');
-          const accountId = await server.takeCode(code);
+          // The code opens a session only in the app page that started this sign-in and still holds its secret.
+          const accountId = await server.takeCode(code, readCookie(request.headers.get('cookie'), APP_COOKIE));
           const token = accountId ? await server.createSession(accountId) : null;
-          return token ? back(undefined, [server.sessionCookie(token)]) : back('code');
+          return token ? back(undefined, [server.appCookie(null), server.sessionCookie(token)]) : back('code', [server.appCookie(null)]);
         }
-        const app = url.searchParams.get('app') === '1';
+        const asked = url.searchParams.get('app');
+        const app = asked !== null && APP_PROOF.test(asked) ? asked : null;
         const redirect = googleRedirect(url.host);
         // Google knows only exgame.app, so a sign-in started anywhere else continues there.
-        if (!redirect) return new Response(null, { status: 302, headers: { location: `https://exgame.app${GOOGLE_PATH}?start=1${app ? '&app=1' : ''}`, 'cache-control': 'no-store' } });
+        if (!redirect) return new Response(null, { status: 302, headers: { location: `https://exgame.app${GOOGLE_PATH}?start=1${app ? `&app=${app}` : ''}`, 'cache-control': 'no-store' } });
         const clientId = process.env['GOOGLE_OAUTH_CLIENT_ID']?.trim();
         if (!clientId) return back('google');
         const { randomToken } = await import('@/lib/exai-account.server');
@@ -63,8 +65,8 @@ export const Route = createFileRoute('/api/public/ex-ai-google')({
         const account = await server.accountFor(identity);
         if (!account) return back('google', clear);
         if (account.blocked) return back('blocked', clear);
-        if (state.app) {
-          const code = await server.createCode(account.id);
+        if (state.appProof) {
+          const code = await server.createCode(account.id, state.appProof);
           return code ? appPage(code) : back('google', clear);
         }
         const token = await server.createSession(account.id);

@@ -3,7 +3,7 @@ import { getRequest, setResponseHeader } from '@tanstack/react-start/server';
 import { z } from 'zod';
 import { allowAction } from './rate-limit.server';
 import { aiCreditsPaused } from './ex-ai-credit.server';
-import { accountFromRequest, endSession, sessionCookie } from './exai-account.server';
+import { accountFromRequest, appCookie, appProof, endSession, sessionCookie } from './exai-account.server';
 import { ACCOUNT_CHATS_SHOWN, ACCOUNT_TEXT_MAX, ACCOUNT_VOICE_DAILY, ACCOUNT_VOICE_TOTAL_DAILY, ACCOUNT_VOICE_TURNS, chatTitle, type AccountChat, type AccountInfo, type AccountLine } from './exai-account';
 import { guestShortKey } from './guest-translate';
 import { isTranslateLang, type TranslateLang } from './ex-ai-translate';
@@ -23,6 +23,18 @@ export const exaiMe = createServerFn({ method: 'GET' })
     setResponseHeader('Cache-Control', 'private, no-store');
     const account = await accountFromRequest(getRequest());
     return { account: account ? { email: account.email, name: account.name, picture: account.picture } : null };
+  });
+
+/**
+ * Called by the page inside the EX AI app before it offers Google sign-in: leaves a secret in
+ * that page only and returns its fingerprint, which the sign-in carries so the returned code
+ * works on this phone alone.
+ */
+export const exaiAppStart = createServerFn({ method: 'POST' })
+  .handler(async (): Promise<{ proof: string }> => {
+    const made = await appProof();
+    setResponseHeader('Set-Cookie', appCookie(made.verifier));
+    return { proof: made.challenge };
   });
 
 export const exaiSignOut = createServerFn({ method: 'POST' })

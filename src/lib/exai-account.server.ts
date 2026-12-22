@@ -1,5 +1,5 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose';
-import { CODE_MS, SESSION_COOKIE, SESSION_SECONDS, readCookie, type AccountInfo } from './exai-account';
+import { APP_COOKIE, APP_PROOF, CODE_MS, GOOGLE_PATH, SESSION_COOKIE, STATE_SECONDS, SESSION_SECONDS, readCookie, sameText, type AccountInfo } from './exai-account';
 
 export type Account = AccountInfo & { id: string };
 
@@ -63,19 +63,31 @@ export async function createSession(accountId: string): Promise<string | null> {
 }
 
 /** A two-minute, single-use code that carries a finished sign-in from the phone browser into the app. */
-export async function createCode(accountId: string): Promise<string | null> {
+export async function createCode(accountId: string, challenge: string): Promise<string | null> {
   const db = await admin();
   const code = randomToken();
   await db.from('exai_login_codes').delete().lt('expires_at', new Date().toISOString());
-  const { error } = await db.from('exai_login_codes').insert({ code_hash: await digest(code), account_id: accountId, expires_at: new Date(Date.now() + CODE_MS).toISOString() });
+  const { error } = await db.from('exai_login_codes').insert({ code_hash: await digest(code), account_id: accountId, challenge, expires_at: new Date(Date.now() + CODE_MS).toISOString() });
   return error ? null : code;
 }
 
-export async function takeCode(code: string): Promise<string | null> {
-  if (!/^[0-9a-f]{64}$/.test(code)) return null;
+/** The code is spent on the first try and opens a session only on the phone whose page holds the matching secret. */
+export async function takeCode(code: string, verifier: string | null): Promise<string | null> {
+  if (!APP_PROOF.test(code)) return null;
   const db = await admin();
-  const { data } = await db.from('exai_login_codes').delete().eq('code_hash', await digest(code)).gt('expires_at', new Date().toISOString()).select('account_id').maybeSingle();
-  return data?.account_id ?? null;
+  const { data } = await db.from('exai_login_codes').delete().eq('code_hash', await digest(code)).gt('expires_at', new Date().toISOString()).select('account_id, challenge').maybeSingle();
+  if (!data?.challenge || !verifier || !APP_PROOF.test(verifier)) return null;
+  return sameText(await digest(verifier), data.challenge) ? data.account_id : null;
+}
+
+/** A fresh secret for the app's page and the fingerprint that travels through Google and back. */
+export async function appProof(): Promise<{ verifier: string; challenge: string }> {
+  const verifier = randomToken();
+  return { verifier, challenge: await digest(verifier) };
+}
+
+export function appCookie(verifier: string | null) {
+  return `${APP_COOKIE}=${verifier ?? ''}; Path=${GOOGLE_PATH}; HttpOnly; Secure; SameSite=Lax; Max-Age=${verifier ? STATE_SECONDS : 0}`;
 }
 
 /** The EX AI account behind a request's cookie, or nobody. */

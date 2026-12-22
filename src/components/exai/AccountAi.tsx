@@ -7,7 +7,7 @@ import { Message, MessageContent, MessageResponse } from '@/components/ai-elemen
 import { PromptInput, PromptInputFooter, PromptInputSubmit, PromptInputTextarea } from '@/components/ai-elements/prompt-input';
 import { Shimmer } from '@/components/ai-elements/shimmer';
 import { aiShownBody, readEvents, type AiErrorCode } from '@/lib/ex-ai';
-import { createExaiTranslateRoom, exaiChat, exaiChats, exaiDeleteAccount, exaiDeleteChat, exaiMe, exaiSaveVoice, exaiSignOut, prepareExaiVoice } from '@/lib/exai-account.functions';
+import { createExaiTranslateRoom, exaiAppStart, exaiChat, exaiChats, exaiDeleteAccount, exaiDeleteChat, exaiMe, exaiSaveVoice, exaiSignOut, prepareExaiVoice } from '@/lib/exai-account.functions';
 import { ACCOUNT_TEXT_MAX, ACCOUNT_VOICE_TURNS, APP_AGENT, GOOGLE_PATH, type AccountLine, type AccountUi } from '@/lib/exai-account';
 import type { GuestTurn } from '@/lib/guest-translate';
 import face from '@/assets/ex-ai-logo.webp.asset.json';
@@ -32,7 +32,7 @@ function GoogleMark() {
 export function AccountAi({ problem }: { problem?: string }) {
   const me = useServerFn(exaiMe), listChats = useServerFn(exaiChats), openChat = useServerFn(exaiChat), removeChat = useServerFn(exaiDeleteChat);
   const signOut = useServerFn(exaiSignOut), removeAccount = useServerFn(exaiDeleteAccount), saveVoice = useServerFn(exaiSaveVoice);
-  const prepareVoice = useServerFn(prepareExaiVoice), createRoom = useServerFn(createExaiTranslateRoom);
+  const prepareVoice = useServerFn(prepareExaiVoice), createRoom = useServerFn(createExaiTranslateRoom), appStart = useServerFn(exaiAppStart);
   const client = useQueryClient();
   const [ui, setUi] = useState<AccountUi>('ro');
   const [inApp, setInApp] = useState(false);
@@ -59,6 +59,8 @@ export function AccountAi({ problem }: { problem?: string }) {
 
   const who = useQuery({ queryKey: ['exai-me'], queryFn: () => me(), staleTime: 60_000, retry: 1 });
   const account = who.data?.account ?? null;
+  // Inside the app, the sign-in is tied to this phone before the button can be pressed.
+  const proof = useQuery({ queryKey: ['exai-app-proof'], queryFn: () => appStart(), enabled: inApp && who.isSuccess && !account, staleTime: 5 * 60_000, refetchInterval: 5 * 60_000, retry: 2 });
   const chats = useQuery({ queryKey: ['exai-chats'], queryFn: () => listChats(), enabled: !!account, staleTime: 30_000 });
 
   const fresh = () => { abort.current?.abort(); abort.current = null; setStatus('ready'); setSearching(false); setChatId(null); setMessages([]); setNext([]); setText(''); setNotice(null); setSide(false); };
@@ -160,7 +162,9 @@ export function AccountAi({ problem }: { problem?: string }) {
       <p>{T('Conectează-te ca să vorbești cu EX AI și să-ți păstrezi conversațiile.', 'Войди, чтобы говорить с EX AI и сохранять свои чаты.', 'Sign in to talk with EX AI and keep your conversations.')}</p>
       {reason && <p role="alert" className="exai-signin-error">{T(...reason)}</p>}
       {/* A plain address: in the EX AI app it opens in the phone browser, where Google allows sign-in. */}
-      <a className="exai-google" href={`${GOOGLE_PATH}?start=1${inApp ? '&app=1' : ''}`}><GoogleMark />{T('Continuă cu Google', 'Продолжить с Google', 'Continue with Google')}</a>
+      {inApp && !proof.data
+        ? proof.isError ? <button type="button" className="exai-new" onClick={() => void proof.refetch()}>{T('Încearcă iar', 'Ещё раз', 'Try again')}</button> : <p className="exai-note" role="status">{T('Se pregătește conectarea…', 'Готовлю вход…', 'Preparing sign-in…')}</p>
+        : <a className="exai-google" href={`${GOOGLE_PATH}?start=1${inApp && proof.data ? `&app=${proof.data.proof}` : ''}`}><GoogleMark />{T('Continuă cu Google', 'Продолжить с Google', 'Continue with Google')}</a>}
       <small>{T('Este un cont doar pentru EX AI, separat de contul de joc.', 'Это аккаунт только для EX AI, отдельный от игрового.', 'This account is for EX AI only, separate from the game account.')}</small>
     </main>;
   }

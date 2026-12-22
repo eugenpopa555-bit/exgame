@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ACCOUNT_TEXT_MAX, chatTitle, googleRedirect, makeState, parseAccountChat, parseState, readCookie, stateMatches } from '@/lib/exai-account';
 
 const nonce = 'a'.repeat(64);
+const proof = 'c'.repeat(64);
 
 describe('EX AI Google accounts', () => {
   it('returns to Google only through the two registered exgame.app addresses', () => {
@@ -11,13 +12,16 @@ describe('EX AI Google accounts', () => {
   });
 
   it('accepts Google\'s answer only in the browser that started the sign-in', () => {
-    const state = makeState(nonce, false);
-    expect(stateMatches(state, state)).toEqual({ nonce, app: false });
-    expect(stateMatches(makeState(nonce, true), makeState(nonce, true))).toEqual({ nonce, app: true });
+    const state = makeState(nonce, null);
+    expect(stateMatches(state, state)).toEqual({ nonce, appProof: null });
+    expect(stateMatches(makeState(nonce, proof), makeState(nonce, proof))).toEqual({ nonce, appProof: proof });
     expect(stateMatches(null, state)).toBeNull();
-    expect(stateMatches(makeState('b'.repeat(64), false), state)).toBeNull();
+    expect(stateMatches(makeState('b'.repeat(64), null), state)).toBeNull();
     // The phone-app mark cannot be switched on the way back.
-    expect(stateMatches(state, makeState(nonce, true))).toBeNull();
+    expect(stateMatches(state, makeState(nonce, proof))).toBeNull();
+    // A sign-in for one phone cannot be re-pointed at another phone's secret.
+    expect(stateMatches(makeState(nonce, proof), makeState(nonce, 'd'.repeat(64)))).toBeNull();
+    expect(parseState(`${nonce}.a`)).toBeNull();
     expect(stateMatches(state, undefined)).toBeNull();
     expect(parseState('short.w')).toBeNull();
     expect(parseState(`${nonce}.x`)).toBeNull();
