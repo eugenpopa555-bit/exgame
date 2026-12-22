@@ -1394,6 +1394,13 @@
       "when": 1797854135033,
       "tag": "0198_guest_translate_link",
       "breakpoints": true
+    },
+    {
+      "idx": 199,
+      "version": "7",
+      "when": 1797924476031,
+      "tag": "0199_translate_rooms",
+      "breakpoints": true
     }
   ]
 }

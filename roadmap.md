@@ -1,3 +1,7 @@
+# Translator connection by code (Dec 22)
+- [x] Six-digit code on the language screen (app and account-free page), join page exgame.app/traducator/cod, host sees the join, both in headphones mode.
+- [x] 22 tests pass; two simulated phones connected by code in the browser. Not checked: real spoken translation on two phones with Bluetooth headphones (the test environment closes voice calls), and the in-app button with a signed-in account.
+
 # Simple translator (Dec 22)
 - [x] Upper/lower language arcs, middle water effect, smooth finger-follow rotation, simple Începe button and voice enabled on every start.
 - [x] 15 focused tests and phone/desktop browser checks pass; actual spoken translation and physical-phone smoothness not tested.

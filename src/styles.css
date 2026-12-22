@@ -2662,3 +2662,16 @@ html[data-perf="low"] .kc-chest, html[data-perf="low"] .kc-key { animation: none
 .exai > .guest-translate { z-index: 5; }
 .guest-translate-note { margin: auto; padding: 0 28px; text-align: center; font-size: 16px; line-height: 1.45; color: var(--muted-foreground); }
 .guest-translate .exai-voice > .exai-voice-retry { align-self: center; margin-bottom: calc(env(safe-area-inset-bottom) + 28px); }
+/* Translator: the code that connects a second phone. */
+.translate-code-ask { align-self: center; margin-top: 10px; }
+.translate-code { align-self: center; display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(100%, 340px); margin-top: 10px; padding: 14px 16px; border-radius: 24px; text-align: center; background: color-mix(in oklab, var(--card) 86%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--neural-blue) 30%, transparent); }
+.translate-code small { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--neural-blue); }
+.translate-code strong { font-size: 34px; line-height: 1.1; letter-spacing: .08em; font-variant-numeric: tabular-nums; }
+.translate-code p { display: flex; align-items: flex-start; justify-content: center; gap: 6px; font-size: 13px; line-height: 1.4; color: var(--muted-foreground); overflow-wrap: anywhere; }
+.translate-code p svg { flex: none; width: 16px; height: 16px; margin-top: 1px; }
+.translate-code[data-joined="true"] { box-shadow: inset 0 0 0 2px var(--neural-violet); }
+.translate-code[data-joined="true"] p { color: var(--foreground); font-weight: 600; }
+.translate-join { display: flex; flex-direction: column; align-items: center; gap: 14px; margin: auto 0; text-align: center; }
+.translate-join label { font-size: 15px; font-weight: 600; }
+.translate-join input { width: min(100%, 260px); min-height: 60px; border-radius: 20px; text-align: center; font-size: 32px; letter-spacing: .14em; font-variant-numeric: tabular-nums; color: var(--foreground); background: color-mix(in oklab, var(--card) 86%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--neural-blue) 34%, transparent); }
+.translate-join input:focus-visible { outline: 2px solid var(--neural-blue); outline-offset: 3px; }

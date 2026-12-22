@@ -27,6 +27,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@tanstack/react-start', () => ({ useServerFn: () => mocks.prepare }));
 vi.mock('@/lib/ex-ai.functions', () => ({ prepareAiTranslate: {} }));
+vi.mock('@/lib/translate-room.functions', () => ({ createTranslateRoom: {}, translateRoomStatus: {} }));
 vi.mock('sonner', () => ({ toast: { error: mocks.toast } }));
 vi.mock('@/hooks/use-live-voice', () => ({
   useLiveVoice: (options: { onEvent: (event: { type: string; [key: string]: unknown }) => void }) => {

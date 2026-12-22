@@ -5083,6 +5083,48 @@ export type Database = {
         }
         Relationships: []
       }
+      translate_rooms: {
+        Row: {
+          code: string
+          created_at: string
+          expires_at: string
+          guest_lang: string
+          host_id: string | null
+          host_lang: string
+          joined_at: string | null
+          secret: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          expires_at: string
+          guest_lang: string
+          host_id?: string | null
+          host_lang: string
+          joined_at?: string | null
+          secret?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          expires_at?: string
+          guest_lang?: string
+          host_id?: string | null
+          host_lang?: string
+          joined_at?: string | null
+          secret?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "translate_rooms_host_id_fkey"
+            columns: ["host_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string

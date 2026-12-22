@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
 import { Headphones, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { useLiveVoice } from '@/hooks/use-live-voice';
@@ -7,6 +8,9 @@ import { guestTranslateOpen, prepareGuestTranslate } from '@/lib/guest-translate
 import { TRANSLATE_LANGS, translateLines, translatePair, type TranslateFragment, type TranslateLang, type TranslatePair } from '@/lib/ex-ai-translate';
 import { createNeuralLevels, NeuralVoiceDock, type NeuralPhase } from './NeuralVoiceDock';
 import { TranslateLanguageArc } from './TranslateLanguageArc';
+import { TranslateCodeHost, type TranslateRoom } from './TranslateCode';
+import { createGuestTranslateRoom, joinTranslateRoom } from '@/lib/translate-room.functions';
+import { normalizeRoomCode } from '@/lib/translate-room';
 
 const PAIR_KEY = 'ex-guest-translate-pair';
 const PREFS_KEY = 'ex-guest-translate-prefs';
@@ -34,7 +38,11 @@ export function phoneUi(): Ui {
  * The translator on its own address, for people without an account. Each person opens it on
  * their own phone with their own headphones and hears the others in their language.
  */
-export function GuestTranslate({ linkKey }: { linkKey: string }) {
+export function GuestTranslate({ linkKey, joinCode }: { linkKey: string | null; joinCode?: string }) {
+  const createRoom = useServerFn(createGuestTranslateRoom);
+  const join = useServerFn(joinTranslateRoom);
+  const [room, setRoom] = useState<TranslateRoom | null>(null);
+  const [typed, setTyped] = useState(joinCode ?? '');
   const check = useServerFn(guestTranslateOpen);
   const prepare = useServerFn(prepareGuestTranslate);
   const levels = useRef(createNeuralLevels()).current;
@@ -49,7 +57,7 @@ export function GuestTranslate({ linkKey }: { linkKey: string }) {
   const attempt = useRef(0);
   const T = (ro: string, ru: string, en: string) => (ui === 'ru' ? ru : ui === 'en' ? en : ro);
 
-  const link = useQuery({ queryKey: ['guest-translate-open', linkKey], queryFn: () => check({ data: { key: linkKey } }), staleTime: 60_000, retry: 1 });
+  const link = useQuery({ queryKey: ['guest-translate-open', linkKey], queryFn: () => (linkKey ? check({ data: { key: linkKey } }) : { open: true }), staleTime: 60_000, retry: 1 });
 
   const voice = useLiveVoice({
     onEvent(event) {
@@ -95,17 +103,23 @@ export function GuestTranslate({ linkKey }: { linkKey: string }) {
     setProblem(null); setSpeaking(true); setPreparing(true); setRunning(true); setFragments([]);
     try { localStorage.setItem(PAIR_KEY, JSON.stringify(pair)); } catch { /* The choice still works for this visit. */ }
     try {
-      const reply = await prepare({ data: { key: linkKey } });
+      const joined = linkKey ? null : await join({ data: { code: typed } });
+      const reply = joined ?? await prepare({ data: { key: linkKey ?? '' } });
       if (current !== attempt.current) return;
       if ('error' in reply) {
         setRunning(false);
-        setProblem(reply.error === 'limit' ? T('Limita de traduceri de azi a fost atinsă. Încearcă mâine.', 'Лимит переводов на сегодня исчерпан. Попробуй завтра.', "Today's translation limit has been reached. Try again tomorrow.")
+        setProblem(reply.error === 'code' ? T('Codul nu este bun sau a expirat. Cere unul nou.', 'Код неверный или истёк. Попроси новый.', 'The code is wrong or has expired. Ask for a new one.')
+          : reply.error === 'tries' ? T('Prea multe încercări. Așteaptă zece minute.', 'Слишком много попыток. Подожди десять минут.', 'Too many tries. Wait ten minutes.')
+          : reply.error === 'limit' ? T('Limita de traduceri de azi a fost atinsă. Încearcă mâine.', 'Лимит переводов на сегодня исчерпан. Попробуй завтра.', "Today's translation limit has been reached. Try again tomorrow.")
           : reply.error === 'closed' ? T('Acest link nu mai este activ.', 'Эта ссылка больше не работает.', 'This link is no longer active.')
             : T('Traducătorul nu este disponibil acum. Încearcă mai târziu.', 'Переводчик сейчас недоступен. Попробуй позже.', 'The translator is not available right now. Try again later.'));
         if (reply.error === 'closed') void link.refetch();
         return;
       }
-      voice.start(`/api/live?ticket=${encodeURIComponent(reply.token)}&lang=${ui === 'ru' ? 'ru' : 'ro'}&mode=translate&mine=${pair.mine}&theirs=${pair.theirs}${oneWay ? '&dir=in' : ''}`);
+      // Someone who entered with a code speaks the language the host chose for them.
+      const used: TranslatePair = joined && 'mine' in joined ? { mine: joined.mine, theirs: joined.theirs } : pair;
+      if (used !== pair) setPair(used);
+      voice.start(`/api/live?ticket=${encodeURIComponent(reply.token)}&lang=${ui === 'ru' ? 'ru' : 'ro'}&mode=translate&mine=${used.mine}&theirs=${used.theirs}${oneWay || room || !linkKey ? '&dir=in' : ''}`);
     } catch {
       if (current !== attempt.current) return;
       setRunning(false);
@@ -116,10 +130,10 @@ export function GuestTranslate({ linkKey }: { linkKey: string }) {
   };
   const stop = () => { attempt.current++; voice.stop(); setPreparing(false); setRunning(false); };
 
-  const choose = (side: keyof TranslatePair, code: TranslateLang) => setPair((old) => {
+  const choose = (side: keyof TranslatePair, code: TranslateLang) => { setRoom(null); setPair((old) => {
     if (side === 'mine') return { mine: code, theirs: code === old.theirs ? old.mine : old.theirs };
     return { theirs: code, mine: code === old.mine ? old.theirs : old.mine };
-  });
+  }); };
 
   const errorText = voice.error
     ? /permission|notallowed|microphone|denied/i.test(voice.error)
@@ -144,6 +158,19 @@ export function GuestTranslate({ linkKey }: { linkKey: string }) {
     {link.isPending ? <div className="exai-voice">{top}<p className="guest-translate-note" role="status">{T('Se deschide…', 'Открываю…', 'Opening…')}</p></div>
       : link.isError ? <div className="exai-voice">{top}<p className="guest-translate-note" role="alert">{T('Nu am putut deschide pagina. Verifică internetul.', 'Не удалось открыть страницу. Проверь интернет.', 'The page could not open. Check your internet connection.')}</p><button type="button" className="exai-voice-retry" onClick={() => void link.refetch()}>{T('Încearcă iar', 'Ещё раз', 'Try again')}</button></div>
         : !link.data.open ? <div className="exai-voice">{top}<p className="guest-translate-note" role="alert">{T('Acest link nu mai este activ. Cere unul nou.', 'Эта ссылка больше не работает. Попроси новую.', 'This link is no longer active. Ask for a new one.')}</p></div>
+          : !running && !linkKey ? <div className="exai-voice">
+            {top}
+            <form className="exai-translate-pick" onSubmit={(event) => { event.preventDefault(); void begin(); }}>
+              <div className="translate-join">
+                <div className="translate-water" aria-hidden="true"><i /><i /><i /><span /></div>
+                <label htmlFor="translate-join-code">{T('Scrie codul primit', 'Введи полученный код', 'Type the code you were given')}</label>
+                <input id="translate-join-code" inputMode="numeric" autoComplete="off" maxLength={9} placeholder="000 000" value={typed} onChange={(event) => { setTyped(event.target.value.replace(/[^0-9 -]/g, '')); setProblem(null); }} />
+                <p className="exai-translate-hint">{T('Pune căștile. Auzi în limba ta ce spune cealaltă persoană.', 'Надень наушники. Ты слышишь на своём языке, что говорит собеседник.', 'Put your headphones on. You hear what the other person says in your language.')}</p>
+                {problem && <p role="alert" className="exai-voice-error">{problem}</p>}
+                <button type="submit" className="exai-voice-retry translate-start" disabled={preparing || !normalizeRoomCode(typed)}>{T('Intră', 'Войти', 'Join')}</button>
+              </div>
+            </form>
+          </div>
           : !running ? <div className="exai-voice">
             {top}
             <div className="exai-translate-pick">
@@ -156,6 +183,8 @@ export function GuestTranslate({ linkKey }: { linkKey: string }) {
               <p className="exai-translate-hint">{oneWay
                 ? T('Pune căștile. Auzi în limba ta ce spun ceilalți; când vorbești tu, el tace.', 'Надень наушники. Ты слышишь на своём языке, что говорят другие; когда говоришь ты, он молчит.', 'Put your headphones on. You hear what the others say in your language; it stays silent while you speak.')
                 : T('Vorbiți pe rând: el traduce ce spun ei în limba ta, iar ce spui tu în limba lor.', 'Говорите по очереди: он переводит их слова на твой язык, а твои — на их язык.', 'Take turns: it translates what they say into your language and what you say into theirs.')}</p>
+              <TranslateCodeHost ui={ui} room={room} onRoom={setRoom} create={() => createRoom({ data: { key: linkKey ?? '', pair } })} />
+              <Link to="/traducator/$key" params={{ key: 'cod' }} className="exai-translate-hint">{T('Am primit un cod', 'У меня есть код', 'I have a code')}</Link>
               {problem && <p role="alert" className="exai-voice-error">{problem}</p>}
               <button type="button" className="exai-voice-retry translate-start" disabled={preparing} onClick={() => void begin()}>{T('Începe', 'Начать', 'Start')}</button>
             </div>
