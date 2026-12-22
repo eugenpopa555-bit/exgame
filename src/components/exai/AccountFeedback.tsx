@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useServerFn } from '@tanstack/react-start';
-import { Bug, Heart, Lightbulb, Send } from 'lucide-react';
+import { ArrowUp, Bug, Heart, Lightbulb } from 'lucide-react';
 import { toast } from 'sonner';
 import { exaiSendFeedback } from '@/lib/exai-feedback.functions';
 import { FEEDBACK_KINDS, FEEDBACK_LABEL, FEEDBACK_MAX, FEEDBACK_MIN, feedbackText, type FeedbackKind } from '@/lib/exai-feedback';
@@ -48,8 +48,10 @@ export function AccountFeedback({ start, ui, T, onClose }: { start: FeedbackKind
         <div className="exfb-kinds" role="radiogroup" aria-label={T('Felul mesajului', 'Тип сообщения', 'Kind of message')}>
           {FEEDBACK_KINDS.map((id) => { const Icon = ICON[id]; return <button key={id} type="button" role="radio" aria-checked={kind === id} data-kind={id} className="exfb-kind" onClick={() => setKind(id)}><Icon aria-hidden="true" /><span>{T(...FEEDBACK_LABEL[id])}</span></button>; })}
         </div>
-        <textarea className="exfb-text" value={text} maxLength={FEEDBACK_MAX} rows={7} placeholder={T(...HINT[kind])} aria-label={T(...HINT[kind])} onChange={(e) => setText(e.currentTarget.value)} />
-        <div className="exfb-row"><small>{text.length}/{FEEDBACK_MAX}</small><button type="button" className="exglass-pill exfb-main" disabled={!ready} onClick={() => void submit()}><Send aria-hidden="true" />{busy ? T('Se trimite…', 'Отправка…', 'Sending…') : T('Trimite', 'Отправить', 'Send')}</button></div>
+        <form className="exfb-box" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
+          <textarea className="exfb-text" value={text} maxLength={FEEDBACK_MAX} rows={5} placeholder={T(...HINT[kind])} aria-label={T(...HINT[kind])} onChange={(e) => setText(e.currentTarget.value)} />
+          <div className="exfb-foot"><small>{text.length}/{FEEDBACK_MAX}</small><button type="submit" className="exfb-send" disabled={!ready} aria-busy={busy} aria-label={busy ? T('Se trimite…', 'Отправка…', 'Sending…') : T('Trimite', 'Отправить', 'Send')}><ArrowUp aria-hidden="true" /></button></div>
+        </form>
         <p className="exfb-note">{T('Mesajul ajunge la echipa EX AI împreună cu adresa contului tău și modelul telefonului, ca să te putem ajuta.', 'Сообщение попадёт к команде EX AI вместе с адресом твоего аккаунта и моделью телефона, чтобы мы могли помочь.', 'The message reaches the EX AI team together with your account address and phone model, so we can help.')}</p>
       </>}
     </div>

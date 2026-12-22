@@ -2738,7 +2738,7 @@ html[data-perf="low"] .kc-chest, html[data-perf="low"] .kc-key { animation: none
 
 /* EX AI rich results: the white glass window, the audio player and the book reader. */
 .exglass { position: fixed; inset: 0; z-index: 95; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; overflow: clip; background: color-mix(in oklab, var(--foreground) 46%, transparent); backdrop-filter: blur(14px) saturate(140%); animation: exai-studio-in .2s ease both; }
-.exglass-panel { position: relative; display: flex; flex-direction: column; min-width: 0; width: 100%; height: 100%; max-width: 46rem; overflow: clip; background: linear-gradient(160deg, color-mix(in oklab, var(--card) 94%, transparent), color-mix(in oklab, var(--card) 80%, transparent)); backdrop-filter: blur(26px) saturate(160%); box-shadow: inset 0 1px 0 var(--card), 0 24px 60px color-mix(in oklab, var(--foreground) 30%, transparent); animation: exglass-rise .26s cubic-bezier(.2, .8, .2, 1) both; }
+.exglass-panel { position: relative; display: flex; flex-direction: column; min-width: 0; width: 100%; height: 100%; max-width: 46rem; overflow: clip; background: linear-gradient(160deg, var(--card), color-mix(in oklab, var(--card) 92%, var(--secondary))); box-shadow: inset 0 1px 0 var(--card), 0 24px 60px color-mix(in oklab, var(--foreground) 30%, transparent); animation: exglass-rise .26s cubic-bezier(.2, .8, .2, 1) both; }
 .exglass-top { flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: calc(env(safe-area-inset-top) + 10px) 12px 10px; border-bottom: 1px solid color-mix(in oklab, var(--border) 70%, transparent); }
 .exglass-top strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .95rem; }
 .exglass-tools { display: flex; gap: 6px; }
@@ -2911,11 +2911,20 @@ a.exlive-credit { text-decoration: underline; }
 .exfb { display: grid; align-content: start; gap: 14px; width: 100%; max-width: 34rem; margin: 0 auto; }
 .exfb h2 { font-size: 1.25rem; font-weight: 700; line-height: 1.25; }
 .exfb-kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.exfb-kind { display: grid; justify-items: center; gap: 6px; min-width: 0; padding: 12px 6px; border-radius: 20px; border: 1px solid color-mix(in oklab, var(--border) 80%, transparent); background: color-mix(in oklab, var(--card) 72%, transparent); font-size: .78rem; font-weight: 600; text-align: center; box-shadow: inset 0 1px 0 var(--card), var(--exai-shadow); touch-action: manipulation; }
+.exfb-kind { display: grid; justify-items: center; gap: 6px; min-width: 0; padding: 12px 6px; border-radius: 20px; border: 1px solid color-mix(in oklab, var(--border) 80%, transparent); background: var(--card); font-size: .78rem; font-weight: 600; text-align: center; box-shadow: inset 0 1px 0 var(--card), var(--exai-shadow); touch-action: manipulation; }
 .exfb-kind svg { width: 22px; height: 22px; }
 .exfb-kind[aria-checked="true"] { border-color: var(--primary); background: color-mix(in oklab, var(--primary) 12%, var(--card)); color: var(--primary); }
-.exfb-text { width: 100%; min-height: 9rem; padding: 14px 16px; border-radius: 22px; border: 1px solid color-mix(in oklab, var(--border) 80%, transparent); background: color-mix(in oklab, var(--card) 80%, transparent); color: var(--foreground); font-size: 1rem; line-height: 1.45; resize: vertical; outline: none; box-shadow: inset 0 1px 0 var(--card), var(--exai-shadow); }
-.exfb-text:focus { border-color: var(--primary); }
+/* The writing box looks like the EX AI chat field: the text on top, the round arrow on the right. */
+.exfb-box { display: grid; border-radius: 28px; border: 1px solid var(--border); background: var(--card); box-shadow: var(--exai-shadow); overflow: hidden; }
+.exfb-text { width: 100%; min-height: 8rem; padding: 16px 20px 4px; border: 0; background: transparent; color: var(--foreground); font-size: 17px; line-height: 1.4; resize: none; outline: none; }
+.exfb-text::placeholder { color: var(--muted-foreground); }
+.exfb-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 2px 8px 8px 20px; }
+.exfb-foot small { font-size: .75rem; color: var(--muted-foreground); }
+.exfb-send { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 9999px; background: var(--primary); color: var(--primary-foreground); touch-action: manipulation; }
+.exfb-send svg { width: 24px; height: 24px; stroke-width: 2.4; }
+.exfb-send:disabled { opacity: .45; }
+/* On a phone the window covers the whole screen, so blurring what is behind it only slows the page down. */
+@media (max-width: 46rem) { .exglass { backdrop-filter: none; } }
 .exfb-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .exfb-row small, .exfb-note { font-size: .75rem; color: var(--muted-foreground); }
 .exfb-main { background: var(--primary); color: var(--primary-foreground); border-color: transparent; min-height: 42px; padding-inline: 18px; }
