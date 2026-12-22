@@ -18,6 +18,7 @@ export type AiStreamEvent =
   | { t: 'delta'; text: string }
   | { t: 'drawing' }
   | { t: 'searching' }
+  | { t: 'stage'; stage: 'search' | 'read' | 'write' }
   | { t: 'image'; attachment: AiAttachment }
   | { t: 'done'; id: string; body: string }
   | { t: 'ideas'; items: string[] }

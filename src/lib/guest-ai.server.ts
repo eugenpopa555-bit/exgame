@@ -30,6 +30,8 @@ export type AnswerOptions = {
   failText?: (code: AiErrorCode) => string;
   /** Stores the finished answer with the pictures made for it and returns its id. */
   onBody?: (body: string, made: AiAttachment[]) => Promise<string | null>;
+  /** Work done before the model is asked, with its progress sent to the reader: facts to answer from and lines to add when the answer names no source. */
+  prepare?: (send: (event: AiStreamEvent) => void) => Promise<{ context: string; tail: string } | null>;
 };
 
 /** One written answer with internet search; pictures only when the caller supplies `draw`. Nothing from a game account. */
@@ -46,11 +48,13 @@ export function answerStream(options: AnswerOptions): Response {
       const draw = options.draw;
       let failure: AiErrorCode | null = null;
       if (options.first) send(options.first);
+      let extra: { context: string; tail: string } | null = null;
+      if (options.prepare) { try { extra = await options.prepare(send); } catch { console.error(`${options.label} preparation failed`); } }
       try {
         const events = await streamResponse({
           model: CHAT_MODEL,
           instructions: `${INSTRUCTIONS}
-${options.note}`,
+${options.note}${extra ? `\n${extra.context}` : ''}`,
           input: options.input,
           tools: draw ? [IMAGE_TOOL, { type: 'web_search', search_context_size: 'medium' }] : [{ type: 'web_search', search_context_size: 'medium' }],
           reasoning: { effort: 'low' },
@@ -60,6 +64,8 @@ ${options.note}`,
           if (event.type === 'response.output_text.delta') { raw += event.delta; const shown = splitIdeas(raw).body; if (shown.length > sent) { send({ t: 'delta', text: shown.slice(sent) }); sent = shown.length; } }
           else if (event.type === 'response.refusal.delta') failure = 'refused';
           else if (event.type === 'response.web_search_call.in_progress' || event.type === 'response.web_search_call.searching') send({ t: 'searching' });
+          else if (event.type === 'response.web_search_call.completed') send({ t: 'stage', stage: 'read' });
+          else if (event.type === 'response.output_item.added' && event.item.type === 'message') send({ t: 'stage', stage: 'write' });
           else if (draw && event.type === 'response.output_item.added' && event.item.type === 'function_call') send({ t: 'drawing' });
           else if (draw && event.type === 'response.output_item.done' && event.item.type === 'function_call' && event.item.name === 'generate_image') {
             let args: { prompt?: unknown; caption?: unknown; edit_existing?: unknown; shape?: unknown } = {};
@@ -86,6 +92,7 @@ ${options.note}`,
         if (!text.trim() && !made.length) text = options.failText(failure);
         else if (failure === 'image_limit' || (!made.length && failure !== 'failed')) text = `${text.trim()}\n\n${options.failText(failure)}`;
       }
+      if (extra?.tail && text.trim() && !failure && !text.includes('🌐')) text = `${text.trim()}\n\n${extra.tail}`;
       const body = text.trim().slice(0, 24000);
       if (body || made.length) {
         // The answer is stored even when the reader already left, so a saved conversation stays whole.

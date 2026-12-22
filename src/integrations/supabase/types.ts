@@ -1825,6 +1825,25 @@ export type Database = {
           },
         ]
       }
+      exai_live_cache: {
+        Row: {
+          expires_at: string
+          key: string
+          payload: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          expires_at: string
+          key: string
+          payload: NonNullable<Json>
+        }
+        Update: {
+          expires_at?: string
+          key?: string
+          payload?: NonNullable<Json>
+        }
+        Relationships: []
+      }
       exai_login_codes: {
         Row: {
           account_id: string
@@ -1893,6 +1912,28 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      exai_search_keys: {
+        Row: {
+          key_value: string
+          provider: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          key_value: string
+          provider: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          key_value?: string
+          provider?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
       }
       exai_sessions: {
         Row: {

@@ -31,6 +31,9 @@ export const ACCOUNT_VOICE_TOTAL_DAILY = 40;
 export const ACCOUNT_IMG_DAILY = 2;
 export const ACCOUNT_IMG_TOTAL_DAILY = 20;
 export const ACCOUNT_FILE_DAILY = 40;
+/** Messages sent with the globe on start a paid internet search, per account and for all accounts together. */
+export const ACCOUNT_WEB_DAILY = 25;
+export const ACCOUNT_WEB_TOTAL_DAILY = 300;
 export const ACCOUNT_TEXT_MAX = 2000;
 export const ACCOUNT_HISTORY = 16;
 export const ACCOUNT_CHATS_SHOWN = 100;
@@ -41,7 +44,7 @@ const STATE = /^([A-Za-z0-9_-]{32,64})\.(w|a([0-9a-f]{64}))$/;
 
 export type AccountUi = 'ro' | 'ru' | 'en';
 /** Attachments arrive unchecked here; the server keeps only those in the signed-in account's own folder. */
-export type AccountChatInput = { chatId: string | null; text: string; lang: AccountUi; attachments: AiAttachment[]; mode: StudioId };
+export type AccountChatInput = { chatId: string | null; text: string; lang: AccountUi; attachments: AiAttachment[]; mode: StudioId; web: boolean };
 export type AccountInfo = { email: string; name: string | null; picture: string | null };
 export type AccountChat = { id: string; title: string; updatedAt: string; pinned: boolean; archived: boolean };
 export type AccountLine = { id: string; role: 'user' | 'assistant'; text: string; attachments: AiAttachment[]; liked: boolean };
@@ -120,7 +123,7 @@ export function parseAccountChat(raw: unknown): AccountChatInput | null {
   const chat = body['chatId'];
   if (chat !== null && chat !== undefined && (typeof chat !== 'string' || !UUID.test(chat))) return null;
   const lang = body['lang'] === 'ru' || body['lang'] === 'en' ? body['lang'] : 'ro';
-  return { chatId: typeof chat === 'string' ? chat : null, text, lang, attachments, mode: parseStudio(body['mode']) };
+  return { chatId: typeof chat === 'string' ? chat : null, text, lang, attachments, mode: parseStudio(body['mode']), web: body['web'] === true };
 }
 
 export function chatTitle(text: string) {

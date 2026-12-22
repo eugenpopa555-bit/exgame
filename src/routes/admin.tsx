@@ -51,6 +51,7 @@ import { GamePrizesAdmin } from '@/components/exg/GamePrizesAdmin';
 import { WalletAuditAdmin } from '@/components/exg/WalletAuditAdmin';
 import { PerformanceAdmin } from "@/components/exg/PerformanceAdmin";
 import { FfKeysAdmin } from '@/components/exg/FfKeysAdmin';
+import { SearchAdmin } from '@/components/exg/SearchAdmin';
 import { MediaServiceAdmin } from '@/components/exg/MediaServiceAdmin';
 import { TelegramGreetingAdmin } from '@/components/exg/TelegramGreetingAdmin';
 import { AiCreditAdmin } from '@/components/exg/AiCreditAdmin';
@@ -142,7 +143,7 @@ function Admin() {
           {tab === "admin_games" && <><WheelAdmin /><GameScheduleAdmin /></>}
           {tab === 'admin_activity' && <ActivityAdmin />}
           {tab === 'admin_prizes' && <><WalletAuditAdmin /><GamePrizesAdmin /></>}
-          {tab === 'admin_ffkeys' && <FfKeysAdmin />}
+          {tab === 'admin_ffkeys' && <><FfKeysAdmin /><SearchAdmin /></>}
           {tab === 'admin_perf' && <><PerformanceAdmin /><MediaServiceAdmin /></>}
         </>
       )}

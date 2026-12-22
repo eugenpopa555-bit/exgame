@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { Archive, ArrowUp, Bug, Camera, CircleHelp, Download, FileText, Heart, Home, Image as ImageIcon, Images, LogOut, Mail, MessageSquareText, MoreHorizontal, Paperclip, Plus, ScrollText, Search, ShieldCheck, SquarePen, UserX, X } from 'lucide-react';
+import { Archive, ArrowUp, Bug, Camera, CircleHelp, Download, FileText, Globe, Heart, Home, Image as ImageIcon, Images, LogOut, Mail, MessageSquareText, MoreHorizontal, Paperclip, Plus, ScrollText, Search, ShieldCheck, SquarePen, UserX, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Conversation, ConversationContent, ConversationScrollButton } from '@/components/ai-elements/conversation';
 import { Message, MessageContent, MessageResponse } from '@/components/ai-elements/message';
@@ -9,17 +9,19 @@ import { PromptInput, PromptInputButton, PromptInputFooter, PromptInputHeader, P
 import { Shimmer } from '@/components/ai-elements/shimmer';
 import { useChatViewport } from '@/components/exg/ChatComposer';
 import { prepareImage } from '@/lib/storage';
-import { AI_ATTACH_MAX, AI_FALLBACK_IDEAS, AI_FILE_MAX, aiShownBody, aiThanks, fileType, parseAttachments, readEvents, visibleAiThreads, type AiAttachment, type AiErrorCode } from '@/lib/ex-ai';
+import { AI_ATTACH_MAX, AI_FALLBACK_IDEAS, AI_FILE_MAX, aiThanks, fileType, parseAttachments, readEvents, visibleAiThreads, type AiAttachment, type AiErrorCode } from '@/lib/ex-ai';
 import { aiAccountIdeaCards, aiIdeaBrand, aiIdeaSets, aiInterests, aiPhoneFacts } from '@/lib/ex-ai-ideas';
 import { saveAiPicture } from '@/lib/ex-ai-save';
 import { createExaiTranslateRoom, exaiChat, exaiChats, exaiDeleteAccount, exaiFileUrl, exaiGallery, exaiLike, exaiSaveVoice, exaiSignOut, prepareExaiVoice } from '@/lib/exai-account.functions';
 import { ACCOUNT_ERRORS, ACCOUNT_TEXT_MAX, ACCOUNT_VOICE_TURNS, APP_AGENT, type AccountInfo, type AccountLine, type AccountUi } from '@/lib/exai-account';
 import type { GuestTurn } from '@/lib/guest-translate';
 import face from '@/assets/ex-ai-logo.webp.asset.json';
-import { AI_MARKDOWN, AiFilms, AiShortcuts, AiVideos, IdeaMark } from './AiAnswerParts';
+import { AI_MARKDOWN, AiShortcuts, AiVideos, IdeaMark } from './AiAnswerParts';
 import { useBackClose } from '@/lib/back-stack';
 import { supportMail, type LangChoice } from '@/lib/exai-legal';
 import { AiBooks } from './AiBooks';
+import { AiGalleries, AiMovies, AiSources, VideoFacts, useVideoFacts } from './AiLive';
+import { liveShownBody, type LiveStage } from '@/lib/ex-live';
 import { FaqText, LANG_CHOICES, LANG_NAMES, LEGAL_TITLE, LegalText, type LegalKind } from './ExaiLegal';
 import { GlassOverlay } from './GlassOverlay';
 import { AiCopyButton } from './AiCopyButton';
@@ -56,6 +58,16 @@ function AccountViewer({ path, T, onClose }: { path: string; T: Words; onClose: 
       <button type="button" className="exai-round" aria-label={T('Închide', 'Закрыть', 'Close')} onClick={onClose}><X /></button>
     </div>
   </div>;
+}
+
+/** Everything drawn under an answer from real data: films, books, photo galleries, videos with their facts and the sources. */
+function AnswerCards({ body, T, ui }: { body: string; T: Words; ui: AccountUi }) {
+  const facts = useVideoFacts(body);
+  return <>
+    <AiMovies body={body} ui={ui} T={T} /><AiBooks body={body} T={T} ui={ui} /><AiGalleries body={body} T={T} />
+    <AiVideos body={body} ru={ui === 'ru'} extra={(track) => <VideoFacts id={track.videoId} title={track.title} facts={facts[track.videoId]} T={T} />} />
+    <AiSources body={body} T={T} />
+  </>;
 }
 
 /** The round glass button that floats over the chat; it can be dragged anywhere and remembers its place on this phone. */
@@ -125,7 +137,9 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState<Status>('ready');
   const [drawing, setDrawing] = useState(false);
-  const [searching, setSearching] = useState(false);
+  const [stage, setStage] = useState<LiveStage | null>(null);
+  // The globe: the next messages are answered from a real internet search.
+  const [web, setWeb] = useState(false);
   const [text, setText] = useState('');
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [focused, setFocused] = useState(false);
@@ -160,12 +174,12 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
   const gallery = useQuery({ queryKey: ['exai-gallery'], queryFn: () => listImages(), enabled: view === 'images', staleTime: 30_000 });
   const refresh = () => { void client.invalidateQueries({ queryKey: ['exai-chats'] }); void client.invalidateQueries({ queryKey: ['exai-gallery'] }); };
 
-  const fresh = () => { abort.current?.abort(); abort.current = null; setStatus('ready'); setSearching(false); setDrawing(false); setChatId(null); setMessages([]); setNext([]); setText(''); setDrafts([]); setMenu(false); setSide(false); setView('chat'); setRowMenu(null); setFind(null); };
+  const fresh = () => { abort.current?.abort(); abort.current = null; setStatus('ready'); setStage(null); setDrawing(false); setChatId(null); setMessages([]); setNext([]); setText(''); setDrafts([]); setMenu(false); setSide(false); setView('chat'); setRowMenu(null); setFind(null); };
 
   const pick = async (id: string) => {
     setSide(false); setView('chat'); setRowMenu(null); setFind(null);
     if (id === current.current) return;
-    abort.current?.abort(); abort.current = null; setStatus('ready'); setSearching(false); setDrawing(false);
+    abort.current?.abort(); abort.current = null; setStatus('ready'); setStage(null); setDrawing(false);
     setNext([]); setLoading(true); setChatId(id); current.current = id; setMessages([]);
     try {
       const reply = await openChat({ data: { id } });
@@ -231,7 +245,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
     };
     const failed = (code: AiErrorCode) => patch((m) => ({ ...m, text: m.text || T(...ACCOUNT_ERRORS[code]) }));
     try {
-      const response = await fetch('/api/ex-ai-account-chat', { method: 'POST', signal: control.signal, credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chatId: current.current, text: body, attachments, lang: ui, mode }) });
+      const response = await fetch('/api/ex-ai-account-chat', { method: 'POST', signal: control.signal, credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chatId: current.current, text: body, attachments, lang: ui, mode, web }) });
       if (response.status === 401) { onLeft(); failed('failed'); return; }
       if (!response.ok || !response.body) { failed('failed'); return; }
       const reader = response.body.getReader();
@@ -244,9 +258,10 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
         buffer = read.rest;
         for (const event of read.events) {
           if (event.t === 'thread') { current.current = event.id; setChatId(event.id); }
-          else if (event.t === 'delta') { setStatus('streaming'); setSearching(false); patch((m) => ({ ...m, text: m.text + event.text })); }
+          else if (event.t === 'delta') { setStatus('streaming'); setStage(null); patch((m) => ({ ...m, text: m.text + event.text })); }
           else if (event.t === 'drawing') { setStatus('streaming'); setDrawing(true); }
-          else if (event.t === 'searching') { setStatus('streaming'); setSearching(true); }
+          else if (event.t === 'searching') { setStatus('streaming'); setStage('search'); }
+          else if (event.t === 'stage') { setStatus('streaming'); setStage(event.stage); }
           else if (event.t === 'image') { setDrawing(false); const made = parseAttachments([event.attachment]); patch((m) => ({ ...m, attachments: [...m.attachments, ...made] })); }
           else if (event.t === 'done') { patch((m) => ({ ...m, id: event.id, text: event.body })); answer = event.id; }
           else if (event.t === 'ideas') setNext(event.items.filter((item) => typeof item === 'string' && item.trim()).slice(0, 3));
@@ -256,10 +271,10 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) failed('failed');
     } finally {
-      if (abort.current === control) { abort.current = null; setStatus('ready'); setDrawing(false); setSearching(false); }
+      if (abort.current === control) { abort.current = null; setStatus('ready'); setDrawing(false); setStage(null); }
       refresh();
     }
-  }, [text, drafts, uploading, ui, mode]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [text, drafts, uploading, ui, mode, web]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const voiceClosed = (turns: GuestTurn[]) => {
     setOverlay(null);
@@ -357,12 +372,12 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
         {messages.map((message) => <Message key={message.id} from={message.role}>
           {message.attachments.some((f) => f.kind === 'image') && <div className="exai-images">{message.attachments.filter((f) => f.kind === 'image').map((file) => <AccountImage key={file.path} file={file} onOpen={setViewer} label={openImage} />)}</div>}
           {message.attachments.filter((f) => f.kind === 'file').map((file) => <span key={file.path} className="exai-file"><FileText />{file.name}</span>)}
-          {message.text && <MessageContent>{message.role === 'assistant' ? <MessageResponse components={AI_MARKDOWN}>{aiShownBody(message.text)}</MessageResponse> : <span className="whitespace-pre-wrap break-words">{message.text}</span>}</MessageContent>}
-          {message.role === 'assistant' && !(busy && message === messages.at(-1)) && <><AiFilms body={message.text} /><AiBooks body={message.text} T={T} ui={ui} /><AiVideos body={message.text} ru={ru} /><AiShortcuts body={message.text} ru={ru} apps={false} />{message.text.trim() && <div className="exai-actions"><AiCopyButton body={message.text} ru={ru} /><button type="button" className="exai-copy exai-like" data-liked={message.liked} aria-pressed={message.liked} aria-label={message.liked ? T('Retrage aprecierea', 'Убрать «нравится»', 'Remove the like') : T('Apreciază răspunsul', 'Нравится ответ', 'Like the answer')} onClick={() => void toggleLike(message.id, !message.liked)}><Heart aria-hidden="true" fill={message.liked ? 'currentColor' : 'none'} /><span>{message.liked ? T('Apreciat', 'Нравится', 'Liked') : T('Apreciază', 'Нравится', 'Like')}</span></button></div>}{message.liked && ui !== 'en' && <p className="exai-thanks" role="status">{aiThanks(message.id, ru)}</p>}</>}
+          {message.text && <MessageContent>{message.role === 'assistant' ? <MessageResponse components={AI_MARKDOWN}>{liveShownBody(message.text)}</MessageResponse> : <span className="whitespace-pre-wrap break-words">{message.text}</span>}</MessageContent>}
+          {message.role === 'assistant' && !(busy && message === messages.at(-1)) && <><AnswerCards body={message.text} T={T} ui={ui} /><AiShortcuts body={message.text} ru={ru} apps={false} />{message.text.trim() && <div className="exai-actions"><AiCopyButton body={message.text} ru={ru} /><button type="button" className="exai-copy exai-like" data-liked={message.liked} aria-pressed={message.liked} aria-label={message.liked ? T('Retrage aprecierea', 'Убрать «нравится»', 'Remove the like') : T('Apreciază răspunsul', 'Нравится ответ', 'Like the answer')} onClick={() => void toggleLike(message.id, !message.liked)}><Heart aria-hidden="true" fill={message.liked ? 'currentColor' : 'none'} /><span>{message.liked ? T('Apreciat', 'Нравится', 'Liked') : T('Apreciază', 'Нравится', 'Like')}</span></button></div>}{message.liked && ui !== 'en' && <p className="exai-thanks" role="status">{aiThanks(message.id, ru)}</p>}</>}
           {message.role === 'user' && message.text.trim() && <AiCopyButton own body={message.text} ru={ru} />}
         </Message>)}
         {status === 'submitted' && <Message from="assistant"><Shimmer className="exai-thinking">{T('Mă gândesc…', 'Думаю…', 'Thinking…')}</Shimmer></Message>}
-        {searching && !drawing && <Message from="assistant"><Shimmer className="exai-thinking">{T('Caut pe internet…', 'Ищу в интернете…', 'Searching the internet…')}</Shimmer></Message>}
+        {stage && !drawing && <Message from="assistant"><Shimmer className="exai-thinking">{stage === 'search' ? T('Se caută pe internet…', 'Ищу в интернете…', 'Searching the internet…') : stage === 'read' ? T('Se analizează sursele…', 'Анализирую источники…', 'Reading the sources…') : T('Se pregătește răspunsul…', 'Готовлю ответ…', 'Preparing the answer…')}</Shimmer></Message>}
         {drawing && <Message from="assistant"><span className="exai-image-wait exai-drawing" /><Shimmer className="exai-thinking">{T('Creez imaginea…', 'Создаю изображение…', 'Making the picture…')}</Shimmer></Message>}
       </ConversationContent>
       <ConversationScrollButton className="exai-down" aria-label={T('Jos', 'Вниз', 'Down')} />
@@ -394,6 +409,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
         <PromptInputTextarea ref={field} className="exai-field" rows={1} value={text} maxLength={ACCOUNT_TEXT_MAX} placeholder={T('Întreabă orice', 'Спросите что угодно', 'Ask anything')} aria-label={T('Mesaj pentru EX AI', 'Сообщение для EX AI', 'Message for EX AI')} onChange={(e) => setText(e.currentTarget.value)} onPaste={paste} />
         <PromptInputFooter className="exai-foot">
           <PromptInputButton className="exai-plus" aria-label={T('Adaugă poze sau fișiere', 'Добавить фото или файл', 'Add photos or files')} aria-expanded={menu} onClick={() => setMenu((v) => !v)}><Plus /></PromptInputButton>
+          <PromptInputButton className="exai-globe" aria-pressed={web} aria-label={T('Caută pe internet', 'Искать в интернете', 'Search the internet')} title={T('Caută pe internet', 'Искать в интернете', 'Search the internet')} onClick={() => setWeb((v) => !v)}><Globe />{web && <span>{T('Internet', 'Интернет', 'Internet')}</span>}</PromptInputButton>
           {busy ? <PromptInputSubmit className="exai-send" status={status} onStop={() => abort.current?.abort()} aria-label={T('Oprește', 'Остановить', 'Stop')} />
             : (text.trim() || drafts.length > 0) && <PromptInputSubmit className="exai-send" disabled={!canSend} aria-label={T('Trimite', 'Отправить', 'Send')}><ArrowUp /></PromptInputSubmit>}
         </PromptInputFooter>
