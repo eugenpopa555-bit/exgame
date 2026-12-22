@@ -8,6 +8,7 @@ import { TRANSLATE_LANGS, translateLines, translatePair, type TranslateFragment,
 import { setTranslateOpen } from '@/lib/ex-ai-translate-bridge';
 import { AI_ERRORS } from '@/lib/ex-ai';
 import { createNeuralLevels, NeuralVoiceDock, type NeuralPhase } from './NeuralVoiceDock';
+import { TranslateLanguageArc } from './TranslateLanguageArc';
 
 const TRANSLATE_POSITION_KEY = 'ex-ai-translate-position';
 const TRANSLATE_PAIR_KEY = 'ex-ai-translate-pair';
@@ -30,9 +31,6 @@ function langLabel(code: TranslateLang, ru: boolean) {
   const lang = TRANSLATE_LANGS.find((item) => item.code === code);
   return lang ? (ru ? lang.ru : lang.ro) : code;
 }
-
-/** The people around the player most often speak English, so it leads their list. */
-const THEIR_LANGS = [...TRANSLATE_LANGS].sort((a, b) => Number(b.code === 'en') - Number(a.code === 'en'));
 
 type Position = { x: number; y: number };
 
@@ -222,15 +220,9 @@ export function AiTranslateButton({ ru }: { ru: boolean }) {
     {open && picking && <div className="exai-voice" role="dialog" aria-modal="true" aria-label={ru ? 'Языки переводчика' : 'Limbile traducătorului'}>
       <header className="exai-voice-top"><button type="button" className="exai-voice-min" aria-label={ru ? 'Закрыть' : 'Închide'} onClick={() => { setPicking(false); setOpen(false); }}><X /></button><strong>EX AI</strong><span>{ru ? 'ПЕРЕВОДЧИК' : 'TRADUCĂTOR'}</span></header>
       <div className="exai-translate-pick">
-        <h3>{ru ? 'Мой язык' : 'Limba mea'}</h3>
-        <div className="exai-translate-langs" role="group" aria-label={ru ? 'Мой язык' : 'Limba mea'}>
-          {TRANSLATE_LANGS.map((lang) => <button key={lang.code} type="button" aria-pressed={pair.mine === lang.code} onClick={() => choose('mine', lang.code)}>{ru ? lang.ru : lang.ro}</button>)}
-        </div>
+        <TranslateLanguageArc value={pair.mine} onChange={(code) => choose('mine', code)} label={ru ? 'Мой язык' : 'Limba mea'} labelFor={(code) => langLabel(code, ru)} hint={ru ? 'Листай дугу или нажми, чтобы сменить язык' : 'Glisează pe arc sau apasă pentru altă limbă'} />
         <button type="button" className="exai-translate-swap" aria-label={ru ? 'Поменять языки местами' : 'Schimbă limbile între ele'} onClick={() => setPair((old) => ({ mine: old.theirs, theirs: old.mine }))}><ArrowLeftRight /></button>
-        <h3>{ru ? 'Язык собеседника' : 'Limba lor'}</h3>
-        <div className="exai-translate-langs" role="group" aria-label={ru ? 'Язык собеседника' : 'Limba lor'}>
-          {THEIR_LANGS.map((lang) => <button key={lang.code} type="button" aria-pressed={pair.theirs === lang.code} onClick={() => choose('theirs', lang.code)}>{ru ? lang.ru : lang.ro}</button>)}
-        </div>
+        <TranslateLanguageArc lower value={pair.theirs} onChange={(code) => choose('theirs', code)} label={ru ? 'Язык собеседника' : 'Limba lor'} labelFor={(code) => langLabel(code, ru)} hint={ru ? 'Листай дугу или нажми, чтобы сменить язык' : 'Glisează pe arc sau apasă pentru altă limbă'} />
         <p className="exai-translate-hint">{ru ? 'Говорите по очереди: он переводит их слова на твой язык, а твои — на их язык.' : 'Vorbiți pe rând: el traduce ce spun ei în limba ta, iar ce spui tu în limba lor.'}</p>
         <button type="button" className="exai-voice-switch" aria-pressed={speaking} onClick={toggleVoice}>
           {speaking ? <Volume2 /> : <VolumeX />}{ru ? 'Перевод голосом' : 'Traducere cu voce'}

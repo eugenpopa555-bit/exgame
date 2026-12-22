@@ -76,7 +76,8 @@ describe('EX AI translator button', () => {
     const mine = screen.getByRole('group', { name: 'Limba mea' });
     const theirs = screen.getByRole('group', { name: 'Limba lor' });
     fireEvent.click(within(mine).getByRole('button', { name: 'Rusă' }));
-    fireEvent.click(within(theirs).getByRole('button', { name: 'Olandeză' }));
+    fireEvent.keyDown(within(theirs).getByRole('button', { name: 'Engleză' }), { key: 'ArrowRight' });
+    fireEvent.keyDown(within(theirs).getByRole('button', { name: 'Ucraineană' }), { key: 'ArrowRight' });
     fireEvent.click(screen.getByRole('button', { name: 'Pornește: Rusă ⇄ Olandeză' }));
     await waitFor(() => expect(mocks.start).toHaveBeenCalledWith(expect.stringContaining('&mine=ru&theirs=nl')));
     expect(JSON.parse(localStorage.getItem('ex-ai-translate-pair') ?? 'null')).toEqual({ mine: 'ru', theirs: 'nl' });
@@ -87,6 +88,36 @@ describe('EX AI translator button', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Traducător EX AI' }));
     fireEvent.click(within(screen.getByRole('group', { name: 'Limba mea' })).getByRole('button', { name: 'Engleză' }));
     expect(screen.getByRole('button', { name: 'Pornește: Engleză ⇄ Română' })).toBeTruthy();
+  });
+
+  it('turns both semicircles by dragging and starts with the languages shown in their centres', async () => {
+    render(<AiTranslateButton ru={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Traducător EX AI' }));
+    const mine = screen.getByRole('group', { name: 'Limba mea' });
+    const theirs = screen.getByRole('group', { name: 'Limba lor' });
+    fireEvent.pointerDown(mine, { pointerId: 1, button: 0, clientX: 180 });
+    fireEvent.pointerMove(mine, { pointerId: 1, clientX: 132 });
+    fireEvent.pointerUp(mine, { pointerId: 1, clientX: 132 });
+    expect(within(mine).getByRole('button', { name: 'Rusă' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.pointerDown(theirs, { pointerId: 2, button: 0, clientX: 180 });
+    fireEvent.pointerMove(theirs, { pointerId: 2, clientX: 84 });
+    fireEvent.pointerUp(theirs, { pointerId: 2, clientX: 84 });
+    expect(within(theirs).getByRole('button', { name: 'Olandeză' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Pornește: Rusă ⇄ Olandeză' }));
+    await waitFor(() => expect(mocks.start).toHaveBeenCalledWith(expect.stringContaining('&mine=ru&theirs=nl')));
+  });
+
+  it('cycles all languages on tap and wraps the semicircle without dropping a language', () => {
+    render(<AiTranslateButton ru={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Traducător EX AI' }));
+    const mine = screen.getByRole('group', { name: 'Limba mea' });
+    const labels = ['Română', 'Rusă', 'Engleză', 'Ucraineană', 'Olandeză', 'Germană', 'Franceză', 'Italiană', 'Spaniolă', 'Portugheză', 'Poloneză', 'Turcă'];
+    for (const label of labels) {
+      const selected = within(mine).getByRole('button', { name: label });
+      expect(selected.getAttribute('aria-pressed')).toBe('true');
+      fireEvent.click(selected);
+    }
+    expect(within(mine).getByRole('button', { name: 'Română' }).getAttribute('aria-pressed')).toBe('true');
   });
 
   it('stops listening from the stop control', async () => {

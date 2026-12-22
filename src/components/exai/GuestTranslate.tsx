@@ -6,6 +6,7 @@ import { useLiveVoice } from '@/hooks/use-live-voice';
 import { guestTranslateOpen, prepareGuestTranslate } from '@/lib/guest-translate.functions';
 import { TRANSLATE_LANGS, translateLines, translatePair, type TranslateFragment, type TranslateLang, type TranslatePair } from '@/lib/ex-ai-translate';
 import { createNeuralLevels, NeuralVoiceDock, type NeuralPhase } from './NeuralVoiceDock';
+import { TranslateLanguageArc } from './TranslateLanguageArc';
 
 const PAIR_KEY = 'ex-guest-translate-pair';
 const PREFS_KEY = 'ex-guest-translate-prefs';
@@ -147,15 +148,9 @@ export function GuestTranslate({ linkKey }: { linkKey: string }) {
           : !running ? <div className="exai-voice">
             {top}
             <div className="exai-translate-pick">
-              <h3>{T('Limba mea', 'Мой язык', 'My language')}</h3>
-              <div className="exai-translate-langs" role="group" aria-label={T('Limba mea', 'Мой язык', 'My language')}>
-                {TRANSLATE_LANGS.map((lang) => <button key={lang.code} type="button" aria-pressed={pair.mine === lang.code} onClick={() => choose('mine', lang.code)}>{langLabel(lang.code, ui)}</button>)}
-              </div>
+              <TranslateLanguageArc value={pair.mine} onChange={(code) => choose('mine', code)} label={T('Limba mea', 'Мой язык', 'My language')} labelFor={(code) => langLabel(code, ui)} hint={T('Glisează pe arc sau apasă pentru altă limbă', 'Листай дугу или нажми, чтобы сменить язык', 'Swipe the arc or tap to change language')} />
               <button type="button" className="exai-translate-swap" aria-label={T('Schimbă limbile între ele', 'Поменять языки местами', 'Swap the languages')} onClick={() => setPair((old) => ({ mine: old.theirs, theirs: old.mine }))}><ArrowLeftRight /></button>
-              <h3>{T('Limba lor', 'Язык собеседника', 'Their language')}</h3>
-              <div className="exai-translate-langs" role="group" aria-label={T('Limba lor', 'Язык собеседника', 'Their language')}>
-                {TRANSLATE_LANGS.map((lang) => <button key={lang.code} type="button" aria-pressed={pair.theirs === lang.code} onClick={() => choose('theirs', lang.code)}>{langLabel(lang.code, ui)}</button>)}
-              </div>
+              <TranslateLanguageArc lower value={pair.theirs} onChange={(code) => choose('theirs', code)} label={T('Limba lor', 'Язык собеседника', 'Their language')} labelFor={(code) => langLabel(code, ui)} hint={T('Glisează pe arc sau apasă pentru altă limbă', 'Листай дугу или нажми, чтобы сменить язык', 'Swipe the arc or tap to change language')} />
               <button type="button" className="exai-voice-switch" aria-pressed={oneWay} onClick={() => setOneWay((value) => !value)}>
                 <Headphones />{T('Căști: aud doar în limba mea', 'Наушники: слышу только на своём языке', 'Headphones: I only hear my language')}
               </button>
