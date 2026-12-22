@@ -1,4 +1,5 @@
 import { DOC_MIME, docBlocks, docInline, docSheets, docSlides, type AiDoc, type DocBlock } from './ex-doc';
+import { inkRgb, inkSegments, type InkStroke } from './ex-doc-ink';
 
 /**
  * Builds the real file of a document on the phone. Each format's library is fetched only when a
@@ -92,4 +93,19 @@ export async function deliverFile(blob: Blob, filename: string) {
   link.href = url; link.download = filename;
   document.body.appendChild(link); link.click(); link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
+
+/** Draws the person's handwriting into the pages of a PDF file and returns the new file. */
+export async function stampInk(file: Blob | ArrayBuffer, strokes: InkStroke[]): Promise<Blob> {
+  const { LineCapStyle, PDFDocument, rgb } = await import('pdf-lib');
+  const pdf = await PDFDocument.load(file instanceof Blob ? await file.arrayBuffer() : file);
+  const pages = pdf.getPages();
+  for (const stroke of strokes) {
+    const page = pages[stroke.page];
+    if (!page) continue;
+    const { width, height } = page.getSize();
+    const [r, g, b] = inkRgb(stroke.color);
+    for (const piece of inkSegments(stroke, width, height)) page.drawLine({ start: piece.start, end: piece.end, thickness: stroke.width * width, color: rgb(r, g, b), lineCap: LineCapStyle.Round });
+  }
+  return new Blob([await pdf.save() as BlobPart], { type: DOC_MIME.pdf });
 }

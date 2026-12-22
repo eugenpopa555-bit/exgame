@@ -80,6 +80,8 @@
     "motion": "^15.0.2",
     "nanoid": "^6.0.2",
     "opentype.js": "0.4.11",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
     "pdfmake": "^0.3.16",
     "pptxgenjs": "^4.0.1",
     "pureimage": "^0.4.20",
