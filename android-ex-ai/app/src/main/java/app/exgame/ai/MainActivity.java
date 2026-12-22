@@ -15,6 +15,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
@@ -65,6 +66,7 @@ public class MainActivity extends Activity {
         root.addView(offline, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
         keepClearOfBarsAndKeyboard();
+        hideClockBar();
 
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -262,6 +264,34 @@ public class MainActivity extends Activity {
         }
     }
 
+    /**
+     * Hides only the phone's top bar (clock, signal, battery); a swipe down from the top shows it for a moment.
+     * Back/Home stay where they are, and the page keeps clear of a camera cutout through the padding above.
+     */
+    private void hideClockBar() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            WindowManager.LayoutParams params = getWindow().getAttributes();
+            params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(params);
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowInsetsController bars = getWindow().getInsetsController();
+            if (bars == null) return;
+            bars.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            bars.hide(WindowInsets.Type.statusBars());
+        } else {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        // Android brings the bar back after a dialog, the keyboard or a return from the browser.
+        if (hasFocus) hideClockBar();
+    }
+
     private void closeFullscreen() {
         if (fullscreenView == null) return;
         root.removeView(fullscreenView);
@@ -294,6 +324,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
+        hideClockBar();
     }
 
     @Override
