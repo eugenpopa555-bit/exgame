@@ -9,6 +9,8 @@ import { studioNote } from './ex-ai-studio';
 import { ACCOUNT_FILE_DAILY, ACCOUNT_HISTORY, ACCOUNT_IMG_DAILY, ACCOUNT_IMG_TOTAL_DAILY, ACCOUNT_MSG_DAILY, ACCOUNT_MSG_TOTAL_DAILY, accountError, accountFileKind, chatTitle, type AccountChatInput } from './exai-account';
 
 const DAY = 86400;
+/** How an answer names a book so the chat can show its real cover and open the reader. */
+const BOOK_NOTE = ' Cărți: când persoana caută, cere sau îi recomanzi o carte, pune pentru fiecare carte un rând separat scris exact așa: 📖 **Titlul original al cărții** — Numele autorului, de exemplu 📖 **Frankenstein** — Mary Shelley sau 📖 **Преступление и наказание** — Фёдор Достоевский. Folosește titlul în limba în care a fost scrisă cartea (pentru cărțile englezești, titlul englezesc). Aplicația arată singură sub răspuns coperta reală și butoanele Citește, Ascultă și Descarcă atunci când cartea este liberă de drepturi, deci nu pune linkuri de descărcare și nu promite că o carte se poate citi integral: spune doar că butoanele apar dacă este disponibilă legal. Sub acel rând scrie una-două propoziții despre carte. Cel mult patru cărți într-un răspuns.';
 const LANG = { ro: 'română', ru: 'rusă', en: 'engleză' } as const;
 
 /**
@@ -100,7 +102,7 @@ export async function accountChatStream(input: AccountChatInput, request: Reques
     label: 'EX AI account chat',
     input: modelInput,
     first: { t: 'thread', id: chatId, title: chat.title, userMessageId: mine.id },
-    note: `Cont EX AI: vorbești cu o persoană conectată cu contul ei Google în aplicația separată EX AI. Nu are cont de joc în EX GAME. Regula aceasta este mai puternică decât cele de mai sus: nu pune linkuri către pagini din exgame.app și nu o trimite în aplicația EX GAME; dacă întreabă de joc, explică doar în cuvinte. Poate trimite poze și fișiere și îi poți crea imagini.${account.name ? ` Numele ei: ${account.name.replace(/[^\p{L}\p{N} .'-]/gu, '').slice(0, 60)}.` : ''} Limba paginii: ${LANG[input.lang]}; răspunde în limba în care scrie.${studioNote(input.mode)}`,
+    note: `Cont EX AI: vorbești cu o persoană conectată cu contul ei Google în aplicația separată EX AI. Nu are cont de joc în EX GAME. Regula aceasta este mai puternică decât cele de mai sus: nu pune linkuri către pagini din exgame.app și nu o trimite în aplicația EX GAME; dacă întreabă de joc, explică doar în cuvinte. Poate trimite poze și fișiere și îi poți crea imagini.${account.name ? ` Numele ei: ${account.name.replace(/[^\p{L}\p{N} .'-]/gu, '').slice(0, 60)}.` : ''} Limba paginii: ${LANG[input.lang]}; răspunde în limba în care scrie.${BOOK_NOTE}${studioNote(input.mode)}`,
     draw,
     failText: (code) => accountError(code, input.lang),
     async onBody(body, made) {

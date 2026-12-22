@@ -1422,6 +1422,13 @@
       "when": 1797960849349,
       "tag": "0202_exai_account_chat_parity",
       "breakpoints": true
+    },
+    {
+      "idx": 203,
+      "version": "7",
+      "when": 1797965711781,
+      "tag": "0203_exai_book_state",
+      "breakpoints": true
     }
   ]
 }

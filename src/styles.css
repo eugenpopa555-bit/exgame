@@ -2724,3 +2724,99 @@ html[data-perf="low"] .kc-chest, html[data-perf="low"] .kc-key { animation: none
 @keyframes exai-studio-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes exai-studio-label { from { opacity: 0; transform: translate(12px, -50%); } to { opacity: 1; transform: translate(0, -50%); } }
 @media (prefers-reduced-motion: reduce) { .exai-studio, .exai-studio-label { animation: none; } }
+
+/* EX AI rich results: the white glass window, the audio player and the book reader. */
+.exglass { position: fixed; inset: 0; z-index: 95; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; overflow: clip; background: color-mix(in oklab, var(--foreground) 46%, transparent); backdrop-filter: blur(14px) saturate(140%); animation: exai-studio-in .2s ease both; }
+.exglass-panel { position: relative; display: flex; flex-direction: column; min-width: 0; width: 100%; height: 100%; max-width: 46rem; overflow: clip; background: linear-gradient(160deg, color-mix(in oklab, var(--card) 94%, transparent), color-mix(in oklab, var(--card) 80%, transparent)); backdrop-filter: blur(26px) saturate(160%); box-shadow: inset 0 1px 0 var(--card), 0 24px 60px color-mix(in oklab, var(--foreground) 30%, transparent); animation: exglass-rise .26s cubic-bezier(.2, .8, .2, 1) both; }
+.exglass-top { flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: calc(env(safe-area-inset-top) + 10px) 12px 10px; border-bottom: 1px solid color-mix(in oklab, var(--border) 70%, transparent); }
+.exglass-top strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .95rem; }
+.exglass-tools { display: flex; gap: 6px; }
+.exglass-btn { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 9999px; border: 1px solid color-mix(in oklab, var(--border) 80%, transparent); background: color-mix(in oklab, var(--card) 70%, transparent); color: var(--foreground); box-shadow: inset 0 1px 0 var(--card), var(--exai-shadow); touch-action: manipulation; transition: transform .15s ease, background .15s ease; }
+.exglass-btn svg { width: 20px; height: 20px; }
+.exglass-btn:active { transform: scale(.94); }
+.exglass-btn:disabled, .exglass-pill:disabled { opacity: .4; }
+.exglass-btn[aria-pressed="true"], .exglass-btn[aria-expanded="true"] { background: var(--foreground); color: var(--card); }
+.exglass-pill { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 6px 13px; border-radius: 9999px; border: 1px solid color-mix(in oklab, var(--border) 80%, transparent); background: color-mix(in oklab, var(--card) 72%, transparent); color: var(--foreground); font-size: .8rem; font-weight: 600; white-space: nowrap; box-shadow: inset 0 1px 0 var(--card), var(--exai-shadow); touch-action: manipulation; }
+.exglass-pill svg { width: 16px; height: 16px; }
+.exglass-pill[data-main="true"] { background: var(--foreground); color: var(--card); border-color: transparent; }
+.exglass-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 16px calc(env(safe-area-inset-bottom) + 16px); }
+.exglass-note { padding: 18px 16px; text-align: center; color: var(--muted-foreground); font-size: .9rem; }
+.exglass-credit { flex: none; display: block; padding: 6px 12px calc(env(safe-area-inset-bottom) + 6px); text-align: center; font-size: .7rem; color: var(--muted-foreground); text-decoration: underline; }
+@keyframes exglass-rise { from { opacity: 0; transform: translateY(18px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (min-width: 48rem) { .exglass-panel:not([data-big]) { height: min(92%, 56rem); border-radius: 28px; border: 1px solid color-mix(in oklab, var(--card) 80%, transparent); } .exglass-panel[data-big] { max-width: none; } }
+@media (max-width: 47.99rem) { .exbook-wide-only { display: none; } }
+
+.exbook-cards { display: grid; gap: 10px; margin-top: 10px; }
+.exbook-card { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; padding: 12px; border-radius: 22px; border: 1px solid color-mix(in oklab, var(--border) 80%, transparent); background: linear-gradient(150deg, var(--card), color-mix(in oklab, var(--card) 70%, var(--secondary))); box-shadow: inset 0 1px 0 var(--card), var(--exai-shadow); }
+.exbook-cover { display: grid; place-items: center; width: 92px; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 12px; background: var(--secondary); font-size: 2rem; box-shadow: 0 6px 16px color-mix(in oklab, var(--foreground) 18%, transparent); }
+.exbook-cover img { width: 100%; height: 100%; object-fit: cover; }
+.exbook-card[data-wait="true"] .exbook-cover { animation: exbook-wait 1.2s ease-in-out infinite alternate; }
+.exbook-card > div { display: grid; align-content: start; gap: 4px; min-width: 0; }
+.exbook-card strong { font-size: .98rem; line-height: 1.2; }
+.exbook-card small, .exbook-card em { font-size: .76rem; color: var(--muted-foreground); font-style: normal; }
+.exbook-card p { font-size: .8rem; line-height: 1.4; }
+.exbook-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+@keyframes exbook-wait { from { opacity: .5; } to { opacity: 1; } }
+
+.exbook { --page: oklch(0.995 0.003 95); --ink: oklch(0.2 0 0); position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: clip; background: var(--page); color: var(--ink); }
+.exbook[data-theme="sepia"] { --page: oklch(0.93 0.035 85); --ink: oklch(0.3 0.03 60); }
+.exbook[data-theme="dark"] { --page: oklch(0.2 0.005 260); --ink: oklch(0.88 0.005 90); }
+.exbook-frame { position: relative; flex: 1; min-height: 0; margin: 18px 22px 8px; overflow: clip; perspective: 1400px; touch-action: pan-y; cursor: default; }
+.exbook-flow { position: relative; column-fill: auto; font-family: Georgia, 'Times New Roman', serif; line-height: 1.6; user-select: text; transition: transform .28s cubic-bezier(.3, .7, .2, 1); }
+.exbook-flow h2 { margin: 0 0 1em; font-family: inherit; font-size: 1.25em; font-weight: 700; text-align: center; break-after: avoid; }
+.exbook-flow p { margin: 0 0 .7em; text-align: start; hyphens: auto; overflow-wrap: break-word; orphans: 2; widows: 2; }
+.exbook-flow p[data-note] { box-shadow: inset 3px 0 0 var(--primary); padding-inline-start: 8px; }
+.exbook-flow ::selection { background: color-mix(in oklab, var(--primary) 35%, transparent); }
+.exbook-leaf { position: absolute; inset: 0; pointer-events: none; backface-visibility: hidden; background: linear-gradient(90deg, var(--page) 0%, var(--page) 70%, color-mix(in oklab, var(--ink) 22%, var(--page)) 100%); box-shadow: 0 0 30px color-mix(in oklab, var(--ink) 30%, transparent); animation: exbook-turn-next .46s cubic-bezier(.4, .1, .3, 1) both; transform-origin: left center; }
+.exbook-leaf[data-dir="prev"] { transform-origin: right center; background: linear-gradient(270deg, var(--page) 0%, var(--page) 70%, color-mix(in oklab, var(--ink) 22%, var(--page)) 100%); animation-name: exbook-turn-prev; }
+@keyframes exbook-turn-next { from { transform: rotateY(0); opacity: 1; } to { transform: rotateY(-105deg); opacity: 0; } }
+@keyframes exbook-turn-prev { from { transform: rotateY(0); opacity: 1; } to { transform: rotateY(105deg); opacity: 0; } }
+.exbook-bar { flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px 8px; padding: 8px 10px; font-size: 1rem; }
+.exbook-keys { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.exbook-bar .exglass-btn, .exbook-bar .exglass-pill, .exbook-panel, .exbook-sheet, .exbook-pick { --foreground: var(--ink); --card: var(--page); color: var(--ink); }
+.exbook-place { min-width: 0; display: grid; text-align: center; font-family: var(--font-sans, inherit); }
+.exbook-place strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .78rem; }
+.exbook-place small { font-size: .68rem; opacity: .7; white-space: nowrap; }
+.exbook-pick { position: absolute; left: 50%; top: 10px; z-index: 3; transform: translateX(-50%); display: flex; gap: 2px; padding: 4px; border-radius: 9999px; background: color-mix(in oklab, var(--page) 86%, transparent); border: 1px solid color-mix(in oklab, var(--ink) 16%, transparent); backdrop-filter: blur(16px); box-shadow: 0 10px 26px color-mix(in oklab, var(--ink) 24%, transparent); font-size: .82rem; }
+.exbook-pick button { padding: 8px 14px; border-radius: 9999px; font-weight: 600; }
+.exbook-pick button:active { background: color-mix(in oklab, var(--ink) 12%, transparent); }
+.exbook-panel { position: absolute; inset: 0 0 0 auto; z-index: 4; width: min(88%, 22rem); display: flex; flex-direction: column; gap: 8px; padding: 12px; overflow-y: auto; background: color-mix(in oklab, var(--page) 90%, transparent); backdrop-filter: blur(22px); border-left: 1px solid color-mix(in oklab, var(--ink) 14%, transparent); box-shadow: -18px 0 40px color-mix(in oklab, var(--ink) 18%, transparent); font-size: .85rem; animation: exbook-panel .22s ease both; }
+.exbook-panel ul { display: grid; gap: 2px; }
+.exbook-panel li button:not(.exbook-note-x) { display: grid; gap: 2px; width: 100%; padding: 9px 10px; border-radius: 12px; text-align: start; }
+.exbook-panel li button[aria-current="true"] { background: color-mix(in oklab, var(--ink) 10%, transparent); }
+.exbook-panel li span, .exbook-panel li em { font-size: .78rem; opacity: .75; overflow-wrap: anywhere; }
+.exbook-note { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+.exbook-note-x { width: 32px; height: 32px; border-radius: 9999px; font-size: 1.1rem; }
+.exbook-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 3px; border-radius: 9999px; background: color-mix(in oklab, var(--ink) 8%, transparent); }
+.exbook-tabs button { padding: 7px 4px; border-radius: 9999px; font-weight: 600; font-size: .78rem; }
+.exbook-tabs button[aria-selected="true"] { background: var(--page); box-shadow: 0 1px 4px color-mix(in oklab, var(--ink) 20%, transparent); }
+.exbook-find, .exbook-sheet textarea { width: 100%; padding: 10px 14px; border-radius: 16px; border: 1px solid color-mix(in oklab, var(--ink) 18%, transparent); background: var(--page); color: var(--ink); font-size: 16px; }
+.exbook-sheet { position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 5; display: grid; gap: 8px; max-height: 70%; overflow-y: auto; padding: 14px; border-radius: 22px; background: color-mix(in oklab, var(--page) 92%, transparent); border: 1px solid color-mix(in oklab, var(--ink) 14%, transparent); backdrop-filter: blur(22px); box-shadow: 0 18px 44px color-mix(in oklab, var(--ink) 28%, transparent); font-size: .9rem; animation: exglass-rise .22s ease both; }
+.exbook-sheet em { font-size: .78rem; opacity: .7; }
+.exbook-sheet p { white-space: pre-wrap; line-height: 1.5; }
+.exbook-sheet-keys { display: flex; justify-content: flex-end; gap: 6px; }
+.exbook > .exglass-credit { color: color-mix(in oklab, var(--ink) 60%, transparent); padding-top: 0; }
+@keyframes exbook-panel { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: none; } }
+
+.exaudio { display: grid; gap: 14px; max-width: 30rem; margin: 0 auto; }
+.exaudio-now { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; }
+.exaudio-now img { width: 86px; height: auto; border-radius: 12px; box-shadow: 0 8px 20px color-mix(in oklab, var(--foreground) 22%, transparent); }
+.exaudio-now > div { display: grid; gap: 4px; min-width: 0; }
+.exaudio-now small { color: var(--muted-foreground); font-size: .76rem; }
+.exaudio-wave { display: flex; align-items: center; gap: 3px; height: 38px; }
+.exaudio-wave span { flex: 1; max-width: 5px; height: 22%; border-radius: 9999px; background: var(--primary); transition: height .3s ease; }
+.exaudio-wave[data-playing="true"] span { animation: exaudio-bar .9s ease-in-out infinite alternate; }
+@keyframes exaudio-bar { from { height: 16%; } to { height: 100%; } }
+.exaudio-seek { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: .74rem; font-variant-numeric: tabular-nums; color: var(--muted-foreground); }
+.exaudio input[type="range"] { width: 100%; accent-color: var(--primary); }
+.exaudio-keys { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.exaudio-play.exaudio-play { width: 58px; height: 58px; background: var(--foreground); color: var(--card); }
+.exaudio-play svg { width: 26px; height: 26px; }
+.exaudio-volume { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; color: var(--muted-foreground); }
+.exaudio-volume svg { width: 18px; height: 18px; }
+.exaudio-list { display: grid; gap: 2px; padding: 6px; border-radius: 20px; border: 1px solid color-mix(in oklab, var(--border) 80%, transparent); background: color-mix(in oklab, var(--card) 70%, transparent); }
+.exaudio-list button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 14px; text-align: start; font-size: .84rem; }
+.exaudio-list button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.exaudio-list button small { color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.exaudio-list button[aria-current="true"] { background: var(--secondary); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .exglass, .exglass-panel, .exbook-leaf, .exbook-panel, .exbook-sheet, .exaudio-wave[data-playing="true"] span, .exbook-card[data-wait="true"] .exbook-cover { animation: none; } .exbook-leaf { display: none; } .exbook-flow { transition: none; } }

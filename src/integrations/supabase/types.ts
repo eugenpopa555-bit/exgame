@@ -1744,6 +1744,48 @@ export type Database = {
         }
         Relationships: []
       }
+      exai_book_state: {
+        Row: {
+          account_id: string
+          book_id: number
+          chapter: number
+          marks: NonNullable<Json>
+          notes: NonNullable<Json>
+          para: number
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          book_id: number
+          chapter?: number
+          marks?: NonNullable<Json>
+          notes?: NonNullable<Json>
+          para?: number
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string
+          book_id?: number
+          chapter?: number
+          marks?: NonNullable<Json>
+          notes?: NonNullable<Json>
+          para?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exai_book_state_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "exai_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       exai_chats: {
         Row: {
           account_id: string
