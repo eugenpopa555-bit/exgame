@@ -158,7 +158,7 @@ export function AccountAi({ problem }: { problem?: string }) {
     const reason = problem ? PROBLEMS[problem] : undefined;
     return <main className="exai exai-signin" lang={ui}>
       <img src={face.url} alt="EX AI" width={720} height={252} className="exai-face" />
-      <h1>EX AI</h1>
+      <h1 className="sr-only">EX AI</h1>
       <p>{T('Conectează-te ca să vorbești cu EX AI și să-ți păstrezi conversațiile.', 'Войди, чтобы говорить с EX AI и сохранять свои чаты.', 'Sign in to talk with EX AI and keep your conversations.')}</p>
       {reason && <p role="alert" className="exai-signin-error">{T(...reason)}</p>}
       {/* A plain address: in the EX AI app it opens in the phone browser, where Google allows sign-in. */}
