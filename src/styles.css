@@ -2978,6 +2978,28 @@ a.exlive-credit { text-decoration: underline; }
 .exmidi-tracks strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; }
 .exmidi-tracks small { font-size: .75rem; color: var(--muted-foreground); }
 
+/* EX AI: a trip on the map, with the road, the distance and the time. */
+.exmap { display: grid; align-content: start; gap: 12px; width: 100%; max-width: 44rem; margin: 0 auto; }
+.exmap-start { display: grid; justify-items: start; gap: 12px; }
+.exmap-start h2 { font-size: 1.25rem; font-weight: 700; }
+.exmap-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; width: 100%; padding: 6px 6px 6px 18px; border-radius: 9999px; border: 1px solid var(--border); background: var(--card); box-shadow: var(--exai-shadow); }
+.exmap-field { min-width: 0; height: 42px; border: 0; background: transparent; color: var(--foreground); font-size: 16px; outline: none; }
+.exmap-field::placeholder { color: var(--muted-foreground); }
+.exmap-form .exfb-send svg { width: 20px; height: 20px; stroke-width: 2; }
+.exmap-wait { font-size: .9rem; color: var(--muted-foreground); }
+.exmap-problem { font-size: .9rem; color: var(--destructive); }
+.exmap-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: 8px; }
+.exmap-facts span { display: grid; justify-items: start; gap: 2px; padding: 12px 14px; border-radius: 18px; background: color-mix(in oklab, var(--primary) 9%, var(--card)); }
+.exmap-facts svg { width: 18px; height: 18px; color: var(--primary); }
+.exmap-facts b { font-size: 1.15rem; font-weight: 700; line-height: 1.2; }
+.exmap-facts small { font-size: .75rem; color: var(--muted-foreground); }
+.exmap-ends { display: grid; gap: 6px; }
+.exmap-ends li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; font-size: .88rem; }
+.exmap-ends b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 9999px; background: var(--foreground); color: var(--card); font-size: .75rem; }
+.exmap-ends span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.exmap-map { width: 100%; height: min(58dvh, 30rem); min-height: 16rem; border-radius: 18px; border: 1px solid var(--border); overflow: hidden; background: color-mix(in oklab, var(--foreground) 6%, var(--card)); }
+.exmap-off { padding: 18px 16px; border-radius: 18px; background: color-mix(in oklab, var(--foreground) 6%, var(--card)); font-size: .88rem; color: var(--muted-foreground); }
+
 /* EX AI: a song offered in an answer. */
 .exsong { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px 12px; width: 100%; max-width: 26rem; margin-top: 8px; padding: 12px 14px; border-radius: 22px; border: 1px solid color-mix(in oklab, var(--border) 80%, transparent); background: color-mix(in oklab, var(--card) 78%, transparent); box-shadow: inset 0 1px 0 var(--card), var(--exai-shadow); }
 .exsong > .exglass-pill, .exsong-player, .exsong-problem, .exsong-wait { grid-column: 1 / -1; }
