@@ -117,6 +117,8 @@ public class MainActivity extends Activity {
         settings.setUserAgentString(settings.getUserAgentString() + APP_AGENT);
         android.webkit.CookieManager.getInstance().setAcceptCookie(true);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        // The page keeps its place in memory while the camera or the file picker is in front.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
         web.setBackgroundColor(Color.WHITE);
 
         web.setWebViewClient(new WebViewClient() {
@@ -139,6 +141,14 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 if (!failed) offline.setVisibility(View.GONE);
                 if (!failed && insideExAi(Uri.parse(String.valueOf(url)))) sharePhone();
+            }
+
+            // When the phone runs out of memory and stops the page, the screen starts again instead of the app closing.
+            @Override
+            public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false;
+                recreate();
+                return true;
             }
 
             @Override

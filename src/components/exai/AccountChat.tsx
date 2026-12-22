@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { Archive, ArrowUp, Bug, Camera, CircleHelp, Download, FileText, Globe, Heart, Home, Image as ImageIcon, Images, LogOut, Mail, MessageSquareText, MoreHorizontal, Paperclip, Plus, ScrollText, Search, ShieldCheck, SquarePen, UserX, X } from 'lucide-react';
@@ -29,8 +29,12 @@ import { AccountThreadMenu } from './AccountThreadMenu';
 import { STUDIO, STUDIO_KEY, STUDIO_SENSI_PATH, parseStudio, studioPick, type StudioId } from '@/lib/ex-ai-studio';
 import launcherArt from '@/assets/exai-studio/launcher.webp.asset.json';
 import { STUDIO_ART, StudioMenu } from './StudioMenu';
-import { GuestVoice, type Words } from './GuestAi';
-import { GuestTranslate } from './GuestTranslate';
+import type { Words } from './GuestAi';
+
+// The voice call and the translator are loaded apart from the chat, so the chat itself opens sooner.
+const loadVoice = () => import('./GuestAi'), loadTranslate = () => import('./GuestTranslate');
+const GuestVoice = lazy(() => loadVoice().then((m) => ({ default: m.GuestVoice })));
+const GuestTranslate = lazy(() => loadTranslate().then((m) => ({ default: m.GuestTranslate })));
 
 type Draft = { id: string; name: string; kind: 'image' | 'file'; preview: string | null; attachment: AiAttachment | null };
 type Status = 'ready' | 'submitted' | 'streaming';
@@ -170,6 +174,8 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
   const busy = status !== 'ready';
 
   useEffect(() => () => abort.current?.abort(), []);
+  // Once the chat is shown and the phone is idle, the voice and translator parts are fetched so their buttons open at once.
+  useEffect(() => { const timer = window.setTimeout(() => { void loadVoice().catch(() => undefined); void loadTranslate().catch(() => undefined); }, 2500); return () => window.clearTimeout(timer); }, []);
   const chats = useQuery({ queryKey: ['exai-chats'], queryFn: () => listChats(), staleTime: 30_000 });
   const gallery = useQuery({ queryKey: ['exai-gallery'], queryFn: () => listImages(), enabled: view === 'images', staleTime: 30_000 });
   const refresh = () => { void client.invalidateQueries({ queryKey: ['exai-chats'] }); void client.invalidateQueries({ queryKey: ['exai-gallery'] }); };
@@ -348,7 +354,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
   const back = T('Înapoi', 'Назад', 'Back');
   const phoneNote = `\n\n—\nEX AI · ${account.email}\n${typeof navigator === 'undefined' ? '' : navigator.userAgent}`;
 
-  if (overlay === 'translate') return <GuestTranslate linkKey={null} account={{ prepare: () => prepareVoice(), createRoom: (pair) => createRoom({ data: pair }), onClose: () => setOverlay(null) }} />;
+  if (overlay === 'translate') return <Suspense fallback={<div className="exai" aria-busy="true" />}><GuestTranslate linkKey={null} account={{ prepare: () => prepareVoice(), createRoom: (pair) => createRoom({ data: pair }), onClose: () => setOverlay(null) }} /></Suspense>;
 
   return <div className="exai" lang={ui}>
     <header className="exai-top">
@@ -463,6 +469,6 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
     {viewer && <AccountViewer path={viewer} T={T} onClose={() => setViewer(null)} />}
     {help && <GlassOverlay label={help === 'faq' ? T('Întrebări frecvente', 'Частые вопросы', 'Frequently asked questions') : T(...LEGAL_TITLE[help])} closeLabel={back} onClose={() => setHelp(null)}><div className="exglass-body">{help === 'faq' ? <FaqText ui={ui} /> : <LegalText kind={help} ui={ui} />}</div></GlassOverlay>}
     {overlay === 'studio' && <StudioMenu active={mode} lang={ui} T={T} onPick={chooseMode} onClose={closeStudio} />}
-    {overlay === 'voice' && <GuestVoice prepare={() => prepareVoice()} ui={ui} T={T} onClose={voiceClosed} />}
+    {overlay === 'voice' && <Suspense fallback={null}><GuestVoice prepare={() => prepareVoice()} ui={ui} T={T} onClose={voiceClosed} /></Suspense>}
   </div>;
 }

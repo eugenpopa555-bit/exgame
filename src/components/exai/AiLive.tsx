@@ -71,6 +71,8 @@ function Gallery({ query, T }: { query: string; T: Words }) {
   const lookup = useQuery({ queryKey: ['exai-live-images', query.toLowerCase()], staleTime: Infinity, gcTime: 60 * 60_000, retry: 1, queryFn: () => find({ data: { query } }) });
   const [open, setOpen] = useState<number | null>(null);
   const [dead, setDead] = useState<string[]>([]);
+  // Nine photographs load first; the rest only when asked, so a weak phone is not flooded.
+  const [all, setAll] = useState(false);
   const reply = lookup.data;
   const images = useMemo(() => (reply && 'images' in reply ? reply.images.filter((image) => !dead.includes(image.url)) : []), [reply, dead]);
   if (lookup.isPending) return <div className="exlive-block" aria-busy="true"><Shimmer className="exai-thinking">{T('Se caută imaginile…', 'Ищу изображения…', 'Searching for pictures…')}</Shimmer><div className="exlive-grid">{[0, 1, 2].map((item) => <span key={item} className="exlive-tile" data-wait="true" />)}</div></div>;
@@ -80,9 +82,10 @@ function Gallery({ query, T }: { query: string; T: Words }) {
   if (note) return <p className="exlive-note">{note}</p>;
   return <div className="exlive-block">
     <span className="exlive-label">{T(`Fotografii de pe internet: ${query}`, `Фото из интернета: ${query}`, `Photos from the internet: ${query}`)}</span>
-    <div className="exlive-grid">{images.map((image, index) => <button key={image.url} type="button" className="exlive-tile" aria-label={`${T('Deschide fotografia', 'Открыть фото', 'Open the photo')}: ${image.title}`} onClick={() => setOpen(index)}>
-      <img src={image.url} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setDead((old) => [...old, image.url])} /><small>{image.host}</small>
+    <div className="exlive-grid">{(all ? images : images.slice(0, 9)).map((image, index) => <button key={image.url} type="button" className="exlive-tile" aria-label={`${T('Deschide fotografia', 'Открыть фото', 'Open the photo')}: ${image.title}`} onClick={() => setOpen(index)}>
+      <img src={image.url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setDead((old) => [...old, image.url])} /><small>{image.host}</small>
     </button>)}</div>
+    {!all && images.length > 9 && <button type="button" className="exglass-pill" onClick={() => setAll(true)}>{T(`Arată toate (${images.length})`, `Показать все (${images.length})`, `Show all (${images.length})`)}</button>}
     {open !== null && images[open] && <PhotoViewer images={images} at={open} onAt={setOpen} onClose={() => setOpen(null)} T={T} />}
   </div>;
 }

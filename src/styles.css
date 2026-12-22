@@ -2899,3 +2899,4 @@ html[data-perf="low"] .kc-chest, html[data-perf="low"] .kc-key { animation: none
 a.exlive-credit { text-decoration: underline; }
 @media (min-width: 40rem) { .exlive-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { .exlive-tile[data-wait="true"] { animation: none; } }
+.exlive-block > .exglass-pill { justify-self: start; }
