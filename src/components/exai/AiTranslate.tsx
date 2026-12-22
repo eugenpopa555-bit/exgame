@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { useServerFn } from '@tanstack/react-start';
-import { ArrowLeftRight, ChevronDown, Play, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
+import { ChevronDown, Play, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLiveVoice } from '@/hooks/use-live-voice';
 import { prepareAiTranslate } from '@/lib/ex-ai.functions';
@@ -100,7 +100,6 @@ export function AiTranslateButton({ ru }: { ru: boolean }) {
   useEffect(() => {
     setPosition(savedPosition());
     setPair(savedPair(latest.current.ru));
-    try { if (localStorage.getItem(TRANSLATE_VOICE_KEY) === 'off') setSpeaking(false); } catch { /* The voice simply stays on. */ }
     const fitToScreen = () => setPosition((old) => (old ? clampPosition(old.x, old.y) : old));
     window.addEventListener('resize', fitToScreen);
     return () => window.removeEventListener('resize', fitToScreen);
@@ -124,7 +123,7 @@ export function AiTranslateButton({ ru }: { ru: boolean }) {
     if (preparing || !canStart) return;
     const current = ++attempt.current;
     if (leave.current) { clearTimeout(leave.current); leave.current = null; }
-    setLeaving(false);
+    setLeaving(false); setSpeaking(true);
     setPicking(false); setPreparing(true); setOpen(true); setMinimized(false); setFragments([]);
     try { localStorage.setItem(TRANSLATE_PAIR_KEY, JSON.stringify(latest.current.pair)); } catch { /* The choice still works for this session. */ }
     try {
@@ -221,13 +220,9 @@ export function AiTranslateButton({ ru }: { ru: boolean }) {
       <header className="exai-voice-top"><button type="button" className="exai-voice-min" aria-label={ru ? 'Закрыть' : 'Închide'} onClick={() => { setPicking(false); setOpen(false); }}><X /></button><strong>EX AI</strong><span>{ru ? 'ПЕРЕВОДЧИК' : 'TRADUCĂTOR'}</span></header>
       <div className="exai-translate-pick">
         <TranslateLanguageArc value={pair.mine} onChange={(code) => choose('mine', code)} label={ru ? 'Мой язык' : 'Limba mea'} labelFor={(code) => langLabel(code, ru)} hint={ru ? 'Листай дугу или нажми, чтобы сменить язык' : 'Glisează pe arc sau apasă pentru altă limbă'} />
-        <button type="button" className="exai-translate-swap" aria-label={ru ? 'Поменять языки местами' : 'Schimbă limbile între ele'} onClick={() => setPair((old) => ({ mine: old.theirs, theirs: old.mine }))}><ArrowLeftRight /></button>
+        <div className="translate-water" aria-hidden="true"><i /><i /><i /><span /></div>
         <TranslateLanguageArc lower value={pair.theirs} onChange={(code) => choose('theirs', code)} label={ru ? 'Язык собеседника' : 'Limba lor'} labelFor={(code) => langLabel(code, ru)} hint={ru ? 'Листай дугу или нажми, чтобы сменить язык' : 'Glisează pe arc sau apasă pentru altă limbă'} />
-        <p className="exai-translate-hint">{ru ? 'Говорите по очереди: он переводит их слова на твой язык, а твои — на их язык.' : 'Vorbiți pe rând: el traduce ce spun ei în limba ta, iar ce spui tu în limba lor.'}</p>
-        <button type="button" className="exai-voice-switch" aria-pressed={speaking} onClick={toggleVoice}>
-          {speaking ? <Volume2 /> : <VolumeX />}{ru ? 'Перевод голосом' : 'Traducere cu voce'}
-        </button>
-        <button type="button" className="exai-voice-retry" onClick={() => void begin()}><Play />{ru ? `Начать: ${pairLabel}` : `Pornește: ${pairLabel}`}</button>
+        <button type="button" className="exai-voice-retry translate-start" onClick={() => void begin()}>{ru ? 'Начать' : 'Începe'}</button>
       </div>
     </div>}
     {open && !picking && !minimized && <div className="exai-voice" data-leaving={leaving} role="dialog" aria-modal="true" aria-label={ru ? 'Переводчик EX AI' : 'Traducător EX AI'}>

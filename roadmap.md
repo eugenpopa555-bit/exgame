@@ -1,3 +1,7 @@
+# Simple translator (Dec 22)
+- [x] Upper/lower language arcs, middle water effect, smooth finger-follow rotation, simple Începe button and voice enabled on every start.
+- [x] 15 focused tests and phone/desktop browser checks pass; actual spoken translation and physical-phone smoothness not tested.
+
 # Flame wardrobe wheel (Dec 15)
 - [x] Hexagon wheel at entry (owner's picture): clothes for the flame, coins, 110/572 💎, 999 never; free daily, then 10 and 100 💎 with SKIP; equip screen, 360° turn, wardrobe on the flame page, Admin chances.
 - [x] Owner confirmed: the flame restarts once per account.

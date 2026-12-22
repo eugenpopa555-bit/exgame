@@ -38,7 +38,7 @@ vi.mock('@/hooks/use-live-voice', () => ({
   },
 }));
 
-const startRo = () => fireEvent.click(screen.getByRole('button', { name: 'Pornește: Română ⇄ Engleză' }));
+const startRo = () => fireEvent.click(screen.getByRole('button', { name: 'Începe' }));
 
 describe('EX AI translator button', () => {
   beforeEach(() => {
@@ -66,8 +66,35 @@ describe('EX AI translator button', () => {
   it('asks for Russian when the player reads the app in Russian', async () => {
     render(<AiTranslateButton ru />);
     fireEvent.click(screen.getByRole('button', { name: 'Переводчик' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Начать: Русский ⇄ Английский' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Начать' }));
     await waitFor(() => expect(mocks.start).toHaveBeenCalledWith(expect.stringContaining('&lang=ru&mode=translate&mine=ru&theirs=en')));
+  });
+
+  it('starts with spoken translation even when an old preference disabled it', async () => {
+    localStorage.setItem('ex-ai-translate-voice', 'off');
+    render(<AiTranslateButton ru={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Traducător EX AI' }));
+    expect(screen.queryByRole('button', { name: 'Traducere cu voce' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Schimbă limbile între ele' })).toBeNull();
+    expect((screen.getByLabelText('Vocea traducătorului') as HTMLAudioElement).muted).toBe(false);
+    startRo();
+    await waitFor(() => expect(mocks.start).toHaveBeenCalled());
+    expect((screen.getByLabelText('Vocea traducătorului') as HTMLAudioElement).muted).toBe(false);
+  });
+
+  it('follows fractional finger movement instead of waiting for a full language step', () => {
+    render(<AiTranslateButton ru={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Traducător EX AI' }));
+    const mine = screen.getByRole('group', { name: 'Limba mea' });
+    const selected = within(mine).getByRole('button', { name: 'Română' });
+    const before = selected.style.getPropertyValue('--arc-x');
+    fireEvent.pointerDown(mine, { pointerId: 3, button: 0, clientX: 180 });
+    fireEvent.pointerMove(mine, { pointerId: 3, clientX: 165 });
+    expect(selected.style.getPropertyValue('--arc-x')).not.toBe(before);
+    expect(mine.getAttribute('data-dragging')).toBe('true');
+    fireEvent.pointerUp(mine, { pointerId: 3, clientX: 165 });
+    expect(selected.style.getPropertyValue('--arc-x')).toBe(before);
+    expect(mine.getAttribute('data-dragging')).toBe('false');
   });
 
   it('lets the player pick both languages and remembers them for next time', async () => {
@@ -78,7 +105,7 @@ describe('EX AI translator button', () => {
     fireEvent.click(within(mine).getByRole('button', { name: 'Rusă' }));
     fireEvent.keyDown(within(theirs).getByRole('button', { name: 'Engleză' }), { key: 'ArrowRight' });
     fireEvent.keyDown(within(theirs).getByRole('button', { name: 'Ucraineană' }), { key: 'ArrowRight' });
-    fireEvent.click(screen.getByRole('button', { name: 'Pornește: Rusă ⇄ Olandeză' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Începe' }));
     await waitFor(() => expect(mocks.start).toHaveBeenCalledWith(expect.stringContaining('&mine=ru&theirs=nl')));
     expect(JSON.parse(localStorage.getItem('ex-ai-translate-pair') ?? 'null')).toEqual({ mine: 'ru', theirs: 'nl' });
   });
@@ -87,7 +114,7 @@ describe('EX AI translator button', () => {
     render(<AiTranslateButton ru={false} />);
     fireEvent.click(screen.getByRole('button', { name: 'Traducător EX AI' }));
     fireEvent.click(within(screen.getByRole('group', { name: 'Limba mea' })).getByRole('button', { name: 'Engleză' }));
-    expect(screen.getByRole('button', { name: 'Pornește: Engleză ⇄ Română' })).toBeTruthy();
+    expect(within(screen.getByRole('group', { name: 'Limba mea' })).getByRole('button', { name: 'Engleză' }).getAttribute('aria-pressed')).toBe('true');
   });
 
   it('turns both semicircles by dragging and starts with the languages shown in their centres', async () => {
@@ -103,7 +130,7 @@ describe('EX AI translator button', () => {
     fireEvent.pointerMove(theirs, { pointerId: 2, clientX: 84 });
     fireEvent.pointerUp(theirs, { pointerId: 2, clientX: 84 });
     expect(within(theirs).getByRole('button', { name: 'Olandeză' }).getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(screen.getByRole('button', { name: 'Pornește: Rusă ⇄ Olandeză' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Începe' }));
     await waitFor(() => expect(mocks.start).toHaveBeenCalledWith(expect.stringContaining('&mine=ru&theirs=nl')));
   });
 

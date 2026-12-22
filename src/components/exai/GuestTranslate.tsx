@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { ArrowLeftRight, Headphones, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import { Headphones, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { useLiveVoice } from '@/hooks/use-live-voice';
 import { guestTranslateOpen, prepareGuestTranslate } from '@/lib/guest-translate.functions';
 import { TRANSLATE_LANGS, translateLines, translatePair, type TranslateFragment, type TranslateLang, type TranslatePair } from '@/lib/ex-ai-translate';
@@ -76,7 +76,6 @@ export function GuestTranslate({ linkKey }: { linkKey: string }) {
       if (typeof prefs === 'object' && prefs !== null) {
         const value = prefs as Record<string, unknown>;
         if (typeof value['oneWay'] === 'boolean') setOneWay(value['oneWay']);
-        if (typeof value['speaking'] === 'boolean') setSpeaking(value['speaking']);
       }
     } catch { /* Broken saved choices fall back to the phone language. */ }
     setPair(next);
@@ -93,7 +92,7 @@ export function GuestTranslate({ linkKey }: { linkKey: string }) {
   const begin = async () => {
     if (preparing || !canStart) return;
     const current = ++attempt.current;
-    setProblem(null); setPreparing(true); setRunning(true); setFragments([]);
+    setProblem(null); setSpeaking(true); setPreparing(true); setRunning(true); setFragments([]);
     try { localStorage.setItem(PAIR_KEY, JSON.stringify(pair)); } catch { /* The choice still works for this visit. */ }
     try {
       const reply = await prepare({ data: { key: linkKey } });
@@ -149,7 +148,7 @@ export function GuestTranslate({ linkKey }: { linkKey: string }) {
             {top}
             <div className="exai-translate-pick">
               <TranslateLanguageArc value={pair.mine} onChange={(code) => choose('mine', code)} label={T('Limba mea', 'Мой язык', 'My language')} labelFor={(code) => langLabel(code, ui)} hint={T('Glisează pe arc sau apasă pentru altă limbă', 'Листай дугу или нажми, чтобы сменить язык', 'Swipe the arc or tap to change language')} />
-              <button type="button" className="exai-translate-swap" aria-label={T('Schimbă limbile între ele', 'Поменять языки местами', 'Swap the languages')} onClick={() => setPair((old) => ({ mine: old.theirs, theirs: old.mine }))}><ArrowLeftRight /></button>
+              <div className="translate-water" aria-hidden="true"><i /><i /><i /><span /></div>
               <TranslateLanguageArc lower value={pair.theirs} onChange={(code) => choose('theirs', code)} label={T('Limba lor', 'Язык собеседника', 'Their language')} labelFor={(code) => langLabel(code, ui)} hint={T('Glisează pe arc sau apasă pentru altă limbă', 'Листай дугу или нажми, чтобы сменить язык', 'Swipe the arc or tap to change language')} />
               <button type="button" className="exai-voice-switch" aria-pressed={oneWay} onClick={() => setOneWay((value) => !value)}>
                 <Headphones />{T('Căști: aud doar în limba mea', 'Наушники: слышу только на своём языке', 'Headphones: I only hear my language')}
@@ -157,9 +156,8 @@ export function GuestTranslate({ linkKey }: { linkKey: string }) {
               <p className="exai-translate-hint">{oneWay
                 ? T('Pune căștile. Auzi în limba ta ce spun ceilalți; când vorbești tu, el tace.', 'Надень наушники. Ты слышишь на своём языке, что говорят другие; когда говоришь ты, он молчит.', 'Put your headphones on. You hear what the others say in your language; it stays silent while you speak.')
                 : T('Vorbiți pe rând: el traduce ce spun ei în limba ta, iar ce spui tu în limba lor.', 'Говорите по очереди: он переводит их слова на твой язык, а твои — на их язык.', 'Take turns: it translates what they say into your language and what you say into theirs.')}</p>
-              {voiceSwitch}
               {problem && <p role="alert" className="exai-voice-error">{problem}</p>}
-              <button type="button" className="exai-voice-retry" disabled={preparing} onClick={() => void begin()}><Play />{`${T('Pornește', 'Начать', 'Start')}: ${pairLabel}`}</button>
+              <button type="button" className="exai-voice-retry translate-start" disabled={preparing} onClick={() => void begin()}>{T('Începe', 'Начать', 'Start')}</button>
             </div>
           </div>
             : <div className="exai-voice">
@@ -171,8 +169,7 @@ export function GuestTranslate({ linkKey }: { linkKey: string }) {
                   {!lines.length && <p className="exai-voice-none">{T('Aici apare traducerea.', 'Здесь появится перевод.', 'The translation appears here.')}</p>}
                 </div>
                 {errorText && <p role="alert" className="exai-voice-error">{errorText}</p>}
-                {voiceSwitch}
-              </div>
+                </div>
               {voice.playbackBlocked && <button type="button" className="exai-voice-resume" onClick={voice.resumePlayback}><Play />{T('Redă vocea', 'Включить голос', 'Play the voice')}</button>}
               {canStart && !preparing && <button type="button" className="exai-voice-retry" onClick={() => void begin()}><RotateCcw />{T('Pornește din nou', 'Начать снова', 'Start again')}</button>}
               <div className="exai-voice-controls">
