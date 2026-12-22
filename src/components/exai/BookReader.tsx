@@ -214,7 +214,7 @@ export default function BookReader({ book, id, T, ui, onClose }: { book: BookInf
   const hits = useMemo(() => (panel === 'search' ? searchBook(chapters, query) : []), [panel, chapters, query]);
   const current = chapters[chapter];
   const name = (index: number) => chapters[index]?.title || (index === 0 ? T('Început', 'Начало', 'Beginning') : `${T('Partea', 'Часть', 'Part')} ${index + 1}`);
-  const closeLabel = T('Închide', 'Закрыть', 'Close');
+  const closeLabel = T('Înapoi', 'Назад', 'Back');
   const tools = <>
     <button type="button" className="exglass-btn" aria-label={T('Cuprins, semne, notițe', 'Оглавление, закладки, заметки', 'Contents, bookmarks, notes')} aria-expanded={panel !== null && panel !== 'search'} onClick={() => setPanel(panel && panel !== 'search' ? null : 'toc')}><List /></button>
     <button type="button" className="exglass-btn" aria-label={T('Caută în carte', 'Поиск по книге', 'Search the book')} aria-expanded={panel === 'search'} onClick={() => setPanel(panel === 'search' ? null : 'search')}><Search /></button>

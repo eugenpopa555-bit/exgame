@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { exaiAppStart, exaiMe } from '@/lib/exai-account.functions';
-import { APP_AGENT, GOOGLE_PATH, type AccountUi } from '@/lib/exai-account';
+import { APP_AGENT, GOOGLE_PATH } from '@/lib/exai-account';
 import face from '@/assets/ex-ai-logo.webp.asset.json';
 import { AccountChat } from './AccountChat';
 import type { Words } from './GuestAi';
-import { phoneUi } from './GuestTranslate';
+import { EXAI_PRIVACY_PATH, EXAI_TERMS_PATH } from '@/lib/exai-legal';
+import { useExaiLang } from './ExaiLegal';
 
 const PROBLEMS: Record<string, [string, string, string]> = {
   blocked: ['Acest cont nu poate folosi EX AI.', 'Этот аккаунт не может пользоваться EX AI.', 'This account cannot use EX AI.'],
@@ -26,11 +27,11 @@ function GoogleMark() {
 export function AccountAi({ problem }: { problem?: string }) {
   const me = useServerFn(exaiMe), appStart = useServerFn(exaiAppStart);
   const client = useQueryClient();
-  const [ui, setUi] = useState<AccountUi>('ro');
+  const { ui, choice, choose } = useExaiLang();
   const [inApp, setInApp] = useState(false);
   const T: Words = (ro, ru, en) => (ui === 'ru' ? ru : ui === 'en' ? en : ro);
 
-  useEffect(() => { setUi(phoneUi()); setInApp(navigator.userAgent.includes(APP_AGENT)); }, []);
+  useEffect(() => { setInApp(navigator.userAgent.includes(APP_AGENT)); }, []);
 
   const who = useQuery({ queryKey: ['exai-me'], queryFn: () => me(), staleTime: 60_000, retry: 1 });
   const account = who.data?.account ?? null;
@@ -51,8 +52,9 @@ export function AccountAi({ problem }: { problem?: string }) {
       {inApp && !proof.data
         ? proof.isError ? <button type="button" className="exai-new" onClick={() => void proof.refetch()}>{T('Încearcă iar', 'Ещё раз', 'Try again')}</button> : <p className="exai-note" role="status">{T('Se pregătește conectarea…', 'Готовлю вход…', 'Preparing sign-in…')}</p>
         : <a className="exai-google" href={`${GOOGLE_PATH}?start=1${inApp && proof.data ? `&app=${proof.data.proof}` : ''}`}><GoogleMark />{T('Continuă cu Google', 'Продолжить с Google', 'Continue with Google')}</a>}
+      <small>{T('Continuând, accepți ', 'Продолжая, ты принимаешь ', 'By continuing you accept the ')}<a href={EXAI_TERMS_PATH}>{T('Termenii', 'Условия', 'Terms')}</a>{T(' și ', ' и ', ' and the ')}<a href={EXAI_PRIVACY_PATH}>{T('Politica de confidențialitate', 'Политику конфиденциальности', 'Privacy Policy')}</a>.</small>
     </main>;
   }
 
-  return <AccountChat account={account} ui={ui} onLeft={() => { client.removeQueries({ queryKey: ['exai-app-proof'] }); void client.invalidateQueries({ queryKey: ['exai-me'] }); }} />;
+  return <AccountChat account={account} ui={ui} lang={choice} onLang={choose} onLeft={() => { client.removeQueries({ queryKey: ['exai-app-proof'] }); void client.invalidateQueries({ queryKey: ['exai-me'] }); }} />;
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { Archive, ArrowUp, Camera, Download, FileText, Heart, Home, Image as ImageIcon, Images, LogOut, MoreHorizontal, Paperclip, Plus, Search, SquarePen, UserX, X } from 'lucide-react';
+import { Archive, ArrowUp, Bug, Camera, CircleHelp, Download, FileText, Heart, Home, Image as ImageIcon, Images, LogOut, Mail, MessageSquareText, MoreHorizontal, Paperclip, Plus, ScrollText, Search, ShieldCheck, SquarePen, UserX, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Conversation, ConversationContent, ConversationScrollButton } from '@/components/ai-elements/conversation';
 import { Message, MessageContent, MessageResponse } from '@/components/ai-elements/message';
@@ -17,7 +17,11 @@ import { ACCOUNT_ERRORS, ACCOUNT_TEXT_MAX, ACCOUNT_VOICE_TURNS, APP_AGENT, type 
 import type { GuestTurn } from '@/lib/guest-translate';
 import face from '@/assets/ex-ai-logo.webp.asset.json';
 import { AI_MARKDOWN, AiFilms, AiShortcuts, AiVideos, IdeaMark } from './AiAnswerParts';
+import { useBackClose } from '@/lib/back-stack';
+import { supportMail, type LangChoice } from '@/lib/exai-legal';
 import { AiBooks } from './AiBooks';
+import { FaqText, LANG_CHOICES, LANG_NAMES, LEGAL_TITLE, LegalText, type LegalKind } from './ExaiLegal';
+import { GlassOverlay } from './GlassOverlay';
 import { AiCopyButton } from './AiCopyButton';
 import { AccountThreadMenu } from './AccountThreadMenu';
 import { STUDIO, STUDIO_KEY, STUDIO_SENSI_PATH, parseStudio, studioPick, type StudioId } from '@/lib/ex-ai-studio';
@@ -107,7 +111,7 @@ function Launcher({ storeKey, top, label, hint, onOpen, bare, children }: { stor
  * chat, the floating voice and translator buttons. Everything is read and written through the
  * account's own session, never through a game account.
  */
-export function AccountChat({ account, ui, onLeft }: { account: AccountInfo; ui: AccountUi; onLeft: () => void }) {
+export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: AccountInfo; ui: AccountUi; lang: LangChoice; onLang: (to: LangChoice) => void; onLeft: () => void }) {
   const listChats = useServerFn(exaiChats), openChat = useServerFn(exaiChat), listImages = useServerFn(exaiGallery), like = useServerFn(exaiLike);
   const signOut = useServerFn(exaiSignOut), removeAccount = useServerFn(exaiDeleteAccount), saveVoice = useServerFn(exaiSaveVoice);
   const prepareVoice = useServerFn(prepareExaiVoice), createRoom = useServerFn(createExaiTranslateRoom);
@@ -136,6 +140,7 @@ export function AccountChat({ account, ui, onLeft }: { account: AccountInfo; ui:
   const chooseMode = (id: StudioId) => { setMode(id); setOverlay(null); try { localStorage.setItem(STUDIO_KEY, id); } catch { /* The choice still holds until the page closes. */ } };
   const closeStudio = useCallback(() => setOverlay(null), []);
   const [viewer, setViewer] = useState<string | null>(null);
+  const [help, setHelp] = useState<LegalKind | 'faq' | null>(null);
   const [find, setFind] = useState<string | null>(null);
   const [rowMenu, setRowMenu] = useState<string | null>(null);
   const [archived, setArchived] = useState(false);
@@ -316,7 +321,17 @@ export function AccountChat({ account, ui, onLeft }: { account: AccountInfo; ui:
     <button type="button" className="exai-thread-more" aria-label={`${T('Acțiuni', 'Действия', 'Actions')}: ${thread.title}`} aria-expanded={rowMenu === thread.id} onClick={() => setRowMenu(thread.id)}><MoreHorizontal /></button>
   </li>;
   const openImage = T('Deschide imaginea', 'Открыть изображение', 'Open the picture');
-  const launchers = !side && !viewer && !rowMenu && !overlay;
+  const launchers = !side && !viewer && !rowMenu && !overlay && !help;
+  const closeSide = () => { setSide(false); setFind(null); setRowMenu(null); setConfirmDelete(false); };
+  // The phone's Back button closes what is open, newest first, before it leaves the page.
+  useBackClose(view === 'images', () => setView('chat'));
+  useBackClose(side, closeSide);
+  useBackClose(menu, () => setMenu(false));
+  useBackClose(!!rowMenu, () => setRowMenu(null));
+  useBackClose(!!viewer, () => setViewer(null));
+  useBackClose(overlay !== null, () => setOverlay(null));
+  const back = T('Înapoi', 'Назад', 'Back');
+  const phoneNote = `\n\n—\nEX AI · ${account.email}\n${typeof navigator === 'undefined' ? '' : navigator.userAgent}`;
 
   if (overlay === 'translate') return <GuestTranslate linkKey={null} account={{ prepare: () => prepareVoice(), createRoom: (pair) => createRoom({ data: pair }), onClose: () => setOverlay(null) }} />;
 
@@ -392,7 +407,7 @@ export function AccountChat({ account, ui, onLeft }: { account: AccountInfo; ui:
     </>}
 
     {side && <aside className="exai-side" aria-label={T('Conversațiile EX AI', 'Чаты EX AI', 'EX AI conversations')}>
-      <button type="button" className="exai-round exai-side-close" aria-label={T('Închide', 'Закрыть', 'Close')} onClick={() => { setSide(false); setFind(null); setRowMenu(null); setConfirmDelete(false); }}><X /></button>
+      <button type="button" className="exai-round exai-side-close" aria-label={T('Închide', 'Закрыть', 'Close')} onClick={closeSide}><X /></button>
       <div className="exai-side-scroll">
         <nav className="exai-side-nav">
           <button type="button" onClick={fresh}><Home />{T('Acasă', 'Главная', 'Home')}</button>
@@ -411,6 +426,17 @@ export function AccountChat({ account, ui, onLeft }: { account: AccountInfo; ui:
             ? <button type="button" data-danger="true" onClick={() => void leave(true)}><UserX />{T('Da, șterge contul și conversațiile', 'Да, удалить аккаунт и чаты', 'Yes, delete the account and chats')}</button>
             : <button type="button" data-danger="true" onClick={() => setConfirmDelete(true)}><UserX />{T('Șterge contul EX AI', 'Удалить аккаунт EX AI', 'Delete the EX AI account')}</button>}
         </nav>
+        <h2 className="exai-acc-head">{T('Limbă', 'Язык', 'Language')}</h2>
+        <div className="exai-langs" role="group" aria-label={T('Limbă', 'Язык', 'Language')}>{LANG_CHOICES.map((code) => <button key={code} type="button" className="exglass-pill" aria-pressed={lang === code} onClick={() => onLang(code)}>{T(...LANG_NAMES[code])}</button>)}</div>
+        <h2 className="exai-acc-head">{T('Ajutor și suport', 'Помощь и поддержка', 'Help and support')}</h2>
+        <nav className="exai-side-nav exai-acc-nav">
+          <a href={supportMail('EX AI Support', phoneNote)}><Mail />{T('Contactează-ne', 'Связаться с нами', 'Contact us')}</a>
+          <a href={supportMail('EX AI Support — problem', `${T('Ce s-a întâmplat:', 'Что случилось:', 'What happened:')} ${phoneNote}`)}><Bug />{T('Raportează o problemă', 'Сообщить о проблеме', 'Report a problem')}</a>
+          <a href={supportMail('EX AI Support — feedback', phoneNote)}><MessageSquareText />{T('Trimite feedback', 'Отправить отзыв', 'Send feedback')}</a>
+          <button type="button" onClick={() => setHelp('faq')}><CircleHelp />{T('Întrebări frecvente', 'Частые вопросы', 'Frequently asked questions')}</button>
+          <button type="button" onClick={() => setHelp('privacy')}><ShieldCheck />{T('Politica de confidențialitate', 'Политика конфиденциальности', 'Privacy Policy')}</button>
+          <button type="button" onClick={() => setHelp('terms')}><ScrollText />{T('Termeni și condiții', 'Условия использования', 'Terms of Service')}</button>
+        </nav>
       </div>
       <div className="exai-side-bar">
         <button type="button" className="exai-new" onClick={fresh}><SquarePen />{T('Chat nou', 'Новый чат', 'New chat')}</button>
@@ -419,6 +445,7 @@ export function AccountChat({ account, ui, onLeft }: { account: AccountInfo; ui:
     </aside>}
     {rowMenu && <AccountThreadMenu key={rowMenu} chat={chats.data?.chats.find((chat) => chat.id === rowMenu) ?? null} T={T} locale={ui} onClose={() => setRowMenu(null)} onOpen={(id) => void pick(id)} onChanged={refresh} onDeleted={(id) => { if (id === chatId) fresh(); }} />}
     {viewer && <AccountViewer path={viewer} T={T} onClose={() => setViewer(null)} />}
+    {help && <GlassOverlay label={help === 'faq' ? T('Întrebări frecvente', 'Частые вопросы', 'Frequently asked questions') : T(...LEGAL_TITLE[help])} closeLabel={back} onClose={() => setHelp(null)}><div className="exglass-body">{help === 'faq' ? <FaqText ui={ui} /> : <LegalText kind={help} ui={ui} />}</div></GlassOverlay>}
     {overlay === 'studio' && <StudioMenu active={mode} lang={ui} T={T} onPick={chooseMode} onClose={closeStudio} />}
     {overlay === 'voice' && <GuestVoice prepare={() => prepareVoice()} ui={ui} T={T} onClose={voiceClosed} />}
   </div>;

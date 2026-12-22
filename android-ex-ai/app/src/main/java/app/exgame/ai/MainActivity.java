@@ -339,7 +339,7 @@ public class MainActivity extends Activity {
         if (path == null) return false;
         // Starting a Google sign-in must leave the app; only its return, which carries a code, stays.
         if (path.equals(SIGN_IN_PATH)) return target.getQueryParameter("code") != null;
-        return path.equals("/exai") || path.equals("/exai/") || path.startsWith("/ex-ai/") || path.startsWith("/traducator/");
+        return path.equals("/exai") || path.startsWith("/exai/") || path.startsWith("/ex-ai/") || path.startsWith("/traducator/");
     }
 
     private void openOutside(Uri target) {
@@ -553,8 +553,15 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         if (fullscreenView != null) { closeFullscreen(); return; }
-        if (offline.getVisibility() != View.VISIBLE && web.canGoBack()) { web.goBack(); return; }
-        super.onBackPressed();
+        if (offline.getVisibility() == View.VISIBLE) { super.onBackPressed(); return; }
+        // The page closes its own open window first (reader, menu, picture); only when nothing is open does Back leave the page.
+        web.evaluateJavascript("(function(){try{return !!(window.__exaiBack&&window.__exaiBack())}catch(e){return false}})()", new ValueCallback<String>() {
+            @Override
+            public void onReceiveValue(String closed) {
+                if ("true".equals(closed)) return;
+                if (web.canGoBack()) web.goBack(); else MainActivity.super.onBackPressed();
+            }
+        });
     }
 
     @Override

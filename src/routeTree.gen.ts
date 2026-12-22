@@ -50,6 +50,8 @@ import { Route as ApiExAiAccountFileRouteImport } from './routes/api/ex-ai-accou
 import { Route as ApiExAiBookTextRouteImport } from './routes/api/ex-ai-book-text'
 import { Route as ClanIdRouteImport } from './routes/clan.$id'
 import { Route as ExAiKeyRouteImport } from './routes/ex-ai.$key'
+import { Route as ExaiPrivacyRouteImport } from './routes/exai_.privacy'
+import { Route as ExaiTermsRouteImport } from './routes/exai_.terms'
 import { Route as GamingIndexRouteImport } from './routes/gaming.index'
 import { Route as GamingCombat3dRouteImport } from './routes/gaming.combat-3d'
 import { Route as GamingDameRouteImport } from './routes/gaming.dame'
@@ -295,6 +297,16 @@ const ExAiKeyRoute = ExAiKeyRouteImport.update({
   path: '/ex-ai/$key',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ExaiPrivacyRoute = ExaiPrivacyRouteImport.update({
+  id: '/exai_/privacy',
+  path: '/exai/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExaiTermsRoute = ExaiTermsRouteImport.update({
+  id: '/exai_/terms',
+  path: '/exai/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GamingIndexRoute = GamingIndexRouteImport.update({
   id: '/gaming/',
   path: '/gaming/',
@@ -533,6 +545,8 @@ export interface FileRoutesByFullPath {
   '/api/ex-ai-book-text': typeof ApiExAiBookTextRoute
   '/clan/$id': typeof ClanIdRoute
   '/ex-ai/$key': typeof ExAiKeyRoute
+  '/exai/privacy': typeof ExaiPrivacyRoute
+  '/exai/terms': typeof ExaiTermsRoute
   '/gaming/combat-3d': typeof GamingCombat3dRoute
   '/gaming/dame': typeof GamingDameRoute
   '/gaming/diamond-racing': typeof GamingDiamondRacingRoute
@@ -612,6 +626,8 @@ export interface FileRoutesByTo {
   '/api/ex-ai-book-text': typeof ApiExAiBookTextRoute
   '/clan/$id': typeof ClanIdRoute
   '/ex-ai/$key': typeof ExAiKeyRoute
+  '/exai/privacy': typeof ExaiPrivacyRoute
+  '/exai/terms': typeof ExaiTermsRoute
   '/gaming/combat-3d': typeof GamingCombat3dRoute
   '/gaming/dame': typeof GamingDameRoute
   '/gaming/diamond-racing': typeof GamingDiamondRacingRoute
@@ -694,6 +710,8 @@ export interface FileRoutesById {
   '/api/ex-ai-book-text': typeof ApiExAiBookTextRoute
   '/clan/$id': typeof ClanIdRoute
   '/ex-ai/$key': typeof ExAiKeyRoute
+  '/exai_/privacy': typeof ExaiPrivacyRoute
+  '/exai_/terms': typeof ExaiTermsRoute
   '/gaming/combat-3d': typeof GamingCombat3dRoute
   '/gaming/dame': typeof GamingDameRoute
   '/gaming/diamond-racing': typeof GamingDiamondRacingRoute
@@ -777,6 +795,8 @@ export interface FileRouteTypes {
     | '/api/ex-ai-book-text'
     | '/clan/$id'
     | '/ex-ai/$key'
+    | '/exai/privacy'
+    | '/exai/terms'
     | '/gaming/combat-3d'
     | '/gaming/dame'
     | '/gaming/diamond-racing'
@@ -856,6 +876,8 @@ export interface FileRouteTypes {
     | '/api/ex-ai-book-text'
     | '/clan/$id'
     | '/ex-ai/$key'
+    | '/exai/privacy'
+    | '/exai/terms'
     | '/gaming/combat-3d'
     | '/gaming/dame'
     | '/gaming/diamond-racing'
@@ -937,6 +959,8 @@ export interface FileRouteTypes {
     | '/api/ex-ai-book-text'
     | '/clan/$id'
     | '/ex-ai/$key'
+    | '/exai_/privacy'
+    | '/exai_/terms'
     | '/gaming/combat-3d'
     | '/gaming/dame'
     | '/gaming/diamond-racing'
@@ -1018,6 +1042,8 @@ export interface RootRouteChildren {
   ApiExAiBookTextRoute: typeof ApiExAiBookTextRoute
   ClanIdRoute: typeof ClanIdRoute
   ExAiKeyRoute: typeof ExAiKeyRoute
+  ExaiPrivacyRoute: typeof ExaiPrivacyRoute
+  ExaiTermsRoute: typeof ExaiTermsRoute
   GamingCombat3dRoute: typeof GamingCombat3dRoute
   GamingDameRoute: typeof GamingDameRoute
   GamingDiamondRacingRoute: typeof GamingDiamondRacingRoute
@@ -1341,6 +1367,20 @@ declare module '@tanstack/react-router' {
       path: '/ex-ai/$key'
       fullPath: '/ex-ai/$key'
       preLoaderRoute: typeof ExAiKeyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/exai_/privacy': {
+      id: '/exai_/privacy'
+      path: '/exai/privacy'
+      fullPath: '/exai/privacy'
+      preLoaderRoute: typeof ExaiPrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/exai_/terms': {
+      id: '/exai_/terms'
+      path: '/exai/terms'
+      fullPath: '/exai/terms'
+      preLoaderRoute: typeof ExaiTermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/gaming/': {
@@ -1681,6 +1721,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiExAiBookTextRoute: ApiExAiBookTextRoute,
   ClanIdRoute: ClanIdRoute,
   ExAiKeyRoute: ExAiKeyRoute,
+  ExaiPrivacyRoute: ExaiPrivacyRoute,
+  ExaiTermsRoute: ExaiTermsRoute,
   GamingCombat3dRoute: GamingCombat3dRoute,
   GamingDameRoute: GamingDameRoute,
   GamingDiamondRacingRoute: GamingDiamondRacingRoute,

@@ -41,7 +41,7 @@ export function AiBooks({ body, T, ui }: { body: string; T: Words; ui: 'ro' | 'r
   const [open, setOpen] = useState<Open | null>(null);
   if (!books.length) return null;
   const close = () => setOpen(null);
-  const closeLabel = T('Închide', 'Закрыть', 'Close');
+  const closeLabel = T('Înapoi', 'Назад', 'Back');
   return <div className="exbook-cards">
     {books.map((book) => <BookCard key={book.title} asked={book} T={T} onOpen={setOpen} />)}
     {open?.kind === 'read' && open.book.gutenberg && <Suspense fallback={null}><BookReader book={open.book} id={open.book.gutenberg} T={T} ui={ui} onClose={close} /></Suspense>}
