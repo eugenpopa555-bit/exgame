@@ -1,8 +1,14 @@
+# EX AI travel map (Dec 22)
+- [x] Destination cards, optional current location or typed departure, in-app Google Maps with start/end and route, estimated driving distance/time and short-trip walking time.
+- [x] Connected Google Maps; bounded authenticated requests; real route failures remain unavailable rather than falsely reporting no road; location remains optional and is not stored.
+- [x] Android EX AI source supports foreground location permission for its own HTTPS host; no background tracking.
+- [ ] Requires owner check: map rendering in preview/published app, physical-phone location permissions, and compiling/installing the updated Android project. Google Maps rendering cannot be verified in the sandbox.
+
 # EX AI: messages, own admin, documents, music (Dec 22)
 - [x] "Scrie-ne" window (feedback / problem), stored, e-mailed to the owner; Admin EX AI at /admin/exai (messages, accounts, services).
 - [x] PDF, Word, Excel, PowerPoint documents with preview, editing and download; 30-second songs on tap (ElevenLabs).
 - [x] Checked in a phone-sized browser with a temporary account (deleted): message sent and owner e-mail logged as sent, all four formats built, a real PDF card opened, a real 30-second song composed and played; 34 rule tests pass. Not checked: the Admin EX AI page signed in as the owner, downloads inside the Android app, a real phone.
-- [ ] Not built: 3D models, maps/travel, shopping with prices; e-mail from the owner's own domain (needs a domain); the same cards inside EX AI in EX GAMING.
+- [ ] Not built: 3D models, shopping with prices; e-mail from the owner's own domain (needs a domain); the same cards inside EX AI in EX GAMING.
 
 # EX AI app like the game chat (Dec 22)
 - [x] Google-account EX AI page redrawn like the game chat: idea cards, + (Cameră/Poze/Fișiere), photo and file analysis, pictures made in chat, Imagini, copy/like, pin/rename/archive/search, floating voice and translator buttons; Android 2.3 with camera/photo/file pickers.

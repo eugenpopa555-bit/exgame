@@ -80,3 +80,20 @@ export function tripTime(seconds: number, units: { day: (count: number) => strin
 /** The same trip in Google Maps, where the person can start navigation. */
 export const mapsLink = (from: { lat: number; lng: number }, to: { lat: number; lng: number }): string =>
   `https://www.google.com/maps/dir/?api=1&origin=${from.lat},${from.lng}&destination=${to.lat},${to.lng}`;
+
+/** Validates a route response; an empty route list means no route, malformed data means unavailable. */
+export function tripRoad(value: unknown): TripRoad | null {
+  if (!value || typeof value !== 'object' || 'error' in value) throw new Error('Route service unavailable');
+  // Google's proto3 JSON omits the empty routes array when no route exists.
+  if (!('routes' in value)) return null;
+  if (!Array.isArray(value.routes)) throw new Error('Invalid routes');
+  const first: unknown = value.routes[0];
+  if (first === undefined) return null;
+  if (!first || typeof first !== 'object' || !('duration' in first) || typeof first.duration !== 'string' || !/^\d+(?:\.\d+)?s$/.test(first.duration)) throw new Error('Invalid route duration');
+  const seconds = Number.parseFloat(first.duration);
+  const meters = 'distanceMeters' in first ? first.distanceMeters : 0;
+  if (typeof meters !== 'number' || !Number.isFinite(meters) || meters < 0 || !Number.isFinite(seconds)) throw new Error('Invalid route distance');
+  const polyline = 'polyline' in first ? first.polyline : null;
+  if (!polyline || typeof polyline !== 'object' || !('encodedPolyline' in polyline) || typeof polyline.encodedPolyline !== 'string' || !polyline.encodedPolyline || polyline.encodedPolyline.length > 120_000) throw new Error('Invalid route geometry');
+  return { meters, seconds, line: polyline.encodedPolyline };
+}

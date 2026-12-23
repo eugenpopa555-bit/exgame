@@ -28,5 +28,5 @@ export const exaiTrip = createServerFn({ method: 'POST' })
     const from = data.here ? { ...data.here, label: data.hereLabel || '' } : await findPlace(data.from ?? '', data.lang);
     if (from === 'unavailable') return { error: 'unavailable' };
     if (!from) return { error: 'no-start' };
-    return { trip: await findTrip(from, to) };
+    try { return { trip: await findTrip(from, to) }; } catch { return { error: 'unavailable' }; }
   });

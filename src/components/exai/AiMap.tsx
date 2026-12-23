@@ -52,22 +52,25 @@ function TripMap({ trip, ui, T }: { trip: TripResult; ui: AccountUi; T: Words })
   startTitle.current = trip.from.label || T('Plecare', 'Старт', 'Start');
   useEffect(() => {
     let live = true;
+    const overlays: (google.maps.Marker | google.maps.Polyline)[] = [];
+    let instance: google.maps.Map | null = null;
     const refused = () => setFailed(true);
     window.addEventListener('exai-map-refused', refused);
     loadMaps(ui).then(() => {
       if (!live || !box.current) return;
       const map = new google.maps.Map(box.current, { center: trip.to, zoom: 10, clickableIcons: false, mapTypeControl: false, streetViewControl: false, fullscreenControl: false, gestureHandling: 'greedy' });
+      instance = map;
       const bounds = new google.maps.LatLngBounds();
       const path = trip.drive ? decodeLine(trip.drive.line).map(([lat, lng]) => ({ lat, lng })) : [];
       // Without a road between the two places the line is the straight way over the globe.
-      new google.maps.Polyline({ map, path: path.length > 1 ? path : [trip.from, trip.to], geodesic: path.length <= 1, strokeColor: '#2563eb', strokeOpacity: path.length > 1 ? 0.9 : 0.6, strokeWeight: 5 });
+      overlays.push(new google.maps.Polyline({ map, path: path.length > 1 ? path : [trip.from, trip.to], geodesic: path.length <= 1, strokeColor: '#2563eb', strokeOpacity: path.length > 1 ? 0.9 : 0.6, strokeWeight: 5 }));
       for (const point of path.length > 1 ? path : []) bounds.extend(point);
-      new google.maps.Marker({ map, position: trip.from, label: 'A', title: startTitle.current });
-      new google.maps.Marker({ map, position: trip.to, label: 'B', title: trip.to.label });
+      overlays.push(new google.maps.Marker({ map, position: trip.from, label: 'A', title: startTitle.current }));
+      overlays.push(new google.maps.Marker({ map, position: trip.to, label: 'B', title: trip.to.label }));
       bounds.extend(trip.from); bounds.extend(trip.to);
       map.fitBounds(bounds, 48);
     }).catch(() => { if (live) setFailed(true); });
-    return () => { live = false; window.removeEventListener('exai-map-refused', refused); };
+    return () => { live = false; window.removeEventListener('exai-map-refused', refused); overlays.forEach((item) => { google.maps.event.clearInstanceListeners(item); item.setMap(null); }); if (instance) google.maps.event.clearInstanceListeners(instance); };
   }, [trip, ui]);
   if (failed) return <p className="exmap-off" role="status">{T('Harta nu a putut fi încărcată aici. Distanța și timpul de mai sus sunt reale; drumul îl poți vedea în Google Maps.', 'Карту не удалось загрузить здесь. Расстояние и время выше настоящие; дорогу можно посмотреть в Google Maps.', 'The map could not be loaded here. The distance and time above are real; you can see the road in Google Maps.')}</p>;
   return <div ref={box} className="exmap-map" role="application" aria-label={T('Harta drumului', 'Карта дороги', 'Map of the road')} />;
@@ -128,11 +131,11 @@ function TripSheet({ trip, ui, T, onClose }: { trip: AiTrip; ui: AccountUi; T: W
         <div className="exmap-facts">
           {result.drive ? <>
             <span><Ruler aria-hidden="true" /><b>{tripDistance(result.drive.meters)}</b><small>{T('pe drum', 'по дороге', 'by road')}</small></span>
-            <span><Car aria-hidden="true" /><b>{tripTime(result.drive.seconds, units)}</b><small>{T('cu mașina', 'на машине', 'by car')}</small></span>
+            <span><Car aria-hidden="true" /><b>{tripTime(result.drive.seconds, units)}</b><small>{T('cu mașina · estimat', 'на машине · примерно', 'by car · estimated')}</small></span>
           </> : <span><Ruler aria-hidden="true" /><b>{tripDistance(result.straight)}</b><small>{T('în linie dreaptă', 'по прямой', 'in a straight line')}</small></span>}
           {result.walkSeconds !== null && <span><Footprints aria-hidden="true" /><b>{tripTime(result.walkSeconds, units)}</b><small>{T('pe jos', 'пешком', 'on foot')}</small></span>}
         </div>
-        {!result.drive && <p className="exfb-note">{T('Nu există un drum cu mașina între aceste două locuri, așa că arăt distanța în linie dreaptă.', 'Между этими местами нет дороги на машине, поэтому показано расстояние по прямой.', 'There is no road by car between these two places, so the straight-line distance is shown.')}</p>}
+        {!result.drive && <p className="exfb-note">{T('Google Maps nu a găsit un drum cu mașina. Arăt distanța în linie dreaptă, nu distanța de parcurs.', 'Google Maps не нашёл дорогу на машине. Показано расстояние по прямой, а не длина пути.', 'Google Maps found no driving route. This is the straight-line distance, not the travel distance.')}</p>}
         <ol className="exmap-ends"><li><b>A</b><span>{result.from.label || mine}</span></li><li><b>B</b><span>{result.to.label}</span></li></ol>
         <TripMap trip={result} ui={ui} T={T} />
       </>}

@@ -1,5 +1,5 @@
 import { cached, keep } from './ex-live.server';
-import { MAP_WALK_METERS, straightMeters, type MapPoint, type TripResult, type TripRoad } from './ex-map';
+import { MAP_WALK_METERS, straightMeters, tripRoad, type MapPoint, type TripResult, type TripRoad } from './ex-map';
 
 const MAPS = 'https://connector-gateway.lovable.dev/google_maps';
 
@@ -39,20 +39,15 @@ async function road(from: MapPoint, to: MapPoint, mode: 'DRIVE' | 'WALK'): Promi
   const reply = await maps('/routes/directions/v2:computeRoutes', {
     method: 'POST', mask: 'routes.distanceMeters,routes.duration,routes.polyline.encodedPolyline',
     body: { origin: end(from), destination: end(to), travelMode: mode, polylineQuality: 'OVERVIEW', ...(mode === 'DRIVE' ? { routingPreference: 'TRAFFIC_UNAWARE' } : {}) },
-  }) as { routes?: { distanceMeters?: unknown; duration?: unknown; polyline?: { encodedPolyline?: unknown } }[] } | null;
-  const first = reply?.routes?.[0];
-  if (!first) return null;
-  const seconds = typeof first.duration === 'string' ? Number.parseFloat(first.duration) : Number.NaN;
-  const line = first.polyline?.encodedPolyline;
-  if (!Number.isFinite(seconds) || typeof line !== 'string' || !line) return null;
-  // An omitted distance means zero in Google's answers.
-  return { meters: typeof first.distanceMeters === 'number' ? first.distanceMeters : 0, seconds, line: line.slice(0, 120_000) };
+  });
+  return tripRoad(reply);
 }
 
 /** The trip between two points: the straight distance always, the road by car when one exists, walking time for short trips. */
 export async function findTrip(from: MapPoint, to: MapPoint): Promise<TripResult> {
   const straight = straightMeters(from, to);
   const drive = await road(from, to, 'DRIVE');
-  const walk = straight <= MAP_WALK_METERS ? await road(from, to, 'WALK') : null;
+  // Optional walking data must not erase a valid car route if the walking service fails.
+  const walk = straight <= MAP_WALK_METERS ? await road(from, to, 'WALK').catch(() => null) : null;
   return { from, to, straight, drive, walkSeconds: walk ? walk.seconds : null };
 }

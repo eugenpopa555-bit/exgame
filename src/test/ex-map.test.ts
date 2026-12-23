@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aiTrips, decodeLine, mapShownBody, mapsLink, straightMeters, tripDistance, tripTime } from '@/lib/ex-map';
+import { aiTrips, decodeLine, mapShownBody, mapsLink, straightMeters, tripDistance, tripTime, tripRoad } from '@/lib/ex-map';
 
 const UNITS = { day: (count: number) => (count === 1 ? 'zi' : 'zile'), hour: 'h', minute: 'min' };
 
@@ -35,5 +35,23 @@ describe('trips shown on the map', () => {
   });
   it('links the same trip in Google Maps', () => {
     expect(mapsLink({ lat: 47, lng: 28.5 }, { lat: 48.85, lng: 2.35 })).toBe('https://www.google.com/maps/dir/?api=1&origin=47,28.5&destination=48.85,2.35');
+  });
+});
+
+describe('real route results', () => {
+  it('keeps fractional travel time and a missing zero distance', () => {
+    expect(tripRoad({ routes: [{ duration: '12.5s', polyline: { encodedPolyline: 'abc' } }] })).toEqual({ meters: 0, seconds: 12.5, line: 'abc' });
+  });
+  it('distinguishes no route from an unavailable service', () => {
+    expect(tripRoad({ routes: [] })).toBeNull();
+    expect(tripRoad({})).toBeNull();
+    expect(() => tripRoad(null)).toThrow();
+    expect(() => tripRoad({ error: 'unavailable' })).toThrow();
+  });
+  it('does not invent time, distance or geometry from a damaged answer', () => {
+    const good = { duration: '10s', distanceMeters: 5, polyline: { encodedPolyline: 'abc' } };
+    expect(() => tripRoad({ routes: [{ ...good, duration: 'unknown' }] })).toThrow();
+    expect(() => tripRoad({ routes: [{ ...good, distanceMeters: -5 }] })).toThrow();
+    expect(() => tripRoad({ routes: [{ ...good, polyline: {} }] })).toThrow();
   });
 });

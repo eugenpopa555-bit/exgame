@@ -26,6 +26,7 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.PermissionRequest;
+import android.webkit.GeolocationPermissions;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -69,6 +70,7 @@ import java.util.concurrent.Executor;
 public class MainActivity extends Activity {
     private static final int MICROPHONE_REQUEST = 41;
     private static final int FILE_REQUEST = 42;
+    private static final int LOCATION_REQUEST = 43;
     private static final String SIGN_IN_PATH = "/api/public/ex-ai-google";
     private static final String APP_AGENT = " EXAIApp/2";
 
@@ -78,6 +80,8 @@ public class MainActivity extends Activity {
     private View fullscreenView;
     private WebChromeClient.CustomViewCallback fullscreenCallback;
     private PermissionRequest waitingMicrophone;
+    private GeolocationPermissions.Callback waitingLocation;
+    private String locationOrigin;
     private ValueCallback<Uri[]> waitingFiles;
     private Uri cameraPhoto;
     private File cameraFile;
@@ -106,6 +110,7 @@ public class MainActivity extends Activity {
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
+        settings.setGeolocationEnabled(true);
         settings.setDatabaseEnabled(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setSupportMultipleWindows(false);
@@ -160,6 +165,29 @@ public class MainActivity extends Activity {
         });
 
         web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
+                Uri source = Uri.parse(origin);
+                boolean ours = "https".equals(source.getScheme()) && TextUtils.equals(source.getHost(), home.getHost());
+                if (!ours) { callback.invoke(origin, false, false); return; }
+                if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                        || checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                    callback.invoke(origin, true, false);
+                    return;
+                }
+                if (waitingLocation != null) waitingLocation.invoke(locationOrigin, false, false);
+                waitingLocation = callback;
+                locationOrigin = origin;
+                requestPermissions(new String[] { Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION }, LOCATION_REQUEST);
+            }
+
+            @Override
+            public void onGeolocationPermissionsHidePrompt() {
+                if (waitingLocation != null) waitingLocation.invoke(locationOrigin, false, false);
+                waitingLocation = null;
+                locationOrigin = null;
+            }
+
             @Override
             public void onPermissionRequest(final PermissionRequest request) {
                 runOnUiThread(new Runnable() {
@@ -460,6 +488,14 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == LOCATION_REQUEST) {
+            boolean allowed = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                    || checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+            if (waitingLocation != null) waitingLocation.invoke(locationOrigin, allowed, false);
+            waitingLocation = null;
+            locationOrigin = null;
+            return;
+        }
         if (requestCode != MICROPHONE_REQUEST) return;
         PermissionRequest request = waitingMicrophone;
         waitingMicrophone = null;
