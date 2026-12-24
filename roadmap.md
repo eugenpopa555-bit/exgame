@@ -1,3 +1,10 @@
+# Real Moldova offline map package (Dec 24)
+- [x] Delete only the confirmed 40-byte R2 test object.
+- [x] Extracted and verified Moldova PMTiles (166,593,454 bytes; zoom 0–15), archive integrity and real Chisinau tile checked.
+- [x] Delivered the real package ZIP with attribution and SHA-256 manifest in Files.
+- [ ] R2 upload blocked: the available agent upload tool accepts at most 32 MiB; package is 166.6 MB. Owner can upload extracted PMTiles through Cloudflare dashboard into existing exai-maps; no public access changes approved.
+- [ ] Other countries wait for the owner’s successful Moldova test; offline routing and app integration are separate, not included in this basemap package request.
+
 # EX AI travel map (Dec 22)
 - [x] Destination cards, optional current location or typed departure, in-app Google Maps with start/end and route, estimated driving distance/time and short-trip walking time.
 - [x] Connected Google Maps; bounded authenticated requests; real route failures remain unavailable rather than falsely reporting no road; location remains optional and is not stored.
