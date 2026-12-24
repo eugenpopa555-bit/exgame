@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { editImage, generateImage, streamResponse, GatewayError, PaymentRequiredError, RateLimitError } from '@lovable.dev/ai-gateway';
-import { allowAction } from './rate-limit.server';
+import { allowUsage } from './ex-ai-limits.server';
 import { AI_APP_GUIDE } from './ex-ai-guide.server';
 import { aiCreditsPaused } from './ex-ai-credit.server';
 import { AI_BUCKET, AI_DAILY_IMAGES, AI_DAILY_MESSAGES, AI_ERRORS, AI_FILE_MAX, AI_TEXT_MAX, AI_IDEAS_MARK, isUuid, parseAttachments, splitIdeas, threadTitle, type AiAttachment, type AiErrorCode, type AiStreamEvent } from './ex-ai';
@@ -96,7 +96,7 @@ export async function chatStream(userId: string, input: ChatRequest, request?: R
   const fail = (code: AiErrorCode) => new Response(`${JSON.stringify({ t: 'error', code } satisfies AiStreamEvent)}\n`, { headers: { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' } });
   // Do not create a thread, save a chargeable request or call the gateway while the administrator has paused paid AI.
   if (await aiCreditsPaused()) return fail('credits');
-  if (!(await allowAction(`ai-msg:${userId}`, AI_DAILY_MESSAGES, DAY))) return fail('limit');
+  if (!(await allowUsage(`ai-msg:${userId}`, AI_DAILY_MESSAGES, DAY))) return fail('limit');
 
   let threadId = input.threadId;
   let title = '';
@@ -149,7 +149,7 @@ export async function chatStream(userId: string, input: ChatRequest, request?: R
   };
 
   async function draw(args: { prompt: string; edit_existing: boolean; shape: keyof typeof SIZES }): Promise<AiAttachment | AiErrorCode> {
-    if (!(await allowAction(`ai-img:${userId}`, AI_DAILY_IMAGES, DAY))) return 'image_limit';
+    if (!(await allowUsage(`ai-img:${userId}`, AI_DAILY_IMAGES, DAY))) return 'image_limit';
     const source = args.edit_existing ? lastImage() : null;
     const size = SIZES[args.shape] ?? SIZES.square;
     let b64: string | undefined;

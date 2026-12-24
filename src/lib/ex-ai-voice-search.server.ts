@@ -1,5 +1,5 @@
 import { streamResponse } from '@lovable.dev/ai-gateway';
-import { allowAction } from './rate-limit.server';
+import { allowUsage } from './ex-ai-limits.server';
 import { aiCreditsPaused } from './ex-ai-credit.server';
 import { threadTitle } from './ex-ai';
 import { voiceThread } from './ex-ai-voice-image.server';
@@ -39,7 +39,7 @@ export function parseVoiceSearchArgs(raw: string): { query: string; kind: 'photo
 /** Spoken searches are limited per player and day; an answer with sources is paid work and follows the administrator's credit pause. */
 export async function reserveVoiceSearch(userId: string, kind: 'photos' | 'info'): Promise<'ok' | 'limit' | 'credits'> {
   if (kind === 'info' && await aiCreditsPaused()) return 'credits';
-  return (await allowAction(`ai-search:${userId}`, VOICE_SEARCHES_DAILY, 86400)) ? 'ok' : 'limit';
+  return (await allowUsage(`ai-search:${userId}`, VOICE_SEARCHES_DAILY, 86400)) ? 'ok' : 'limit';
 }
 
 async function library(site: string, params: Record<string, string>): Promise<Record<string, unknown>[]> {

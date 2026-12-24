@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { getRequest } from '@tanstack/react-start/server';
 import { z } from 'zod';
-import { allowAction } from './rate-limit.server';
+import { allowUsage } from './ex-ai-limits.server';
 import { accountFromRequest } from './exai-account.server';
 import { LIVE_QUERY_MAX, type LiveFilm, type LiveImage, type LiveVideo } from './ex-live';
 
@@ -20,7 +20,7 @@ export const exaiLiveImages = createServerFn({ method: 'POST' })
     const key = `img:${data.query.toLowerCase()}`;
     const old = await cached<LiveImage[]>(key);
     if (old) return { images: old };
-    if (!(await allowAction(`exai-live-img:${account.id}`, IMAGES_DAILY, DAY)) || !(await allowAction('exai-live-img:all', IMAGES_TOTAL_DAILY, DAY))) return { error: 'limit' };
+    if (!(await allowUsage(`exai-live-img:${account.id}`, IMAGES_DAILY, DAY)) || !(await allowUsage('exai-live-img:all', IMAGES_TOTAL_DAILY, DAY))) return { error: 'limit' };
     const found = await findLiveImages(data.query);
     if (found === 'unavailable') return { error: 'unavailable' };
     if (found.length) await keep(key, found, 7);
@@ -37,7 +37,7 @@ export const exaiLiveVideos = createServerFn({ method: 'POST' })
     const videos: Record<string, LiveVideo> = {};
     const missing: string[] = [];
     for (const id of data.ids) { const old = await cached<LiveVideo>(`yt:${id}`); if (old) videos[id] = old; else missing.push(id); }
-    if (missing.length && (await allowAction(`exai-live-yt:${account.id}`, VIDEOS_DAILY, DAY))) {
+    if (missing.length && (await allowUsage(`exai-live-yt:${account.id}`, VIDEOS_DAILY, DAY))) {
       const found = await findLiveVideos(missing);
       for (const [id, video] of Object.entries(found ?? {})) { videos[id] = video; await keep(`yt:${id}`, video, 30); }
     }
@@ -65,7 +65,7 @@ export const exaiLiveFilm = createServerFn({ method: 'POST' })
     const key = `film:${data.lang}:${country}:${data.year}:${data.title.toLowerCase()}`;
     const old = await cached<LiveFilm>(key);
     if (old) return { film: old };
-    if (!(await allowAction(`exai-live-film:${account.id}`, FILMS_DAILY, DAY))) return { error: 'limit' };
+    if (!(await allowUsage(`exai-live-film:${account.id}`, FILMS_DAILY, DAY))) return { error: 'limit' };
     const found = await findLiveFilm({ ...data, country });
     if (found === 'off' || found === 'unavailable') return { error: found };
     if (found) await keep(key, found, 14);

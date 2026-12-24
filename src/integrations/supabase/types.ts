@@ -4422,6 +4422,7 @@ export type Database = {
       site_settings: {
         Row: {
           ai_credit_pause: boolean
+          ai_daily_limits: boolean
           announcement_ro: string
           announcement_ru: string
           feedback_round: number
@@ -4439,6 +4440,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           ai_credit_pause?: boolean
+          ai_daily_limits?: boolean
           announcement_ro?: string
           announcement_ru?: string
           feedback_round?: number
@@ -4455,6 +4457,7 @@ export type Database = {
         }
         Update: {
           ai_credit_pause?: boolean
+          ai_daily_limits?: boolean
           announcement_ro?: string
           announcement_ru?: string
           feedback_round?: number

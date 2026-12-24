@@ -1,5 +1,6 @@
 import { generateMusic } from '@lovable.dev/ai-gateway';
 import { allowAction } from './rate-limit.server';
+import { allowUsage } from './ex-ai-limits.server';
 import { aiCreditsPaused } from './ex-ai-credit.server';
 import { accountFromRequest } from './exai-account.server';
 import { AI_ATTACH_MAX, AI_BUCKET, parseAttachments, type AiAttachment } from './ex-ai';
@@ -34,8 +35,8 @@ export async function makeAccountSong(request: Request): Promise<Response> {
   // One composing at a time per answer: a second tap or a second tab waits instead of paying twice. The claim lapses so a failed try can be repeated.
   if (!(await allowAction(`exai-account-music-msg:${message.id}`, 1, 180))) return reply({ error: 'busy' });
   if (await aiCreditsPaused()) return reply({ error: 'credits' });
-  if (!(await allowAction(`exai-account-music:${account.id}`, ACCOUNT_MUSIC_DAILY, DAY))) return reply({ error: 'limit' });
-  if (!(await allowAction('exai-account-music:all', ACCOUNT_MUSIC_TOTAL_DAILY, DAY))) return reply({ error: 'limit' });
+  if (!(await allowUsage(`exai-account-music:${account.id}`, ACCOUNT_MUSIC_DAILY, DAY))) return reply({ error: 'limit' });
+  if (!(await allowUsage('exai-account-music:all', ACCOUNT_MUSIC_TOTAL_DAILY, DAY))) return reply({ error: 'limit' });
   let bytes: Uint8Array;
   try {
     const audio = await generateMusic({ model: MUSIC_MODEL, prompt: song.prompt, music_length_ms: MUSIC_MS });

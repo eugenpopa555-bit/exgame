@@ -2,6 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { getRequest, setResponseHeader } from '@tanstack/react-start/server';
 import { z } from 'zod';
 import { allowAction } from './rate-limit.server';
+import { allowUsage } from './ex-ai-limits.server';
 import { aiCreditsPaused } from './ex-ai-credit.server';
 import { accountFromRequest, appCookie, appProof, endSession, sessionCookie } from './exai-account.server';
 import { ACCOUNT_CHATS_SHOWN, ACCOUNT_TEXT_MAX, ACCOUNT_VOICE_DAILY, ACCOUNT_VOICE_TOTAL_DAILY, ACCOUNT_VOICE_TURNS, chatTitle, type AccountChat, type AccountInfo, type AccountLine } from './exai-account';
@@ -189,8 +190,8 @@ export const prepareExaiVoice = createServerFn({ method: 'POST' })
     const account = await accountFromRequest(getRequest());
     if (!account) return { error: 'closed' };
     if (await aiCreditsPaused()) return { error: 'credits' };
-    if (!(await allowAction(`exai-account-voice:${account.id}`, ACCOUNT_VOICE_DAILY, DAY))) return { error: 'limit' };
-    if (!(await allowAction('exai-account-voice:all', ACCOUNT_VOICE_TOTAL_DAILY, DAY))) return { error: 'limit' };
+    if (!(await allowUsage(`exai-account-voice:${account.id}`, ACCOUNT_VOICE_DAILY, DAY))) return { error: 'limit' };
+    if (!(await allowUsage('exai-account-voice:all', ACCOUNT_VOICE_TOTAL_DAILY, DAY))) return { error: 'limit' };
     const db = await admin();
     // Voice tickets are booked on the owner's account, the same one the account-free link uses.
     const { data: link } = await db.from('guest_translate_link').select('owner_id').eq('id', 1).maybeSingle();

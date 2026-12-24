@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { getRequest } from '@tanstack/react-start/server';
 import { z } from 'zod';
-import { allowAction } from './rate-limit.server';
+import { allowUsage } from './ex-ai-limits.server';
 import { accountFromRequest } from './exai-account.server';
 import { MAP_DAILY, MAP_PLACE_MAX, MAP_TOTAL_DAILY, type TripResult } from './ex-map';
 
@@ -19,7 +19,7 @@ export const exaiTrip = createServerFn({ method: 'POST' })
   .handler(async ({ data }): Promise<{ trip: TripResult } | { error: 'limit' | 'unavailable' | 'closed' | 'no-start' | 'no-end' }> => {
     const account = await accountFromRequest(getRequest());
     if (!account) return { error: 'closed' };
-    if (!(await allowAction(`exai-map:${account.id}`, MAP_DAILY, 86400)) || !(await allowAction('exai-map:all', MAP_TOTAL_DAILY, 86400))) return { error: 'limit' };
+    if (!(await allowUsage(`exai-map:${account.id}`, MAP_DAILY, 86400)) || !(await allowUsage('exai-map:all', MAP_TOTAL_DAILY, 86400))) return { error: 'limit' };
     const { findPlace, findTrip } = await import('./ex-map.server');
     const to = await findPlace(data.to, data.lang);
     if (to === 'unavailable') return { error: 'unavailable' };

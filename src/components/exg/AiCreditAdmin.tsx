@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { Bot, Sparkles } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { useSettings } from '@/lib/data';
-import { adminSetAiCreditPause } from '@/lib/ex-ai.functions';
+import { adminSetAiCreditPause, adminSetAiDailyLimits } from '@/lib/ex-ai.functions';
 import { Switch } from '@/components/ui/switch';
 
 export function AiCreditAdmin() {
@@ -13,9 +13,11 @@ export function AiCreditAdmin() {
   const ru = lang === 'ru';
   const { data, isLoading } = useSettings();
   const save = useServerFn(adminSetAiCreditPause);
+  const saveLimits = useServerFn(adminSetAiDailyLimits);
   const client = useQueryClient();
   const [busy, setBusy] = useState(false);
   const paused = data?.ai_credit_pause ?? true;
+  const limits = data?.ai_daily_limits ?? true;
   const L = (ro: string, russian: string) => ru ? russian : ro;
 
   return <section className="glass-card mb-6 space-y-4 p-4">
@@ -36,6 +38,20 @@ export function AiCreditAdmin() {
         finally { setBusy(false); }
       }} />
     </div>
+    <div className="flex items-center justify-between gap-4 rounded-2xl border border-border bg-secondary/45 p-3">
+      <label htmlFor="admin-ai-daily-limits" className="font-semibold">{L('Limite zilnice (poze, mesaje, voce, căutări)', 'Дневные лимиты (картинки, сообщения, голос, поиск)')}<span className="mt-1 block text-sm font-normal text-muted-foreground">{limits ? L('Pornite · de exemplu 2 poze pe zi de persoană', 'Включены · например, 2 картинки в день на человека') : L('Oprite · fiecare poate folosi EX AI fără limită', 'Выключены · каждый пользуется EX AI без лимита')}</span></label>
+      <Switch id="admin-ai-daily-limits" checked={limits} disabled={busy || isLoading || !data} onCheckedChange={async checked => {
+        setBusy(true);
+        try {
+          const saved = await saveLimits({ data: { on: checked } });
+          client.setQueryData(['settings'], { ...data, ...saved });
+          await client.invalidateQueries({ queryKey: ['settings'] });
+          toast.success(saved.ai_daily_limits ? L('Limitele zilnice sunt pornite', 'Дневные лимиты включены') : L('Limitele zilnice sunt oprite', 'Дневные лимиты выключены'));
+        } catch { toast.error(L('Setarea nu a putut fi salvată', 'Не удалось сохранить настройку')); }
+        finally { setBusy(false); }
+      }} />
+    </div>
+    {!limits && <p className="text-sm text-destructive">{L('Fără limite, oricine are cont poate cere oricâte poze, melodii și convorbiri, iar fiecare consumă din creditele tale.', 'Без лимитов любой с аккаунтом может запросить сколько угодно картинок, песен и разговоров, и каждый запрос расходует твои кредиты.')}</p>}
     <p className="flex gap-2 text-sm text-muted-foreground"><Sparkles className="mt-0.5 size-4 shrink-0 text-gold" />{L('Când dezactivezi pauza, fiecare răspuns, imagine sau convorbire vocală poate consuma credit suplimentar. Poți reactiva pauza oricând.', 'Когда пауза выключена, каждый ответ, изображение или голосовой разговор может расходовать дополнительные кредиты. Паузу можно включить снова в любой момент.')}</p>
   </section>;
 }

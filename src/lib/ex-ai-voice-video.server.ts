@@ -1,4 +1,4 @@
-import { allowAction } from './rate-limit.server';
+import { allowUsage } from './ex-ai-limits.server';
 import { musicTrackSchema, type MusicTrack } from './music';
 import { threadTitle } from './ex-ai';
 import { voiceThread } from './ex-ai-voice-image.server';
@@ -36,7 +36,7 @@ export function parseVoiceVideoArgs(raw: string): { query: string } | null {
 
 /** Spoken searches are limited per player and day so one call cannot use up the shared YouTube quota. */
 export async function reserveVoiceVideo(userId: string): Promise<boolean> {
-  return allowAction(`ai-video:${userId}`, VOICE_VIDEOS_DAILY, 86400);
+  return allowUsage(`ai-video:${userId}`, VOICE_VIDEOS_DAILY, 86400);
 }
 
 /** First embeddable YouTube result for the search; `null` when nothing playable was found, 'unavailable' when YouTube cannot be asked. */

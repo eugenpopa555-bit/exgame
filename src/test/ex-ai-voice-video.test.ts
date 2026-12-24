@@ -3,6 +3,8 @@ import { findVoiceVideo, parseVoiceVideoArgs, reserveVoiceVideo } from '@/lib/ex
 
 const mocks = vi.hoisted(() => ({ allow: vi.fn() }));
 vi.mock('@/lib/rate-limit.server', () => ({ allowAction: mocks.allow }));
+// The owner's limits switch is on in these tests; its own behaviour is covered in ex-ai-limits.test.ts.
+vi.mock('@/lib/ex-ai-limits.server', () => ({ allowUsage: mocks.allow }));
 vi.mock('@/lib/ex-ai-credit.server', () => ({ aiCreditsPaused: vi.fn() }));
 vi.mock('@lovable.dev/ai-gateway', () => ({ generateImage: vi.fn(), editImage: vi.fn() }));
 

@@ -4,6 +4,8 @@ import { parseVoiceImageArgs, reserveVoiceImage } from '@/lib/ex-ai-voice-image.
 const mocks = vi.hoisted(() => ({ paused: vi.fn(), allow: vi.fn() }));
 vi.mock('@/lib/ex-ai-credit.server', () => ({ aiCreditsPaused: mocks.paused }));
 vi.mock('@/lib/rate-limit.server', () => ({ allowAction: mocks.allow }));
+// The owner's limits switch is on in these tests; its own behaviour is covered in ex-ai-limits.test.ts.
+vi.mock('@/lib/ex-ai-limits.server', () => ({ allowUsage: mocks.allow }));
 vi.mock('@lovable.dev/ai-gateway', () => ({ generateImage: vi.fn(), editImage: vi.fn() }));
 
 describe('pictures asked for during an EX AI voice conversation', () => {

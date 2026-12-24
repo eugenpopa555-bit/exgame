@@ -1,5 +1,5 @@
 import { editImage, generateImage } from '@lovable.dev/ai-gateway';
-import { allowAction } from './rate-limit.server';
+import { allowUsage } from './ex-ai-limits.server';
 import { aiCreditsPaused } from './ex-ai-credit.server';
 import { AI_BUCKET, AI_DAILY_IMAGES, threadTitle, type AiAttachment } from './ex-ai';
 import type { VoiceImageShape, VoiceSavedMessage } from './ex-ai-voice';
@@ -50,7 +50,7 @@ export function parseVoiceImageArgs(raw: string): { prompt: string; caption: str
  */
 export async function reserveVoiceImage(userId: string): Promise<'ok' | 'credits' | 'image_limit'> {
   if (await aiCreditsPaused()) return 'credits';
-  return (await allowAction(`ai-img:${userId}`, AI_DAILY_IMAGES, 86400)) ? 'ok' : 'image_limit';
+  return (await allowUsage(`ai-img:${userId}`, AI_DAILY_IMAGES, 86400)) ? 'ok' : 'image_limit';
 }
 
 /** The caller's own unlocked conversation for the picture: the open one, else the one this call is writing, else a new one. */

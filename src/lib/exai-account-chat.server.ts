@@ -1,5 +1,5 @@
 import { editImage, generateImage } from '@lovable.dev/ai-gateway';
-import { allowAction } from './rate-limit.server';
+import { allowUsage } from './ex-ai-limits.server';
 import { aiCreditsPaused } from './ex-ai-credit.server';
 import { AI_BUCKET, AI_FILE_MAX, ownsPath, parseAttachments, type AiAttachment, type AiErrorCode, type AiStreamEvent } from './ex-ai';
 import { IMAGE_MODEL, SIZES, fromBase64, toBase64 } from './ex-ai.server';
@@ -36,8 +36,8 @@ export async function accountChatStream(input: AccountChatInput, request: Reques
   if (!input.text && !attachments.length) return new Response('Bad request', { status: 400 });
   const fail = (code: AiErrorCode) => new Response(`${JSON.stringify({ t: 'error', code } satisfies AiStreamEvent)}\n`, { headers: STREAM_HEADERS });
   if (await aiCreditsPaused()) return fail('credits');
-  if (!(await allowAction(`exai-account-msg:${owner}`, ACCOUNT_MSG_DAILY, DAY))) return fail('limit');
-  if (!(await allowAction('exai-account-msg:all', ACCOUNT_MSG_TOTAL_DAILY, DAY))) return fail('limit');
+  if (!(await allowUsage(`exai-account-msg:${owner}`, ACCOUNT_MSG_DAILY, DAY))) return fail('limit');
+  if (!(await allowUsage('exai-account-msg:all', ACCOUNT_MSG_TOTAL_DAILY, DAY))) return fail('limit');
 
   const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
   let chat: { id: string; title: string } | null = null;
@@ -88,8 +88,8 @@ export async function accountChatStream(input: AccountChatInput, request: Reques
     return null;
   };
   const draw = async (args: DrawRequest): Promise<AiAttachment | AiErrorCode> => {
-    if (!(await allowAction(`exai-account-img:${owner}`, ACCOUNT_IMG_DAILY, DAY))) return 'image_limit';
-    if (!(await allowAction('exai-account-img:all', ACCOUNT_IMG_TOTAL_DAILY, DAY))) return 'image_limit';
+    if (!(await allowUsage(`exai-account-img:${owner}`, ACCOUNT_IMG_DAILY, DAY))) return 'image_limit';
+    if (!(await allowUsage('exai-account-img:all', ACCOUNT_IMG_TOTAL_DAILY, DAY))) return 'image_limit';
     const source = args.edit_existing ? lastImage() : null;
     let b64: string | undefined;
     if (source) {
@@ -116,7 +116,7 @@ export async function accountChatStream(input: AccountChatInput, request: Reques
     ...(input.web && input.text ? {
       async prepare(send) {
         // A real search is made before the model answers; over the daily cap the model still searches with its own tool.
-        if (!(await allowAction(`exai-account-web:${owner}`, ACCOUNT_WEB_DAILY, DAY)) || !(await allowAction('exai-account-web:all', ACCOUNT_WEB_TOTAL_DAILY, DAY))) return null;
+        if (!(await allowUsage(`exai-account-web:${owner}`, ACCOUNT_WEB_DAILY, DAY)) || !(await allowUsage('exai-account-web:all', ACCOUNT_WEB_TOTAL_DAILY, DAY))) return null;
         send({ t: 'stage', stage: 'search' });
         const { findLiveWeb } = await import('./ex-live.server');
         const pages = await findLiveWeb(input.text.slice(0, 300));
@@ -145,7 +145,7 @@ export async function storeAccountFile(request: Request): Promise<Response> {
   const account = await accountFromRequest(request);
   if (!account) return new Response('Unauthorized', { status: 401 });
   if (Number(request.headers.get('content-length') ?? '0') > AI_FILE_MAX || !request.body) return new Response('Too large', { status: 413 });
-  if (!(await allowAction(`exai-account-file:${account.id}`, ACCOUNT_FILE_DAILY, DAY))) return new Response('Too many', { status: 429 });
+  if (!(await allowUsage(`exai-account-file:${account.id}`, ACCOUNT_FILE_DAILY, DAY))) return new Response('Too many', { status: 429 });
   // Read in pieces and stop early, so an oversized upload is never held in memory whole.
   const reader = request.body.getReader();
   const chunks: Uint8Array[] = [];

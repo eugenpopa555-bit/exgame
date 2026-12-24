@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { AI_TOPIC_IDS, aiTopicAnswer, aiTopicAsk, aiTopicMark, aiTopicName } from './ex-ai-topics';
 import { allowAction } from './rate-limit.server';
+import { allowUsage } from './ex-ai-limits.server';
 import { aiCreditsPaused } from './ex-ai-credit.server';
 import { saveVoiceTurns, type VoiceSaveResult } from './ex-ai-voice.server';
 import { VOICE_TURN_MAX, VOICE_TURNS_MAX } from './ex-ai-voice';
@@ -18,6 +19,19 @@ export const adminSetAiCreditPause = createServerFn({ method: 'POST' }).middlewa
     const { data: saved, error } = await db.from('site_settings').update({ ai_credit_pause: data.paused, updated_at: new Date().toISOString() }).eq('id', 1).select('ai_credit_pause').single();
     if (error || !saved) throw new Error('Setting could not be saved');
     await db.from('audit_logs').insert({ admin_id: context.userId, action: 'ai_credit_pause', target: null, details: { ai_credit_pause: saved.ai_credit_pause } });
+    return saved;
+  });
+
+/** Only a verified superadmin may switch the daily EX AI caps on or off; the credit pause stays a separate setting. */
+export const adminSetAiDailyLimits = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .validator((value: unknown) => z.object({ on: z.boolean() }).parse(value))
+  .handler(async ({ data, context }) => {
+    const { data: isAdmin } = await context.supabase.rpc('has_role', { _user_id: context.userId, _role: 'superadmin' });
+    if (!isAdmin) throw new Error('forbidden');
+    const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
+    const { data: saved, error } = await db.from('site_settings').update({ ai_daily_limits: data.on, updated_at: new Date().toISOString() }).eq('id', 1).select('ai_daily_limits').single();
+    if (error || !saved) throw new Error('Setting could not be saved');
+    await db.from('audit_logs').insert({ admin_id: context.userId, action: 'ai_daily_limits', target: null, details: { ai_daily_limits: saved.ai_daily_limits } });
     return saved;
   });
 
@@ -80,7 +94,7 @@ export const prepareAiTranslate = createServerFn({ method: 'POST' }).middleware(
     const userId = context.userId;
     const { data: profile } = await db.from('profiles').select('banned').eq('id', userId).maybeSingle();
     if (!profile || profile.banned) return { error: 'failed' };
-    if (!(await allowAction(`ai-translate:${userId}`, 12, 86400))) return { error: 'limit' };
+    if (!(await allowUsage(`ai-translate:${userId}`, 12, 86400))) return { error: 'limit' };
     await db.from('ai_voice_tickets').delete().lt('expires_at', new Date(Date.now() - 86400000).toISOString());
     const { data: ticket, error } = await db.from('ai_voice_tickets').insert({ user_id: userId, expires_at: new Date(Date.now() + 60000).toISOString() }).select('token').single();
     if (error || !ticket) return { error: 'failed' };

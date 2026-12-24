@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { getRequest } from '@tanstack/react-start/server';
 import { z } from 'zod';
-import { allowAction } from './rate-limit.server';
+import { allowUsage } from './ex-ai-limits.server';
 import { aiCreditsPaused } from './ex-ai-credit.server';
 import { accountFromRequest } from './exai-account.server';
 import { ACCOUNT_MSG_DAILY, ACCOUNT_MSG_TOTAL_DAILY } from './exai-account';
@@ -16,7 +16,7 @@ export const exaiBookFind = createServerFn({ method: 'POST' })
   .validator((data) => z.object({ title: z.string().trim().min(1).max(120), author: z.string().trim().max(80) }).parse(data))
   .handler(async ({ data }): Promise<{ book: BookInfo | null }> => {
     const account = await accountFromRequest(getRequest());
-    if (!account || !(await allowAction(`exai-book:${account.id}`, BOOK_LOOKUPS_DAILY, DAY))) return { book: null };
+    if (!account || !(await allowUsage(`exai-book:${account.id}`, BOOK_LOOKUPS_DAILY, DAY))) return { book: null };
     const { findBook } = await import('./ex-books.server');
     return { book: await findBook(data) };
   });
@@ -49,7 +49,7 @@ export const exaiBookAsk = createServerFn({ method: 'POST' })
     const account = await accountFromRequest(getRequest());
     if (!account) return { error: 'failed' };
     if (await aiCreditsPaused()) return { error: 'credits' };
-    if (!(await allowAction(`exai-account-msg:${account.id}`, ACCOUNT_MSG_DAILY, DAY)) || !(await allowAction('exai-account-msg:all', ACCOUNT_MSG_TOTAL_DAILY, DAY))) return { error: 'limit' };
+    if (!(await allowUsage(`exai-account-msg:${account.id}`, ACCOUNT_MSG_DAILY, DAY)) || !(await allowUsage('exai-account-msg:all', ACCOUNT_MSG_TOTAL_DAILY, DAY))) return { error: 'limit' };
     const { passageAnswer } = await import('./ex-books-ask.server');
     return passageAnswer(data);
   });
