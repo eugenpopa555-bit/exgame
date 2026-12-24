@@ -12,7 +12,7 @@ import developer from '@/assets/exai-studio/developer.webp.asset.json';
 import creative from '@/assets/exai-studio/creative.webp.asset.json';
 import type { Words } from './GuestAi';
 
-export const STUDIO_ART: Record<StudioId, string> = { general: general.url, school: school.url, sport: sport.url, computer: computer.url, music: music.url, gaming: gaming.url, developer: developer.url, creative: creative.url };
+export const STUDIO_ART: Record<StudioId, string> = { general: general.url, school: school.url, sport: sport.url, computer: computer.url, music: music.url, gaming: gaming.url, developer: developer.url, creative: creative.url, video: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 76 76"><rect x="5" y="5" width="66" height="66" rx="22" fill="white" stroke="#dae1ed"/><rect x="19" y="25" width="27" height="26" rx="6" fill="none" stroke="#2f75ed" stroke-width="3"/><path d="m46 33 12-7v24l-12-7" fill="none" stroke="#2f75ed" stroke-width="3" stroke-linejoin="round"/></svg>')}` };
 const COUNT = STUDIO_IDS.length;
 const ICON = 76;
 

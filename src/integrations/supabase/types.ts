@@ -2005,6 +2005,55 @@ export type Database = {
           },
         ]
       }
+      exai_video_jobs: {
+        Row: {
+          account_id: string
+          created_at: string
+          job_id: string | null
+          message_id: string
+          path: string | null
+          progress: number
+          state: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          created_at?: string
+          job_id?: string | null
+          message_id: string
+          path?: string | null
+          progress?: number
+          state?: string
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string
+          created_at?: string
+          job_id?: string | null
+          message_id?: string
+          path?: string | null
+          progress?: number
+          state?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exai_video_jobs_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "exai_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exai_video_jobs_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: true
+            referencedRelation: "exai_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ff_api_keys: {
         Row: {
           activated_at: string

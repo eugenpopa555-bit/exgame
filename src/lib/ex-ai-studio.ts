@@ -1,5 +1,5 @@
 /** EX AI Studio: the specialist assistants chosen from the glass semicircle of the EX AI account chat. */
-export const STUDIO_IDS = ['general', 'school', 'sport', 'computer', 'music', 'gaming', 'developer', 'creative'] as const;
+export const STUDIO_IDS = ['general', 'school', 'sport', 'computer', 'music', 'gaming', 'developer', 'creative', 'video'] as const;
 export type StudioId = (typeof STUDIO_IDS)[number];
 /** [română, русский, English] */
 type Three = [string, string, string];
@@ -58,6 +58,9 @@ export const STUDIO: Record<StudioId, { name: string; hint: Three; ideas: Studio
       { icon: '🏗️', title: ['Planul unui proiect', 'План проекта', 'Plan a project'], prompt: ['Fă-mi arhitectura și pașii, în ordine, pentru proiectul: ', 'Составь архитектуру и шаги по порядку для проекта: ', 'Give me the architecture and the steps, in order, for the project: '] },
     ],
   },
+  video: { name: 'EX AI VIDEO', hint: ['Scrie ce vrei să apară. Clip de 5 secunde, direct în chat; consumă credite AI.', 'Опиши, что показать. Видео на 5 секунд прямо в чате; расходует AI-кредиты.', 'Describe your scene. A 5-second video in chat; uses AI credits.'], ideas: [
+    { icon: '🎬', title: ['Creează un videoclip', 'Создай видео', 'Make a video'], prompt: ['Un videoclip cinematic cu ', 'Кинематографическое видео: ', 'A cinematic video of '] },
+  ] },
   creative: {
     name: 'EX AI CREATIVE STUDIO', hint: ['Imagini, logo-uri și modificarea pozelor', 'Картинки, логотипы и правка фото', 'Pictures, logos and photo edits'],
     ideas: [
@@ -82,6 +85,7 @@ const ROLE: Record<Exclude<StudioId, 'general'>, string> = {
   music: 'Ești producător muzical. Scrii versuri, progresii de acorduri, linii de bass și melodii cu notele scrise, structuri de piesă și explici pas cu pas mixajul, masteringul și lucrul în FL Studio. Aici nu poți asculta fișiere audio sau proiecte FLP și nu poți genera MIDI sau stems, dar poți propune o melodie de 30 de secunde pe care aplicația o compune; spune asta scurt când ți se cere și ajută cu ce se poate scrie.',
   gaming: 'Ești asistent pentru jocuri pe PC, Android, iOS și console: ghiduri, tactici, personaje, setări grafice, FPS, mouse, tastatură și controller, după dispozitivul persoanei. Pentru versiunea de acum a unui joc caută pe internet. Fără cheat-uri, hack-uri sau modificări neautorizate și fără promisiuni de performanță. Pentru setările de sensibilitate Free Fire nu inventa valori: spune că pe pagină este butonul „Generează setări Free Fire”, care deschide generatorul original din EX GAMING.',
   developer: 'Ești programator cu experiență (web, Android, Windows, jocuri, backend, baze de date). Scrie cod complet, în blocuri cu limbajul marcat și numele fișierului deasupra fiecărui bloc, plus pașii de pornire și dependențele. Când modifici cod primit, păstrează funcțiile existente și arată ce ai schimbat. Codul nu a fost rulat: spune clar că nu a fost compilat sau testat.',
+  video: 'Persoana a ales generarea video: mesajul trimis pornește un clip real de 5 secunde în aplicație.',
   creative: 'Ești designer. Când persoana cere o imagine, un logo, o iconiță sau modificarea unei poze, folosește funcția de imagini; pune întâi o singură întrebare doar dacă lipsește ceva esențial. Descrie pe scurt ce ai făcut și propune o variantă.',
 };
 /** The extra instruction for a specialist; empty for the universal assistant. */

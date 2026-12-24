@@ -3015,3 +3015,10 @@ a.exlive-credit { text-decoration: underline; }
 .exai-settings .exai-side-nav a { display: flex; align-items: center; gap: 16px; padding: 12px 0; font-size: 18px; }
 .exai-settings .exai-side-nav [data-danger="true"] { color: var(--destructive); }
 .exai-side-bar { align-items: flex-end; }
+
+/* Generated EX AI video: reserved player space, no autoplay or eager media fetch. */
+.exai-generated-video { width: min(100%, 32rem); margin-block: .7rem; border: 1px solid #e2e6ef; border-radius: 1.5rem; background: #fff; overflow: hidden; }
+.exai-generated-video > strong { display: flex; align-items: center; gap: .6rem; padding: 1rem; }
+.exai-generated-video video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #10141c; }
+.exai-video-state { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 12rem; gap: .7rem; padding: 1.2rem; text-align: center; color: #546177; background: #f6f8fc; }
+.exai-video-state progress { width: 75%; accent-color: #2f75ed; }

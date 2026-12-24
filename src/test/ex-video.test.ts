@@ -1,0 +1,32 @@
+import { describe, it, expect } from 'vitest';
+import { hasVideo, videoShownBody, videoStatus, videoMessagePath } from '@/lib/ex-video';
+import { parseAccountChat } from '@/lib/exai-account';
+import { STUDIO, STUDIO_IDS, parseStudio } from '@/lib/ex-ai-studio';
+describe('EX AI video prompt mode', () => {
+  it('offers video as a real separate choice without removing the existing assistants', () => {
+    expect(STUDIO_IDS).toContain('video');
+    expect(STUDIO_IDS).toHaveLength(9);
+    expect(STUDIO.video.name).toBe('EX AI VIDEO');
+    expect(parseStudio('video')).toBe('video');
+    expect(parseAccountChat({ text: 'Un dragon de cristal', mode: 'video', attachments: [] })?.mode).toBe('video');
+  });
+  it('recognises only the stored video marker, not ordinary text about video', () => {
+    expect(hasVideo(':::exai-video\nUn dragon')).toBe(true);
+    expect(hasVideo('Fă un video')).toBe(false);
+    expect(videoShownBody(':::exai-video\nUn dragon')).toBe('');
+    expect(videoShownBody('Salut')).toBe('Salut');
+  });
+  it('includes generated video in own-chat cleanup but never an ordinary or forged message', () => {
+    const owner = '11111111-1111-4111-8111-111111111111', id = '22222222-2222-4222-8222-222222222222';
+    expect(videoMessagePath(owner, { id, body: ':::exai-video\nDragon' })).toBe(`${owner}/video-${id}.mp4`);
+    expect(videoMessagePath(owner, { id, body: 'Salut' })).toBeNull();
+    expect(videoMessagePath(owner, { id: '../private', body: ':::exai-video\nDragon' })).toBeNull();
+  });
+  it('keeps provisional provider progress distinct from completed video', () => {
+    expect(videoStatus({ status: 'in_progress', progress: 32.4 })).toEqual({ state: 'in_progress', progress: 32 });
+    expect(videoStatus({ status: 'completed', progress: 100 })).toEqual({ state: 'completed', progress: 100 });
+    expect(videoStatus({ status: 'failed' })).toEqual({ state: 'failed', progress: 0 });
+    expect(videoStatus({ progress: 100 })).toBeNull();
+    expect(videoStatus({ status: 'made-up' })).toBeNull();
+  });
+});

@@ -1,3 +1,9 @@
+# EX AI video in chat (Dec 24)
+- [x] Video assistant in the four-squares semicircle; explicit prompt submission creates a 5-second clip.
+- [x] Private durable job tracking; one active video per account, no regeneration from polling or reopening; daily caps use the Admin switch and credit pause.
+- [x] 29 focused tests pass; phone-sized and 1280×1800 browser checks exercised the real menu, prompt submission, progress and playback using controlled network replies and a local test clip; actual endpoint refused signed-out and cross-site requests. Independent review finding about stale job locks fixed and regression-tested.
+- [ ] Not checked: paid model generation and playback on a physical Android/iPhone. No paid clip was generated in this turn.
+
 # Real Moldova offline map package (Dec 24)
 - [x] Delete only the confirmed 40-byte R2 test object.
 - [x] Extracted and verified Moldova PMTiles (166,593,454 bytes; zoom 0–15), archive integrity and real Chisinau tile checked.

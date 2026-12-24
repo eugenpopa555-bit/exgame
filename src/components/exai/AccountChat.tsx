@@ -22,6 +22,8 @@ import { useBackClose } from '@/lib/back-stack';
 import { supportMail, type LangChoice } from '@/lib/exai-legal';
 import { AiBooks } from './AiBooks';
 import { AiDocs } from './AiDocs';
+import { AiGeneratedVideo } from './AiGeneratedVideo';
+import { hasVideo, videoShownBody } from '@/lib/ex-video';
 import { AiSongs } from './AiSongs';
 import { AiMidis } from './AiMidi';
 import { AiTrips } from './AiMap';
@@ -215,7 +217,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
       const reply = remove ? await removeAccount() : await signOut();
       if (!reply.ok) throw new Error('failed');
       fresh(); setConfirmDelete(false); setSettings(false);
-      client.removeQueries({ queryKey: ['exai-chats'] }); client.removeQueries({ queryKey: ['exai-gallery'] }); client.removeQueries({ queryKey: ['exai-file'] });
+      client.removeQueries({ queryKey: ['exai-chats'] }); client.removeQueries({ queryKey: ['exai-gallery'] }); client.removeQueries({ queryKey: ['exai-file'] }); client.removeQueries({ queryKey: ['exai-video'] });
       onLeft();
     } catch { toast.error(T('Nu a reușit. Verifică internetul și încearcă din nou.', 'Не получилось. Проверь интернет и попробуй снова.', 'That did not work. Check your internet connection and try again.')); }
   };
@@ -265,6 +267,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
     const body = (preset ?? text).trim().slice(0, ACCOUNT_TEXT_MAX);
     const attachments = drafts.flatMap((d) => (d.attachment ? [d.attachment] : []));
     if (abort.current || uploading || (!body && !attachments.length)) return;
+    if (mode === 'video' && (!body || attachments.length)) { toast.error(T('Pentru video, scrie o descriere fără fișiere atașate.', 'Для видео напиши описание без прикреплённых файлов.', 'For video, write a description without attachments.')); return; }
     setMessages((old) => [...old, { id: crypto.randomUUID(), role: 'user', text: body, attachments, liked: false }]);
     setText(''); setDrafts([]); setMenu(false); setNext([]); setStatus('submitted');
     const control = new AbortController();
@@ -343,7 +346,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
   const open = focused || text.length > 0 || drafts.length > 0 || busy;
   const empty = !messages.length && !loading && !busy;
   const answered = !busy && !loading && !text && !drafts.length && messages.at(-1)?.role === 'assistant';
-  const followUps = answered ? (next.length ? next : ui === 'en' ? MORE_IDEAS_EN : AI_FALLBACK_IDEAS[ru ? 1 : 0] ?? []) : [];
+  const followUps = answered && !hasVideo(messages.at(-1)?.text ?? '') ? (next.length ? next : ui === 'en' ? MORE_IDEAS_EN : AI_FALLBACK_IDEAS[ru ? 1 : 0] ?? []) : [];
   // The Android app leaves a short note about the phone (its name and installed games) on its own page; a browser has none.
   const [phone, setPhone] = useState(() => aiPhoneFacts(null));
   useEffect(() => {
@@ -403,11 +406,11 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
         {messages.map((message) => <Message key={message.id} from={message.role}>
           {message.attachments.some((f) => f.kind === 'image') && <div className="exai-images">{message.attachments.filter((f) => f.kind === 'image').map((file) => <AccountImage key={file.path} file={file} onOpen={setViewer} label={openImage} />)}</div>}
           {message.attachments.filter((f) => f.kind === 'file' && f.mime !== MUSIC_MIME).map((file) => <span key={file.path} className="exai-file"><FileText />{file.name}</span>)}
-          {message.text && <MessageContent>{message.role === 'assistant' ? <MessageResponse components={AI_MARKDOWN}>{musicShownBody(mapShownBody(midiShownBody(docShownBody(liveShownBody(message.text)))))}</MessageResponse> : <span className="whitespace-pre-wrap break-words">{message.text}</span>}</MessageContent>}
-          {message.role === 'assistant' && !(busy && message === messages.at(-1)) && <><AnswerCards body={message.text} T={T} ui={ui} /><AiSongs id={message.id} body={message.text} attachments={message.attachments} T={T} onMade={(file) => setMessages((list) => list.map((item) => (item.id === message.id ? { ...item, attachments: [...item.attachments, file] } : item)))} /><AiShortcuts body={message.text} ru={ru} apps={false} />{message.text.trim() && <div className="exai-actions"><AiCopyButton body={message.text} ru={ru} /><button type="button" className="exai-copy exai-like" data-liked={message.liked} aria-pressed={message.liked} aria-label={message.liked ? T('Retrage aprecierea', 'Убрать «нравится»', 'Remove the like') : T('Apreciază răspunsul', 'Нравится ответ', 'Like the answer')} onClick={() => void toggleLike(message.id, !message.liked)}><Heart aria-hidden="true" fill={message.liked ? 'currentColor' : 'none'} /><span>{message.liked ? T('Apreciat', 'Нравится', 'Liked') : T('Apreciază', 'Нравится', 'Like')}</span></button></div>}{message.liked && ui !== 'en' && <p className="exai-thanks" role="status">{aiThanks(message.id, ru)}</p>}</>}
+          {message.text && <MessageContent>{message.role === 'assistant' ? <MessageResponse components={AI_MARKDOWN}>{videoShownBody(musicShownBody(mapShownBody(midiShownBody(docShownBody(liveShownBody(message.text))))))}</MessageResponse> : <span className="whitespace-pre-wrap break-words">{message.text}</span>}</MessageContent>}
+          {message.role === 'assistant' && !(busy && message === messages.at(-1)) && <><AiGeneratedVideo id={message.id} body={message.text} T={T} /><AnswerCards body={videoShownBody(message.text)} T={T} ui={ui} /><AiSongs id={message.id} body={videoShownBody(message.text)} attachments={message.attachments} T={T} onMade={(file) => setMessages((list) => list.map((item) => (item.id === message.id ? { ...item, attachments: [...item.attachments, file] } : item)))} /><AiShortcuts body={videoShownBody(message.text)} ru={ru} apps={false} />{message.text.trim() && !hasVideo(message.text) && <div className="exai-actions"><AiCopyButton body={message.text} ru={ru} /><button type="button" className="exai-copy exai-like" data-liked={message.liked} aria-pressed={message.liked} aria-label={message.liked ? T('Retrage aprecierea', 'Убрать «нравится»', 'Remove the like') : T('Apreciază răspunsul', 'Нравится ответ', 'Like the answer')} onClick={() => void toggleLike(message.id, !message.liked)}><Heart aria-hidden="true" fill={message.liked ? 'currentColor' : 'none'} /><span>{message.liked ? T('Apreciat', 'Нравится', 'Liked') : T('Apreciază', 'Нравится', 'Like')}</span></button></div>}{message.liked && ui !== 'en' && <p className="exai-thanks" role="status">{aiThanks(message.id, ru)}</p>}</>}
           {message.role === 'user' && message.text.trim() && <AiCopyButton own body={message.text} ru={ru} />}
         </Message>)}
-        {status === 'submitted' && <Message from="assistant"><Shimmer className="exai-thinking">{T('Mă gândesc…', 'Думаю…', 'Thinking…')}</Shimmer></Message>}
+        {status === 'submitted' && <Message from="assistant"><Shimmer className="exai-thinking">{mode === 'video' ? T('Pornesc videoclipul…', 'Запускаю видео…', 'Starting the video…') : T('Mă gândesc…', 'Думаю…', 'Thinking…')}</Shimmer></Message>}
         {stage && !drawing && <Message from="assistant"><Shimmer className="exai-thinking">{stage === 'search' ? T('Se caută pe internet…', 'Ищу в интернете…', 'Searching the internet…') : stage === 'read' ? T('Se analizează sursele…', 'Анализирую источники…', 'Reading the sources…') : T('Se pregătește răspunsul…', 'Готовлю ответ…', 'Preparing the answer…')}</Shimmer></Message>}
         {busy && !drawing && docWriting(messages.at(-1)?.text ?? '') && <Message from="assistant"><Shimmer className="exai-thinking">{T('Scriu documentul…', 'Пишу документ…', 'Writing the document…')}</Shimmer></Message>}
         {busy && !drawing && midiWriting(messages.at(-1)?.text ?? '') && <Message from="assistant"><Shimmer className="exai-thinking">{T('Scriu notele…', 'Пишу ноты…', 'Writing the notes…')}</Shimmer></Message>}
