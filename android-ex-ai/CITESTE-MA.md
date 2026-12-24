@@ -14,9 +14,10 @@ Nu trebuie Node.js și nu trebuie rulat niciun script înainte.
 - Aplicația arată pagina de pe **exgame.app**, deci site-ul trebuie să fie publicat cu pagina EX AI.
 - Adresa paginii este în `app/src/main/res/values/strings.xml`, la `ex_ai_link` (`https://exgame.app/exai`). Nu se schimbă când apeși „Link nou” în Admin.
 - Conectarea cu Google apare direct în aplicație (fereastra de conturi a telefonului). Dacă telefonul nu o poate arăta, conectarea continuă în browserul telefonului și se întoarce singură în EX AI.
-- Numele aplicației: `app_name` în același fișier. Versiunea (acum 2.6): `versionCode` și `versionName` în `app/build.gradle`.
+- Numele aplicației: `app_name` în același fișier. Versiunea (acum 2.7): `versionCode` și `versionName` în `app/build.gradle`.
 - Aplicația cere doar microfonul, pentru voce și traducător. Butonul **+** din chat deschide camera, pozele și fișierele telefonului fără alte permisiuni.
 - Aplicația spune paginii EX AI numele telefonului și jocurile instalate pe el, ca ideile de pe ecranul de start să se potrivească telefonului. Lista rămâne în pagină; pleacă spre EX AI doar dacă omul apasă o idee și trimite întrebarea. Pentru Google Play, acest lucru trebuie declarat la „Data safety” (lista aplicațiilor instalate).
+- Linkurile din conversație (surse, YouTube, magazine, căutări) se deschid într-o fereastră din aplicație, peste conversație: X, Înapoi, Înainte, reîncărcare, numele site-ului (apasă pe el ca să cauți pe Google sau să scrii o adresă) și meniul cu trei puncte (Întreabă AI despre pagină, Tradu, Favorite, Copiază, Distribuie, Deschide în browserul telefonului). Fișierele se salvează în **Descărcări**; un PDF se deschide singur când e gata. Site-urile deschise acolo nu primesc microfonul, camera sau locația și nu pot ajunge la conversații. Conectarea Google a unui site și linkurile către alte aplicații se deschid în afara EX AI, după o întrebare.
 - Aplicația nu ține o copie a paginii: la fiecare deschidere încarcă versiunea publicată pe exgame.app. După **Publish** nu trebuie construită din nou; se construiește din nou doar când se schimbă acest proiect.
 - Este o aplicație diferită de EX GAMING (`app.exgame.ai`), deci se instalează alături de ea.
 - Pentru Google Play ai nevoie de o cheie de semnare proprie (**Build → Generate Signed App Bundle / APK**). Cheia nu este inclusă.

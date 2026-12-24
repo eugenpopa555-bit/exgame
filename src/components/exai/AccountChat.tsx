@@ -13,6 +13,7 @@ import { AI_ATTACH_MAX, AI_FALLBACK_IDEAS, AI_FILE_MAX, aiThanks, fileType, pars
 import { aiAccountIdeaCards, aiIdeaBrand, aiIdeaSets, aiInterests, aiPhoneFacts } from '@/lib/ex-ai-ideas';
 import { saveAiPicture } from '@/lib/ex-ai-save';
 import { createExaiTranslateRoom, exaiChat, exaiChats, exaiDeleteAccount, exaiFileUrl, exaiGallery, exaiLike, exaiSaveVoice, exaiSignOut, prepareExaiVoice } from '@/lib/exai-account.functions';
+import { askedPage } from '@/lib/ex-page';
 import { ACCOUNT_ERRORS, ACCOUNT_TEXT_MAX, ACCOUNT_VOICE_TURNS, APP_AGENT, type AccountInfo, type AccountLine, type AccountUi } from '@/lib/exai-account';
 import type { GuestTurn } from '@/lib/guest-translate';
 import face from '@/assets/ex-ai-logo.webp.asset.json';
@@ -245,6 +246,18 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
     }
   }, [ui]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The EX AI app's website window: "Ask AI about this page" attaches the page's text, which the person agreed to send.
+  useEffect(() => {
+    const app = window as { __exaiAskPage?: (page: unknown) => boolean };
+    app.__exaiAskPage = (input) => {
+      const page = askedPage(input);
+      if (!page) return false;
+      void addFiles([new File([page.body], page.name, { type: 'text/plain' })]);
+      setText((old) => old || T(`Rezumă pagina aceasta: ${page.title}`, `Кратко перескажи эту страницу: ${page.title}`, `Summarise this page: ${page.title}`).slice(0, 300));
+      return true;
+    };
+    return () => { delete app.__exaiAskPage; };
+  }, [addFiles]); // eslint-disable-line react-hooks/exhaustive-deps
   const uploading = drafts.some((d) => !d.attachment);
   const canSend = !busy && !uploading && (text.trim().length > 0 || drafts.length > 0);
 

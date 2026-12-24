@@ -88,6 +88,7 @@ public class MainActivity extends Activity {
     private Uri home;
     private boolean failed;
     private boolean signingIn;
+    private InAppBrowser browser;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -106,6 +107,17 @@ public class MainActivity extends Activity {
         setContentView(root);
         keepClearOfBarsAndKeyboard();
         hideClockBar();
+        // Websites open in their own window over the conversation; that window is a separate page view with no way into the app.
+        browser = new InAppBrowser(this, root, new InAppBrowser.Host() {
+            @Override
+            public boolean ownSite(Uri target) { return target != null && TextUtils.equals(target.getHost(), home.getHost()); }
+
+            @Override
+            public void openOutside(Uri target) { MainActivity.this.openOutside(target); }
+
+            @Override
+            public void askAi(String title, String url, String text) { askAboutPage(title, url, text); }
+        });
 
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -132,8 +144,12 @@ public class MainActivity extends Activity {
                 Uri target = request.getUrl();
                 if (startsGoogleSignIn(target)) { signInWithGoogle(target); return true; }
                 if (insideExAi(target)) return false;
-                // Everything else (sources, videos, the rest of the site) opens in the phone browser.
-                openOutside(target);
+                // An embedded video or map that moves on by itself stays where it is; only a tap opens a website.
+                if (!request.isForMainFrame() && !request.hasGesture()) return false;
+                // Websites (sources, videos, shops, searches) open in the window over the conversation;
+                // the rest of the EX AI site and non-web links still go to the phone browser.
+                if (InAppBrowser.fits(target) && !TextUtils.equals(target.getHost(), home.getHost())) browser.open(target);
+                else openOutside(target);
                 return true;
             }
 
@@ -388,7 +404,31 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** The page may use the microphone only: nothing else is ever granted, and only to the EX AI site. */
+    /**
+     * "Ask AI about this page": after the person agreed, the page's readable text is given to the EX AI page,
+     * which attaches it to the conversation as a text file. The website itself never touches the EX AI page.
+     */
+    private void askAboutPage(String title, String url, String text) {
+        final String failed = InAppBrowser.t("Deschide întâi o conversație EX AI, apoi încearcă din nou.", "Сначала открой разговор EX AI, затем попробуй снова.", "Open an EX AI conversation first, then try again.");
+        if (!insideExAi(Uri.parse(String.valueOf(web.getUrl())))) { Toast.makeText(this, failed, Toast.LENGTH_LONG).show(); return; }
+        JSONObject page = new JSONObject();
+        try {
+            page.put("title", title);
+            page.put("url", url);
+            page.put("text", text);
+        } catch (Exception error) {
+            Toast.makeText(this, failed, Toast.LENGTH_LONG).show();
+            return;
+        }
+        web.evaluateJavascript("(function(){try{return !!(window.__exaiAskPage&&window.__exaiAskPage(" + page + "))}catch(e){return false}})()", new ValueCallback<String>() {
+            @Override
+            public void onReceiveValue(String taken) {
+                if ("true".equals(taken)) browser.close();
+                else Toast.makeText(MainActivity.this, failed, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
     /**
      * Opens the phone camera or the file picker for the page. A camera photo is written to this
      * app's own cache through a FileProvider, so no camera or storage permission is asked.
@@ -599,6 +639,8 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         if (fullscreenView != null) { closeFullscreen(); return; }
+        // An open website goes back a page, then closes; the conversation under it is untouched.
+        if (browser != null && browser.back()) return;
         if (offline.getVisibility() == View.VISIBLE) { super.onBackPressed(); return; }
         // The page closes its own open window first (reader, menu, picture); only when nothing is open does Back leave the page.
         web.evaluateJavascript("(function(){try{return !!(window.__exaiBack&&window.__exaiBack())}catch(e){return false}})()", new ValueCallback<String>() {
@@ -619,6 +661,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         web.onPause();
+        if (browser != null) browser.pause();
         super.onPause();
     }
 
@@ -626,6 +669,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
+        if (browser != null) browser.resume();
         hideClockBar();
     }
 
@@ -633,6 +677,7 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         if (waitingMicrophone != null) { waitingMicrophone.deny(); waitingMicrophone = null; }
         if (waitingFiles != null) { waitingFiles.onReceiveValue(null); waitingFiles = null; }
+        if (browser != null) browser.destroy();
         root.removeView(web);
         web.destroy();
         super.onDestroy();
