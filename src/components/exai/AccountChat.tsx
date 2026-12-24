@@ -23,7 +23,7 @@ import { supportMail, type LangChoice } from '@/lib/exai-legal';
 import { AiBooks } from './AiBooks';
 import { AiDocs } from './AiDocs';
 import { AiGeneratedVideo } from './AiGeneratedVideo';
-import { hasVideo, videoShownBody } from '@/lib/ex-video';
+import { hasVideo, validVideoDraft, videoShownBody } from '@/lib/ex-video';
 import { AiSongs } from './AiSongs';
 import { AiMidis } from './AiMidi';
 import { AiTrips } from './AiMap';
@@ -267,7 +267,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
     const body = (preset ?? text).trim().slice(0, ACCOUNT_TEXT_MAX);
     const attachments = drafts.flatMap((d) => (d.attachment ? [d.attachment] : []));
     if (abort.current || uploading || (!body && !attachments.length)) return;
-    if (mode === 'video' && (!body || attachments.length)) { toast.error(T('Pentru video, scrie o descriere fără fișiere atașate.', 'Для видео напиши описание без прикреплённых файлов.', 'For video, write a description without attachments.')); return; }
+    if (mode === 'video' && !validVideoDraft(body, attachments)) { toast.error(T('Pentru video, adaugă poze și scrie cum vrei să se miște, sau trimite doar descrierea. Documentele nu sunt acceptate.', 'Для видео добавь фото и опиши движение или отправь только описание. Документы не поддерживаются.', 'For video, add photos and describe the motion, or send just a description. Documents are not supported.')); return; }
     setMessages((old) => [...old, { id: crypto.randomUUID(), role: 'user', text: body, attachments, liked: false }]);
     setText(''); setDrafts([]); setMenu(false); setNext([]); setStatus('submitted');
     const control = new AbortController();
@@ -442,7 +442,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
           {!draft.preview && <em>{draft.name}</em>}
           <button type="button" aria-label={T('Scoate fișierul', 'Убрать файл', 'Remove the file')} onClick={() => setDrafts((old) => old.filter((d) => d.id !== draft.id))}><X /></button>
         </span>)}</PromptInputHeader>}
-        <PromptInputTextarea ref={field} className="exai-field" rows={1} value={text} maxLength={ACCOUNT_TEXT_MAX} placeholder={T('Întreabă orice', 'Спросите что угодно', 'Ask anything')} aria-label={T('Mesaj pentru EX AI', 'Сообщение для EX AI', 'Message for EX AI')} onChange={(e) => setText(e.currentTarget.value)} onPaste={paste} />
+        <PromptInputTextarea ref={field} className="exai-field" rows={1} value={text} maxLength={ACCOUNT_TEXT_MAX} placeholder={mode === 'video' ? T('Adaugă poze și descrie videoclipul', 'Добавь фото и опиши видео', 'Add photos and describe the video') : T('Întreabă orice', 'Спросите что угодно', 'Ask anything')} aria-label={T('Mesaj pentru EX AI', 'Сообщение для EX AI', 'Message for EX AI')} onChange={(e) => setText(e.currentTarget.value)} onPaste={paste} />
         <PromptInputFooter className="exai-foot">
           <PromptInputButton className="exai-plus" aria-label={T('Adaugă poze sau fișiere', 'Добавить фото или файл', 'Add photos or files')} aria-expanded={menu} onClick={() => setMenu((v) => !v)}><Plus /></PromptInputButton>
           <PromptInputButton className="exai-globe" aria-pressed={web} aria-label={T('Caută pe internet', 'Искать в интернете', 'Search the internet')} title={T('Caută pe internet', 'Искать в интернете', 'Search the internet')} onMouseDown={(event) => event.preventDefault()} onClick={() => setWeb((v) => !v)}><Globe />{web && <span>{T('Internet', 'Интернет', 'Internet')}</span>}</PromptInputButton>

@@ -1,4 +1,6 @@
-import { isUuid } from './ex-ai';
+import { AI_ATTACH_MAX, isUuid, type AiAttachment } from './ex-ai';
+/** Video accepts a written direction and optional photos, never documents. */
+export const validVideoDraft = (prompt: string, photos: AiAttachment[]) => !!prompt.trim() && photos.length <= AI_ATTACH_MAX && photos.every((file) => file.kind === 'image');
 /** Video is requested explicitly by choosing the video assistant and sending a prompt. */
 export const VIDEO_MODEL = 'google/gemini-omni-1.2-flash';
 export const VIDEO_MARK = ':::exai-video';

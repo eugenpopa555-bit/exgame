@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-const m = vi.hoisted(() => ({ account: vi.fn(), paused: vi.fn(), usage: vi.fn(), generate: vi.fn(), get: vi.fn(), download: vi.fn(), insert: vi.fn(), update: vi.fn(), read: vi.fn(), signed: vi.fn(), upload: vi.fn(), remove: vi.fn(), eq: vi.fn() }));
+const m = vi.hoisted(() => ({ account: vi.fn(), paused: vi.fn(), usage: vi.fn(), generate: vi.fn(), get: vi.fn(), download: vi.fn(), imageDownload: vi.fn(), insert: vi.fn(), update: vi.fn(), read: vi.fn(), signed: vi.fn(), upload: vi.fn(), remove: vi.fn(), eq: vi.fn() }));
 vi.mock('@/lib/exai-account.server', () => ({ accountFromRequest: m.account }));
 vi.mock('@/lib/ex-ai-credit.server', () => ({ aiCreditsPaused: m.paused }));
 vi.mock('@/lib/ex-ai-limits.server', () => ({ allowUsage: m.usage }));
 vi.mock('@lovable.dev/ai-gateway', () => ({ generateVideo: m.generate, getVideo: m.get, downloadVideo: m.download, GatewayError: class extends Error {} }));
 vi.mock('@/integrations/supabase/client.server', () => ({ supabaseAdmin: {
   from: () => ({ insert: m.insert, update: m.update, select: () => { const q = { eq: (...args: unknown[]) => { m.eq(...args); return q; }, in: () => q, maybeSingle: m.read }; return q; } }),
-  storage: { from: () => ({ createSignedUrl: m.signed, upload: m.upload, remove: m.remove }) },
+  storage: { from: () => ({ createSignedUrl: m.signed, download: m.imageDownload, upload: m.upload, remove: m.remove }) },
 } }));
 import { accountVideoStatus, startAccountVideo } from '@/lib/exai-video.server';
 const owner = '11111111-1111-4111-8111-111111111111', id = '22222222-2222-4222-8222-222222222222';
@@ -18,6 +18,29 @@ beforeEach(() => {
   m.read.mockResolvedValue({ data: null });
 });
 describe('EX AI durable video jobs', () => {
+  const photo = { kind: 'image' as const, path: `${owner}/photo.jpg`, name: 'photo.jpg', mime: 'image/jpeg' };
+  it('sends all own photos inline together with the motion prompt', async () => {
+    m.imageDownload.mockResolvedValue({ data: { size: 4, arrayBuffer: async () => new Uint8Array([255, 216, 255, 1]).buffer }, error: null });
+    await startAccountVideo(owner, id, 'Animate these photos', [photo, { ...photo, path: `${owner}/other.jpg` }]);
+    expect(m.imageDownload).toHaveBeenCalledWith(photo.path);
+    expect(m.generate).toHaveBeenCalledTimes(1);
+    expect(m.generate).toHaveBeenCalledWith(expect.objectContaining({ input: [{ type: 'text', text: 'Animate these photos' }, { type: 'image', data: '/9j/AQ==', mime_type: 'image/jpeg' }, { type: 'image', data: '/9j/AQ==', mime_type: 'image/jpeg' }] }));
+    expect(m.signed).not.toHaveBeenCalled();
+  });
+  it('rejects another account photo without reading storage or generating', async () => {
+    await startAccountVideo(owner, id, 'Animate', [{ ...photo, path: `${id}/photo.jpg` }]);
+    expect(m.imageDownload).not.toHaveBeenCalled(); expect(m.generate).not.toHaveBeenCalled();
+  });
+  it('does not generate when an own photo is missing', async () => {
+    m.imageDownload.mockResolvedValue({ data: null, error: new Error('missing') });
+    await startAccountVideo(owner, id, 'Animate', [photo]);
+    expect(m.generate).not.toHaveBeenCalled(); expect(m.update).toHaveBeenCalledWith(expect.objectContaining({ state: 'failed' }));
+  });
+  it('does not send a document disguised as a photo', async () => {
+    m.imageDownload.mockResolvedValue({ data: { size: 9, arrayBuffer: async () => new TextEncoder().encode('%PDF fake').buffer }, error: null });
+    await startAccountVideo(owner, id, 'Animate', [photo]);
+    expect(m.generate).not.toHaveBeenCalled();
+  });
   it('submits one 5-second clip from an explicit prompt', async () => {
     await startAccountVideo(owner, id, 'Crystal dragon');
     expect(m.generate).toHaveBeenCalledTimes(1);

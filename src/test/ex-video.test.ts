@@ -1,8 +1,16 @@
 import { describe, it, expect } from 'vitest';
-import { hasVideo, videoShownBody, videoStatus, videoMessagePath } from '@/lib/ex-video';
+import { hasVideo, validVideoDraft, videoShownBody, videoStatus, videoMessagePath } from '@/lib/ex-video';
 import { parseAccountChat } from '@/lib/exai-account';
 import { STUDIO, STUDIO_IDS, parseStudio } from '@/lib/ex-ai-studio';
 describe('EX AI video prompt mode', () => {
+  it('accepts photos plus a prompt, keeps text-only videos and rejects documents or missing directions', () => {
+    const photo = { kind: 'image' as const, path: 'own/photo.jpg', name: 'photo.jpg', mime: 'image/jpeg' };
+    expect(validVideoDraft('Fă poza să se miște', [photo, photo])).toBe(true);
+    expect(validVideoDraft('Un dragon', [])).toBe(true);
+    expect(validVideoDraft(' ', [photo])).toBe(false);
+    expect(validVideoDraft('Animează', [{ ...photo, kind: 'file' }])).toBe(false);
+    expect(validVideoDraft('Animează', Array(5).fill(photo))).toBe(false);
+  });
   it('offers video as a real separate choice without removing the existing assistants', () => {
     expect(STUDIO_IDS).toContain('video');
     expect(STUDIO_IDS).toHaveLength(9);

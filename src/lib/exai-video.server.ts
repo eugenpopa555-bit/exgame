@@ -1,15 +1,19 @@
-import { downloadVideo, generateVideo, getVideo, GatewayError } from '@lovable.dev/ai-gateway';
+import { downloadVideo, generateVideo, getVideo, GatewayError, type VideoRequest } from '@lovable.dev/ai-gateway';
 import { z } from 'zod';
-import { AI_BUCKET } from './ex-ai';
+import { AI_BUCKET, AI_FILE_MAX, ownsPath, type AiAttachment } from './ex-ai';
+import { accountFileKind } from './exai-account';
+import { toBase64 } from './ex-ai.server';
 import { accountFromRequest } from './exai-account.server';
 import { aiCreditsPaused } from './ex-ai-credit.server';
 import { allowUsage } from './ex-ai-limits.server';
-import { VIDEO_DAILY, VIDEO_MODEL, VIDEO_TOTAL_DAILY, videoStatus, type VideoView } from './ex-video';
+import { VIDEO_DAILY, VIDEO_MODEL, VIDEO_TOTAL_DAILY, validVideoDraft, videoStatus, type VideoView } from './ex-video';
 const JOB_LIFETIME = 48 * 60 * 60_000;
+type VideoInput = Extract<VideoRequest, { model: typeof VIDEO_MODEL }>['input'];
 const admin = async () => (await import('@/integrations/supabase/client.server')).supabaseAdmin;
 
 /** Called only from the authenticated send path, never from a rendered card or a status poll. */
-export async function startAccountVideo(accountId: string, messageId: string, prompt: string): Promise<void> {
+export async function startAccountVideo(accountId: string, messageId: string, prompt: string, photos: AiAttachment[] = []): Promise<void> {
+  if (!validVideoDraft(prompt, photos) || photos.some((file) => !ownsPath(accountId, file.path))) return;
   const db = await admin();
   // Permanent per-message claim plus a partial unique account index: retries and tabs cannot pay twice.
   let { error: claim } = await db.from('exai_video_jobs').insert({ message_id: messageId, account_id: accountId });
@@ -33,7 +37,21 @@ export async function startAccountVideo(accountId: string, messageId: string, pr
   const set = async (state: 'failed' | 'unknown') => { await db.from('exai_video_jobs').update({ state, updated_at: new Date().toISOString() }).eq('message_id', messageId); };
   if (await aiCreditsPaused() || !(await allowUsage(`exai-account-video:${accountId}`, VIDEO_DAILY, 86400)) || !(await allowUsage('exai-account-video:all', VIDEO_TOTAL_DAILY, 86400))) { await set('failed'); return; }
   try {
-    const job = await generateVideo({ model: VIDEO_MODEL, input: prompt, response_format: { type: 'video', duration: '5s', resolution: '360p', aspect_ratio: '16:9' } });
+    let input: VideoInput = prompt;
+    if (photos.length) {
+      const parts: Exclude<VideoInput, string> = [{ type: 'text', text: prompt }];
+      // Send inline bytes, not public URLs. Check actual stored content, not browser MIME claims.
+      for (const photo of photos) {
+        const { data: blob, error } = await db.storage.from(AI_BUCKET).download(photo.path);
+        if (error || !blob || blob.size > AI_FILE_MAX || !blob.size) { await set('failed'); return; }
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        const kind = accountFileKind(bytes, photo.name);
+        if (kind?.kind !== 'image') { await set('failed'); return; }
+        parts.push({ type: 'image', data: toBase64(bytes), mime_type: kind.mime });
+      }
+      input = parts;
+    }
+    const job = await generateVideo({ model: VIDEO_MODEL, input, response_format: { type: 'video', duration: '5s', resolution: '360p', aspect_ratio: '16:9' } });
     const { error } = await db.from('exai_video_jobs').update({ job_id: job.id, state: job.status, progress: Math.max(0, Math.min(100, Math.round(job.progress))), updated_at: new Date().toISOString() }).eq('message_id', messageId);
     if (error) console.error('EX AI video job could not be saved', messageId);
   } catch (error) {

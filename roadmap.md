@@ -1,3 +1,8 @@
+# EX AI video from photos (Dec 24)
+- [x] Photo attachments plus written motion prompts use the existing Video assistant and private playback.
+- [x] 23 focused tests pass; 1280×1800 browser check covered photo picker, prompt plus attachment submission, progress and playback with controlled replies; independent review clean.
+- [ ] Paid generation and physical-phone playback need an owner trial; no paid call is made here.
+
 # EX AI video in chat (Dec 24)
 - [x] Video assistant in the four-squares semicircle; explicit prompt submission creates a 5-second clip.
 - [x] Private durable job tracking; one active video per account, no regeneration from polling or reopening; daily caps use the Admin switch and credit pause.

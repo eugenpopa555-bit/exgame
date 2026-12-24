@@ -5,7 +5,7 @@ import { AI_BUCKET, AI_FILE_MAX, ownsPath, parseAttachments, type AiAttachment, 
 import { IMAGE_MODEL, SIZES, fromBase64, toBase64 } from './ex-ai.server';
 import { STREAM_HEADERS, answerStream, type AnswerOptions, type AnswerPart, type DrawRequest } from './guest-ai.server';
 import { accountFromRequest } from './exai-account.server';
-import { VIDEO_MARK } from './ex-video';
+import { VIDEO_MARK, validVideoDraft } from './ex-video';
 import { studioNote } from './ex-ai-studio';
 import { ACCOUNT_WEB_DAILY, ACCOUNT_WEB_TOTAL_DAILY, ACCOUNT_FILE_DAILY, ACCOUNT_HISTORY, ACCOUNT_IMG_DAILY, ACCOUNT_IMG_TOTAL_DAILY, ACCOUNT_MSG_DAILY, ACCOUNT_MSG_TOTAL_DAILY, accountError, accountFileKind, chatTitle, type AccountChatInput } from './exai-account';
 
@@ -34,7 +34,7 @@ export async function accountChatStream(input: AccountChatInput, request: Reques
   if (!account) return new Response('Unauthorized', { status: 401 });
   const owner = account.id;
   const attachments = input.attachments.filter((file) => ownsPath(owner, file.path));
-  if (input.mode === 'video' && (!input.text || attachments.length)) return new Response('Video requires a text prompt without attachments', { status: 400 });
+  if (input.mode === 'video' && (!validVideoDraft(input.text, attachments) || attachments.length !== input.attachments.length)) return new Response('Video requires a prompt and optional own photos', { status: 400 });
   if (!input.text && !attachments.length) return new Response('Bad request', { status: 400 });
   const fail = (code: AiErrorCode) => new Response(`${JSON.stringify({ t: 'error', code } satisfies AiStreamEvent)}\n`, { headers: STREAM_HEADERS });
   if (await aiCreditsPaused()) return fail('credits');
@@ -66,7 +66,7 @@ export async function accountChatStream(input: AccountChatInput, request: Reques
     const { data: saved } = await db.from('exai_messages').insert({ chat_id: chatId, role: 'assistant', body, attachments: [] }).select('id').single();
     if (!saved) return fail('failed');
     const { startAccountVideo } = await import('./exai-video.server');
-    await startAccountVideo(owner, saved.id, input.text);
+    await startAccountVideo(owner, saved.id, input.text, attachments);
     await db.from('exai_chats').update({ updated_at: new Date().toISOString() }).eq('id', chatId);
     const events: AiStreamEvent[] = [{ t: 'thread', id: chatId, title: chat.title, userMessageId: mine.id }, { t: 'done', id: saved.id, body }];
     return new Response(events.map((event) => JSON.stringify(event)).join('\n') + '\n', { headers: STREAM_HEADERS });
