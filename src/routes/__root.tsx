@@ -115,14 +115,16 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   staticData: { sitemap: false },
-  head: () => ({
+  head: ({ matches }) => {
+    const isExAi = matches.some((m) => m.pathname === "/exai" || m.pathname.startsWith("/exai/"));
+    return {
     meta: [
       { charSet: "utf-8" },
       { name: "google-site-verification", content: "22mZgHFwlaG96rM73_Hm3jOUAezq_nESObpZZ646H84" },
       { name: "viewport", content: "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cut, interactive-widget=resizes-content" },
-      { name: "theme-color", content: "#080815" },
+      { name: "theme-color", content: isExAi ? "#ffffff" : "#080815" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-title", content: "EX GAMING" },
+      { name: "apple-mobile-web-app-title", content: isExAi ? "EX AI" : "EX GAMING" },
       { title: "EX GAMING" },
       { name: "description", content: "Comunitatea clanurilor Free Fire." },
       { property: "og:type", content: "website" },
@@ -134,14 +136,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.png", type: "image/png" },
-      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
-      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "icon", href: isExAi ? "/exai-icon-192.png" : "/favicon.png", type: "image/png" },
+      { rel: "apple-touch-icon", href: isExAi ? "/exai-apple-touch-icon.png" : "/apple-touch-icon.png" },
+      { rel: "manifest", href: isExAi ? "/exai-manifest.webmanifest" : "/manifest.webmanifest" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600;700&family=Russo+One&display=swap" },
     ],
-  }),
+    };
+  },
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
