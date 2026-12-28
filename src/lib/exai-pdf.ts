@@ -1,11 +1,23 @@
+declare const __EXAI_PDF_ENGINE__: string | undefined;
 /** Shared online/offline PDF reader: one canvas at a time, no remote font or document requests. */
 export async function mountPdf(root: HTMLElement, blob: Blob, T: (ro: string, ru: string, en: string) => string, workerSrc: string, signal?: AbortSignal) {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
-  pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
-  const task = pdfjs.getDocument({ data: await blob.arrayBuffer(), useSystemFonts: true });
-  const cancel = () => { void task.destroy(); }; signal?.addEventListener('abort', cancel, { once: true });
+  // Keep the engine bytes independently of a view's worker lifetime. No private files enter this cache.
+  let engineText = typeof __EXAI_PDF_ENGINE__ !== 'undefined' ? __EXAI_PDF_ENGINE__ : '';
+  if (!engineText) {
+    const cache = await caches.open('exai-pdf-engine-v1');
+    let engine = await caches.match(workerSrc, { ignoreSearch: true });
+    if (!engine) { const response = await fetch(workerSrc); if (!response.ok) throw new Error('PDF engine unavailable'); await cache.put(workerSrc, response.clone()); engine = response; }
+    engineText = await engine.text();
+  }
+  const address = URL.createObjectURL(new Blob([engineText], { type: 'text/javascript' }));
+  const port = new Worker(address, { type: 'module' });
+  const worker = new pdfjs.PDFWorker({ port: port as unknown as null });
+  const task = pdfjs.getDocument({ data: await blob.arrayBuffer(), useSystemFonts: true, worker });
+  const release = () => { void task.destroy(); worker.destroy(); port.terminate(); URL.revokeObjectURL(address); };
+  const cancel = release; signal?.addEventListener('abort', cancel, { once: true });
   const pdf = await task.promise;
-  if (signal?.aborted) { await task.destroy(); return () => undefined; }
+  if (signal?.aborted) { release(); return () => undefined; }
   let current = 1, zoom = 1, live = true, drawing = false;
   const toolbar = document.createElement('div'); toolbar.className = 'exmedia-pdf-tools';
   const canvas = document.createElement('canvas'); const paper = document.createElement('div'); paper.className = 'exmedia-pdf-paper'; paper.append(canvas);
@@ -42,6 +54,6 @@ export async function mountPdf(root: HTMLElement, blob: Blob, T: (ro: string, ru
       if (live) status.textContent = `${current} / ${pdf.numPages} · ${Math.round(zoom * 100)}%`; page.cleanup();
     } finally { drawing = false; prev.disabled = current === 1; next.disabled = current === pdf.numPages; plus.disabled = minus.disabled = false; }
   }
-  try { await draw(); } catch { await task.destroy(); throw new Error('PDF could not be opened'); }
-  return () => { live = false; canvas.width = canvas.height = 0; signal?.removeEventListener('abort', cancel); void task.destroy(); content.remove(); };
+  try { await draw(); } catch { release(); throw new Error('PDF could not be opened'); }
+  return () => { live = false; canvas.width = canvas.height = 0; signal?.removeEventListener('abort', cancel); release(); content.remove(); };
 }

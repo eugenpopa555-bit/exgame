@@ -81,7 +81,9 @@ export function MediaLibrary({ T, owner, onChat }: { T: Words; owner: string; on
   };
   const download = async (file: MediaFile) => {
     try {
-      if (online) { const url = (await sign({ data: { id: file.id, download: true } })).url; const a = document.createElement('a'); a.href = url; a.download = file.name; a.target = '_blank'; a.rel = 'noopener'; a.click(); }
+      const local = owner && offlineIds.has(file.id) ? await readLocalMedia(owner, file.id) : null;
+      if (local) { const { deliverFile } = await import('@/lib/ex-doc-build'); await deliverFile(local, file.name); return; }
+      if (online) { const url = (await sign({ data: { id: file.id, download: true } })).url; const a = document.createElement('a'); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); }
       else { const blob = await readLocalMedia(owner, file.id); if (!blob) throw new Error('Missing'); const { deliverFile } = await import('@/lib/ex-doc-build'); await deliverFile(blob, file.name); }
     } catch { problem(); }
   };
@@ -101,7 +103,7 @@ export function MediaLibrary({ T, owner, onChat }: { T: Words; owner: string; on
     try { const url = (await sign({ data: { id: file.id, download: false } })).url; await saveLocalMedia(owner, file, url, (bytes, total) => setProgress({ id: file.id, bytes, total })); await client.invalidateQueries({ queryKey: ['exai-media-local', owner] }); toast.success(T('Originalul este salvat offline.', 'Оригинал сохранён офлайн.', 'Original saved offline.')); }
     catch { problem(); } finally { setBusy(false); setProgress(null); }
   };
-  const eraseLocal = async (file: MediaFile) => { try { await offline({ op: 'delete', owner, id: `media-${file.id}` }); await client.invalidateQueries({ queryKey: ['exai-media-local', owner] }); setAction(null); } catch { problem(); } };
+  const eraseLocal = async (file: MediaFile) => { try { await offline({ op: 'delete', owner, id: `media-${file.id}` }); client.setQueryData<MediaFile[]>(['exai-media-local', owner], (old) => (old ?? []).filter((f) => f.id !== file.id)); await client.invalidateQueries({ queryKey: ['exai-media-local', owner] }); setAction(null); } catch { problem(); } };
   const chosen = files.filter((f) => selected.has(f.id));
   useBackClose(!!action, () => setAction(null)); useBackClose(!!rename || !!info || !!remove, () => { setRename(null); setInfo(null); setRemove(null); });
   const categories = [

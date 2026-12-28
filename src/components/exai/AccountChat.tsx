@@ -448,7 +448,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
     <button type="button" className="exai-thread-more" aria-label={`${T('Acțiuni', 'Действия', 'Actions')}: ${thread.title}`} aria-expanded={rowMenu === thread.id} onClick={() => setRowMenu(thread.id)}><MoreHorizontal /></button>
   </li>;
   const openImage = T('Deschide imaginea', 'Открыть изображение', 'Open the picture');
-  const launchers = !side && !viewer && !rowMenu && !overlay && !help && !feedback;
+  const launchers = view === 'chat' && !side && !viewer && !rowMenu && !overlay && !help && !feedback;
   const closeSide = () => { setSide(false); setFind(null); setRowMenu(null); setConfirmDelete(false); setSettings(false); };
   // The phone's Back button closes what is open, newest first, before it leaves the page.
   useBackClose(view === 'images', () => setView('chat'));

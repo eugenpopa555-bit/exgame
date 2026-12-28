@@ -42,3 +42,11 @@ Client ID-ul Android nu se pune nicăieri în proiect. În `res/values/strings.x
 - Verificare obligatorie pe telefon: salvează un răspuns, o imagine, un PDF și un chat; închide aplicația, pornește modul avion, redeschide și încearcă căutarea, favoritele, redenumirea, ștergerea și distribuirea. Compilarea aici nu înlocuiește proba pe telefon.
 - Gemini direct pentru răspunsurile normale rulează pe site, nu în APK; nicio cheie Gemini nu este inclusă. Păstrează cheia pe nivelul gratuit în Google AI Studio dacă nu dorești facturare Google; la epuizarea cotei nu se activează alt furnizor.
 - iPhone folosește pagina EX AI adăugată din Safari. Copiile sunt în stocarea Safari, nu SQLite. Safari poate elibera spațiul; exportă fișierele importante.
+
+## Biblioteca media (2.9)
+- Pictograma **Imagini** existentă deschide acum biblioteca personală: fotografii, video, PDF, audio, documente, alte fișiere, favorite și descărcări offline.
+- Originalele se păstrează privat în cont și se văd pe alt dispozitiv după conectarea la același cont Google. Ștergerea chatului nu șterge originalele catalogate.
+- Salvează offline descarcă originalul complet, până la 24 MB/fișier, în SQLite și fișiere private. Elimină doar copia offline nu șterge originalul din cont.
+- Cititorul local inclus redă video/audio și afișează paginile PDF cu zoom și căutare; Word/Excel/PowerPoint au previzualizare textuală, fără macros.
+- Testează pe telefon: salvează fotografie/video/audio/PDF, închide aplicația, activează modul avion și redeschide Salvate offline. Distribuirea folosește fereastra Android. PDF scanat fără text nu permite căutare.
+- Nu se creează versiuni de calitate inventate; playerul redă originalul disponibil. Safari poate elibera spațiul local. Salvarea în Photos/Fișiere se alege de utilizator în fereastra de distribuire.

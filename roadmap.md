@@ -791,7 +791,8 @@
 - [ ] Published Safari offline installation and real Android/iPhone airplane-mode checks: require publishing, Android APK build and owner devices. Share sheet/PDF app on a physical phone also unverified.
 
 ## EX AI personal media library (Dec 28)
-- [ ] Private persistent file catalog and automatic indexing of existing/new uploads and generated media/documents.
-- [ ] Replace existing image gallery in place with categories, search/sort, multi-select, favorites, rename/info/delete/conversation actions.
-- [ ] In-app photo/video/audio/PDF readers and independent offline downloads with progress.
-- [ ] Security review, focused tests, browser checks and Android Studio updated archive.
+- [x] Private persistent file catalog and automatic indexing of existing/new uploads and generated media/documents.
+- [x] Replace existing image gallery in place with categories, search/sort, multi-select, favorites, rename/info/delete/conversation actions.
+- [x] In-app photo/video/audio/PDF readers and independent offline downloads with progress.
+- [x] Security review (finding fixed), 63 focused tests, browser checks and Android Studio 2.9 updated archive.
+- [ ] Physical Android/iPhone tests, same-account two-device synchronization and Safari share sheet: waits on owner phones after publish/APK installation.
