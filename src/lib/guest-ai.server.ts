@@ -32,6 +32,8 @@ export type AnswerOptions = {
   onBody?: (body: string, made: AiAttachment[]) => Promise<string | null>;
   /** Work done before the model is asked, with its progress sent to the reader: facts to answer from and lines to add when the answer names no source. */
   prepare?: (send: (event: AiStreamEvent) => void) => Promise<{ context: string; tail: string } | null>;
+  /** Direct Gemini chat only: a clip the model may watch for this answer, with the web check it may use and the cleanup afterwards. */
+  media?: (send: (event: AiStreamEvent) => void) => Promise<import('./exai-clip.server').ClipMedia | null>;
 };
 
 /** One written answer with internet search; pictures only when the caller supplies `draw`. Nothing from a game account. */

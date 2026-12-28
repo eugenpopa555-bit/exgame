@@ -26,7 +26,7 @@ export async function* geminiSse(body: ReadableStream<Uint8Array>) {
     }
   } finally { reader.releaseLock(); }
 }
-type GeminiFrame = { error?: unknown; promptFeedback?: { blockReason?: string }; candidates?: { finishReason?: string; content?: { parts?: { text?: string; thought?: boolean; functionCall?: { name?: string; args?: { prompt?: string; edit_existing?: boolean; shape?: string } } }[] } }[] };
+type GeminiFrame = { error?: unknown; promptFeedback?: { blockReason?: string }; candidates?: { finishReason?: string; groundingMetadata?: { groundingChunks?: { web?: { uri?: string; title?: string } }[] }; content?: { parts?: { text?: string; thought?: boolean; functionCall?: { name?: string; args?: { prompt?: string; edit_existing?: boolean; shape?: string } } }[] } }[] };
 export function geminiAnswerStream(options: AnswerOptions): Response {
   const encoder = new TextEncoder();
   let stopped = false;
@@ -38,6 +38,8 @@ export function geminiAnswerStream(options: AnswerOptions): Response {
       const made = [] as import('./ex-ai').AiAttachment[];
       let tail = '', filtered = false;
       let call: { prompt?: string; edit_existing?: boolean; shape?: string } | undefined;
+      let media: import('./exai-clip.server').ClipMedia | null = null;
+      const sources = new Map<string, string>();
       const heartbeat = setInterval(() => send({ t: 'ping' }), 10000);
       if (options.first) send(options.first);
       try {
@@ -45,13 +47,22 @@ export function geminiAnswerStream(options: AnswerOptions): Response {
         if (!key) throw new Error('Gemini is not configured');
         let context = '';
         if (options.prepare) { const result = await options.prepare(send); if (result) { context = result.context; tail = result.tail; } }
-        const payload = { contents: options.input.map((item) => ({ role: item.role === 'assistant' ? 'model' : 'user', parts: geminiParts(item.content) })), systemInstruction: { parts: [{ text: `${INSTRUCTIONS}\n${options.note}\n${context}` }] }, ...(options.draw ? { tools: [{ functionDeclarations: [{ name: 'generate_image', description: 'Create or edit an image only when explicitly requested.', parameters: { type: 'OBJECT', properties: { prompt: { type: 'STRING' }, edit_existing: { type: 'BOOLEAN' }, shape: { type: 'STRING', enum: ['square', 'wide', 'tall'] } }, required: ['prompt'] } }] }] } : {}) };
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_CHAT_MODEL}:streamGenerateContent?alt=sse`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(payload) });
-        if (!response.ok || !response.body) { failure = geminiFailure(response.status); console.error('EX AI Gemini HTTP', response.status); }
+        if (options.media) { try { media = await options.media(send); } catch { console.error('EX AI clip preparation failed'); } }
+        const contents = options.input.map((item) => ({ role: item.role === 'assistant' ? 'model' : 'user', parts: geminiParts(item.content) as unknown[] }));
+        if (media?.parts.length) contents.at(-1)?.parts.unshift(...media.parts);
+        const drawTool = options.draw ? [{ functionDeclarations: [{ name: 'generate_image', description: 'Create or edit an image only when explicitly requested.', parameters: { type: 'OBJECT', properties: { prompt: { type: 'STRING' }, edit_existing: { type: 'BOOLEAN' }, shape: { type: 'STRING', enum: ['square', 'wide', 'tall'] } }, required: ['prompt'] } }] }] : null;
+        // A watched clip may be checked against the web; Gemini does not mix that with the picture tool in one request.
+        const ask = (ground: boolean) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_CHAT_MODEL}:streamGenerateContent?alt=sse`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ contents, systemInstruction: { parts: [{ text: `${INSTRUCTIONS}\n${options.note}${media?.note ?? ''}\n${context}` }] }, ...(ground ? { tools: [{ google_search: {} }] } : drawTool && !media?.parts.length ? { tools: drawTool } : {}) }) });
+        let response = await ask(Boolean(media?.ground));
+        // Nothing was generated on a refused request, so asking once more without the web check bills nothing twice.
+        if (!response.ok && media?.ground) { console.error('EX AI Gemini web check refused', response.status); response = await ask(false); }
+        if (!response.ok && media?.parts.length && [400, 403, 404].includes(response.status)) { console.error('EX AI Gemini clip refused', response.status); text = media.failText; completed = true; }
+        else if (!response.ok || !response.body) { failure = geminiFailure(response.status); console.error('EX AI Gemini HTTP', response.status); }
         else for await (const frame of geminiSse(response.body)) {
           if (frame.error) { failure = 'failed'; break; }
           if (frame.promptFeedback?.blockReason) { failure = 'refused'; break; }
           const candidate = frame.candidates?.[0];
+          for (const chunk of candidate?.groundingMetadata?.groundingChunks ?? []) if (chunk.web?.uri?.startsWith('https://') && sources.size < 4) sources.set(chunk.web.uri, (chunk.web.title ?? '').replace(/[\[\]\n]/g, ' ').trim().slice(0, 80) || 'Sursă');
           if (candidate?.finishReason && !['STOP', 'MAX_TOKENS'].includes(candidate.finishReason)) { failure = 'refused'; filtered = true; text = ''; break; }
           for (const part of candidate?.content?.parts ?? []) {
             if (part.text && !part.thought) { text += part.text; const visible = splitIdeas(text).body; if (visible.length > shown) { send({ t: 'delta', text: visible.slice(shown) }); shown = visible.length; } }
@@ -67,6 +78,8 @@ export function geminiAnswerStream(options: AnswerOptions): Response {
           if (typeof result === 'string') failure = result; else { made.push(result); send({ t: 'image', attachment: result }); }
         }
       } catch { failure = 'failed'; console.error('EX AI direct Gemini request failed'); }
+      if (media) await media.done();
+      if (sources.size && !tail) tail = [...sources].map(([uri, title]) => `🌐 [${title}](${uri})`).join('\n');
       clearInterval(heartbeat);
       if (failure && (filtered || !completed || (!text.trim() && !made.length))) { send({ t: 'error', code: failure }); try { controller.close(); } catch { /* reader left */ } return; }
       const split = splitIdeas(text); let body = split.body.trim();

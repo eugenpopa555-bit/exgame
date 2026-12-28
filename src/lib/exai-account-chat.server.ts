@@ -6,6 +6,7 @@ import { IMAGE_MODEL, SIZES, fromBase64, toBase64 } from './ex-ai.server';
 import { STREAM_HEADERS, type AnswerOptions, type AnswerPart, type DrawRequest } from './guest-ai.server';
 import { geminiAnswerStream } from './exai-gemini.server';
 import { accountFromRequest } from './exai-account.server';
+import { CLIP_VIDEO_MAX, isClipFile } from './exai-clip';
 import { VIDEO_MARK, validVideoDraft } from './ex-video';
 import { studioNote } from './ex-ai-studio';
 import { ACCOUNT_WEB_DAILY, ACCOUNT_WEB_TOTAL_DAILY, ACCOUNT_FILE_DAILY, ACCOUNT_HISTORY, ACCOUNT_IMG_DAILY, ACCOUNT_IMG_TOTAL_DAILY, ACCOUNT_MSG_DAILY, ACCOUNT_MSG_TOTAL_DAILY, accountError, accountFileKind, chatTitle, type AccountChatInput } from './exai-account';
@@ -87,6 +88,7 @@ export async function accountChatStream(input: AccountChatInput, request: Reques
       if (blob && blob.size <= AI_FILE_MAX) parts.push({ type: 'input_image', image_url: `data:${file.mime || 'image/jpeg'};base64,${toBase64(new Uint8Array(await blob.arrayBuffer()))}`, detail: 'auto' });
       continue;
     }
+    if (isClipFile(file.mime)) continue; // Watched through Gemini's file store, never read as text.
     const { data: blob } = await db.storage.from(AI_BUCKET).download(file.path);
     if (!blob || blob.size > AI_FILE_MAX) continue;
     if (file.path.toLowerCase().endsWith('.pdf')) parts.push({ type: 'input_file', filename: file.name, file_data: `data:application/pdf;base64,${toBase64(new Uint8Array(await blob.arrayBuffer()))}` });
@@ -128,6 +130,10 @@ export async function accountChatStream(input: AccountChatInput, request: Reques
     first: { t: 'thread', id: chatId, title: chat.title, userMessageId: mine.id },
     note: `Cont EX AI: vorbești cu o persoană conectată cu contul ei Google în aplicația separată EX AI. Nu are cont de joc în EX GAME. Regula aceasta este mai puternică decât cele de mai sus: nu pune linkuri către pagini din exgame.app și nu o trimite în aplicația EX GAME; dacă întreabă de joc, explică doar în cuvinte. Poate trimite poze și fișiere și îi poți crea imagini.${account.name ? ` Numele ei: ${account.name.replace(/[^\p{L}\p{N} .'-]/gu, '').slice(0, 60)}.` : ''} Limba paginii: ${LANG[input.lang]}; răspunde în limba în care scrie.${BOOK_NOTE}${LIVE_NOTE}${DOC_NOTE}${MUSIC_NOTE}${MIDI_NOTE}${MAP_NOTE}${input.web ? WEB_NOTE : ''}${studioNote(input.mode)}`,
     draw,
+    async media(send) {
+      const { prepareClip } = await import('./exai-clip.server');
+      return prepareClip(owner, input.text, attachments, rows.map((row) => ({ role: row.role, body: row.body, attachments: parseAttachments(row.attachments, owner) })), input.lang, send);
+    },
     ...(input.web && input.text ? {
       async prepare(send) {
         // A real search is made before the model answers; over the daily cap the model still searches with its own tool.
@@ -159,7 +165,7 @@ export async function accountChatStream(input: AccountChatInput, request: Reques
 export async function storeAccountFile(request: Request): Promise<Response> {
   const account = await accountFromRequest(request);
   if (!account) return new Response('Unauthorized', { status: 401 });
-  if (Number(request.headers.get('content-length') ?? '0') > AI_FILE_MAX || !request.body) return new Response('Too large', { status: 413 });
+  if (Number(request.headers.get('content-length') ?? '0') > CLIP_VIDEO_MAX || !request.body) return new Response('Too large', { status: 413 });
   if (!(await allowUsage(`exai-account-file:${account.id}`, ACCOUNT_FILE_DAILY, DAY))) return new Response('Too many', { status: 429 });
   // Read in pieces and stop early, so an oversized upload is never held in memory whole.
   const reader = request.body.getReader();
@@ -169,7 +175,7 @@ export async function storeAccountFile(request: Request): Promise<Response> {
     const { done, value } = await reader.read();
     if (done) break;
     size += value.length;
-    if (size > AI_FILE_MAX) { void reader.cancel(); return new Response('Too large', { status: 413 }); }
+    if (size > CLIP_VIDEO_MAX) { void reader.cancel(); return new Response('Too large', { status: 413 }); }
     chunks.push(value);
   }
   if (!size) return new Response('Bad request', { status: 400 });
@@ -180,6 +186,7 @@ export async function storeAccountFile(request: Request): Promise<Response> {
   try { name = decodeURIComponent(request.headers.get('x-file-name') ?? '').replace(/[\u0000-\u001f/\\]/g, '').trim().slice(0, 80) || name; } catch { /* A damaged name is replaced by the default. */ }
   const type = accountFileKind(bytes, name);
   if (!type) return new Response('Unsupported', { status: 415 });
+  if (size > AI_FILE_MAX && !isClipFile(type.mime)) return new Response('Too large', { status: 413 });
   const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
   const { mediaFolder } = await import('./exai-media');
   const path = mediaFolder(account.id, type.mime, `${crypto.randomUUID()}.${type.ext}`);

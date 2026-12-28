@@ -90,6 +90,16 @@ public class MainActivity extends Activity {
     private boolean signingIn;
     private InAppBrowser browser;
     private OfflineLibrary localLibrary;
+    // "Distribuie → EX AI": what another app shared, kept until the signed-in chat takes it.
+    private static final long SHARE_VIDEO_MAX = 24L * 1024 * 1024;
+    private static final String SHARE_HOST = "exai.share.local";
+    private final android.os.Handler shareHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private String shareText;
+    private volatile File shareFile;
+    private volatile String shareToken;
+    private volatile String shareMime;
+    private String shareName;
+    private int shareTries;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -153,6 +163,28 @@ public class MainActivity extends Activity {
                 if (InAppBrowser.fits(target) && !TextUtils.equals(target.getHost(), home.getHost())) browser.open(target);
                 else openOutside(target);
                 return true;
+            }
+
+            // The one shared video is read by the EX AI page from an address only this app answers; nothing else is served.
+            @Override
+            public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                Uri target = request.getUrl();
+                if (target == null || !SHARE_HOST.equals(target.getHost())) return null;
+                File file = shareFile;
+                String token = shareToken;
+                java.util.Map<String, String> headers = new java.util.HashMap<>();
+                headers.put("Access-Control-Allow-Origin", "https://" + home.getHost());
+                headers.put("Cache-Control", "no-store");
+                try {
+                    if (file == null || token == null || !("/" + token).equals(target.getPath()) || !"GET".equals(request.getMethod())) throw new java.io.IOException("no share");
+                    java.io.InputStream in = new java.io.FileInputStream(file);
+                    shareFile = null;
+                    shareToken = null;
+                    file.delete(); // The open stream still reads it; the copy leaves the phone's cache at once.
+                    return new android.webkit.WebResourceResponse(shareMime == null ? "video/mp4" : shareMime, null, 200, "OK", headers, in);
+                } catch (Exception error) {
+                    return new android.webkit.WebResourceResponse("text/plain", "utf-8", 404, "Not Found", headers, new java.io.ByteArrayInputStream(new byte[0]));
+                }
             }
 
             @Override
@@ -242,6 +274,7 @@ public class MainActivity extends Activity {
             public void onHideCustomView() { closeFullscreen(); }
         });
 
+        takeShare(getIntent());
         if (finishSignIn(getIntent())) return;
         if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) web.loadUrl(home.toString());
     }
@@ -250,7 +283,108 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        if (takeShare(intent)) return;
         finishSignIn(intent);
+    }
+
+    /**
+     * "Distribuie → EX AI" from another app. A link or words go to the message field; one video file
+     * is copied to this app's private cache (at most 24 MB) and handed to the chat as an attachment.
+     * Nothing is sent to EX AI until the person presses send.
+     */
+    private boolean takeShare(final Intent intent) {
+        if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) return false;
+        String text = intent.getStringExtra(Intent.EXTRA_TEXT);
+        final Uri stream = Build.VERSION.SDK_INT >= 33 ? intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri.class) : (Uri) intent.getParcelableExtra(Intent.EXTRA_STREAM);
+        final String type = intent.getType();
+        intent.setAction(Intent.ACTION_MAIN);
+        intent.removeExtra(Intent.EXTRA_TEXT);
+        intent.removeExtra(Intent.EXTRA_STREAM);
+        shareText = text == null ? null : text.trim();
+        if (shareText != null && shareText.length() > 2000) shareText = shareText.substring(0, 2000);
+        if (shareText != null && shareText.isEmpty()) shareText = null;
+        shareTries = 0;
+        if (stream == null || type == null || !type.startsWith("video/") || !"content".equals(stream.getScheme())) {
+            if (shareText == null) return false;
+            deliverShare();
+            return true;
+        }
+        final File copy = new File(getCacheDir(), "shared-video");
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                boolean ok = false;
+                try (java.io.InputStream in = getContentResolver().openInputStream(stream); java.io.OutputStream out = new java.io.FileOutputStream(copy)) {
+                    byte[] buffer = new byte[65536];
+                    long total = 0;
+                    int n;
+                    ok = in != null;
+                    while (ok && (n = in.read(buffer)) > 0) {
+                        total += n;
+                        if (total > SHARE_VIDEO_MAX) { ok = false; break; }
+                        out.write(buffer, 0, n);
+                    }
+                    ok = ok && total > 0;
+                } catch (Exception error) {
+                    ok = false;
+                }
+                final boolean ready = ok;
+                if (!ready) copy.delete();
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (!ready) {
+                            Toast.makeText(MainActivity.this, InAppBrowser.t("Videoclipul nu a putut fi luat sau are peste 24 MB.", "Не удалось получить видео, или оно больше 24 МБ.", "The video could not be read or is over 24 MB."), Toast.LENGTH_LONG).show();
+                            if (shareText != null) deliverShare();
+                            return;
+                        }
+                        byte[] random = new byte[16];
+                        new java.security.SecureRandom().nextBytes(random);
+                        StringBuilder hex = new StringBuilder();
+                        for (byte b : random) hex.append(String.format("%02x", b));
+                        shareMime = type.matches("video/[a-z0-9.+-]{1,40}") ? type : "video/mp4";
+                        shareName = "video." + ("video/webm".equals(shareMime) ? "webm" : "video/quicktime".equals(shareMime) ? "mov" : "mp4");
+                        shareToken = hex.toString();
+                        shareFile = copy;
+                        deliverShare();
+                    }
+                });
+            }
+        }).start();
+        return true;
+    }
+
+    /** Hands the shared link or video to the open chat; while the page is loading or signed out it tries again for a while. */
+    private void deliverShare() {
+        shareHandler.removeCallbacksAndMessages(null);
+        if (shareText == null && shareToken == null) return;
+        final Runnable again = new Runnable() {
+            @Override
+            public void run() {
+                if (++shareTries < 90) { shareHandler.postDelayed(new Runnable() { @Override public void run() { deliverShare(); } }, 1000); return; }
+                shareText = null;
+                File left = shareFile;
+                shareFile = null;
+                shareToken = null;
+                if (left != null) left.delete();
+                Toast.makeText(MainActivity.this, InAppBrowser.t("Conectează-te în EX AI, apoi distribuie din nou.", "Войди в EX AI и поделись ещё раз.", "Sign in to EX AI, then share again."), Toast.LENGTH_LONG).show();
+            }
+        };
+        if (web == null || !insideExAi(Uri.parse(String.valueOf(web.getUrl())))) { again.run(); return; }
+        JSONObject shared = new JSONObject();
+        try {
+            if (shareText != null) shared.put("text", shareText);
+            if (shareToken != null) shared.put("file", new JSONObject().put("url", "https://" + SHARE_HOST + "/" + shareToken).put("name", shareName));
+        } catch (Exception error) {
+            return;
+        }
+        web.evaluateJavascript("(function(){try{return !!(window.__exaiShare&&window.__exaiShare(" + shared + "))}catch(e){return false}})()", new ValueCallback<String>() {
+            @Override
+            public void onReceiveValue(String taken) {
+                if ("true".equals(taken)) { shareText = null; if (browser != null) browser.close(); }
+                else again.run();
+            }
+        });
     }
 
     /** Takes the single-use code the phone browser returned and lets the site turn it into a sign-in. */
@@ -469,7 +603,9 @@ public class MainActivity extends Activity {
             intent.addCategory(Intent.CATEGORY_OPENABLE);
             String[] accepted = params.getAcceptTypes();
             boolean onlyPhotos = accepted != null && accepted.length == 1 && accepted[0] != null && accepted[0].startsWith("image/");
+            boolean onlyVideo = accepted != null && accepted.length == 1 && accepted[0] != null && accepted[0].startsWith("video/");
             if (onlyPhotos) intent.setType("image/*");
+            else if (onlyVideo) intent.setType("video/*");
             else {
                 intent.setType("*/*");
                 intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[] { "image/*", "application/pdf", "text/*", "application/json" });

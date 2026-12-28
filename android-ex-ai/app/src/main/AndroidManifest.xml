@@ -42,6 +42,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="exai" android:host="login" />
             </intent-filter>
+            <!-- "Distribuie → EX AI" from TikTok, Instagram, YouTube and other apps: a link, or one video file. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="video/*" />
+            </intent-filter>
         </activity>
         <!-- Lets the page read a photo taken from the chat's Camera button; nothing else is shared. -->
         <provider

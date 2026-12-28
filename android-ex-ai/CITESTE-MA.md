@@ -57,3 +57,10 @@ Client ID-ul Android nu se pune nicăieri în proiect. În `res/values/strings.x
 - Pagina **Descărcări** din meniu: pe Android fișierele se păstrează în fișierele private ale aplicației, se reiau după întrerupere și se instalează doar după verificarea SHA-256. Descărcarea continuă cât aplicația rămâne pornită; nu există serviciu de fundal cu notificare.
 - Un model GGUF apare doar dacă este publicat în R2 și trecut în `catalog/downloads.json`. **Activează** încarcă modelul pe telefon și îi cere un răspuns de probă; dacă telefonul nu are destulă memorie, activarea eșuează și spune asta. După activare: **Chat offline** (și din **Salvate offline → AI offline**, inclusiv fără internet).
 - De verificat pe telefon (aici s-a verificat doar pe calculator, cu un model mic real, și compilarea Java): construirea cu NDK, descărcarea unui model, activarea, chatul în modul avion, pauză/reluare, ștergerea.
+
+## Videoclipuri din linkuri și „Distribuie → EX AI” (3.1)
+
+- EX AI apare acum în meniul **Distribuie** al telefonului (TikTok, Instagram, YouTube, Facebook, Galerie). Un link ajunge în câmpul de mesaj; un fișier video (cel mult 24 MB) se atașează la mesaj. Nimic nu se trimite până nu apeși săgeata.
+- Butonul **+ → Video** din chat deschide alegerea unui videoclip din telefon.
+- Linkurile YouTube sunt privite direct de Gemini. Pentru TikTok, Instagram, Facebook și X, rețelele nu dau fișierul printr-un link: salvează clipul în telefon și distribuie fișierul către EX AI.
+- Nu s-au schimbat pachetul, semnătura, conectarea Google sau motorul llama.cpp.

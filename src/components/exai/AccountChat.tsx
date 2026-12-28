@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { Archive, ArrowUp, HardDriveDownload, Bug, Camera, CircleHelp, Download, FileText, Globe, Heart, Home, Image as ImageIcon, Images, LogOut, Mail, MessageSquareText, MoreHorizontal, Paperclip, Plus, ScrollText, Search, Settings, ShieldCheck, SquarePen, UserX, X } from 'lucide-react';
+import { Archive, ArrowUp, HardDriveDownload, Bug, Camera, CircleHelp, Download, FileText, Globe, Heart, Home, Image as ImageIcon, Images, LogOut, Mail, MessageSquareText, MoreHorizontal, Paperclip, Plus, ScrollText, Search, Settings, ShieldCheck, SquarePen, UserX, Video as VideoIcon, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Conversation, ConversationContent, ConversationScrollButton } from '@/components/ai-elements/conversation';
 import { Message, MessageContent, MessageResponse } from '@/components/ai-elements/message';
@@ -14,6 +14,7 @@ import { aiAccountIdeaCards, aiIdeaBrand, aiIdeaSets, aiInterests, aiPhoneFacts 
 import { saveAiPicture } from '@/lib/ex-ai-save';
 import { createExaiTranslateRoom, exaiChat, exaiChats, exaiDeleteAccount, exaiFileUrl, exaiLike, exaiSaveVoice, exaiSignOut, prepareExaiVoice } from '@/lib/exai-account.functions';
 import { askedPage } from '@/lib/ex-page';
+import { CLIP_VIDEO_MAX, sharedInput } from '@/lib/exai-clip';
 import { ACCOUNT_ERRORS, ACCOUNT_TEXT_MAX, ACCOUNT_VOICE_TURNS, APP_AGENT, type AccountInfo, type AccountLine, type AccountUi } from '@/lib/exai-account';
 import type { GuestTurn } from '@/lib/guest-translate';
 import face from '@/assets/ex-ai-logo.webp.asset.json';
@@ -162,7 +163,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState<Status>('ready');
   const [drawing, setDrawing] = useState(false);
-  const [stage, setStage] = useState<LiveStage | null>(null);
+  const [stage, setStage] = useState<LiveStage | 'watch' | null>(null);
   // The globe: the next messages are answered from a real internet search.
   const [web, setWeb] = useState(false);
   const [text, setText] = useState('');
@@ -209,6 +210,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
   const [confirmDelete, setConfirmDelete] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
   const camera = useRef<HTMLInputElement>(null);
+  const clips = useRef<HTMLInputElement>(null);
   const photo = useRef<HTMLInputElement>(null);
   const files = useRef<HTMLInputElement>(null);
   const abort = useRef<AbortController | null>(null);
@@ -256,8 +258,10 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
     const refuse = () => toast.error(T('Poți atașa poze, PDF sau fișiere text de cel mult 8 MB.', 'Можно прикрепить фото, PDF или текстовый файл до 8 МБ.', 'You can attach photos, PDFs or text files of at most 8 MB.'));
     for (const file of list) {
       const image = file.type.startsWith('image/') || /\.(heic|heif|jpe?g|png|webp)$/i.test(file.name);
-      const type = image ? null : fileType(file.name);
-      if (!image && (!type || file.size > AI_FILE_MAX)) { refuse(); continue; }
+      const clip = !image && (file.type.startsWith('video/') || /\.(mp4|mov|m4v|webm)$/i.test(file.name));
+      if (clip && file.size > CLIP_VIDEO_MAX) { toast.error(T('Videoclipul trebuie să aibă cel mult 24 MB. Scurtează-l sau trimite-l la o calitate mai mică.', 'Видео должно быть не больше 24 МБ. Обрежь его или отправь в меньшем качестве.', 'The video must be at most 24 MB. Trim it or send it at a lower quality.')); continue; }
+      const type = image || clip ? null : fileType(file.name);
+      if (!image && !clip && (!type || file.size > AI_FILE_MAX)) { refuse(); continue; }
       const id = crypto.randomUUID();
       const draft: Draft = { id, name: file.name, kind: image ? 'image' : 'file', preview: image ? URL.createObjectURL(file) : null, attachment: null };
       let full = false;
@@ -289,6 +293,21 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
       return true;
     };
     return () => { delete app.__exaiAskPage; };
+  }, [addFiles]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The phone's Share menu ("Distribuie → EX AI"): a link lands in the message field, a video file is attached. Nothing is sent until the person presses send.
+  useEffect(() => {
+    const app = window as { __exaiShare?: (shared: unknown) => boolean };
+    app.__exaiShare = (input) => {
+      const shared = sharedInput(input);
+      if (!shared) return false;
+      setView('chat'); setSide(false); setMenu(false);
+      if (shared.text) setText((old) => (old.trim() ? old : shared.text.slice(0, ACCOUNT_TEXT_MAX)));
+      const file = shared.file;
+      if (file) void fetch(file.url).then((reply) => (reply.ok ? reply.blob() : Promise.reject(new Error('share')))).then((blob) => addFiles([new File([blob], file.name, { type: blob.type || 'video/mp4' })])).catch(() => toast.error(T('Videoclipul distribuit nu a putut fi citit. Atașează-l din + → Video.', 'Не удалось прочитать видео. Прикрепи его через + → Видео.', 'The shared video could not be read. Attach it from + → Video.')));
+      return true;
+    };
+    return () => { delete app.__exaiShare; };
   }, [addFiles]); // eslint-disable-line react-hooks/exhaustive-deps
   const uploading = drafts.some((d) => !d.attachment);
   const canSend = !busy && !uploading && (text.trim().length > 0 || drafts.length > 0);
@@ -492,7 +511,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
           {message.role === 'user' && message.text.trim() && <AiCopyButton own body={message.text} ru={ru} />}
         </Message>)}
         {status === 'submitted' && <Message from="assistant"><Shimmer className="exai-thinking">{mode === 'video' ? T('Pornesc videoclipul…', 'Запускаю видео…', 'Starting the video…') : T('Mă gândesc…', 'Думаю…', 'Thinking…')}</Shimmer></Message>}
-        {stage && !drawing && <Message from="assistant"><Shimmer className="exai-thinking">{stage === 'search' ? T('Se caută pe internet…', 'Ищу в интернете…', 'Searching the internet…') : stage === 'read' ? T('Se analizează sursele…', 'Анализирую источники…', 'Reading the sources…') : T('Se pregătește răspunsul…', 'Готовлю ответ…', 'Preparing the answer…')}</Shimmer></Message>}
+        {stage && !drawing && <Message from="assistant"><Shimmer className="exai-thinking">{stage === 'search' ? T('Se caută pe internet…', 'Ищу в интернете…', 'Searching the internet…') : stage === 'read' ? T('Se analizează sursele…', 'Анализирую источники…', 'Reading the sources…') : stage === 'watch' ? T('Privesc videoclipul…', 'Смотрю видео…', 'Watching the video…') : T('Se pregătește răspunsul…', 'Готовлю ответ…', 'Preparing the answer…')}</Shimmer></Message>}
         {busy && !drawing && docWriting(messages.at(-1)?.text ?? '') && <Message from="assistant"><Shimmer className="exai-thinking">{T('Scriu documentul…', 'Пишу документ…', 'Writing the document…')}</Shimmer></Message>}
         {busy && !drawing && midiWriting(messages.at(-1)?.text ?? '') && <Message from="assistant"><Shimmer className="exai-thinking">{T('Scriu notele…', 'Пишу ноты…', 'Writing the notes…')}</Shimmer></Message>}
         {drawing && <Message from="assistant"><span className="exai-image-wait exai-drawing" /><Shimmer className="exai-thinking">{T('Creez imaginea…', 'Создаю изображение…', 'Making the picture…')}</Shimmer></Message>}
@@ -512,11 +531,13 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
           <button type="button" role="menuitem" onClick={() => choose(camera.current)}><span><Camera /></span>{T('Cameră', 'Камера', 'Camera')}</button>
           <button type="button" role="menuitem" onClick={() => choose(photo.current)}><span><ImageIcon /></span>{T('Poze', 'Фото', 'Photos')}</button>
           <button type="button" role="menuitem" onClick={() => choose(files.current)}><span><Paperclip /></span>{T('Fișiere', 'Файлы', 'Files')}</button>
+          <button type="button" role="menuitem" onClick={() => choose(clips.current)}><span><VideoIcon /></span>{T('Video', 'Видео', 'Video')}</button>
         </div>
       </>}
       <input ref={camera} hidden type="file" accept="image/*" capture="environment" onChange={(e) => picked(e.currentTarget)} />
       <input ref={photo} hidden type="file" accept="image/*" multiple onChange={(e) => picked(e.currentTarget)} />
       <input ref={files} hidden type="file" accept=".pdf,.txt,.md,.csv,.json,.log,image/*" multiple onChange={(e) => picked(e.currentTarget)} />
+      <input ref={clips} hidden type="file" accept="video/*" onChange={(e) => picked(e.currentTarget)} />
       <PromptInput className="exai-form" onSubmit={() => { void send(); }} onFocus={() => setFocused(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false); }}>
         {drafts.length > 0 && <PromptInputHeader className="exai-drafts">{drafts.map((draft) => <span key={draft.id} className="exai-draft" data-wait={!draft.attachment}>
           {draft.preview ? <img src={draft.preview} alt="" /> : <FileText />}

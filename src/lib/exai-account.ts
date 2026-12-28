@@ -1,3 +1,4 @@
+import { clipFileKind } from './exai-clip';
 /**
  * EX AI accounts: people who sign in with Google in the separate EX AI app or at exgame.app/exai.
  * They are not players: they have no game profile and never receive a game session.
@@ -69,6 +70,8 @@ export function accountFileKind(bytes: Uint8Array, name: string): { kind: 'image
   if (bytes[0] === 0x89 && starts(bytes, 1, 'PNG')) return { kind: 'image', ext: 'png', mime: 'image/png' };
   if (starts(bytes, 0, 'RIFF') && starts(bytes, 8, 'WEBP')) return { kind: 'image', ext: 'webp', mime: 'image/webp' };
   if (starts(bytes, 0, 'GIF8')) return { kind: 'image', ext: 'gif', mime: 'image/gif' };
+  const clip = clipFileKind(bytes);
+  if (clip) return { kind: 'file', ...clip };
   const type = fileType(name);
   if (!type) return null;
   if (type.ext === 'pdf') return starts(bytes, 0, '%PDF') ? { kind: 'file', ...type } : null;
