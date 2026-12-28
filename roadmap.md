@@ -814,3 +814,9 @@
 - [x] 24-hour term for new generated pictures, Save/Download/Share and timer under the picture, 'Imaginea a expirat', hourly server purge, not retroactive.
 - [x] Real-data purge test (expired removed; saved, fresh and older kept), browser check, unit tests.
 - [ ] First scheduled run on the published site: needs Publish (the job calls the published address).
+
+# EX AI calendar (Dec 28)
+- [ ] Private timezone-aware events, recurrence, calendar editor and due reminder screen.
+- [ ] Chat interpretation and saved-event cards; Firebase registration and service-only delivery.
+- [ ] Owner chose one scheduled check per day (06:00 UTC default); state up-to-24-hour delivery delay. Physical closed-app push test requires a real device.
+- [ ] Verification: rule tests, build, private-account browser flow and independent review.

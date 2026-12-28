@@ -1,5 +1,8 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
+import { CalendarCards, CalendarDue } from './CalendarPanel';
+import { calendarShown } from '@/lib/exai-calendar';
 import { useServerFn } from '@tanstack/react-start';
 import { Archive, ArrowUp, Bookmark, Check, Clock, Share2, HardDriveDownload, Bug, Camera, CircleHelp, Download, FileText, Globe, Heart, Home, Image as ImageIcon, Images, LogOut, Mail, MessageSquareText, MoreHorizontal, Paperclip, Plus, ScrollText, Search, Settings, ShieldCheck, SquarePen, UserX, Video as VideoIcon, X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -222,7 +225,8 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
   // The assistant chosen from the glass semicircle; only the choice is remembered on this phone.
   const [mode, setMode] = useState<StudioId>('general');
   useEffect(() => { try { setMode(parseStudio(localStorage.getItem(STUDIO_KEY))); } catch { /* The universal assistant is used. */ } }, []);
-  const chooseMode = (id: StudioId) => { setMode(id); setOverlay(null); try { localStorage.setItem(STUDIO_KEY, id); } catch { /* The choice still holds until the page closes. */ } };
+  const navigate = useNavigate();
+  const chooseMode = (id: StudioId) => { if(id === 'calendar'){setOverlay(null);void navigate({to:'/exai/calendar'});return;} setMode(id); setOverlay(null); try { localStorage.setItem(STUDIO_KEY, id); } catch { /* The choice still holds until the page closes. */ } };
   const closeStudio = useCallback(() => setOverlay(null), []);
   const [viewer, setViewer] = useState<string | null>(null);
   const [help, setHelp] = useState<LegalKind | 'faq' | null>(null);
@@ -294,7 +298,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
       if (remove && localOwner) { await downloads.clear().catch(() => undefined); await offline({ op: 'clear', owner: localOwner }); }
       downloads.lock(); await offline({ op: 'lock' });
       fresh(); setConfirmDelete(false); setSettings(false);
-      client.removeQueries({ queryKey: ['exai-chats'] }); client.removeQueries({ queryKey: ['exai-gallery'] }); client.removeQueries({ queryKey: ['exai-file'] }); client.removeQueries({ queryKey: ['exai-video'] }); client.removeQueries({ queryKey: ['exai-media'] });
+      client.removeQueries({ queryKey: ['exai-calendar'] }); client.removeQueries({ queryKey: ['exai-calendar-event'] }); client.removeQueries({ queryKey: ['exai-calendar-due'] }); client.removeQueries({ queryKey: ['exai-chats'] }); client.removeQueries({ queryKey: ['exai-gallery'] }); client.removeQueries({ queryKey: ['exai-file'] }); client.removeQueries({ queryKey: ['exai-video'] }); client.removeQueries({ queryKey: ['exai-media'] });
       onLeft();
     } catch { toast.error(T('Nu a reușit. Verifică internetul și încearcă din nou.', 'Не получилось. Проверь интернет и попробуй снова.', 'That did not work. Check your internet connection and try again.')); }
   };
@@ -373,7 +377,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
     };
     const failed = (code: AiErrorCode) => patch((m) => ({ ...m, text: code === 'refused' ? T(...ACCOUNT_ERRORS[code]) : m.text ? `${m.text}\n\n${T(...ACCOUNT_ERRORS[code])}` : T(...ACCOUNT_ERRORS[code]) }));
     try {
-      const response = await fetch('/api/ex-ai-account-chat', { method: 'POST', signal: control.signal, credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chatId: current.current, text: body, attachments, lang: ui, mode, web }) });
+      const response = await fetch('/api/ex-ai-account-chat', { method: 'POST', signal: control.signal, credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chatId: current.current, text: body, attachments, lang: ui, mode, web, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }) });
       if (response.status === 401) { onLeft(); failed('failed'); return; }
       if (!response.ok || !response.body) { failed('failed'); return; }
       const reader = response.body.getReader();
@@ -450,9 +454,10 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
     setMessages((old) => [...old, ...kept.map((turn) => ({ ...turn, id: crypto.randomUUID(), attachments: [], liked: false }))]);
     const into = current.current;
     const problem = () => toast.error(T('Convorbirea nu a putut fi salvată.', 'Разговор не удалось сохранить.', 'The call could not be saved.'));
-    void saveVoice({ data: { chatId: into, turns: kept } }).then((reply) => {
+    void saveVoice({ data: { chatId: into, turns: kept, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, lang: ui } }).then((reply) => {
       if ('error' in reply) { problem(); return; }
       if (current.current === into) { current.current = reply.chatId; setChatId(reply.chatId); }
+      if(reply.calendarMessages?.length)setMessages(old=>[...old,...reply.calendarMessages!.map(m=>({id:m.id,text:m.body,role:'assistant' as const,attachments:[],liked:false}))]);
       refresh();
     }).catch(problem);
   };
@@ -551,8 +556,8 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
         {messages.map((message) => <Message key={message.id} from={message.role}>
           {message.attachments.some((f) => f.kind === 'image') && <div className="exai-images">{message.attachments.filter((f) => f.kind === 'image').map((file) => <AccountImage key={file.path} file={file} onOpen={setViewer} label={openImage} T={T} />)}</div>}
           {message.attachments.filter((f) => f.kind === 'file' && f.mime !== MUSIC_MIME).map((file) => <span key={file.path} className="exai-file"><FileText />{file.name}</span>)}
-          {message.text && <MessageContent>{message.role === 'assistant' ? <MessageResponse components={AI_MARKDOWN}>{videoShownBody(musicShownBody(mapShownBody(midiShownBody(docShownBody(liveShownBody(message.text))))))}</MessageResponse> : <span className="whitespace-pre-wrap break-words">{message.text}</span>}</MessageContent>}
-          {message.role === 'assistant' && !(busy && message === messages.at(-1)) && <><AiGeneratedVideo id={message.id} body={message.text} T={T} /><AnswerCards body={videoShownBody(message.text)} T={T} ui={ui} /><AiSongs id={message.id} body={videoShownBody(message.text)} attachments={message.attachments} T={T} onMade={(file) => setMessages((list) => list.map((item) => (item.id === message.id ? { ...item, attachments: [...item.attachments, file] } : item)))} /><AiShortcuts body={videoShownBody(message.text)} ru={ru} apps={false} />{message.text.trim() && !hasVideo(message.text) && <div className="exai-actions"><AiCopyButton body={message.text} ru={ru} /><button type="button" className="exai-copy" disabled={localSaving || !localOwner} onClick={() => saveLocal([message])}><Download aria-hidden="true" />{T('Salvează offline', 'Сохранить офлайн', 'Save offline')}</button><button type="button" className="exai-copy exai-like" data-liked={message.liked} aria-pressed={message.liked} aria-label={message.liked ? T('Retrage aprecierea', 'Убрать «нравится»', 'Remove the like') : T('Apreciază răspunsul', 'Нравится ответ', 'Like the answer')} onClick={() => void toggleLike(message.id, !message.liked)}><Heart aria-hidden="true" fill={message.liked ? 'currentColor' : 'none'} /><span>{message.liked ? T('Apreciat', 'Нравится', 'Liked') : T('Apreciază', 'Нравится', 'Like')}</span></button></div>}{message.liked && ui !== 'en' && <p className="exai-thanks" role="status">{aiThanks(message.id, ru)}</p>}</>}
+          {message.text && <MessageContent>{message.role === 'assistant' ? <MessageResponse components={AI_MARKDOWN}>{videoShownBody(musicShownBody(mapShownBody(midiShownBody(docShownBody(liveShownBody(calendarShown(message.text)))))))}</MessageResponse> : <span className="whitespace-pre-wrap break-words">{message.text}</span>}</MessageContent>}
+          {message.role === 'assistant' && !(busy && message === messages.at(-1)) && <><CalendarCards body={message.text} T={T} email={account.email} /><AiGeneratedVideo id={message.id} body={message.text} T={T} /><AnswerCards body={videoShownBody(message.text)} T={T} ui={ui} /><AiSongs id={message.id} body={videoShownBody(message.text)} attachments={message.attachments} T={T} onMade={(file) => setMessages((list) => list.map((item) => (item.id === message.id ? { ...item, attachments: [...item.attachments, file] } : item)))} /><AiShortcuts body={videoShownBody(message.text)} ru={ru} apps={false} />{message.text.trim() && !hasVideo(message.text) && <div className="exai-actions"><AiCopyButton body={message.text} ru={ru} /><button type="button" className="exai-copy" disabled={localSaving || !localOwner} onClick={() => saveLocal([message])}><Download aria-hidden="true" />{T('Salvează offline', 'Сохранить офлайн', 'Save offline')}</button><button type="button" className="exai-copy exai-like" data-liked={message.liked} aria-pressed={message.liked} aria-label={message.liked ? T('Retrage aprecierea', 'Убрать «нравится»', 'Remove the like') : T('Apreciază răspunsul', 'Нравится ответ', 'Like the answer')} onClick={() => void toggleLike(message.id, !message.liked)}><Heart aria-hidden="true" fill={message.liked ? 'currentColor' : 'none'} /><span>{message.liked ? T('Apreciat', 'Нравится', 'Liked') : T('Apreciază', 'Нравится', 'Like')}</span></button></div>}{message.liked && ui !== 'en' && <p className="exai-thanks" role="status">{aiThanks(message.id, ru)}</p>}</>}
           {message.role === 'user' && message.text.trim() && <AiCopyButton own body={message.text} ru={ru} />}
         </Message>)}
         {status === 'submitted' && <Message from="assistant"><Shimmer className="exai-thinking">{mode === 'video' ? T('Pornesc videoclipul…', 'Запускаю видео…', 'Starting the video…') : T('Mă gândesc…', 'Думаю…', 'Thinking…')}</Shimmer></Message>}
@@ -656,6 +661,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
     {localView && <OfflinePanel T={T} onClose={() => setLocalView(false)} />}
     {help && <GlassOverlay label={help === 'faq' ? T('Întrebări frecvente', 'Частые вопросы', 'Frequently asked questions') : T(...LEGAL_TITLE[help])} closeLabel={back} onClose={() => setHelp(null)}><div className="exglass-body">{help === 'faq' ? <FaqText ui={ui} /> : <LegalText kind={help} ui={ui} />}</div></GlassOverlay>}
     {feedback && <AccountFeedback start={feedback} ui={ui} T={T} onClose={() => setFeedback(null)} />}
+    <CalendarDue T={T} email={account.email} />
     {overlay === 'studio' && <StudioMenu active={mode} lang={ui} T={T} onPick={chooseMode} onClose={closeStudio} />}
     {overlay === 'voice' && <Suspense fallback={null}><GuestVoice prepare={() => prepareVoice()} ui={ui} T={T} onClose={voiceClosed} /></Suspense>}
   </div>;

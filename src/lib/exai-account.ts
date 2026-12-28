@@ -45,7 +45,7 @@ const STATE = /^([A-Za-z0-9_-]{32,64})\.(w|a([0-9a-f]{64}))$/;
 
 export type AccountUi = 'ro' | 'ru' | 'en';
 /** Attachments arrive unchecked here; the server keeps only those in the signed-in account's own folder. */
-export type AccountChatInput = { chatId: string | null; text: string; lang: AccountUi; attachments: AiAttachment[]; mode: StudioId; web: boolean };
+export type AccountChatInput = { chatId: string | null; text: string; lang: AccountUi; attachments: AiAttachment[]; mode: StudioId; web: boolean; timezone?: string };
 export type AccountInfo = { email: string; name: string | null; picture: string | null };
 export type AccountChat = { id: string; title: string; updatedAt: string; pinned: boolean; archived: boolean };
 export type AccountLine = { id: string; role: 'user' | 'assistant'; text: string; attachments: AiAttachment[]; liked: boolean };
@@ -126,7 +126,7 @@ export function parseAccountChat(raw: unknown): AccountChatInput | null {
   const chat = body['chatId'];
   if (chat !== null && chat !== undefined && (typeof chat !== 'string' || !UUID.test(chat))) return null;
   const lang = body['lang'] === 'ru' || body['lang'] === 'en' ? body['lang'] : 'ro';
-  return { chatId: typeof chat === 'string' ? chat : null, text, lang, attachments, mode: parseStudio(body['mode']), web: body['web'] === true };
+  return { chatId: typeof chat === 'string' ? chat : null, text, lang, attachments, mode: parseStudio(body['mode']), web: body['web'] === true, ...(typeof body['timezone']==='string' && body['timezone'].length<=80 ? {timezone:body['timezone']} : {}) };
 }
 
 export function chatTitle(text: string) {

@@ -5,7 +5,7 @@ import { allowAction } from './rate-limit.server';
 import { allowUsage } from './ex-ai-limits.server';
 import { aiCreditsPaused } from './ex-ai-credit.server';
 import { accountFromRequest, appCookie, appProof, endSession, sessionCookie } from './exai-account.server';
-import { ACCOUNT_CHATS_SHOWN, ACCOUNT_TEXT_MAX, ACCOUNT_VOICE_DAILY, ACCOUNT_VOICE_TOTAL_DAILY, ACCOUNT_VOICE_TURNS, chatTitle, type AccountChat, type AccountInfo, type AccountLine } from './exai-account';
+import { readCookie, ACCOUNT_CHATS_SHOWN, ACCOUNT_TEXT_MAX, ACCOUNT_VOICE_DAILY, ACCOUNT_VOICE_TOTAL_DAILY, ACCOUNT_VOICE_TURNS, chatTitle, type AccountChat, type AccountInfo, type AccountLine } from './exai-account';
 import { guestShortKey } from './guest-translate';
 import { videoMessagePath } from './ex-video';
 import { AI_BUCKET, ownsPath, parseAttachments, type AiAttachment } from './ex-ai';
@@ -42,7 +42,10 @@ export const exaiAppStart = createServerFn({ method: 'POST' })
 
 export const exaiSignOut = createServerFn({ method: 'POST' })
   .handler(async (): Promise<{ ok: true }> => {
-    await endSession(getRequest());
+    const request=getRequest(),account=await accountFromRequest(request);
+    const device=readCookie(request.headers.get('cookie'),'exai_calendar_device');
+    if(account&&device&&/^[0-9a-f-]{36}$/.test(device)){const db=await admin();const {error}=await db.from('exai_calendar_devices').delete().eq('id',device).eq('account_id',account.id);if(error)throw new Error('Could not disable reminders');}
+    await endSession(request);
     setResponseHeader('Set-Cookie', sessionCookie(null));
     return { ok: true };
   });
@@ -198,9 +201,10 @@ export const exaiGallery = createServerFn({ method: 'GET' })
 export const exaiSaveVoice = createServerFn({ method: 'POST' })
   .validator((value: unknown) => z.object({
     chatId: z.string().uuid().nullable(),
+    timezone:z.string().max(80).optional(), lang:z.enum(['ro','ru','en']).default('ro'),
     turns: z.array(z.object({ role: z.enum(['user', 'assistant']), text: z.string().trim().min(1).max(ACCOUNT_TEXT_MAX * 2) })).min(1).max(ACCOUNT_VOICE_TURNS),
   }).parse(value))
-  .handler(async ({ data }): Promise<{ chatId: string } | { error: 'failed' }> => {
+  .handler(async ({ data }): Promise<{ chatId: string; calendarMessages?:{id:string;body:string}[] } | { error: 'failed' }> => {
     const account = await accountFromRequest(getRequest());
     if (!account) return { error: 'failed' };
     if (!(await allowAction(`exai-account-save:${account.id}`, 60, DAY))) return { error: 'failed' };
@@ -216,10 +220,18 @@ export const exaiSaveVoice = createServerFn({ method: 'POST' })
     }
     const start = Date.now();
     // Each line gets its own moment so the conversation reads back in the order it was spoken.
-    const { error } = await db.from('exai_messages').insert(data.turns.map((turn, index) => ({ chat_id: chatId, role: turn.role, body: turn.text, created_at: new Date(start + index).toISOString() })));
+    const { data:savedTurns, error } = await db.from('exai_messages').insert(data.turns.map((turn, index) => ({ chat_id: chatId, role: turn.role, body: turn.text, created_at: new Date(start + index).toISOString() }))).select('id,role,body,created_at');
     if (error) return { error: 'failed' };
     await db.from('exai_chats').update({ updated_at: new Date().toISOString() }).eq('id', chatId);
-    return { chatId };
+    const calendarMessages:{id:string;body:string}[]=[];
+    const {reminderRequest,validTimezone}=await import('./exai-calendar');
+    if(data.timezone && validTimezone(data.timezone) && !(await aiCreditsPaused())) {
+      const turns=(savedTurns??[]).sort((a,b)=>a.created_at.localeCompare(b.created_at));
+      for(const turn of turns.filter(t=>t.role==='user'&&reminderRequest(t.body)).slice(0,3)) {
+        try {const {interpretCalendar}=await import('./exai-calendar.server');const body=await interpretCalendar(account.id,turn.body,[],data.timezone,data.lang,turn.id);const r=await db.from('exai_messages').insert({chat_id:chatId,role:'assistant',body}).select('id').single();if(r.data)calendarMessages.push({id:r.data.id,body});}catch{console.error('EX AI spoken reminder not saved');}
+      }
+    }
+    return { chatId, calendarMessages };
   });
 
 type Ticket = { token: string } | { error: 'closed' | 'credits' | 'limit' | 'failed' };

@@ -1786,6 +1786,194 @@ export type Database = {
           },
         ]
       }
+      exai_calendar_deliveries: {
+        Row: {
+          available_at: string
+          created_at: string
+          device_id: string
+          id: string
+          occurrence_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          available_at?: string
+          created_at?: string
+          device_id: string
+          id?: string
+          occurrence_id: string
+          status?: string
+        }
+        Update: {
+          available_at?: string
+          created_at?: string
+          device_id?: string
+          id?: string
+          occurrence_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exai_calendar_deliveries_device_id_fkey"
+            columns: ["device_id"]
+            isOneToOne: false
+            referencedRelation: "exai_calendar_devices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exai_calendar_deliveries_occurrence_id_fkey"
+            columns: ["occurrence_id"]
+            isOneToOne: false
+            referencedRelation: "exai_calendar_occurrences"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      exai_calendar_devices: {
+        Row: {
+          account_id: string
+          created_at: string
+          id: string
+          platform: string
+          token: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          created_at?: string
+          id?: string
+          platform: string
+          token: string
+        }
+        Update: {
+          account_id?: string
+          created_at?: string
+          id?: string
+          platform?: string
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exai_calendar_devices_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "exai_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      exai_calendar_events: {
+        Row: {
+          account_id: string
+          created_at: string
+          id: string
+          kind: string
+          lead_minutes: number
+          next_at: string | null
+          notes: string
+          occurrence_index: number
+          repeat: string
+          revision: number
+          sound: boolean
+          source_message_id: string | null
+          starts_local: string
+          timezone: string
+          title: string
+          vibration: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          created_at?: string
+          id?: string
+          kind?: string
+          lead_minutes?: number
+          next_at?: string | null
+          notes?: string
+          occurrence_index?: number
+          repeat?: string
+          revision?: number
+          sound?: boolean
+          source_message_id?: string | null
+          starts_local: string
+          timezone: string
+          title: string
+          vibration?: boolean
+        }
+        Update: {
+          account_id?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          lead_minutes?: number
+          next_at?: string | null
+          notes?: string
+          occurrence_index?: number
+          repeat?: string
+          revision?: number
+          sound?: boolean
+          source_message_id?: string | null
+          starts_local?: string
+          timezone?: string
+          title?: string
+          vibration?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exai_calendar_events_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "exai_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exai_calendar_events_source_message_id_fkey"
+            columns: ["source_message_id"]
+            isOneToOne: true
+            referencedRelation: "exai_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      exai_calendar_occurrences: {
+        Row: {
+          completed_at: string | null
+          dismissed_at: string | null
+          event_id: string
+          id: string
+          popup_at: string
+          revision: number
+          starts_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          dismissed_at?: string | null
+          event_id: string
+          id?: string
+          popup_at: string
+          revision: number
+          starts_at: string
+        }
+        Update: {
+          completed_at?: string | null
+          dismissed_at?: string | null
+          event_id?: string
+          id?: string
+          popup_at?: string
+          revision?: number
+          starts_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exai_calendar_occurrences_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "exai_calendar_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       exai_chats: {
         Row: {
           account_id: string
@@ -6149,6 +6337,22 @@ export type Database = {
       entry_spin_skip: { Args: Record<PropertyKey, never>; Returns: undefined }
       entry_spin_status: { Args: Record<PropertyKey, never>; Returns: Json }
       entry_spin_take: { Args: { _paid: boolean }; Returns: Json }
+      exai_calendar_action: {
+        Args: { _action: string; _id: string; _owner: string }
+        Returns: boolean
+      }
+      exai_calendar_claim: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          delivery_id: string
+          occurrence_id: string
+          platform: string
+          sound: boolean
+          token: string
+          vibration: boolean
+        }[]
+      }
+      exai_calendar_materialize: { Args: { _owner?: string }; Returns: number }
       exai_claim_expired_images: {
         Args: { _limit: number }
         Returns: {

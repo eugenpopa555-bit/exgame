@@ -62,6 +62,22 @@ export async function accountChatStream(input: AccountChatInput, request: Reques
   const { data: mine } = await db.from('exai_messages').insert({ chat_id: chatId, role: 'user', body: input.text, attachments }).select('id').single();
   if (!mine) return fail('failed');
 
+  const {reminderRequest,validTimezone}=await import('./exai-calendar');
+  const priorUser=rows.filter(r=>r.role==='user').at(-1);
+  const priorAnswer=rows.filter(r=>r.role==='assistant').at(-1);
+  if (!attachments.length && (reminderRequest(input.text) || (priorUser && reminderRequest(priorUser.body) && priorAnswer?.body.includes('?')))) {
+    let body: string;
+    try {
+      if(!input.timezone || !validTimezone(input.timezone)) body=input.lang==='ru'?'Укажи часовой пояс для напоминания.':input.lang==='en'?'What time zone should the reminder use?':'În ce fus orar vrei mementoul?';
+      else { const {interpretCalendar}=await import('./exai-calendar.server'); body=await interpretCalendar(owner,input.text,rows,input.timezone,input.lang,mine.id); }
+    } catch { body=input.lang==='ru'?'Не удалось сохранить напоминание. Создай его в Календаре.':input.lang==='en'?'I could not save the reminder. You can add it in Calendar.':'Nu am putut salva mementoul. Îl poți adăuga din Calendar.'; }
+    const saved=await db.from('exai_messages').insert({chat_id:chatId,role:'assistant',body,attachments:[]}).select('id').single();
+    if(!saved.data)return fail('failed');
+    await db.from('exai_chats').update({updated_at:new Date().toISOString()}).eq('id',chatId);
+    const events:AiStreamEvent[]=[{t:'thread',id:chatId,title:chat.title,userMessageId:mine.id},{t:'done',id:saved.data.id,body}];
+    return new Response(events.map(e=>JSON.stringify(e)).join('\n')+'\n',{headers:STREAM_HEADERS});
+  }
+
   if (input.mode === 'video') {
     // The prompt submission is the explicit generation action. Never run this from a view.
     const body = `${VIDEO_MARK}\n${input.text}`;

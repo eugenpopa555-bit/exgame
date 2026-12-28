@@ -55,6 +55,7 @@ import { Route as ApiExAiBookTextRouteImport } from './routes/api/ex-ai-book-tex
 import { Route as ApiExAiMediaUploadRouteImport } from './routes/api/ex-ai-media-upload'
 import { Route as ClanIdRouteImport } from './routes/clan.$id'
 import { Route as ExAiKeyRouteImport } from './routes/ex-ai.$key'
+import { Route as ExaiCalendarRouteImport } from './routes/exai_.calendar'
 import { Route as ExaiPrivacyRouteImport } from './routes/exai_.privacy'
 import { Route as ExaiTermsRouteImport } from './routes/exai_.terms'
 import { Route as GamingIndexRouteImport } from './routes/gaming.index'
@@ -87,6 +88,7 @@ import { Route as StiriPostareIdRouteImport } from './routes/stiri.postare.$id'
 import { Route as StiriStoryIdRouteImport } from './routes/stiri.story.$id'
 import { Route as ApiPublicCallsDeclineRouteImport } from './routes/api/public/calls/decline'
 import { Route as ApiPublicJobsClanSyncRouteImport } from './routes/api/public/jobs/clan-sync'
+import { Route as ApiPublicJobsExaiCalendarRouteImport } from './routes/api/public/jobs/exai-calendar'
 import { Route as ApiPublicJobsExaiExpireImagesRouteImport } from './routes/api/public/jobs/exai-expire-images'
 import { Route as ApiPublicJobsGameRewardsRouteImport } from './routes/api/public/jobs/game-rewards'
 import { Route as ApiPublicJobsPhonePushRouteImport } from './routes/api/public/jobs/phone-push'
@@ -328,6 +330,11 @@ const ExAiKeyRoute = ExAiKeyRouteImport.update({
   path: '/ex-ai/$key',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ExaiCalendarRoute = ExaiCalendarRouteImport.update({
+  id: '/exai_/calendar',
+  path: '/exai/calendar',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ExaiPrivacyRoute = ExaiPrivacyRouteImport.update({
   id: '/exai_/privacy',
   path: '/exai/privacy',
@@ -489,6 +496,12 @@ const ApiPublicJobsClanSyncRoute = ApiPublicJobsClanSyncRouteImport.update({
   path: '/api/public/jobs/clan-sync',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicJobsExaiCalendarRoute =
+  ApiPublicJobsExaiCalendarRouteImport.update({
+    id: '/api/public/jobs/exai-calendar',
+    path: '/api/public/jobs/exai-calendar',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicJobsExaiExpireImagesRoute =
   ApiPublicJobsExaiExpireImagesRouteImport.update({
     id: '/api/public/jobs/exai-expire-images',
@@ -587,6 +600,7 @@ export interface FileRoutesByFullPath {
   '/api/ex-ai-media-upload': typeof ApiExAiMediaUploadRoute
   '/clan/$id': typeof ClanIdRoute
   '/ex-ai/$key': typeof ExAiKeyRoute
+  '/exai/calendar': typeof ExaiCalendarRoute
   '/exai/privacy': typeof ExaiPrivacyRoute
   '/exai/terms': typeof ExaiTermsRoute
   '/gaming/combat-3d': typeof GamingCombat3dRoute
@@ -620,6 +634,7 @@ export interface FileRoutesByFullPath {
   '/stiri/story/$id': typeof StiriStoryIdRoute
   '/api/public/calls/decline': typeof ApiPublicCallsDeclineRoute
   '/api/public/jobs/clan-sync': typeof ApiPublicJobsClanSyncRoute
+  '/api/public/jobs/exai-calendar': typeof ApiPublicJobsExaiCalendarRoute
   '/api/public/jobs/exai-expire-images': typeof ApiPublicJobsExaiExpireImagesRoute
   '/api/public/jobs/game-rewards': typeof ApiPublicJobsGameRewardsRoute
   '/api/public/jobs/phone-push': typeof ApiPublicJobsPhonePushRoute
@@ -674,6 +689,7 @@ export interface FileRoutesByTo {
   '/api/ex-ai-media-upload': typeof ApiExAiMediaUploadRoute
   '/clan/$id': typeof ClanIdRoute
   '/ex-ai/$key': typeof ExAiKeyRoute
+  '/exai/calendar': typeof ExaiCalendarRoute
   '/exai/privacy': typeof ExaiPrivacyRoute
   '/exai/terms': typeof ExaiTermsRoute
   '/gaming/combat-3d': typeof GamingCombat3dRoute
@@ -707,6 +723,7 @@ export interface FileRoutesByTo {
   '/stiri/story/$id': typeof StiriStoryIdRoute
   '/api/public/calls/decline': typeof ApiPublicCallsDeclineRoute
   '/api/public/jobs/clan-sync': typeof ApiPublicJobsClanSyncRoute
+  '/api/public/jobs/exai-calendar': typeof ApiPublicJobsExaiCalendarRoute
   '/api/public/jobs/exai-expire-images': typeof ApiPublicJobsExaiExpireImagesRoute
   '/api/public/jobs/game-rewards': typeof ApiPublicJobsGameRewardsRoute
   '/api/public/jobs/phone-push': typeof ApiPublicJobsPhonePushRoute
@@ -764,6 +781,7 @@ export interface FileRoutesById {
   '/api/ex-ai-media-upload': typeof ApiExAiMediaUploadRoute
   '/clan/$id': typeof ClanIdRoute
   '/ex-ai/$key': typeof ExAiKeyRoute
+  '/exai_/calendar': typeof ExaiCalendarRoute
   '/exai_/privacy': typeof ExaiPrivacyRoute
   '/exai_/terms': typeof ExaiTermsRoute
   '/gaming/combat-3d': typeof GamingCombat3dRoute
@@ -797,6 +815,7 @@ export interface FileRoutesById {
   '/stiri/story/$id': typeof StiriStoryIdRoute
   '/api/public/calls/decline': typeof ApiPublicCallsDeclineRoute
   '/api/public/jobs/clan-sync': typeof ApiPublicJobsClanSyncRoute
+  '/api/public/jobs/exai-calendar': typeof ApiPublicJobsExaiCalendarRoute
   '/api/public/jobs/exai-expire-images': typeof ApiPublicJobsExaiExpireImagesRoute
   '/api/public/jobs/game-rewards': typeof ApiPublicJobsGameRewardsRoute
   '/api/public/jobs/phone-push': typeof ApiPublicJobsPhonePushRoute
@@ -855,6 +874,7 @@ export interface FileRouteTypes {
     | '/api/ex-ai-media-upload'
     | '/clan/$id'
     | '/ex-ai/$key'
+    | '/exai/calendar'
     | '/exai/privacy'
     | '/exai/terms'
     | '/gaming/combat-3d'
@@ -888,6 +908,7 @@ export interface FileRouteTypes {
     | '/stiri/story/$id'
     | '/api/public/calls/decline'
     | '/api/public/jobs/clan-sync'
+    | '/api/public/jobs/exai-calendar'
     | '/api/public/jobs/exai-expire-images'
     | '/api/public/jobs/game-rewards'
     | '/api/public/jobs/phone-push'
@@ -942,6 +963,7 @@ export interface FileRouteTypes {
     | '/api/ex-ai-media-upload'
     | '/clan/$id'
     | '/ex-ai/$key'
+    | '/exai/calendar'
     | '/exai/privacy'
     | '/exai/terms'
     | '/gaming/combat-3d'
@@ -975,6 +997,7 @@ export interface FileRouteTypes {
     | '/stiri/story/$id'
     | '/api/public/calls/decline'
     | '/api/public/jobs/clan-sync'
+    | '/api/public/jobs/exai-calendar'
     | '/api/public/jobs/exai-expire-images'
     | '/api/public/jobs/game-rewards'
     | '/api/public/jobs/phone-push'
@@ -1031,6 +1054,7 @@ export interface FileRouteTypes {
     | '/api/ex-ai-media-upload'
     | '/clan/$id'
     | '/ex-ai/$key'
+    | '/exai_/calendar'
     | '/exai_/privacy'
     | '/exai_/terms'
     | '/gaming/combat-3d'
@@ -1064,6 +1088,7 @@ export interface FileRouteTypes {
     | '/stiri/story/$id'
     | '/api/public/calls/decline'
     | '/api/public/jobs/clan-sync'
+    | '/api/public/jobs/exai-calendar'
     | '/api/public/jobs/exai-expire-images'
     | '/api/public/jobs/game-rewards'
     | '/api/public/jobs/phone-push'
@@ -1120,6 +1145,7 @@ export interface RootRouteChildren {
   ApiExAiMediaUploadRoute: typeof ApiExAiMediaUploadRoute
   ClanIdRoute: typeof ClanIdRoute
   ExAiKeyRoute: typeof ExAiKeyRoute
+  ExaiCalendarRoute: typeof ExaiCalendarRoute
   ExaiPrivacyRoute: typeof ExaiPrivacyRoute
   ExaiTermsRoute: typeof ExaiTermsRoute
   GamingCombat3dRoute: typeof GamingCombat3dRoute
@@ -1148,6 +1174,7 @@ export interface RootRouteChildren {
   GamingRaceRoomIdRoute: typeof GamingRaceRoomIdRoute
   ApiPublicCallsDeclineRoute: typeof ApiPublicCallsDeclineRoute
   ApiPublicJobsClanSyncRoute: typeof ApiPublicJobsClanSyncRoute
+  ApiPublicJobsExaiCalendarRoute: typeof ApiPublicJobsExaiCalendarRoute
   ApiPublicJobsExaiExpireImagesRoute: typeof ApiPublicJobsExaiExpireImagesRoute
   ApiPublicJobsGameRewardsRoute: typeof ApiPublicJobsGameRewardsRoute
   ApiPublicJobsPhonePushRoute: typeof ApiPublicJobsPhonePushRoute
@@ -1483,6 +1510,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ExAiKeyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/exai_/calendar': {
+      id: '/exai_/calendar'
+      path: '/exai/calendar'
+      fullPath: '/exai/calendar'
+      preLoaderRoute: typeof ExaiCalendarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/exai_/privacy': {
       id: '/exai_/privacy'
       path: '/exai/privacy'
@@ -1707,6 +1741,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsClanSyncRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/exai-calendar': {
+      id: '/api/public/jobs/exai-calendar'
+      path: '/api/public/jobs/exai-calendar'
+      fullPath: '/api/public/jobs/exai-calendar'
+      preLoaderRoute: typeof ApiPublicJobsExaiCalendarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/exai-expire-images': {
       id: '/api/public/jobs/exai-expire-images'
       path: '/api/public/jobs/exai-expire-images'
@@ -1847,6 +1888,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiExAiMediaUploadRoute: ApiExAiMediaUploadRoute,
   ClanIdRoute: ClanIdRoute,
   ExAiKeyRoute: ExAiKeyRoute,
+  ExaiCalendarRoute: ExaiCalendarRoute,
   ExaiPrivacyRoute: ExaiPrivacyRoute,
   ExaiTermsRoute: ExaiTermsRoute,
   GamingCombat3dRoute: GamingCombat3dRoute,
@@ -1875,6 +1917,7 @@ const rootRouteChildren: RootRouteChildren = {
   GamingRaceRoomIdRoute: GamingRaceRoomIdRoute,
   ApiPublicCallsDeclineRoute: ApiPublicCallsDeclineRoute,
   ApiPublicJobsClanSyncRoute: ApiPublicJobsClanSyncRoute,
+  ApiPublicJobsExaiCalendarRoute: ApiPublicJobsExaiCalendarRoute,
   ApiPublicJobsExaiExpireImagesRoute: ApiPublicJobsExaiExpireImagesRoute,
   ApiPublicJobsGameRewardsRoute: ApiPublicJobsGameRewardsRoute,
   ApiPublicJobsPhonePushRoute: ApiPublicJobsPhonePushRoute,

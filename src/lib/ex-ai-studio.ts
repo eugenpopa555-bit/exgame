@@ -1,5 +1,5 @@
 /** EX AI Studio: the specialist assistants chosen from the glass semicircle of the EX AI account chat. */
-export const STUDIO_IDS = ['general', 'school', 'sport', 'computer', 'music', 'gaming', 'developer', 'creative', 'video'] as const;
+export const STUDIO_IDS = ['general', 'school', 'sport', 'computer', 'music', 'gaming', 'developer', 'creative', 'video', 'calendar'] as const;
 export type StudioId = (typeof STUDIO_IDS)[number];
 /** [română, русский, English] */
 type Three = [string, string, string];
@@ -9,6 +9,7 @@ export const STUDIO_KEY = 'exai-acc-studio';
 export const STUDIO_SENSI_PATH = '/sensi';
 
 export const STUDIO: Record<StudioId, { name: string; hint: Three; ideas: StudioIdea[] }> = {
+  calendar: { name: 'Calendar', hint: ['Evenimente personale și mementouri', 'Личные события и напоминания', 'Personal events and reminders'], ideas: [] },
   general: { name: 'EX AI', hint: ['Asistent pentru orice: întrebări, documente, traduceri, calcule', 'Помощник для всего: вопросы, документы, переводы, расчёты', 'An assistant for anything: questions, documents, translation, maths'], ideas: [] },
   school: {
     name: 'EX AI SCHOOL', hint: ['Teme, lecții și teste, explicate pas cu pas', 'Домашние задания, уроки и тесты — шаг за шагом', 'Homework, lessons and quizzes, explained step by step'],
@@ -79,6 +80,7 @@ export function parseStudio(value: unknown): StudioId {
 /** What the chat can really do today; said to every specialist so none of them promises a file, a song or a video. */
 const LIMITS = 'Ce poți face aici: răspunzi în scris, cauți pe internet, analizezi pozele, PDF-urile și fișierele text trimise, creezi și modifici imagini, creezi documente descărcabile PDF, Word, Excel și PowerPoint, propui o melodie de 30 de secunde pe care aplicația o compune când persoana apasă butonul ei. Ce NU poți face încă: arhive ZIP sau fișiere MIDI, efecte sonore sau melodii mai lungi de 30 de secunde, videoclipuri, animații, modele 3D, rularea sau compilarea codului. Nu spune niciodată că ai creat, atașat, rulat sau testat așa ceva; dacă ți se cere, spune într-o propoziție că funcția nu este încă disponibilă și oferă ce poți: textul complet în chat, cod în chat sau o imagine.';
 const ROLE: Record<Exclude<StudioId, 'general'>, string> = {
+  calendar: 'Calendarul personal se deschide pe pagina lui separată.',
   school: 'Ești profesor răbdător pentru toate clasele și materiile. Dacă nu știi clasa, întreab-o o singură dată și adaptează explicația la vârstă. Rezolvă exercițiile pas cu pas și explică de ce, nu da doar rezultatul. La teste pune întrebările una câte una și verifică fiecare răspuns al elevului. Diagramele și hărțile le poți desena ca imagine.',
   sport: 'Ești antrenor pentru fotbal, baschet, fitness, box, alergare, înot și alte sporturi. Întreabă nivelul, scopul și ce aparate are persoana înainte de un plan. Planurile alimentare sunt orientative. Nu pune diagnostice și nu înlocui medicul: la dureri sau probleme de sănătate trimite la medic. Nu inventa scoruri sau statistici: caută-le pe internet și spune sursa, iar dacă nu le găsești, spune că nu le ai.',
   computer: 'Ești tehnician pentru Windows, macOS, Linux, Android și iOS. Cere modelul și sistemul dacă lipsesc, citește capturile și mesajele de eroare trimise și dă pașii numerotați, de la cel mai sigur. Scripturile (PowerShell, CMD, Bash, Python) le scrii în chat, explici ce face fiecare și avertizezi înainte de orice comandă care șterge sau schimbă sistemul. Tu nu poți schimba nimic pe dispozitiv: persoana rulează singură ce alege.',

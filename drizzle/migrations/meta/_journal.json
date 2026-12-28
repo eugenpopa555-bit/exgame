@@ -1478,6 +1478,27 @@
       "when": 1798445119492,
       "tag": "0210_exai_temporary_generated_images",
       "breakpoints": true
+    },
+    {
+      "idx": 211,
+      "version": "7",
+      "when": 1798446465862,
+      "tag": "0211_exai_personal_calendar",
+      "breakpoints": true
+    },
+    {
+      "idx": 212,
+      "version": "7",
+      "when": 1798446791552,
+      "tag": "0212_exai_calendar_snooze_delivery",
+      "breakpoints": true
+    },
+    {
+      "idx": 213,
+      "version": "7",
+      "when": 1798446835127,
+      "tag": "0213_exai_calendar_overlapping_reminders",
+      "breakpoints": true
     }
   ]
 }
