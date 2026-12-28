@@ -780,3 +780,11 @@
 ## EX AI access (Dec 28)
 - [x] Keep Google sign-in on /exai and the phone icon, per owner choice; do not substitute the guest page.
 - [ ] Restore and verify usable EX AI: waiting for Lovable Cloud startup; real Google authorization still needs the owner’s Google client redirect settings.
+
+## EX AI local offline library (Dec 28)
+- [ ] Local saved-answer and conversation library with categories, favorites, rename, search, copy/share/delete.
+- [ ] Optional automatic local history, account isolation and complete local deletion.
+- [ ] Native Android SQLite/private files, offline launch and Android Studio verification.
+- [ ] iPhone offline support using Safari, per owner choice.
+- [ ] Direct Gemini normal-chat adapter and quota handling; real generation waits for owner Gemini key.
+- [ ] Offline browser tests, focused tests, security review and packaging; real phone test waits for owner device.
