@@ -44,6 +44,7 @@ final class OfflineLibrary {
         db.execSQL("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)");
         files = new File(activity.getFilesDir(), "exai-offline"); files.mkdirs();
         active = readMeta("active");
+        erase(new File(activity.getCacheDir(), "offline-share"));
     }
     private String readMeta(String key) { try (Cursor c = db.rawQuery("SELECT value FROM meta WHERE key=?", new String[]{key})) { return c.moveToFirst() ? c.getString(0) : ""; } }
     private void meta(String key, String value) { ContentValues row = new ContentValues(); row.put("key", key); row.put("value", value); db.insertWithOnConflict("meta", null, row, SQLiteDatabase.CONFLICT_REPLACE); }
@@ -88,6 +89,7 @@ final class OfflineLibrary {
         String id = cmd.optString("id");
         if (op.equals("delete")) { db.delete("entries", "owner=? AND id=?", new String[]{owner,id}); erase(new File(new File(files, owner), id)); return reply.put("ok", true); }
         if (op.equals("put")) {
+            if(cmd.getJSONObject("entry").toString().length()>32*1024*1024)throw new Exception("Saved copy exceeds device memory limit");
             if(cmd.getJSONObject("entry").optBoolean("automatic")&&!"true".equals(readMeta("auto:"+owner)))throw new Exception("Autosave is off");
             JSONObject entry = cmd.getJSONObject("entry"); id = entry.getString("id");
             if (!id.matches("[a-zA-Z0-9_-]{1,100}") || !owner.equals(entry.getString("owner")) || entry.getString("title").length() > 120 || entry.getString("body").length() > 300000) throw new Exception("Invalid entry");

@@ -782,9 +782,10 @@
 - [ ] Restore and verify usable EX AI: waiting for Lovable Cloud startup; real Google authorization still needs the owner’s Google client redirect settings.
 
 ## EX AI local offline library (Dec 28)
-- [ ] Local saved-answer and conversation library with categories, favorites, rename, search, copy/share/delete.
-- [ ] Optional automatic local history, account isolation and complete local deletion.
-- [ ] Native Android SQLite/private files, offline launch and Android Studio verification.
-- [ ] iPhone offline support using Safari, per owner choice.
-- [ ] Direct Gemini normal-chat adapter and quota handling; real generation waits for owner Gemini key.
-- [ ] Offline browser tests, focused tests, security review and packaging; real phone test waits for owner device.
+- [x] Local saved answers/full conversations, media/PDF copies, categories, favorites, rename, date sort, search, copy/share/delete.
+- [x] Optional automatic local history, account-isolated storage, logout lock and complete local deletion; browser checks and tests pass.
+- [x] Android private SQLite/files and bundled offline reader; Java compilation checked with Android 35 and existing Google libraries; Android Studio 2.8 source package prepared.
+- [x] Safari local storage and generated guarded offline worker; generated worker tested with disconnected cold navigation to /exai using a standalone production-worker fixture.
+- [x] Direct Gemini normal-chat adapter on the owner key; real response received, quota/no-fallback tests pass; existing media and voice providers unchanged.
+- [x] 43 focused tests, browser offline checks and security review; review findings fixed.
+- [ ] Published Safari offline installation and real Android/iPhone airplane-mode checks: require publishing, Android APK build and owner devices. Share sheet/PDF app on a physical phone also unverified.
