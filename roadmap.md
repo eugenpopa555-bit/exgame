@@ -816,7 +816,9 @@
 - [ ] First scheduled run on the published site: needs Publish (the job calls the published address).
 
 # EX AI calendar (Dec 28)
-- [ ] Private timezone-aware events, recurrence, calendar editor and due reminder screen.
-- [ ] Chat interpretation and saved-event cards; Firebase registration and service-only delivery.
-- [ ] Owner chose one scheduled check per day (06:00 UTC default); state up-to-24-hour delivery delay. Physical closed-app push test requires a real device.
-- [ ] Verification: rule tests, build, private-account browser flow and independent review.
+- [x] Private timezone-aware events, recurrence, calendar editor and due reminder screen; real-account browser CRUD/dismiss, real DB recurring-edit/foreign-action/snooze checks, RO/RU phone layout.
+- [x] Explicit chat and saved-voice interpretation path, saved-event cards, web Firebase registration and private generic delivery queue. Gemini real interpretation could not be confirmed; controlled clarification test passed.
+- [x] Owner chose one scheduled check per day: managed exai-calendar-daily at 06:00 UTC (chosen default), UI explains up-to-24-hour delay; no per-minute background job.
+- [x] 37 focused tests, build OK, private-account browser flow, read/write role grants verified; review recurring-edit finding fixed and real DB/regression-tested. Temporary accounts removed.
+- [ ] Waits on owner: enable Include web push on existing Firebase connection; Android app.exgame.ai google-services.json for native push implementation; real Android/iPhone closed-app push trial after configuration/publication. No native iOS/APNs app exists; iPhone uses Home Screen web push.
+- [ ] Waits on working Gemini quota/configuration: live written/voice reminder interpretation trial. Manual calendar does not need AI.

@@ -3,14 +3,14 @@ import { GEMINI_CHAT_MODEL } from './exai-gemini.server';
 async function db() { return (await import('@/integrations/supabase/client.server')).supabaseAdmin; }
 export async function saveCalendar(owner: string, raw: CalendarDraft, source?: string): Promise<CalendarEvent> {
  const d=calendarDraft.parse(raw); const next=localInstant(d.starts_local,d.timezone);
- if (Date.parse(next)<Date.now()-60000 || Date.parse(next)>Date.now()+10*366*86400000) throw new Error('Choose a future date');
+ if ((!d.id || d.repeat==='none') && Date.parse(next)<Date.now()-60000 || Date.parse(next)>Date.now()+10*366*86400000) throw new Error('Choose a future date');
  const {id,revision,...values}=d; const store=await db();
  if (source) { const {data:old}=await store.from('exai_calendar_events').select('*').eq('source_message_id',source).eq('account_id',owner).maybeSingle(); if(old)return old as CalendarEvent; }
  if(id && !revision) throw new Error('Revision required');
- const update={...values, account_id:owner,next_at:next,occurrence_index:0,...(source?{source_message_id:source}:{}),revision:id?(revision!+1):1};
- const q=id?store.from('exai_calendar_events').update(update).eq('id',id).eq('account_id',owner).eq('revision',revision!):store.from('exai_calendar_events').insert(update);
+ if(id){const result=await store.rpc('exai_calendar_edit',{_owner:owner,_id:id,_revision:revision!,_draft:values});if(result.error||!result.data?.[0])throw new Error('Calendar changed; reload');return result.data[0] as CalendarEvent;}
+ const update={...values, account_id:owner,next_at:next,occurrence_index:0,...(source?{source_message_id:source}:{}),revision:1};
+ const q=store.from('exai_calendar_events').insert(update);
  const {data,error}=await q.select('*').single(); if(error||!data) throw new Error('Calendar changed; reload');
- if(id) { const {error:cleared}=await store.from('exai_calendar_occurrences').delete().eq('event_id',id).lt('revision',data.revision); if(cleared)throw new Error('Calendar update incomplete'); }
  return data as CalendarEvent;
 }
 export async function listCalendar(owner:string, offset=0) { const store=await db(); const {data,error,count}=await store.from('exai_calendar_events').select('*',{count:'exact'}).eq('account_id',owner).order('starts_local').order('id').range(offset,offset+47); if(error)throw new Error('Calendar unavailable'); return {events:(data??[]) as CalendarEvent[],more:offset+(data?.length??0)<(count??0)}; }
@@ -32,8 +32,12 @@ export async function interpretCalendar(owner:string,text:string,history:{role:s
 export async function runCalendarPush() {
  const store=await db(); const made=await store.rpc('exai_calendar_materialize',{}); if(made.error)throw new Error('Calendar queue unavailable');
  const key=process.env['LOVABLE_API_KEY'], connection=process.env['FIREBASE_MESSAGING_API_KEY']; if(!key||!connection)throw new Error('Firebase unavailable');
- const claimed=await store.rpc('exai_calendar_claim');if(claimed.error)throw new Error('Calendar deliveries unavailable'); let sent=0;
- await Promise.all((claimed.data??[]).map(async item => {
+ let sent=0;
+ // One daily invocation drains bounded groups; at most four Firebase requests await headers together.
+ for(let batch=0;batch<50;batch++) {
+ const claimed=await store.rpc('exai_calendar_claim');if(claimed.error)throw new Error('Calendar deliveries unavailable');
+ if(!claimed.data?.length)break;
+ await Promise.all(claimed.data.map(async item => {
  // Recheck after reservation: edits, account switches and dismissals invalidate queued deliveries.
  const {data:allowed}=await store.from('exai_calendar_deliveries').select('id,exai_calendar_occurrences!inner(revision,dismissed_at,completed_at,exai_calendar_events!inner(revision,account_id,exai_accounts!inner(blocked))),exai_calendar_devices!inner(account_id,token)').eq('id',item.delivery_id).maybeSingle();
  const occ=allowed?.exai_calendar_occurrences, ev=occ?.exai_calendar_events, device=allowed?.exai_calendar_devices;
@@ -45,5 +49,6 @@ export async function runCalendarPush() {
  await store.from('exai_calendar_deliveries').update({status:'unknown'}).eq('id',item.delivery_id);
  }
  }));
+ }
  return {sent};
 }

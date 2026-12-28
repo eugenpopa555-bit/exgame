@@ -6352,6 +6352,33 @@ export type Database = {
           vibration: boolean
         }[]
       }
+      exai_calendar_edit: {
+        Args: { _draft: Json; _id: string; _owner: string; _revision: number }
+        Returns: {
+          account_id: string
+          created_at: string
+          id: string
+          kind: string
+          lead_minutes: number
+          next_at: string | null
+          notes: string
+          occurrence_index: number
+          repeat: string
+          revision: number
+          sound: boolean
+          source_message_id: string | null
+          starts_local: string
+          timezone: string
+          title: string
+          vibration: boolean
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "exai_calendar_events"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       exai_calendar_materialize: { Args: { _owner?: string }; Returns: number }
       exai_claim_expired_images: {
         Args: { _limit: number }
