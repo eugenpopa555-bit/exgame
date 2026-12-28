@@ -111,5 +111,6 @@ final class LocalFiles {
     private void finish(Job job, String state, String error) { job.error = error; job.state = state; }
     private static byte[] readAll(File f) throws IOException { byte[] bytes = new byte[(int) f.length()]; try (FileInputStream in = new FileInputStream(f)) { int n = 0, r; while (n < bytes.length && (r = in.read(bytes, n, bytes.length - n)) > 0) n += r; } return bytes; }
     private static long size(File f) { if (f == null) return 0; if (f.isFile()) return f.length(); long sum = 0; File[] children = f.listFiles(); if (children != null) for (File c : children) sum += size(c); return sum; }
+    void pauseOwner(String owner) { for (String key : jobs.keySet()) if (key.startsWith(owner + "/")) { Job j = jobs.get(key); if (j != null) halt(j); } }
     void clear(String owner) { for (String key : jobs.keySet()) if (key.startsWith(owner + "/")) { Job j = jobs.remove(key); if (j != null) halt(j); } File[] all = dir(owner).listFiles(); if (all != null) for (File f : all) f.delete(); }
 }

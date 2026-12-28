@@ -87,7 +87,7 @@ final class OfflineLibrary {
     private synchronized JSONObject stored(JSONObject cmd) throws Exception {
         String op = cmd.getString("op"); JSONObject reply = new JSONObject();
         if (op.equals("bind")) { String owner = cmd.getString("owner"); if (!owner.matches("[a-f0-9]{64}")) throw new Exception("Owner"); active = owner; meta("active", owner); return reply.put("owner", owner).put("ok", true); }
-        if (op.equals("lock")) { active = ""; meta("active", ""); activity.runOnUiThread(this::close); return reply.put("ok", true); }
+        if (op.equals("lock")) { if (active != null && !active.isEmpty()) downloads.pauseOwner(active); localAi.destroy(); active = ""; meta("active", ""); activity.runOnUiThread(this::close); return reply.put("ok", true); }
         if (active == null || !active.matches("[a-f0-9]{64}") || (cmd.has("owner") && !active.equals(cmd.getString("owner")))) throw new Exception("Locked");
         final String owner = active;
         if (op.equals("open")) { openAi = cmd.optBoolean("ai"); activity.runOnUiThread(this::open); return reply.put("ok", true); }

@@ -2,7 +2,8 @@
 - [x] Descărcări page in the EX AI menu: 9 categories, resumable SHA-256-verified downloads by R2 signed links, storage bar, Wi-Fi only, simultaneous limit, selected delete; media-library offline copies listed; reader lists downloads offline.
 - [x] llama.cpp CPU engine in Android project 3.0 (native downloads, activation after real load + generation, offline chat in the reader). Desktop run with a real small GGUF passed; Java and JNI compile. Not built or run with the NDK or on a phone here.
 - [x] 12 rule tests; browser run with real test files covered queue limit, speed/ETA, pause/resume by Range (identical bytes), cancel, bad checksum, reload, offline view, delete.
-- [ ] Waits on owner: R2 S3 keys as secrets; real packages + catalogue in exai-maps (bucket is empty); choice of GGUF models whose licence allows redistribution; phone test of Android 3.0.
+- [x] Owner added R2 S3 keys as secrets; live authenticated R2 listing works. Bucket is empty.
+- [ ] Waits on owner: real packages + catalogue in exai-maps; choice of GGUF models whose licence allows redistribution; phone test of Android 3.0.
 - [ ] Not built: in-app offline map viewer and GPS routes (downloaded maps are stored, not displayed); Android background download service; native iOS.
 
 # EX AI video from photos (Dec 24)
