@@ -3002,6 +3002,13 @@ a.exlive-credit { text-decoration: underline; }
 
 /* EX AI: a trip on the map, with the road, the distance and the time. */
 .exmap { display: grid; align-content: start; gap: 12px; width: 100%; max-width: 44rem; margin: 0 auto; }
+.exmap-list { display: grid; gap: 16px; min-width: 0; width: 100%; }
+.exmap-inline { min-width: 0; padding: 14px; border-radius: 24px; background: var(--card); color: var(--foreground); box-shadow: var(--exai-shadow); }
+.exmap-title { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; font-size: 1rem; font-weight: 650; overflow-wrap: anywhere; }
+.exmap-title svg { width: 20px; height: 20px; flex: none; color: var(--primary); }
+.exmap-inline .exmap-map { height: clamp(240px, 45dvh, 380px); min-height: 240px; }
+.exmap-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.exmap-actions .exglass-pill { min-width: 0; max-width: 100%; white-space: normal; font-size: .8rem; }
 .exmap-start { display: grid; justify-items: start; gap: 12px; }
 .exmap-start h2 { font-size: 1.25rem; font-weight: 700; }
 .exmap-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; width: 100%; padding: 6px 6px 6px 18px; border-radius: 9999px; border: 1px solid var(--border); background: var(--card); box-shadow: var(--exai-shadow); }

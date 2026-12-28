@@ -1,26 +1,18 @@
 /// <reference types="google.maps" />
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useServerFn } from '@tanstack/react-start';
-import { Car, ExternalLink, Eye, Footprints, LocateFixed, MapPin, Navigation, Ruler } from 'lucide-react';
+import { Car, ExternalLink, Footprints, LocateFixed, MapPin, Navigation, Ruler } from 'lucide-react';
 import { exaiTrip } from '@/lib/exai-map.functions';
 import { MAP_PLACE_MAX, aiTrips, decodeLine, mapsLink, tripDistance, tripTime, type AiTrip, type TripResult } from '@/lib/ex-map';
 import type { AccountUi } from '@/lib/exai-account';
-import { GlassOverlay } from './GlassOverlay';
 import type { Words } from './GuestAi';
 
-/** The trips an answer names, each as a card that opens the map with the road, the distance and the time. */
+/** Trips stay in the conversation, including departure choices and the interactive map. */
 export function AiTrips({ body, ui, T }: { body: string; ui: AccountUi; T: Words }) {
   const trips = useMemo(() => aiTrips(body), [body]);
-  const [open, setOpen] = useState<number | null>(null);
-  const shown = open === null ? null : trips[open] ?? null;
   if (!trips.length) return null;
-  return <div className="exdoc-list">
-    {trips.map((trip, index) => <button key={`${trip.to}-${index}`} type="button" className="exdoc-card" data-kind="map" onClick={() => setOpen(index)}>
-      <span className="exdoc-mark"><MapPin aria-hidden="true" /></span>
-      <span className="exdoc-text"><strong>{trip.to}</strong><small>{T('Hartă · drum, distanță și timp', 'Карта · дорога, расстояние и время', 'Map · road, distance and time')}</small></span>
-      <Eye aria-hidden="true" className="exdoc-eye" />
-    </button>)}
-    {shown && <TripSheet key={open} trip={shown} ui={ui} T={T} onClose={() => setOpen(null)} />}
+  return <div className="exmap-list">
+    {trips.map((trip, index) => <TripSheet key={`${trip.from}-${trip.to}-${index}`} trip={trip} ui={ui} T={T} />)}
   </div>;
 }
 
@@ -78,7 +70,7 @@ function TripMap({ trip, ui, T }: { trip: TripResult; ui: AccountUi; T: Words })
 
 type Problem = 'limit' | 'unavailable' | 'closed' | 'no-start' | 'no-end' | 'where';
 
-function TripSheet({ trip, ui, T, onClose }: { trip: AiTrip; ui: AccountUi; T: Words; onClose: () => void }) {
+function TripSheet({ trip, ui, T }: { trip: AiTrip; ui: AccountUi; T: Words }) {
   const find = useServerFn(exaiTrip);
   const [result, setResult] = useState<TripResult | null>(null);
   const [busy, setBusy] = useState(false);
@@ -114,8 +106,9 @@ function TripSheet({ trip, ui, T, onClose }: { trip: AiTrip; ui: AccountUi; T: W
     'no-end': T('Nu am găsit destinația pe hartă.', 'Место назначения не найдено на карте.', 'The destination was not found on the map.'),
     where: T('Nu am putut afla unde ești. Scrie mai jos de unde pleci.', 'Не удалось узнать, где ты. Напиши ниже, откуда едешь.', 'Your place could not be found. Write below where you start from.'),
   };
-  return <GlassOverlay label={trip.to} closeLabel={T('Înapoi', 'Назад', 'Back')} onClose={onClose}>
-    <div className="exglass-body exmap">
+  return <section className="exmap-inline" aria-label={trip.to}>
+    <h3 className="exmap-title"><MapPin aria-hidden="true" />{trip.to}</h3>
+    <div className="exmap">
       {!result && <div className="exmap-start">
         <h2>{T('De unde pleci?', 'Откуда ты едешь?', 'Where do you start from?')}</h2>
         <button type="button" className="exglass-pill exfb-main" disabled={busy} onClick={locate}><LocateFixed aria-hidden="true" />{T('Folosește locul unde sunt', 'Использовать моё место', 'Use where I am')}</button>
@@ -140,9 +133,9 @@ function TripSheet({ trip, ui, T, onClose }: { trip: AiTrip; ui: AccountUi; T: W
         <TripMap trip={result} ui={ui} T={T} />
       </>}
     </div>
-    {result && <footer className="exdoc-bar">
+    {result && <footer className="exmap-actions">
       <button type="button" className="exglass-pill" onClick={() => { setResult(null); setProblem(null); }}>{T('Alt loc de plecare', 'Другое место старта', 'Another start')}</button>
       <a className="exglass-pill exfb-main" href={mapsLink(result.from, result.to)} target="_blank" rel="noopener noreferrer"><ExternalLink aria-hidden="true" />{T('Deschide în Google Maps', 'Открыть в Google Maps', 'Open in Google Maps')}</a>
     </footer>}
-  </GlassOverlay>;
+  </section>;
 }
