@@ -6,3 +6,4 @@
 .exmedia-pdf-tools input { min-width:80px; flex:1; padding:9px; border:1px solid #ddd; border-radius:12px; }
 .exmedia-pdf-paper { overflow:auto; background:#ddd; text-align:center; }
 .exmedia-pdf-paper canvas { display:inline-block; max-width:none; }
+textarea{width:100%;margin-top:12px;padding:12px 14px;border-radius:18px;border:1px solid var(--line);background:var(--glass);color:var(--ink);font:inherit;resize:vertical}div.card{display:flex;flex-direction:column;gap:6px;text-align:left}

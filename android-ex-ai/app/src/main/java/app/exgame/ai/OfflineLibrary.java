@@ -33,10 +33,14 @@ final class OfflineLibrary {
     private final FrameLayout root;
     private final SQLiteDatabase db;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private final ExecutorService quick = Executors.newSingleThreadExecutor();
     private final java.util.HashMap<WebView,WebMessagePort> ports = new java.util.HashMap<>();
     private final File files;
     private WebView reader;
     private String active;
+    private final LocalFiles downloads;
+    private final LocalAi localAi;
+    private boolean openAi;
     OfflineLibrary(Activity activity, FrameLayout root) {
         this.activity = activity; this.root = root;
         db = activity.openOrCreateDatabase("exai-offline.db", 0, null);
@@ -44,6 +48,7 @@ final class OfflineLibrary {
         db.execSQL("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)");
         files = new File(activity.getFilesDir(), "exai-offline"); files.mkdirs();
         active = readMeta("active");
+        downloads = new LocalFiles(activity); localAi = new LocalAi(downloads);
         erase(new File(activity.getCacheDir(), "offline-share"));
     }
     private String readMeta(String key) { try (Cursor c = db.rawQuery("SELECT value FROM meta WHERE key=?", new String[]{key})) { return c.moveToFirst() ? c.getString(0) : ""; } }
@@ -57,7 +62,7 @@ final class OfflineLibrary {
             @Override public void onMessage(WebMessagePort port, WebMessage message) {
                 final String raw = message.getData();
                 if (raw == null || raw.length() > 34 * 1024 * 1024) return;
-                worker.execute(() -> {
+                (raw.length() < 4096 && (raw.contains("\"dl-") || raw.contains("\"llm-poll") || raw.contains("\"llm-stop") || raw.contains("\"llm-info")) ? quick : worker).execute(() -> {
                     JSONObject reply = new JSONObject();
                     try {
                         JSONObject envelope = new JSONObject(raw); reply.put("id", envelope.getString("id"));
@@ -70,13 +75,22 @@ final class OfflineLibrary {
         String script = "(function(){var pending={};window.addEventListener('message',function accept(e){if(e.data!==" + JSONObject.quote(nonce) + "||!e.ports||!e.ports[0])return;window.removeEventListener('message',accept);var p=e.ports[0];p.onmessage=function(e){var r=JSON.parse(e.data),c=pending[r.id];if(c){delete pending[r.id];r.error?c.reject(new Error(r.error)):c.resolve(r.result)}};window.__exaiOfflineSend=function(command){return new Promise(function(resolve,reject){var id=crypto.randomUUID();pending[id]={resolve:resolve,reject:reject};p.postMessage(JSON.stringify({id:id,command:command}))})};window.dispatchEvent(new Event('exai-offline-ready'));window.postMessage('exai-offline-ready',location.origin)});})()";
         view.evaluateJavascript(script, (ignored) -> { try { view.postWebMessage(new WebMessage(nonce, new WebMessagePort[]{channel[1]}), origin); } catch (Exception ignoredError) {} });
     }
-    private synchronized JSONObject command(JSONObject cmd) throws Exception {
+    private JSONObject command(JSONObject cmd) throws Exception {
+        String op = cmd.getString("op");
+        if (op.startsWith("dl-") || op.startsWith("llm-")) {
+            final String owner; synchronized (this) { if (active == null || !active.matches("[a-f0-9]{64}")) throw new Exception("Locked"); owner = active; }
+            if (op.startsWith("dl-")) { if (op.equals("dl-delete") && cmd.optString("id").equals(readMeta("llm:" + owner))) { localAi.command(owner, new JSONObject().put("op", "llm-release"), readMeta("llm:" + owner), (v) -> meta("llm:" + owner, v)); } return downloads.command(owner, cmd); }
+            return localAi.command(owner, cmd, readMeta("llm:" + owner), (v) -> meta("llm:" + owner, v));
+        }
+        return stored(cmd);
+    }
+    private synchronized JSONObject stored(JSONObject cmd) throws Exception {
         String op = cmd.getString("op"); JSONObject reply = new JSONObject();
         if (op.equals("bind")) { String owner = cmd.getString("owner"); if (!owner.matches("[a-f0-9]{64}")) throw new Exception("Owner"); active = owner; meta("active", owner); return reply.put("owner", owner).put("ok", true); }
         if (op.equals("lock")) { active = ""; meta("active", ""); activity.runOnUiThread(this::close); return reply.put("ok", true); }
         if (active == null || !active.matches("[a-f0-9]{64}") || (cmd.has("owner") && !active.equals(cmd.getString("owner")))) throw new Exception("Locked");
         final String owner = active;
-        if (op.equals("open")) { activity.runOnUiThread(this::open); return reply.put("ok", true); }
+        if (op.equals("open")) { openAi = cmd.optBoolean("ai"); activity.runOnUiThread(this::open); return reply.put("ok", true); }
         if (op.equals("prefs")) { if (cmd.has("auto")) meta("auto:" + owner, cmd.getBoolean("auto") ? "true" : "false"); return reply.put("owner", owner).put("auto", "true".equals(readMeta("auto:" + owner))); }
         if (op.equals("copy")) { android.content.ClipboardManager clipboard=(android.content.ClipboardManager)activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE);clipboard.setPrimaryClip(android.content.ClipData.newPlainText("EX AI",cmd.optString("text")));return reply.put("ok",true); }
         if (op.equals("share") || op.equals("view")) {
@@ -85,7 +99,7 @@ final class OfflineLibrary {
             else { intent.setType("text/plain"); intent.putExtra(Intent.EXTRA_TEXT, cmd.optString("text")); }
             activity.runOnUiThread(() -> {try{activity.startActivity(Intent.createChooser(intent, "EX AI"));}catch(android.content.ActivityNotFoundException e){android.widget.Toast.makeText(activity,"Install a PDF viewer to open this file",android.widget.Toast.LENGTH_LONG).show();}}); return reply.put("ok", true);
         }
-        if (op.equals("clear")) { db.delete("entries", "owner=?", new String[]{owner}); erase(new File(files, owner)); meta("auto:" + owner, "false"); return reply.put("ok", true); }
+        if (op.equals("clear")) { try { if (LocalAi.available()) localAi.command(owner, new JSONObject().put("op", "llm-release"), "", (v) -> meta("llm:" + owner, v)); } catch (Exception ignored) {} meta("llm:" + owner, ""); downloads.clear(owner); db.delete("entries", "owner=?", new String[]{owner}); erase(new File(files, owner)); meta("auto:" + owner, "false"); return reply.put("ok", true); }
         String id = cmd.optString("id");
         if (op.equals("delete")) { db.delete("entries", "owner=? AND id=?", new String[]{owner,id}); erase(new File(new File(files, owner), id)); return reply.put("ok", true); }
         if (op.equals("put")) {
@@ -135,8 +149,8 @@ final class OfflineLibrary {
             @Override public void onPageFinished(WebView view,String url){connect(view,Uri.parse("https://exai.offline.local"));}
         });
         root.addView(reader,new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.MATCH_PARENT));
-        reader.loadUrl("https://exai.offline.local/index.html");
+        reader.loadUrl("https://exai.offline.local/index.html" + (openAi ? "#ai" : "")); openAi = false;
     }
     boolean close(){if(reader==null)return false;WebMessagePort old=ports.remove(reader);if(old!=null)try{old.close();}catch(Exception ignored){}root.removeView(reader);reader.destroy();reader=null;return true;}
-    void destroy(){close();for(WebMessagePort p:ports.values())try{p.close();}catch(Exception ignored){}worker.shutdown();}
+    void destroy(){close();for(WebMessagePort p:ports.values())try{p.close();}catch(Exception ignored){}worker.shutdown();quick.shutdown();localAi.destroy();}
 }

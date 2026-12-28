@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { Archive, ArrowUp, Bug, Camera, CircleHelp, Download, FileText, Globe, Heart, Home, Image as ImageIcon, Images, LogOut, Mail, MessageSquareText, MoreHorizontal, Paperclip, Plus, ScrollText, Search, Settings, ShieldCheck, SquarePen, UserX, X } from 'lucide-react';
+import { Archive, ArrowUp, HardDriveDownload, Bug, Camera, CircleHelp, Download, FileText, Globe, Heart, Home, Image as ImageIcon, Images, LogOut, Mail, MessageSquareText, MoreHorizontal, Paperclip, Plus, ScrollText, Search, Settings, ShieldCheck, SquarePen, UserX, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Conversation, ConversationContent, ConversationScrollButton } from '@/components/ai-elements/conversation';
 import { Message, MessageContent, MessageResponse } from '@/components/ai-elements/message';
@@ -47,6 +47,9 @@ import { offline, offlineOwner, mediaBytes, saveOfflineAnswer, type OfflineMedia
 import { aiDocs, docFileName } from '@/lib/ex-doc';
 import { OfflinePanel } from './OfflinePanel';
 import { MediaLibrary } from './MediaLibrary';
+import { DownloadsCenter } from './DownloadsCenter';
+import { downloads } from '@/lib/exai-download-engine';
+import { exaiDownloadTicket } from '@/lib/exai-downloads.functions';
 import { preserveDocuments } from '@/lib/exai-media-docs';
 
 // The voice call and the translator are loaded apart from the chat, so the chat itself opens sooner.
@@ -168,7 +171,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
   const [next, setNext] = useState<string[]>([]);
   const [menu, setMenu] = useState(false);
   const [side, setSide] = useState(false);
-  const [view, setView] = useState<'chat' | 'images'>('chat');
+  const [view, setView] = useState<'chat' | 'images' | 'downloads'>('chat');
   const [overlay, setOverlay] = useState<'voice' | 'translate' | 'studio' | null>(null);
   // The assistant chosen from the glass semicircle; only the choice is remembered on this phone.
   const [mode, setMode] = useState<StudioId>('general');
@@ -181,6 +184,9 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
   const [settings, setSettings] = useState(false);
   const [localView, setLocalView] = useState(false);
   const [localOwner, setLocalOwner] = useState('');
+  const downloadTicket = useServerFn(exaiDownloadTicket);
+  // Interrupted downloads continue from their saved bytes as soon as the account is restored, on any screen.
+  useEffect(() => { if (localOwner) void downloads.init(localOwner, (id) => downloadTicket({ data: { id } })).catch(() => undefined); }, [localOwner, downloadTicket]);
   const [autoLocal, setAutoLocal] = useState(false);
   const [localSaving, setLocalSaving] = useState(false);
   const localQueue = useRef<Promise<void>>(Promise.resolve());
@@ -238,8 +244,8 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
       const reply = remove ? await removeAccount() : await signOut();
       if (!reply.ok) throw new Error('failed');
       await localQueue.current.catch(() => undefined);
-      if (remove && localOwner) await offline({ op: 'clear', owner: localOwner });
-      await offline({ op: 'lock' });
+      if (remove && localOwner) { await downloads.clear().catch(() => undefined); await offline({ op: 'clear', owner: localOwner }); }
+      downloads.lock(); await offline({ op: 'lock' });
       fresh(); setConfirmDelete(false); setSettings(false);
       client.removeQueries({ queryKey: ['exai-chats'] }); client.removeQueries({ queryKey: ['exai-gallery'] }); client.removeQueries({ queryKey: ['exai-file'] }); client.removeQueries({ queryKey: ['exai-video'] }); client.removeQueries({ queryKey: ['exai-media'] });
       onLeft();
@@ -451,7 +457,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
   const launchers = view === 'chat' && !side && !viewer && !rowMenu && !overlay && !help && !feedback;
   const closeSide = () => { setSide(false); setFind(null); setRowMenu(null); setConfirmDelete(false); setSettings(false); };
   // The phone's Back button closes what is open, newest first, before it leaves the page.
-  useBackClose(view === 'images', () => setView('chat'));
+  useBackClose(view !== 'chat', () => setView('chat'));
   useBackClose(side, closeSide);
   useBackClose(menu, () => setMenu(false));
   useBackClose(!!rowMenu, () => setRowMenu(null));
@@ -465,11 +471,11 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
   return <div className="exai" lang={ui}>
     <header className="exai-top">
       <button type="button" className="exai-round" aria-label={T('Conversații și cont', 'Чаты и аккаунт', 'Conversations and account')} onClick={() => { setMenu(false); setSide(true); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16M4 15h10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></button>
-      {view === 'images' && <h1 className="exai-title">{T('Biblioteca media', 'Медиатека', 'Media library')}</h1>}
-      <div className="exai-top-actions">{messages.length > 0 && !busy && <button type="button" className="exai-round" disabled={localSaving || !localOwner} aria-label={T('Salvează conversația offline', 'Сохранить чат офлайн', 'Save conversation offline')} onClick={() => saveLocal(messages)}><Download /></button>}{view === 'images' && <button type="button" className="exai-round" aria-label={T('Înapoi la chat', 'Назад в чат', 'Back to the chat')} onClick={() => setView('chat')}><X /></button>}</div>
+      {view === 'images' && <h1 className="exai-title">{T('Biblioteca media', 'Медиатека', 'Media library')}</h1>}{view === 'downloads' && <h1 className="exai-title">{T('Descărcări', 'Загрузки', 'Downloads')}</h1>}
+      <div className="exai-top-actions">{messages.length > 0 && !busy && <button type="button" className="exai-round" disabled={localSaving || !localOwner} aria-label={T('Salvează conversația offline', 'Сохранить чат офлайн', 'Save conversation offline')} onClick={() => saveLocal(messages)}><Download /></button>}{view !== 'chat' && <button type="button" className="exai-round" aria-label={T('Înapoi la chat', 'Назад в чат', 'Back to the chat')} onClick={() => setView('chat')}><X /></button>}</div>
     </header>
 
-    {view === 'images' ? <MediaLibrary T={T} owner={localOwner} onChat={(id) => void pick(id)} /> : empty ? <div className="exai-empty">
+    {view === 'downloads' ? <DownloadsCenter T={T} owner={localOwner} lang={ui} /> : view === 'images' ? <MediaLibrary T={T} owner={localOwner} onChat={(id) => void pick(id)} /> : empty ? <div className="exai-empty">
       <img src={face.url} alt="EX AI" width={720} height={252} className="exai-face" />
       {special ? <><h1>{STUDIO[mode].name}</h1><p>{studioPick(STUDIO[mode].hint, ui)}</p></> : <><h1>{first ? T(`Salut, ${first}! 👋`, `Привет, ${first}! 👋`, `Hi, ${first}! 👋`) : T('Salut! 👋', 'Привет! 👋', 'Hi! 👋')}</h1>
       <p>{T('Cu ce te pot ajuta?', 'Чем могу помочь?', 'How can I help?')}</p></>}
@@ -540,6 +546,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
           <button type="button" onClick={openLocal}><Download />{T('Salvate offline', 'Сохранено офлайн', 'Saved offline')}</button>
           <button type="button" onClick={fresh}><Home />{T('Acasă', 'Главная', 'Home')}</button>
           <button type="button" onClick={() => { setSide(false); setView('images'); }}><Images />{T('Imagini', 'Изображения', 'Pictures')}</button>
+          <button type="button" onClick={() => { setSide(false); setView('downloads'); }}><HardDriveDownload />{T('Descărcări', 'Загрузки', 'Downloads')}</button>
           <button type="button" aria-pressed={archived} onClick={() => setArchived((value) => !value)}><Archive />{archived ? T('Toate conversațiile', 'Все чаты', 'All conversations') : T('Arhivate', 'Архив', 'Archived')}</button>
         </nav>
         {find !== null && <input className="exai-find" autoFocus value={find} placeholder={T('Caută în conversații', 'Поиск по чатам', 'Search conversations')} aria-label={T('Caută în conversații', 'Поиск по чатам', 'Search conversations')} onChange={(e) => setFind(e.currentTarget.value)} />}
@@ -567,7 +574,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
         <h2 className="exai-acc-head">{T('Salvare locală', 'Локальное сохранение', 'Local saving')}</h2>
         <nav className="exai-side-nav"><button type="button" role="switch" aria-checked={autoLocal} disabled={!localOwner} onClick={() => { const value = !autoLocal; void offline({ op: 'prefs', owner: localOwner, auto: value }).then(() => setAutoLocal(value)).catch(() => toast.error(T('Setarea nu s-a salvat.', 'Настройка не сохранена.', 'Setting not saved.'))); }}>{T('Salvare automată offline', 'Автосохранение офлайн', 'Automatic offline saving')} · {autoLocal ? 'ON' : 'OFF'}</button>
         <button type="button" onClick={openLocal}><Download />{T('Salvate offline', 'Сохранено офлайн', 'Saved offline')}</button>
-        <button type="button" data-danger="true" onClick={() => { if (!window.confirm(T('Ștergi toate datele locale ale contului? Conversațiile online rămân.', 'Удалить все локальные данные аккаунта? Онлайн-чаты останутся.', 'Delete all local account data? Online chats stay.'))) return; setAutoLocal(false); void offline({ op: 'prefs', owner: localOwner, auto: false }).then(() => localQueue.current).then(() => offline({ op: 'clear', owner: localOwner })).then(() => toast.success(T('Datele locale au fost șterse.', 'Локальные данные удалены.', 'Local data deleted.'))).catch(() => toast.error(T('Ștergerea nu a reușit.', 'Удаление не удалось.', 'Deletion failed.'))); }}>{T('Șterge toate datele locale', 'Удалить все локальные данные', 'Delete all local data')}</button></nav>
+        <button type="button" data-danger="true" onClick={() => { if (!window.confirm(T('Ștergi toate datele locale ale contului? Conversațiile online rămân.', 'Удалить все локальные данные аккаунта? Онлайн-чаты останутся.', 'Delete all local account data? Online chats stay.'))) return; setAutoLocal(false); void downloads.clear().catch(() => undefined); void offline({ op: 'prefs', owner: localOwner, auto: false }).then(() => localQueue.current).then(() => offline({ op: 'clear', owner: localOwner })).then(() => toast.success(T('Datele locale au fost șterse.', 'Локальные данные удалены.', 'Local data deleted.'))).catch(() => toast.error(T('Ștergerea nu a reușit.', 'Удаление не удалось.', 'Deletion failed.'))); }}>{T('Șterge toate datele locale', 'Удалить все локальные данные', 'Delete all local data')}</button></nav>
         <h2 className="exai-acc-head">{T('Limbă', 'Язык', 'Language')}</h2>
         <div className="exai-langs" role="group" aria-label={T('Limbă', 'Язык', 'Language')}>{LANG_CHOICES.map((code) => <button key={code} type="button" className="exglass-pill" aria-pressed={lang === code} onClick={() => onLang(code)}>{T(...LANG_NAMES[code])}</button>)}</div>
         <h2 className="exai-acc-head">{T('Ajutor și suport', 'Помощь и поддержка', 'Help and support')}</h2>

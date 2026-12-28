@@ -50,3 +50,10 @@ Client ID-ul Android nu se pune nicăieri în proiect. În `res/values/strings.x
 - Cititorul local inclus redă video/audio și afișează paginile PDF cu zoom și căutare; Word/Excel/PowerPoint au previzualizare textuală, fără macros.
 - Testează pe telefon: salvează fotografie/video/audio/PDF, închide aplicația, activează modul avion și redeschide Salvate offline. Distribuirea folosește fereastra Android. PDF scanat fără text nu permite căutare.
 - Nu se creează versiuni de calitate inventate; playerul redă originalul disponibil. Safari poate elibera spațiul local. Salvarea în Photos/Fișiere se alege de utilizator în fereastra de distribuire.
+
+## Descărcări și AI offline cu llama.cpp (3.0)
+- **Pregătire o singură dată în Android Studio:** *Tools → SDK Manager → SDK Tools* → bifează **NDK (Side by side)** și **CMake 3.22.1** → Apply. Fără ele proiectul nu se construiește. Prima construire durează mai mult (se compilează llama.cpp pentru `arm64-v8a` și `x86_64`).
+- Motorul este în `llama.cpp/` (doar partea de procesor, din arhiva llama.cpp trimisă de proprietar, licență MIT în `llama.cpp/LICENSE`) și în `app/src/main/cpp/`. Nu folosește internetul și nu are accelerare GPU.
+- Pagina **Descărcări** din meniu: pe Android fișierele se păstrează în fișierele private ale aplicației, se reiau după întrerupere și se instalează doar după verificarea SHA-256. Descărcarea continuă cât aplicația rămâne pornită; nu există serviciu de fundal cu notificare.
+- Un model GGUF apare doar dacă este publicat în R2 și trecut în `catalog/downloads.json`. **Activează** încarcă modelul pe telefon și îi cere un răspuns de probă; dacă telefonul nu are destulă memorie, activarea eșuează și spune asta. După activare: **Chat offline** (și din **Salvate offline → AI offline**, inclusiv fără internet).
+- De verificat pe telefon (aici s-a verificat doar pe calculator, cu un model mic real, și compilarea Java): construirea cu NDK, descărcarea unui model, activarea, chatul în modul avion, pauză/reluare, ștergerea.
