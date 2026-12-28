@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
@@ -34,7 +34,7 @@ export const GUEST_ERRORS: Record<AiErrorCode, [string, string, string]> = {
  * the link, so nothing is remembered or saved on a server; what was said goes back to the page.
  */
 export type VoiceTicket = { token: string } | { error: 'closed' | 'credits' | 'limit' | 'failed' };
-export function GuestVoice({ prepare, ui, T, onClose }: { prepare: () => Promise<VoiceTicket>; ui: GuestUi; T: Words; onClose: (turns: GuestTurn[]) => void }) {
+export function GuestVoice({ prepare, ui, T, onClose, onTranscript, indicator }: { prepare: () => Promise<VoiceTicket>; ui: GuestUi; T: Words; onClose: (turns: GuestTurn[]) => void; onTranscript?: (text: string) => void; indicator?: ReactNode }) {
   const levels = useRef(createNeuralLevels()).current;
   const [turns, setTurns] = useState<Line[]>([]);
   const said = useRef<Line[]>([]);
@@ -54,6 +54,7 @@ export function GuestVoice({ prepare, ui, T, onClose }: { prepare: () => Promise
         ? [...said.current.slice(0, -1), { ...last, text: last.text + delta }]
         : [...said.current, { id: crypto.randomUUID(), role, text: delta }].slice(-80);
       setTurns(said.current);
+      if (role === 'user') onTranscript?.(said.current.at(-1)?.text ?? '');
     },
   });
   const canStart = voice.status === 'idle' || voice.status === 'closed';
@@ -102,6 +103,7 @@ export function GuestVoice({ prepare, ui, T, onClose }: { prepare: () => Promise
       <div className="exai-voice-body">
         <div className="exai-voice-captions" aria-live="polite">
           <p className="exai-voice-status">{status}</p>
+          {indicator}
           {turns.slice(-6).map((turn) => <p key={turn.id} className="exai-translate-line">{turn.role === 'user' ? <small>{turn.text}</small> : <span>{turn.text}</span>}</p>)}
           {!turns.length && <p className="exai-voice-none">{T('Aici apare ce vorbiți.', 'Здесь появится ваш разговор.', 'What you say appears here.')}</p>}
         </div>

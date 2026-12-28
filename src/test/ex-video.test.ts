@@ -13,7 +13,7 @@ describe('EX AI video prompt mode', () => {
   });
   it('offers video as a real separate choice without removing the existing assistants', () => {
     expect(STUDIO_IDS).toContain('video');
-    expect(STUDIO_IDS).toHaveLength(9);
+    expect(STUDIO_IDS).toEqual(['general', 'school', 'sport', 'computer', 'music', 'gaming', 'developer', 'creative', 'video', 'calendar']);
     expect(STUDIO.video.name).toBe('EX AI VIDEO');
     expect(parseStudio('video')).toBe('video');
     expect(parseAccountChat({ text: 'Un dragon de cristal', mode: 'video', attachments: [] })?.mode).toBe('video');

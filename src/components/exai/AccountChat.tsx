@@ -44,9 +44,11 @@ import { AccountFeedback } from './AccountFeedback';
 import type { FeedbackKind } from '@/lib/exai-feedback';
 import { AiCopyButton } from './AiCopyButton';
 import { AccountThreadMenu } from './AccountThreadMenu';
-import { STUDIO, STUDIO_KEY, STUDIO_SENSI_PATH, parseStudio, studioPick, type StudioId } from '@/lib/ex-ai-studio';
+import { STUDIO, STUDIO_KEY, STUDIO_SENSI_PATH, studioPick } from '@/lib/ex-ai-studio';
 import launcherArt from '@/assets/exai-studio/launcher.webp.asset.json';
-import { STUDIO_ART, StudioMenu } from './StudioMenu';
+import { StudioMenu } from './StudioMenu';
+import { ToolMark } from './ToolMark';
+import { parseTool, requestMode, selectedTool, toolName, type ToolId } from '@/lib/exai-tool-intent';
 import type { Words } from './GuestAi';
 import { offline, offlineOwner, mediaBytes, saveOfflineAnswer, type OfflineMedia, type OfflineCategory } from '@/lib/exai-offline';
 import { aiDocs, docFileName } from '@/lib/ex-doc';
@@ -222,11 +224,30 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
   const [side, setSide] = useState(false);
   const [view, setView] = useState<'chat' | 'images' | 'downloads'>('chat');
   const [overlay, setOverlay] = useState<'voice' | 'translate' | 'studio' | null>(null);
-  // The assistant chosen from the glass semicircle; only the choice is remembered on this phone.
-  const [mode, setMode] = useState<StudioId>('general');
-  useEffect(() => { try { setMode(parseStudio(localStorage.getItem(STUDIO_KEY))); } catch { /* The universal assistant is used. */ } }, []);
+  // Manual selection always wins. X suspends automatic selection until re-enabled.
+  const [manualTool, setManualTool] = useState<ToolId | null>(null);
+  const [automatic, setAutomatic] = useState(true);
+  const [spoken, setSpoken] = useState('');
+  useEffect(() => { try { const saved = parseTool(localStorage.getItem(STUDIO_KEY)); if (saved) setManualTool(saved); } catch { /* Universal assistant. */ } }, []);
+  const intentText = overlay === 'voice' ? spoken : text || spoken;
+  const tool = selectedTool(intentText, manualTool, automatic);
+  const mode = requestMode(tool, intentText, manualTool);
   const navigate = useNavigate();
-  const chooseMode = (id: StudioId) => { if(id === 'calendar'){setOverlay(null);void navigate({to:'/exai/calendar'});return;} setMode(id); setOverlay(null); try { localStorage.setItem(STUDIO_KEY, id); } catch { /* The choice still holds until the page closes. */ } };
+  const chooseMode = (id: ToolId) => {
+    setManualTool(id); setOverlay(null);
+    try { localStorage.setItem(STUDIO_KEY, id); } catch { /* Selection still works. */ }
+    if (id === 'calendar') void navigate({ to: '/exai/calendar' });
+  };
+  const clearTool = () => { setManualTool(null); setAutomatic(false); setSpoken(''); try { localStorage.removeItem(STUDIO_KEY); } catch { /* Selection is cleared in memory. */ } };
+  const toolBar = <div className="exai-studio-bar" onMouseDown={(event) => event.preventDefault()}>
+    {(tool !== 'general' || manualTool !== null) && <span className="exai-studio-chip" key={tool} role="status" data-testid="exai-tool-chip">
+      <ToolMark id={tool} /><button type="button" className="exai-studio-chip-name" onClick={() => setOverlay('studio')}>{toolName(tool, ui)}</button>
+      <small>{manualTool !== null ? T('Manual', 'Вручную', 'Manual') : T('Auto', 'Авто', 'Auto')}</small>
+      <button type="button" className="exai-studio-chip-x" aria-label={T('Dezactivează funcția', 'Отключить функцию', 'Disable tool')} onClick={clearTool}><X /></button>
+    </span>}
+    <button type="button" className="exai-auto-tool" aria-pressed={automatic} aria-label={T('Detectare automată', 'Автоопределение', 'Automatic detection')} onClick={() => { setAutomatic(!automatic); setManualTool(null); setSpoken(''); try { localStorage.removeItem(STUDIO_KEY); } catch { /* Session choice. */ } }}>{T('Auto', 'Авто', 'Auto')} {automatic ? 'ON' : 'OFF'}</button>
+    {tool === 'calendar' && <button type="button" className="exai-auto-tool" onClick={() => { setOverlay(null); void navigate({ to: '/exai/calendar' }); }}>{T('Deschide calendarul', 'Открыть календарь', 'Open calendar')}</button>}
+  </div>;
   const closeStudio = useCallback(() => setOverlay(null), []);
   const [viewer, setViewer] = useState<string | null>(null);
   const [help, setHelp] = useState<LegalKind | 'faq' | null>(null);
@@ -273,7 +294,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
   const chats = useQuery({ queryKey: ['exai-chats'], queryFn: () => listChats(), staleTime: 30_000 });
   const refresh = () => { void client.invalidateQueries({ queryKey: ['exai-chats'] }); void client.invalidateQueries({ queryKey: ['exai-gallery'] }); void client.invalidateQueries({ queryKey: ['exai-media'] }); };
 
-  const fresh = () => { abort.current?.abort(); abort.current = null; setStatus('ready'); setStage(null); setDrawing(false); setChatId(null); setMessages([]); setNext([]); setText(''); setDrafts([]); setMenu(false); setSide(false); setView('chat'); setRowMenu(null); setFind(null); };
+  const fresh = () => { abort.current?.abort(); abort.current = null; setStatus('ready'); setStage(null); setDrawing(false); setChatId(null); setMessages([]); setNext([]); setText(''); setSpoken(''); setDrafts([]); setMenu(false); setSide(false); setView('chat'); setRowMenu(null); setFind(null); };
 
   const pick = async (id: string) => {
     setSide(false); setView('chat'); setRowMenu(null); setFind(null);
@@ -365,9 +386,11 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
     const body = (preset ?? text).trim().slice(0, ACCOUNT_TEXT_MAX);
     const attachments = drafts.flatMap((d) => (d.attachment ? [d.attachment] : []));
     if (abort.current || uploading || (!body && !attachments.length)) return;
-    if (mode === 'video' && !validVideoDraft(body, attachments)) { toast.error(T('Pentru video, adaugă poze și scrie cum vrei să se miște, sau trimite doar descrierea. Documentele nu sunt acceptate.', 'Для видео добавь фото и опиши движение или отправь только описание. Документы не поддерживаются.', 'For video, add photos and describe the motion, or send just a description. Documents are not supported.')); return; }
+    const sendingTool = selectedTool(body, manualTool, automatic);
+    const sendingMode = requestMode(sendingTool, body, manualTool);
+    if (sendingMode === 'video' && !validVideoDraft(body, attachments)) { toast.error(T('Pentru video, adaugă poze și scrie cum vrei să se miște, sau trimite doar descrierea. Documentele nu sunt acceptate.', 'Для видео добавь фото и опиши движение или отправь только описание. Документы не поддерживаются.', 'For video, add photos and describe the motion, or send just a description. Documents are not supported.')); return; }
     setMessages((old) => [...old, { id: crypto.randomUUID(), role: 'user', text: body, attachments, liked: false }]);
-    setText(''); setDrafts([]); setMenu(false); setNext([]); setStatus('submitted');
+    setText(''); setSpoken(''); setDrafts([]); setMenu(false); setNext([]); setStatus('submitted');
     const control = new AbortController();
     abort.current = control;
     let answer: string = crypto.randomUUID();
@@ -377,7 +400,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
     };
     const failed = (code: AiErrorCode) => patch((m) => ({ ...m, text: code === 'refused' ? T(...ACCOUNT_ERRORS[code]) : m.text ? `${m.text}\n\n${T(...ACCOUNT_ERRORS[code])}` : T(...ACCOUNT_ERRORS[code]) }));
     try {
-      const response = await fetch('/api/ex-ai-account-chat', { method: 'POST', signal: control.signal, credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chatId: current.current, text: body, attachments, lang: ui, mode, web, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }) });
+      const response = await fetch('/api/ex-ai-account-chat', { method: 'POST', signal: control.signal, credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chatId: current.current, text: body, attachments, lang: ui, mode: sendingMode, web, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }) });
       if (response.status === 401) { onLeft(); failed('failed'); return; }
       if (!response.ok || !response.body) { failed('failed'); return; }
       const reader = response.body.getReader();
@@ -406,7 +429,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
       if (abort.current === control) { abort.current = null; setStatus('ready'); setDrawing(false); setStage(null); }
       refresh();
     }
-  }, [text, drafts, uploading, ui, mode, web]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [text, drafts, uploading, ui, manualTool, automatic, web]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const keepLocal = async (lines: AccountLine[], automatic = false) => {
     if (!localOwner || !lines.length) throw new Error('Local library not ready');
@@ -570,10 +593,8 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
     </Conversation>}
 
     {view === 'chat' && <div className="exai-composer" data-open={open} data-typing={focused}>
-      {special && <div className="exai-studio-bar">
-        <span className="exai-studio-chip"><img src={STUDIO_ART[mode]} alt="" width={22} height={22} /><button type="button" className="exai-studio-chip-name" onClick={() => setOverlay('studio')}>{STUDIO[mode].name}</button><button type="button" className="exai-studio-chip-x" aria-label={T('Înapoi la EX AI obișnuit', 'Вернуться к обычному EX AI', 'Back to the regular EX AI')} onClick={() => chooseMode('general')}><X /></button></span>
-        {mode === 'gaming' && <a className="exai-studio-sensi" href={STUDIO_SENSI_PATH} target="_blank" rel="noopener">{T('Generează setări Free Fire', 'Создать настройки Free Fire', 'Generate Free Fire settings')}</a>}
-      </div>}
+      {toolBar}
+      {mode === 'gaming' && <a className="exai-studio-sensi" href={STUDIO_SENSI_PATH} target="_blank" rel="noopener">{T('Generează setări Free Fire', 'Создать настройки Free Fire', 'Generate Free Fire settings')}</a>}
       {followUps.length > 0 && <div className="exai-next" role="group" aria-label={T('Idei pentru continuare', 'Идеи для продолжения', 'Ideas to continue')}>{followUps.map((idea) => <button key={idea} type="button" onClick={() => void send(idea)}>{idea}</button>)}</div>}
       {menu && <>
         <button type="button" className="exai-menu-shade" aria-label={T('Închide meniul', 'Закрыть меню', 'Close the menu')} onClick={() => setMenu(false)} />
@@ -594,7 +615,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
           {!draft.preview && <em>{draft.name}</em>}
           <button type="button" aria-label={T('Scoate fișierul', 'Убрать файл', 'Remove the file')} onClick={() => setDrafts((old) => old.filter((d) => d.id !== draft.id))}><X /></button>
         </span>)}</PromptInputHeader>}
-        <PromptInputTextarea ref={field} className="exai-field" rows={1} value={text} maxLength={ACCOUNT_TEXT_MAX} placeholder={mode === 'video' ? T('Adaugă poze și descrie videoclipul', 'Добавь фото и опиши видео', 'Add photos and describe the video') : T('Întreabă orice', 'Спросите что угодно', 'Ask anything')} aria-label={T('Mesaj pentru EX AI', 'Сообщение для EX AI', 'Message for EX AI')} onChange={(e) => setText(e.currentTarget.value)} onPaste={paste} />
+        <PromptInputTextarea ref={field} className="exai-field" rows={1} value={text} maxLength={ACCOUNT_TEXT_MAX} placeholder={mode === 'video' ? T('Adaugă poze și descrie videoclipul', 'Добавь фото и опиши видео', 'Add photos and describe the video') : T('Întreabă orice', 'Спросите что угодно', 'Ask anything')} aria-label={T('Mesaj pentru EX AI', 'Сообщение для EX AI', 'Message for EX AI')} onChange={(e) => { setText(e.currentTarget.value); setSpoken(''); }} onPaste={paste} />
         <PromptInputFooter className="exai-foot">
           <PromptInputButton className="exai-plus" aria-label={T('Adaugă poze sau fișiere', 'Добавить фото или файл', 'Add photos or files')} aria-expanded={menu} onClick={() => setMenu((v) => !v)}><Plus /></PromptInputButton>
           <PromptInputButton className="exai-globe" aria-pressed={web} aria-label={T('Caută pe internet', 'Искать в интернете', 'Search the internet')} title={T('Caută pe internet', 'Искать в интернете', 'Search the internet')} onMouseDown={(event) => event.preventDefault()} onClick={() => setWeb((v) => !v)}><Globe />{web && <span>{T('Internet', 'Интернет', 'Internet')}</span>}</PromptInputButton>
@@ -662,7 +683,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
     {help && <GlassOverlay label={help === 'faq' ? T('Întrebări frecvente', 'Частые вопросы', 'Frequently asked questions') : T(...LEGAL_TITLE[help])} closeLabel={back} onClose={() => setHelp(null)}><div className="exglass-body">{help === 'faq' ? <FaqText ui={ui} /> : <LegalText kind={help} ui={ui} />}</div></GlassOverlay>}
     {feedback && <AccountFeedback start={feedback} ui={ui} T={T} onClose={() => setFeedback(null)} />}
     <CalendarDue T={T} email={account.email} />
-    {overlay === 'studio' && <StudioMenu active={mode} lang={ui} T={T} onPick={chooseMode} onClose={closeStudio} />}
-    {overlay === 'voice' && <Suspense fallback={null}><GuestVoice prepare={() => prepareVoice()} ui={ui} T={T} onClose={voiceClosed} /></Suspense>}
+    {overlay === 'studio' && <StudioMenu active={tool} lang={ui} T={T} onPick={chooseMode} onClose={closeStudio} />}
+    {overlay === 'voice' && <Suspense fallback={null}><GuestVoice prepare={() => prepareVoice()} ui={ui} T={T} onTranscript={setSpoken} indicator={toolBar} onClose={voiceClosed} /></Suspense>}
   </div>;
 }

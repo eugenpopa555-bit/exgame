@@ -822,3 +822,9 @@
 - [x] 37 focused tests, build OK, private-account browser flow, read/write role grants verified; review recurring-edit finding fixed and real DB/regression-tested. Temporary accounts removed.
 - [ ] Waits on owner: enable Include web push on existing Firebase connection; Android app.exgame.ai google-services.json for native push implementation; real Android/iPhone closed-app push trial after configuration/publication. No native iOS/APNs app exists; iPhone uses Home Screen web push.
 - [ ] Waits on working Gemini quota/configuration: live written/voice reminder interpretation trial. Manual calendar does not need AI.
+
+## EX AI smart glass menu (Dec 28)
+- [x] Local RO/RU/EN intent selection, manual override, X/disable/re-enable; safe send mapping to existing modes, no paid video generation from an analysis link. Maps/documents reuse general chat and Calendar keeps its original page.
+- [x] Compact icon/name/source/X chip, spoken user-caption detection without changing the voice relay; uniform 12-tool glass menu, single semicircular piece, 2-second reflection + 1-second pause, visible pause control, hidden/reduced-motion handling.
+- [x] 60 focused tests; browser verifies automatic/manual sends with stubbed responses, full menu, persistence, disabled detection, light/dark, 320/430/768 layouts, hidden/reduced motion and teardown; build OK. Connected services untouched.
+- [ ] Requires physical devices: Safari/iPhone and Android voice trial, DPI/text-size extremes and real 60/120 FPS/battery measurement. Spoken indicator is local; this change does not add new voice execution of video/document/map tools.
