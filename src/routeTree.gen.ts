@@ -87,6 +87,7 @@ import { Route as StiriPostareIdRouteImport } from './routes/stiri.postare.$id'
 import { Route as StiriStoryIdRouteImport } from './routes/stiri.story.$id'
 import { Route as ApiPublicCallsDeclineRouteImport } from './routes/api/public/calls/decline'
 import { Route as ApiPublicJobsClanSyncRouteImport } from './routes/api/public/jobs/clan-sync'
+import { Route as ApiPublicJobsExaiExpireImagesRouteImport } from './routes/api/public/jobs/exai-expire-images'
 import { Route as ApiPublicJobsGameRewardsRouteImport } from './routes/api/public/jobs/game-rewards'
 import { Route as ApiPublicJobsPhonePushRouteImport } from './routes/api/public/jobs/phone-push'
 import { Route as ApiPublicJobsTelegramAlertsRouteImport } from './routes/api/public/jobs/telegram-alerts'
@@ -488,6 +489,12 @@ const ApiPublicJobsClanSyncRoute = ApiPublicJobsClanSyncRouteImport.update({
   path: '/api/public/jobs/clan-sync',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicJobsExaiExpireImagesRoute =
+  ApiPublicJobsExaiExpireImagesRouteImport.update({
+    id: '/api/public/jobs/exai-expire-images',
+    path: '/api/public/jobs/exai-expire-images',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicJobsGameRewardsRoute =
   ApiPublicJobsGameRewardsRouteImport.update({
     id: '/api/public/jobs/game-rewards',
@@ -613,6 +620,7 @@ export interface FileRoutesByFullPath {
   '/stiri/story/$id': typeof StiriStoryIdRoute
   '/api/public/calls/decline': typeof ApiPublicCallsDeclineRoute
   '/api/public/jobs/clan-sync': typeof ApiPublicJobsClanSyncRoute
+  '/api/public/jobs/exai-expire-images': typeof ApiPublicJobsExaiExpireImagesRoute
   '/api/public/jobs/game-rewards': typeof ApiPublicJobsGameRewardsRoute
   '/api/public/jobs/phone-push': typeof ApiPublicJobsPhonePushRoute
   '/api/public/jobs/telegram-alerts': typeof ApiPublicJobsTelegramAlertsRoute
@@ -699,6 +707,7 @@ export interface FileRoutesByTo {
   '/stiri/story/$id': typeof StiriStoryIdRoute
   '/api/public/calls/decline': typeof ApiPublicCallsDeclineRoute
   '/api/public/jobs/clan-sync': typeof ApiPublicJobsClanSyncRoute
+  '/api/public/jobs/exai-expire-images': typeof ApiPublicJobsExaiExpireImagesRoute
   '/api/public/jobs/game-rewards': typeof ApiPublicJobsGameRewardsRoute
   '/api/public/jobs/phone-push': typeof ApiPublicJobsPhonePushRoute
   '/api/public/jobs/telegram-alerts': typeof ApiPublicJobsTelegramAlertsRoute
@@ -788,6 +797,7 @@ export interface FileRoutesById {
   '/stiri/story/$id': typeof StiriStoryIdRoute
   '/api/public/calls/decline': typeof ApiPublicCallsDeclineRoute
   '/api/public/jobs/clan-sync': typeof ApiPublicJobsClanSyncRoute
+  '/api/public/jobs/exai-expire-images': typeof ApiPublicJobsExaiExpireImagesRoute
   '/api/public/jobs/game-rewards': typeof ApiPublicJobsGameRewardsRoute
   '/api/public/jobs/phone-push': typeof ApiPublicJobsPhonePushRoute
   '/api/public/jobs/telegram-alerts': typeof ApiPublicJobsTelegramAlertsRoute
@@ -878,6 +888,7 @@ export interface FileRouteTypes {
     | '/stiri/story/$id'
     | '/api/public/calls/decline'
     | '/api/public/jobs/clan-sync'
+    | '/api/public/jobs/exai-expire-images'
     | '/api/public/jobs/game-rewards'
     | '/api/public/jobs/phone-push'
     | '/api/public/jobs/telegram-alerts'
@@ -964,6 +975,7 @@ export interface FileRouteTypes {
     | '/stiri/story/$id'
     | '/api/public/calls/decline'
     | '/api/public/jobs/clan-sync'
+    | '/api/public/jobs/exai-expire-images'
     | '/api/public/jobs/game-rewards'
     | '/api/public/jobs/phone-push'
     | '/api/public/jobs/telegram-alerts'
@@ -1052,6 +1064,7 @@ export interface FileRouteTypes {
     | '/stiri/story/$id'
     | '/api/public/calls/decline'
     | '/api/public/jobs/clan-sync'
+    | '/api/public/jobs/exai-expire-images'
     | '/api/public/jobs/game-rewards'
     | '/api/public/jobs/phone-push'
     | '/api/public/jobs/telegram-alerts'
@@ -1135,6 +1148,7 @@ export interface RootRouteChildren {
   GamingRaceRoomIdRoute: typeof GamingRaceRoomIdRoute
   ApiPublicCallsDeclineRoute: typeof ApiPublicCallsDeclineRoute
   ApiPublicJobsClanSyncRoute: typeof ApiPublicJobsClanSyncRoute
+  ApiPublicJobsExaiExpireImagesRoute: typeof ApiPublicJobsExaiExpireImagesRoute
   ApiPublicJobsGameRewardsRoute: typeof ApiPublicJobsGameRewardsRoute
   ApiPublicJobsPhonePushRoute: typeof ApiPublicJobsPhonePushRoute
   ApiPublicJobsTelegramAlertsRoute: typeof ApiPublicJobsTelegramAlertsRoute
@@ -1693,6 +1707,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsClanSyncRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/exai-expire-images': {
+      id: '/api/public/jobs/exai-expire-images'
+      path: '/api/public/jobs/exai-expire-images'
+      fullPath: '/api/public/jobs/exai-expire-images'
+      preLoaderRoute: typeof ApiPublicJobsExaiExpireImagesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/game-rewards': {
       id: '/api/public/jobs/game-rewards'
       path: '/api/public/jobs/game-rewards'
@@ -1854,6 +1875,7 @@ const rootRouteChildren: RootRouteChildren = {
   GamingRaceRoomIdRoute: GamingRaceRoomIdRoute,
   ApiPublicCallsDeclineRoute: ApiPublicCallsDeclineRoute,
   ApiPublicJobsClanSyncRoute: ApiPublicJobsClanSyncRoute,
+  ApiPublicJobsExaiExpireImagesRoute: ApiPublicJobsExaiExpireImagesRoute,
   ApiPublicJobsGameRewardsRoute: ApiPublicJobsGameRewardsRoute,
   ApiPublicJobsPhonePushRoute: ApiPublicJobsPhonePushRoute,
   ApiPublicJobsTelegramAlertsRoute: ApiPublicJobsTelegramAlertsRoute,

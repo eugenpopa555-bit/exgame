@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { Archive, ArrowUp, HardDriveDownload, Bug, Camera, CircleHelp, Download, FileText, Globe, Heart, Home, Image as ImageIcon, Images, LogOut, Mail, MessageSquareText, MoreHorizontal, Paperclip, Plus, ScrollText, Search, Settings, ShieldCheck, SquarePen, UserX, Video as VideoIcon, X } from 'lucide-react';
+import { Archive, ArrowUp, Bookmark, Check, Clock, Share2, HardDriveDownload, Bug, Camera, CircleHelp, Download, FileText, Globe, Heart, Home, Image as ImageIcon, Images, LogOut, Mail, MessageSquareText, MoreHorizontal, Paperclip, Plus, ScrollText, Search, Settings, ShieldCheck, SquarePen, UserX, Video as VideoIcon, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Conversation, ConversationContent, ConversationScrollButton } from '@/components/ai-elements/conversation';
 import { Message, MessageContent, MessageResponse } from '@/components/ai-elements/message';
@@ -12,9 +12,10 @@ import { prepareImage } from '@/lib/storage';
 import { AI_ATTACH_MAX, AI_FALLBACK_IDEAS, AI_FILE_MAX, aiThanks, fileType, parseAttachments, readEvents, visibleAiThreads, type AiAttachment, type AiErrorCode } from '@/lib/ex-ai';
 import { aiAccountIdeaCards, aiIdeaBrand, aiIdeaSets, aiInterests, aiPhoneFacts } from '@/lib/ex-ai-ideas';
 import { saveAiPicture } from '@/lib/ex-ai-save';
-import { createExaiTranslateRoom, exaiChat, exaiChats, exaiDeleteAccount, exaiFileUrl, exaiLike, exaiSaveVoice, exaiSignOut, prepareExaiVoice } from '@/lib/exai-account.functions';
+import { createExaiTranslateRoom, exaiChat, exaiChats, exaiDeleteAccount, exaiFileUrl, exaiImageKeep, exaiImageState, exaiLike, exaiSaveVoice, exaiSignOut, prepareExaiVoice } from '@/lib/exai-account.functions';
 import { askedPage } from '@/lib/ex-page';
 import { CLIP_VIDEO_MAX, sharedInput } from '@/lib/exai-clip';
+import { leftLabel, minutesLeft } from '@/lib/exai-image-expiry';
 import { ACCOUNT_ERRORS, ACCOUNT_TEXT_MAX, ACCOUNT_VOICE_TURNS, APP_AGENT, type AccountInfo, type AccountLine, type AccountUi } from '@/lib/exai-account';
 import type { GuestTurn } from '@/lib/guest-translate';
 import face from '@/assets/ex-ai-logo.webp.asset.json';
@@ -68,11 +69,55 @@ function useAccountFile(path: string | null) {
   return useQuery({ queryKey: ['exai-file', path], enabled: !!path, staleTime: 50 * 60_000, gcTime: 55 * 60_000, retry: 1, queryFn: async () => (await ask({ data: { path: path! } })).url }).data ?? null;
 }
 
-function AccountImage({ file, onOpen, label }: { file: AiAttachment; onOpen: (path: string) => void; label: string }) {
+function AccountImage({ file, onOpen, label, T }: { file: AiAttachment; onOpen: (path: string) => void; label: string; T: Words }) {
   const url = useAccountFile(file.path);
-  return <button type="button" className="exai-image" aria-label={label} onClick={() => onOpen(file.path)}>
+  const client = useQueryClient();
+  const askState = useServerFn(exaiImageState);
+  const keep = useServerFn(exaiImageKeep);
+  // Only pictures EX AI generated can be temporary; the server decides, the page only shows it.
+  const state = useQuery({ queryKey: ['exai-image-state', file.path], enabled: file.generated === true, staleTime: 5 * 60_000, queryFn: async () => (await askState({ data: { paths: [file.path] } })).images[0] ?? null }).data ?? null;
+  const [now, setNow] = useState(() => Date.now());
+  const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const term = state?.expiresAt ?? null;
+  useEffect(() => { if (!term) return; const timer = setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(timer); }, [term]);
+  const left = term ? minutesLeft(term, now) : 0;
+  if (state?.expired || (term && left <= 0)) return <span className="exai-image-gone" role="img" aria-label={T('Imaginea a expirat', 'Изображение удалено', 'The picture has expired')}><Clock aria-hidden="true" />{T('Imaginea a expirat', 'Срок изображения истёк', 'The picture has expired')}</span>;
+  const picture = <button type="button" className="exai-image" aria-label={label} onClick={() => onOpen(file.path)}>
     {url ? <img src={url} alt={file.prompt ?? file.name} loading="lazy" /> : <span className="exai-image-wait" />}
   </button>;
+  if (!term && !saved) return picture;
+  const save = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const reply = await keep({ data: { path: file.path } });
+      if (!reply.ok) throw new Error('keep');
+      setSaved(true);
+      client.setQueryData(['exai-image-state', file.path], { path: file.path, expiresAt: null, expired: false });
+      void client.invalidateQueries({ queryKey: ['exai-media'] });
+      toast.success(T('Salvată în Biblioteca media, la Poze.', 'Сохранено в медиатеке, в разделе «Фото».', 'Saved to the media library, under Photos.'));
+    } catch { toast.error(T('Imaginea nu a putut fi salvată. Încearcă din nou.', 'Не удалось сохранить изображение. Попробуй ещё раз.', 'The picture could not be saved. Try again.')); void client.invalidateQueries({ queryKey: ['exai-image-state', file.path] }); }
+    setBusy(false);
+  };
+  const download = async () => {
+    if (!url) return;
+    // The EX AI app hands the picture to the phone browser, which downloads the original file.
+    if (navigator.userAgent.includes(APP_AGENT)) { window.location.href = `${url}${url.includes('?') ? '&' : '?'}download=ex-ai.jpg`; return; }
+    try { const blob = await (await fetch(url)).blob(); const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'ex-ai.jpg'; link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 4000); }
+    catch { toast.error(T('Descărcarea nu a reușit.', 'Не удалось скачать.', 'The download did not work.')); }
+  };
+  const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+  return <div className="exai-image-box">
+    {picture}
+    <div className="exai-image-bar">
+      {saved ? <span className="exai-image-kept"><Check aria-hidden="true" />{T('Salvată', 'Сохранено', 'Saved')}</span> : <button type="button" disabled={busy} onClick={() => void save()}><Bookmark aria-hidden="true" />{T('Salvează', 'Сохранить', 'Save')}</button>}
+      <button type="button" disabled={!url} onClick={() => void download()}><Download aria-hidden="true" />{T('Descarcă', 'Скачать', 'Download')}</button>
+      {canShare && <button type="button" disabled={!url} onClick={() => { if (url) void saveAiPicture(url); }}><Share2 aria-hidden="true" />{T('Distribuie', 'Поделиться', 'Share')}</button>}
+      {!saved && <span className="exai-image-left" role="timer" aria-label={T('Timp rămas până la ștergere', 'Осталось до удаления', 'Time left until removal')}><Clock aria-hidden="true" />{leftLabel(left)}</span>}
+    </div>
+    {!saved && <p className="exai-image-note">{T('Această imagine va fi ștearsă automat după 24 de ore dacă nu o salvezi.', 'Это изображение будет автоматически удалено через 24 часа, если его не сохранить.', 'This picture is deleted automatically after 24 hours unless you save it.')}</p>}
+  </div>;
 }
 
 function AccountViewer({ path, T, onClose }: { path: string; T: Words; onClose: () => void }) {
@@ -504,7 +549,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
       <ConversationContent className="exai-log-content">
         {loading && <p className="exai-note">{T('Se încarcă…', 'Загрузка…', 'Loading…')}</p>}
         {messages.map((message) => <Message key={message.id} from={message.role}>
-          {message.attachments.some((f) => f.kind === 'image') && <div className="exai-images">{message.attachments.filter((f) => f.kind === 'image').map((file) => <AccountImage key={file.path} file={file} onOpen={setViewer} label={openImage} />)}</div>}
+          {message.attachments.some((f) => f.kind === 'image') && <div className="exai-images">{message.attachments.filter((f) => f.kind === 'image').map((file) => <AccountImage key={file.path} file={file} onOpen={setViewer} label={openImage} T={T} />)}</div>}
           {message.attachments.filter((f) => f.kind === 'file' && f.mime !== MUSIC_MIME).map((file) => <span key={file.path} className="exai-file"><FileText />{file.name}</span>)}
           {message.text && <MessageContent>{message.role === 'assistant' ? <MessageResponse components={AI_MARKDOWN}>{videoShownBody(musicShownBody(mapShownBody(midiShownBody(docShownBody(liveShownBody(message.text))))))}</MessageResponse> : <span className="whitespace-pre-wrap break-words">{message.text}</span>}</MessageContent>}
           {message.role === 'assistant' && !(busy && message === messages.at(-1)) && <><AiGeneratedVideo id={message.id} body={message.text} T={T} /><AnswerCards body={videoShownBody(message.text)} T={T} ui={ui} /><AiSongs id={message.id} body={videoShownBody(message.text)} attachments={message.attachments} T={T} onMade={(file) => setMessages((list) => list.map((item) => (item.id === message.id ? { ...item, attachments: [...item.attachments, file] } : item)))} /><AiShortcuts body={videoShownBody(message.text)} ru={ru} apps={false} />{message.text.trim() && !hasVideo(message.text) && <div className="exai-actions"><AiCopyButton body={message.text} ru={ru} /><button type="button" className="exai-copy" disabled={localSaving || !localOwner} onClick={() => saveLocal([message])}><Download aria-hidden="true" />{T('Salvează offline', 'Сохранить офлайн', 'Save offline')}</button><button type="button" className="exai-copy exai-like" data-liked={message.liked} aria-pressed={message.liked} aria-label={message.liked ? T('Retrage aprecierea', 'Убрать «нравится»', 'Remove the like') : T('Apreciază răspunsul', 'Нравится ответ', 'Like the answer')} onClick={() => void toggleLike(message.id, !message.liked)}><Heart aria-hidden="true" fill={message.liked ? 'currentColor' : 'none'} /><span>{message.liked ? T('Apreciat', 'Нравится', 'Liked') : T('Apreciază', 'Нравится', 'Like')}</span></button></div>}{message.liked && ui !== 'en' && <p className="exai-thanks" role="status">{aiThanks(message.id, ru)}</p>}</>}

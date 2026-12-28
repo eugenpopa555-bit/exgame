@@ -120,7 +120,10 @@ export async function accountChatStream(input: AccountChatInput, request: Reques
     }
     if (!b64) return 'refused';
     const path = `${owner}/gen-${crypto.randomUUID()}.jpg`;
-    const { error } = await db.storage.from(AI_BUCKET).upload(path, fromBase64(b64), { contentType: 'image/jpeg' });
+    const bytes = fromBase64(b64);
+    const { error } = await db.storage.from(AI_BUCKET).upload(path, bytes, { contentType: 'image/jpeg' });
+    // A new generated picture is temporary for 24 hours; without its term it must not exist at all.
+    if (!error) { const { registerTemporaryImage } = await import('./exai-image-expiry.server'); if (!(await registerTemporaryImage(owner, path, bytes.byteLength))) { await db.storage.from(AI_BUCKET).remove([path]); return 'failed'; } }
     return error ? 'failed' : { kind: 'image', path, name: 'ex-ai.jpg', mime: 'image/jpeg', generated: true, prompt: args.prompt.slice(0, 600) };
   };
 

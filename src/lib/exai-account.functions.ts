@@ -150,8 +150,34 @@ export const exaiFileUrl = createServerFn({ method: 'POST' })
     const account = await accountFromRequest(getRequest());
     if (!account || !ownsPath(account.id, data.path)) return { url: null };
     const db = await admin();
-    const { data: link } = await db.storage.from(AI_BUCKET).createSignedUrl(data.path, 3600);
+    // An unsaved generated picture is never readable past its 24-hour term.
+    const { imageLinkSeconds } = await import('./exai-image-expiry.server');
+    let seconds = 0;
+    try { seconds = await imageLinkSeconds(account.id, data.path, 3600); } catch { return { url: null }; }
+    if (!seconds) return { url: null };
+    const { data: link } = await db.storage.from(AI_BUCKET).createSignedUrl(data.path, seconds);
     return { url: link?.signedUrl ?? null };
+  });
+
+/** The 24-hour term of the account's own generated pictures shown in a conversation. */
+export const exaiImageState = createServerFn({ method: 'POST' })
+  .validator((value: unknown) => z.object({ paths: z.array(z.string().min(1).max(200)).min(1).max(40) }).parse(value))
+  .handler(async ({ data }): Promise<{ images: import('./exai-image-expiry').ImageState[] }> => {
+    setResponseHeader('Cache-Control', 'private, no-store');
+    const account = await accountFromRequest(getRequest());
+    if (!account) return { images: [] };
+    const { imageStates } = await import('./exai-image-expiry.server');
+    return { images: await imageStates(account.id, data.paths) };
+  });
+
+/** "Save": keeps the account's own generated picture permanently in its media library, as the same file. */
+export const exaiImageKeep = createServerFn({ method: 'POST' })
+  .validator((value: unknown) => z.object({ path: z.string().min(1).max(200) }).parse(value))
+  .handler(async ({ data }): Promise<{ ok: boolean }> => {
+    const account = await accountFromRequest(getRequest());
+    if (!account) return { ok: false };
+    const { keepImage } = await import('./exai-image-expiry.server');
+    return { ok: await keepImage(account.id, data.path) };
   });
 
 /** Pictures EX AI made in the account's conversations, newest first. */

@@ -11,7 +11,7 @@ export const exaiMediaList = createServerFn({ method: 'POST' })
     const { accountFromRequest } = await import('./exai-account.server'); const account = await accountFromRequest(getRequest());
     if (!account) throw new Error('Unauthorized');
     const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
-    let q = db.from('exai_media_files').select('id,path,name,mime,size_bytes,category,chat_id,created_at,favorite', { count: 'exact' }).eq('account_id', account.id).is('deleted_at', null);
+    let q = db.from('exai_media_files').select('id,path,name,mime,size_bytes,category,chat_id,created_at,favorite', { count: 'exact' }).eq('account_id', account.id).is('deleted_at', null).is('expires_at', null);
     if (data.category === 'favorites') q = q.eq('favorite', true); else if (data.category !== 'all') q = q.eq('category', data.category);
     if (data.search.trim()) q = q.ilike('name', `%${data.search.trim().replace(/[\\%_]/g, '\\$&')}%`);
     q = q.order(data.sort === 'size' ? 'size_bytes' : data.sort === 'type' ? 'mime' : 'created_at', { ascending: data.sort === 'type' }).order('id', { ascending: true });

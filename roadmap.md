@@ -809,3 +809,8 @@
 - [x] YouTube links watched by Gemini; TikTok/Instagram/Facebook/X links answered honestly with manual upload; + → Video (24 MB); follow-ups; web check with sources.
 - [x] Android 3.1 share target (link or one video file); Java compiles; 35 focused tests.
 - [ ] Live Gemini check of a real clip: owner Gemini key returned quota exhausted (429) on Dec 28; retry when quota resets. Phone test of Share after APK build. iPhone Safari cannot appear in the Share menu.
+
+## EX AI temporary generated pictures (Dec 28)
+- [x] 24-hour term for new generated pictures, Save/Download/Share and timer under the picture, 'Imaginea a expirat', hourly server purge, not retroactive.
+- [x] Real-data purge test (expired removed; saved, fresh and older kept), browser check, unit tests.
+- [ ] First scheduled run on the published site: needs Publish (the job calls the published address).

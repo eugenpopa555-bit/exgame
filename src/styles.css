@@ -1568,6 +1568,16 @@ body:has(.chat-screen) .winter-atmosphere { display: none; }
 .exai-image { display: block; width: min(300px, 78vw); border-radius: 20px; overflow: hidden; border: 1px solid var(--border); background: var(--secondary); padding: 0; }
 .is-user .exai-image { width: min(180px, 44vw); }
 .exai-image img { display: block; width: 100%; height: auto; min-height: 80px; object-fit: cover; }
+.exai-image-box { display: grid; gap: 6px; width: min(300px, 78vw); }
+.exai-image-box .exai-image { width: 100%; }
+.exai-image-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.exai-image-bar button, .exai-image-kept, .exai-image-left { display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--foreground); border: 1px solid color-mix(in oklab, var(--foreground) 10%, transparent); background: color-mix(in oklab, var(--card) 62%, transparent); backdrop-filter: blur(14px) saturate(1.5); box-shadow: inset 0 1px 0 color-mix(in oklab, white 55%, transparent), 0 4px 14px color-mix(in oklab, var(--foreground) 7%, transparent); }
+.exai-image-bar button:disabled { opacity: .5; }
+.exai-image-bar svg, .exai-image-gone svg { width: 13px; height: 13px; }
+.exai-image-left { margin-left: auto; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.exai-image-kept { color: var(--primary); }
+.exai-image-note { margin: 0; font-size: 11px; line-height: 1.35; color: var(--muted-foreground); }
+.exai-image-gone { display: inline-flex; align-items: center; gap: 6px; padding: 12px 14px; border-radius: 16px; font-size: 13px; color: var(--muted-foreground); border: 1px dashed var(--border); background: var(--secondary); }
 .exai-image-wait { display: block; width: 100%; aspect-ratio: 1; background: linear-gradient(110deg, var(--secondary) 30%, var(--card) 50%, var(--secondary) 70%) 0 0 / 220% 100%; animation: exai-wait 1.4s linear infinite; }
 .exai-drawing { width: min(300px, 78vw); border-radius: 20px; }
 @keyframes exai-wait { to { background-position: -220% 0; } }

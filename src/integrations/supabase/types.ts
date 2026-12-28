@@ -1921,12 +1921,15 @@ export type Database = {
           chat_id: string | null
           created_at: string
           deleted_at: string | null
+          expired_at: string | null
+          expires_at: string | null
           favorite: boolean
           id: string
           message_id: string | null
           mime: string
           name: string
           path: string
+          purged_at: string | null
           size_bytes: number
         }
         ComputedFields: never
@@ -1936,12 +1939,15 @@ export type Database = {
           chat_id?: string | null
           created_at?: string
           deleted_at?: string | null
+          expired_at?: string | null
+          expires_at?: string | null
           favorite?: boolean
           id?: string
           message_id?: string | null
           mime?: string
           name: string
           path: string
+          purged_at?: string | null
           size_bytes?: number
         }
         Update: {
@@ -1950,12 +1956,15 @@ export type Database = {
           chat_id?: string | null
           created_at?: string
           deleted_at?: string | null
+          expired_at?: string | null
+          expires_at?: string | null
           favorite?: boolean
           id?: string
           message_id?: string | null
           mime?: string
           name?: string
           path?: string
+          purged_at?: string | null
           size_bytes?: number
         }
         Relationships: [
@@ -6140,6 +6149,13 @@ export type Database = {
       entry_spin_skip: { Args: Record<PropertyKey, never>; Returns: undefined }
       entry_spin_status: { Args: Record<PropertyKey, never>; Returns: Json }
       entry_spin_take: { Args: { _paid: boolean }; Returns: Json }
+      exai_claim_expired_images: {
+        Args: { _limit: number }
+        Returns: {
+          id: string
+          path: string
+        }[]
+      }
       exai_media_category: { Args: { _mime: string }; Returns: string }
       expire_unanswered_calls: {
         Args: Record<PropertyKey, never>
