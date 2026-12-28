@@ -52,6 +52,7 @@ import { Route as ApiExAiAccountFileRouteImport } from './routes/api/ex-ai-accou
 import { Route as ApiExAiAccountMusicRouteImport } from './routes/api/ex-ai-account-music'
 import { Route as ApiExAiAccountVideoRouteImport } from './routes/api/ex-ai-account-video'
 import { Route as ApiExAiBookTextRouteImport } from './routes/api/ex-ai-book-text'
+import { Route as ApiExAiMediaUploadRouteImport } from './routes/api/ex-ai-media-upload'
 import { Route as ClanIdRouteImport } from './routes/clan.$id'
 import { Route as ExAiKeyRouteImport } from './routes/ex-ai.$key'
 import { Route as ExaiPrivacyRouteImport } from './routes/exai_.privacy'
@@ -309,6 +310,11 @@ const ApiExAiAccountVideoRoute = ApiExAiAccountVideoRouteImport.update({
 const ApiExAiBookTextRoute = ApiExAiBookTextRouteImport.update({
   id: '/api/ex-ai-book-text',
   path: '/api/ex-ai-book-text',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiExAiMediaUploadRoute = ApiExAiMediaUploadRouteImport.update({
+  id: '/api/ex-ai-media-upload',
+  path: '/api/ex-ai-media-upload',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ClanIdRoute = ClanIdRouteImport.update({
@@ -571,6 +577,7 @@ export interface FileRoutesByFullPath {
   '/api/ex-ai-account-music': typeof ApiExAiAccountMusicRoute
   '/api/ex-ai-account-video': typeof ApiExAiAccountVideoRoute
   '/api/ex-ai-book-text': typeof ApiExAiBookTextRoute
+  '/api/ex-ai-media-upload': typeof ApiExAiMediaUploadRoute
   '/clan/$id': typeof ClanIdRoute
   '/ex-ai/$key': typeof ExAiKeyRoute
   '/exai/privacy': typeof ExaiPrivacyRoute
@@ -656,6 +663,7 @@ export interface FileRoutesByTo {
   '/api/ex-ai-account-music': typeof ApiExAiAccountMusicRoute
   '/api/ex-ai-account-video': typeof ApiExAiAccountVideoRoute
   '/api/ex-ai-book-text': typeof ApiExAiBookTextRoute
+  '/api/ex-ai-media-upload': typeof ApiExAiMediaUploadRoute
   '/clan/$id': typeof ClanIdRoute
   '/ex-ai/$key': typeof ExAiKeyRoute
   '/exai/privacy': typeof ExaiPrivacyRoute
@@ -744,6 +752,7 @@ export interface FileRoutesById {
   '/api/ex-ai-account-music': typeof ApiExAiAccountMusicRoute
   '/api/ex-ai-account-video': typeof ApiExAiAccountVideoRoute
   '/api/ex-ai-book-text': typeof ApiExAiBookTextRoute
+  '/api/ex-ai-media-upload': typeof ApiExAiMediaUploadRoute
   '/clan/$id': typeof ClanIdRoute
   '/ex-ai/$key': typeof ExAiKeyRoute
   '/exai_/privacy': typeof ExaiPrivacyRoute
@@ -833,6 +842,7 @@ export interface FileRouteTypes {
     | '/api/ex-ai-account-music'
     | '/api/ex-ai-account-video'
     | '/api/ex-ai-book-text'
+    | '/api/ex-ai-media-upload'
     | '/clan/$id'
     | '/ex-ai/$key'
     | '/exai/privacy'
@@ -918,6 +928,7 @@ export interface FileRouteTypes {
     | '/api/ex-ai-account-music'
     | '/api/ex-ai-account-video'
     | '/api/ex-ai-book-text'
+    | '/api/ex-ai-media-upload'
     | '/clan/$id'
     | '/ex-ai/$key'
     | '/exai/privacy'
@@ -1005,6 +1016,7 @@ export interface FileRouteTypes {
     | '/api/ex-ai-account-music'
     | '/api/ex-ai-account-video'
     | '/api/ex-ai-book-text'
+    | '/api/ex-ai-media-upload'
     | '/clan/$id'
     | '/ex-ai/$key'
     | '/exai_/privacy'
@@ -1092,6 +1104,7 @@ export interface RootRouteChildren {
   ApiExAiAccountMusicRoute: typeof ApiExAiAccountMusicRoute
   ApiExAiAccountVideoRoute: typeof ApiExAiAccountVideoRoute
   ApiExAiBookTextRoute: typeof ApiExAiBookTextRoute
+  ApiExAiMediaUploadRoute: typeof ApiExAiMediaUploadRoute
   ClanIdRoute: typeof ClanIdRoute
   ExAiKeyRoute: typeof ExAiKeyRoute
   ExaiPrivacyRoute: typeof ExaiPrivacyRoute
@@ -1433,6 +1446,13 @@ declare module '@tanstack/react-router' {
       path: '/api/ex-ai-book-text'
       fullPath: '/api/ex-ai-book-text'
       preLoaderRoute: typeof ApiExAiBookTextRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/ex-ai-media-upload': {
+      id: '/api/ex-ai-media-upload'
+      path: '/api/ex-ai-media-upload'
+      fullPath: '/api/ex-ai-media-upload'
+      preLoaderRoute: typeof ApiExAiMediaUploadRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/clan/$id': {
@@ -1803,6 +1823,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiExAiAccountMusicRoute: ApiExAiAccountMusicRoute,
   ApiExAiAccountVideoRoute: ApiExAiAccountVideoRoute,
   ApiExAiBookTextRoute: ApiExAiBookTextRoute,
+  ApiExAiMediaUploadRoute: ApiExAiMediaUploadRoute,
   ClanIdRoute: ClanIdRoute,
   ExAiKeyRoute: ExAiKeyRoute,
   ExaiPrivacyRoute: ExaiPrivacyRoute,

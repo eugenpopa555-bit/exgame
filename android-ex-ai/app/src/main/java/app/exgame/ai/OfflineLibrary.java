@@ -89,7 +89,7 @@ final class OfflineLibrary {
         String id = cmd.optString("id");
         if (op.equals("delete")) { db.delete("entries", "owner=? AND id=?", new String[]{owner,id}); erase(new File(new File(files, owner), id)); return reply.put("ok", true); }
         if (op.equals("put")) {
-            if(cmd.getJSONObject("entry").toString().length()>32*1024*1024)throw new Exception("Saved copy exceeds device memory limit");
+            if(cmd.getJSONObject("entry").toString().length()>48*1024*1024)throw new Exception("Saved copy exceeds device memory limit");
             if(cmd.getJSONObject("entry").optBoolean("automatic")&&!"true".equals(readMeta("auto:"+owner)))throw new Exception("Autosave is off");
             JSONObject entry = cmd.getJSONObject("entry"); id = entry.getString("id");
             if (!id.matches("[a-zA-Z0-9_-]{1,100}") || !owner.equals(entry.getString("owner")) || entry.getString("title").length() > 120 || entry.getString("body").length() > 300000) throw new Exception("Invalid entry");
@@ -115,8 +115,8 @@ final class OfflineLibrary {
     }
     private byte[] decode(JSONObject media) throws Exception {
         String mime=media.getString("mime"),data=media.getString("data");
-        if(!mime.matches("image/(jpeg|png|webp|gif)|application/pdf|text/plain|application/vnd\\..+|application/msword")||data.length()>12*1024*1024)throw new Exception("Unsupported media");
-        byte[] bytes=Base64.decode(data,Base64.DEFAULT);if(bytes.length>8*1024*1024)throw new Exception("Too large");return bytes;
+        if(!mime.matches("image/(jpeg|png|webp|gif)|video/(mp4|webm)|audio/(mpeg|mp4|wav|ogg|midi|flac)|application/(octet-stream|json)|application/pdf|text/(plain|csv|markdown)|application/vnd\\..+|application/msword")||data.length()>34*1024*1024)throw new Exception("Unsupported media");
+        byte[] bytes=Base64.decode(data,Base64.DEFAULT);if(bytes.length>24*1024*1024)throw new Exception("Too large");return bytes;
     }
     private String safeExtension(String mime){return mime.equals("application/pdf")?".pdf":mime.equals("image/jpeg")?".jpg":mime.equals("image/png")?".png":".bin";}
     private void erase(File f){File[] children=f.listFiles();if(children!=null)for(File c:children)erase(c);f.delete();}
@@ -127,7 +127,7 @@ final class OfflineLibrary {
         reader.setWebViewClient(new WebViewClient(){
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request){
                 Uri uri=request.getUrl();if("exai.offline.local".equals(uri.getHost())){
-                    String name=uri.getLastPathSegment(); if("index.html".equals(name)||"offline.js".equals(name)||"offline.css".equals(name))try{return new WebResourceResponse(name.endsWith("html")?"text/html":name.endsWith("js")?"text/javascript":"text/css","UTF-8",activity.getAssets().open("exai-offline/"+name));}catch(Exception ignored){}
+                    String name=uri.getLastPathSegment(); if("index.html".equals(name)||"offline.js".equals(name)||"offline.css".equals(name)||"pdf.worker.mjs".equals(name))try{return new WebResourceResponse(name.endsWith("html")?"text/html":name.endsWith("js")?"text/javascript":"text/css","UTF-8",activity.getAssets().open("exai-offline/"+name));}catch(Exception ignored){}
                 }
                 return new WebResourceResponse("text/plain","UTF-8",new ByteArrayInputStream(new byte[0]));
             }

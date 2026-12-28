@@ -16,7 +16,8 @@ export default defineConfig({
       devOptions: { enabled: false },
       workbox: {
         navigateFallback: null,
-        globPatterns: ['exai-offline/**/*.{html,js,css}'],
+        maximumFileSizeToCacheInBytes: 4000000,
+        globPatterns: ['exai-offline/**/*.{html,js,mjs,css}'],
         runtimeCaching: [{
           urlPattern: ({ request, url }) => request.mode === 'navigate' && url.origin === self.location.origin && (url.pathname === '/exai' || url.pathname.startsWith('/exai-offline/')) && !url.pathname.startsWith('/~oauth'),
           handler: 'NetworkFirst',

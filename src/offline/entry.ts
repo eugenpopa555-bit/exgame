@@ -4,8 +4,9 @@ import { offline, offlineMatches, type OfflineEntry, type OfflineMedia, type Off
 const lang = (navigator.language || 'ro').startsWith('ru') ? 1 : (navigator.language || 'ro').startsWith('ro') ? 0 : 2;
 const T = (ro: string, ru: string, en: string) => [ro, ru, en][lang] ?? ro;
 const title = T('Salvate offline', 'Сохранено офлайн', 'Saved offline');
-const names = [T('Răspunsuri', 'Ответы', 'Answers'), T('Conversații', 'Чаты', 'Conversations'), T('Rețete', 'Рецепты', 'Recipes'), T('Imagini', 'Изображения', 'Pictures'), T('Traduceri', 'Переводы', 'Translations'), T('Documente', 'Документы', 'Documents'), T('Tutoriale', 'Инструкции', 'Tutorials'), T('Cod', 'Код', 'Code')];
+const names = [T('Răspunsuri', 'Ответы', 'Answers'), T('Conversații', 'Чаты', 'Conversations'), T('Rețete', 'Рецепты', 'Recipes'), T('Imagini', 'Изображения', 'Pictures'), T('Traduceri', 'Переводы', 'Translations'), T('Documente', 'Документы', 'Documents'), T('Tutoriale', 'Инструкции', 'Tutorials'), T('Cod', 'Код', 'Code'), T('Videoclipuri', 'Видео', 'Videos'), T('Audio', 'Аудио', 'Audio')];
 const root = document.getElementById('app')!;
+const mediaCleanups: (() => void)[] = [];
 let items: OfflineEntry[] = [], owner = '', query = '', category = '', favorites = false, ascending = false, selected: OfflineEntry | null = null;
 const urls: string[] = [];
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', cls = '') { const el = document.createElement(tag); el.textContent = text; el.className = cls; return el; }
@@ -21,6 +22,7 @@ async function share(text: string, file?: OfflineMedia) {
   else { await navigator.clipboard.writeText(text); document.getElementById('notice')!.textContent = T('Copiat.', 'Скопировано.', 'Copied.'); }
 }
 function render() {
+  mediaCleanups.splice(0).forEach((stop) => stop());
   urls.splice(0).forEach((url) => URL.revokeObjectURL(url)); root.replaceChildren();
   const head = node('header'); head.append(button('‹', () => {
     if (selected) { selected = null; void reload().catch(error); }
@@ -49,10 +51,11 @@ function renderList() {
   const shown = items.filter((e) => offlineMatches(e, owner, query, category, favorites)).sort((a, b) => ascending ? a.updated - b.updated : b.updated - a.updated);
   if (!shown.length) { list.append(node('p', T('Nu ai salvări aici.', 'Здесь пока ничего нет.', 'No saved items here.'), 'empty')); return; }
   shown.forEach((entry) => { const b = button('', async () => { const reply = await offline({ op: 'get', owner, id: entry.id }); if (!reply.entry) throw new Error('Saved item missing'); selected = reply.entry; render(); }, 'card');
-    b.append(node('strong', `${entry.favorite ? '★ ' : ''}${entry.title}`), node('small', `${names[OFFLINE_CATEGORIES.indexOf(entry.category)]} · ${new Date(entry.updated).toLocaleDateString()}`), node('p', entry.body.replace(/[#*`]/g, '').slice(0, 130))); list.append(b);
+    b.append(node('strong', `${entry.favorite ? '★ ' : ''}${entry.title}`), node('small', `${names[OFFLINE_CATEGORIES.indexOf(entry.category)]} · ${new Date(entry.updated).toLocaleDateString()}`), node('p', entry.id.startsWith('media-') ? T('Fișier original offline', 'Оригинальный файл офлайн', 'Original offline file') : entry.body.replace(/[#*`]/g, '').slice(0, 130))); list.append(b);
   });
 }
 function renderEntry(entry: OfflineEntry) {
+  const mediaOnly = entry.id.startsWith('media-');
   const tools = node('div', '', 'tools');
   tools.append(button(entry.favorite ? '★' : '☆', async () => { entry.favorite = !entry.favorite; await offline({ op: 'put', owner, entry }); render(); }));
   tools.append(button(T('Redenumește', 'Переименовать', 'Rename'), async () => { const name = prompt(T('Nume', 'Название', 'Name'), entry.title)?.trim(); if (!name) return; entry.title = name.slice(0, 120); await offline({ op: 'put', owner, entry }); render(); }));
@@ -62,12 +65,15 @@ function renderEntry(entry: OfflineEntry) {
   tools.append(button(T('Copiază', 'Копировать', 'Copy'), async () => { await offline({ op: 'copy', text: entry.body }); document.getElementById('notice')!.textContent = T('Copiat.', 'Скопировано.', 'Copied.'); }));
   tools.append(button(T('Distribuie', 'Поделиться', 'Share'), () => share(entry.body)));
   tools.append(button(T('Șterge', 'Удалить', 'Delete'), async () => { if (!confirm(T('Ștergi această copie locală?', 'Удалить эту локальную копию?', 'Delete this local copy?'))) return; await offline({ op: 'delete', owner, id: entry.id }); selected = null; await reload(); }, 'danger')); root.append(tools);
-  const article = node('article'); article.innerHTML = DOMPurify.sanitize(marked.parse(entry.body, { async: false }), { FORBID_TAGS: ['img', 'iframe', 'video', 'audio', 'form'], FORBID_ATTR: ['style'] });
+  const article = node('article'); article.innerHTML = DOMPurify.sanitize(marked.parse(mediaOnly ? '' : entry.body, { async: false }), { FORBID_TAGS: ['img', 'iframe', 'video', 'audio', 'form'], FORBID_ATTR: ['style'] });
   article.querySelectorAll('a').forEach((a) => { a.removeAttribute('href'); a.title = T('Linkul necesită internet.', 'Для ссылки нужен интернет.', 'This link needs internet.'); }); root.append(article);
   entry.media.forEach((m) => { const block = node('section', '', 'media'); block.append(node('h2', m.name)); const url = URL.createObjectURL(mediaBlob(m)); urls.push(url);
     if (m.mime.startsWith('image/')) { const image = node('img'); image.src = url; image.alt = m.name; image.loading = 'lazy'; block.append(image); }
-    else if (m.mime === 'application/pdf' && !window.__exaiOfflineSend) { const frame = node('iframe'); frame.src = url; frame.title = m.name; block.append(frame); }
-    if (m.mime === 'application/pdf' && window.__exaiOfflineSend) block.append(button(T('Deschide PDF', 'Открыть PDF', 'Open PDF'), () => offline({ op: 'view', file: m }).then(() => undefined)));
+    else if (m.mime.startsWith('video/')) { const video = node('video'); video.src = url; video.controls = true; video.playsInline = true; video.preload = 'metadata'; block.append(video); }
+    else if (m.mime.startsWith('audio/')) { const audio = node('audio'); audio.src = url; audio.controls = true; audio.preload = 'metadata'; block.append(audio); }
+    else if (m.mime === 'application/pdf') { const pdf = node('div'); pdf.className = 'exmedia-pdf'; block.append(pdf); void import('../lib/exai-pdf').then(({ mountPdf }) => mountPdf(pdf, mediaBlob(m), T, `${location.origin}/exai-offline/pdf.worker.mjs`)).then((stop) => { if (pdf.isConnected) mediaCleanups.push(stop); else stop(); }).catch(() => { pdf.textContent = T('PDF-ul nu poate fi afișat. Distribuie originalul pentru a-l deschide.', 'PDF не отображается. Поделись оригиналом для открытия.', 'PDF cannot be displayed. Share the original to open it.'); }); }
+    else if (m.mime.startsWith('application/vnd.openxmlformats')) { const pre = node('pre'); block.append(pre); void import('../lib/exai-office').then(({ officePreview }) => officePreview(mediaBlob(m), m.mime)).then((text) => { pre.textContent = text; }).catch(() => { pre.textContent = T('Descarcă originalul pentru a-l deschide.', 'Скачай оригинал для открытия.', 'Download the original to open it.'); }); }
+    else if (m.mime.startsWith('text/')) { const pre = node('pre'); block.append(pre); void mediaBlob(m).text().then((text) => { pre.textContent = text; }); }
     block.append(button(T('Distribuie / salvează fișierul', 'Поделиться / сохранить файл', 'Share / save file'), () => share('', m))); root.append(block);
   });
 }

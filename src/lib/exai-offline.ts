@@ -1,5 +1,5 @@
 /** Local device-only library. No server reads, AI calls or credentials are stored here. */
-export const OFFLINE_CATEGORIES = ['answers', 'conversations', 'recipes', 'images', 'translations', 'documents', 'tutorials', 'code'] as const;
+export const OFFLINE_CATEGORIES = ['answers', 'conversations', 'recipes', 'images', 'translations', 'documents', 'tutorials', 'code', 'videos', 'audio'] as const;
 export type OfflineCategory = typeof OFFLINE_CATEGORIES[number];
 export type OfflineMedia = { name: string; mime: string; data: string };
 export type OfflineEntry = { id: string; owner: string; title: string; category: OfflineCategory; favorite: boolean; updated: number; body: string; media: OfflineMedia[]; automatic: boolean };
@@ -7,8 +7,8 @@ export type OfflineCommand = { op: 'bind' | 'lock' | 'list' | 'get' | 'put' | 'd
 export type OfflineReply = { owner?: string; items?: OfflineEntry[]; entry?: OfflineEntry; auto?: boolean; ok?: boolean };
 declare global { interface Window { __exaiOfflineSend?: (command: OfflineCommand) => Promise<OfflineReply> } }
 const DB = 'exai-offline-v1';
-const MAX_FILE = 8 * 1024 * 1024;
-const MAX_ENTRY = 32 * 1024 * 1024;
+const MAX_FILE = 24 * 1024 * 1024;
+const MAX_ENTRY = 48 * 1024 * 1024;
 export async function offlineOwner(email: string): Promise<string> {
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(email.trim().toLowerCase()));
   return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -17,7 +17,7 @@ export function offlineMatches(entry: OfflineEntry, owner: string, search = '', 
   return entry.owner === owner && (!category || category === entry.category) && (!favorite || entry.favorite) && `${entry.title}\n${entry.body}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase());
 }
 export function validOfflineEntry(entry: OfflineEntry, owner: string) {
-  return /^[a-f0-9]{64}$/.test(owner) && entry.owner === owner && /^[a-zA-Z0-9_-]{1,100}$/.test(entry.id) && entry.title.length > 0 && entry.title.length <= 120 && entry.body.length <= 300_000 && OFFLINE_CATEGORIES.includes(entry.category) && entry.media.length <= 30 && entry.media.every((m) => /^(image\/(jpeg|png|webp|gif)|application\/pdf|text\/plain|application\/vnd\.[a-zA-Z0-9.+-]+|application\/msword)$/.test(m.mime) && /^[A-Za-z0-9+/=]*$/.test(m.data) && m.data.length <= Math.ceil(MAX_FILE * 4 / 3)) && JSON.stringify(entry).length <= MAX_ENTRY;
+  return /^[a-f0-9]{64}$/.test(owner) && entry.owner === owner && /^[a-zA-Z0-9_-]{1,100}$/.test(entry.id) && entry.title.length > 0 && entry.title.length <= 120 && entry.body.length <= 300_000 && OFFLINE_CATEGORIES.includes(entry.category) && entry.media.length <= 30 && entry.media.every((m) => /^(image\/(jpeg|png|webp|gif)|video\/(mp4|webm)|audio\/(mpeg|mp4|wav|ogg|midi|flac)|application\/(octet-stream|json)|application\/pdf|text\/(plain|csv|markdown)|application\/vnd\.[a-zA-Z0-9.+-]+|application\/msword)$/.test(m.mime) && /^[A-Za-z0-9+/=]*$/.test(m.data) && m.data.length <= Math.ceil(MAX_FILE * 4 / 3)) && JSON.stringify(entry).length <= MAX_ENTRY;
 }
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -70,7 +70,7 @@ export async function offline(command: OfflineCommand): Promise<OfflineReply> {
   return window.__exaiOfflineSend ? window.__exaiOfflineSend(command) : localOffline(command);
 }
 export async function mediaBytes(blob: Blob, name: string): Promise<OfflineMedia> {
-  if (blob.size > MAX_FILE) throw new Error('File exceeds 8 MB');
+  if (blob.size > MAX_FILE) throw new Error('File exceeds 24 MB');
   const data = await new Promise<string>((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(String(r.result).split(',')[1] ?? ''); r.onerror = () => reject(r.error); r.readAsDataURL(blob); });
   return { name, mime: blob.type || 'text/plain', data };
 }

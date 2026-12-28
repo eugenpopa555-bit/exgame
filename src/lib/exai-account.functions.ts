@@ -53,6 +53,16 @@ export const exaiDeleteAccount = createServerFn({ method: 'POST' })
     const account = await accountFromRequest(getRequest());
     if (!account) return { ok: false };
     const db = await admin();
+    // Delete catalog originals in bounded batches before the account cascade.
+    for (;;) {
+      const { data: media, error: listed } = await db.from('exai_media_files').select('id,path').eq('account_id', account.id).limit(100);
+      if (listed) return { ok: false };
+      if (!media?.length) break;
+      const { error: removed } = await db.storage.from(AI_BUCKET).remove(media.map((m) => m.path));
+      if (removed) return { ok: false };
+      const { error: cleared } = await db.from('exai_media_files').delete().eq('account_id', account.id).in('id', media.map((m) => m.id));
+      if (cleared) return { ok: false };
+    }
     const { error } = await db.from('exai_accounts').delete().eq('id', account.id);
     if (error) return { ok: false };
     // The account's photos, files and pictures go with it.
@@ -94,7 +104,13 @@ export const exaiDeleteChat = createServerFn({ method: 'POST' }).validator(idInp
     const { error } = await db.from('exai_chats').delete().eq('id', chat.id).eq('account_id', account.id);
     if (error) return { ok: false };
     const paths = (rows ?? []).flatMap((row) => { const video = videoMessagePath(account.id, row); return [...parseAttachments(row.attachments, account.id).map((file) => file.path), ...(video ? [video] : [])]; });
-    if (paths.length) await db.storage.from(AI_BUCKET).remove(paths);
+    // Catalog files survive deletion of their originating chat; the catalog FK becomes null.
+    if (paths.length) {
+      const { data: kept } = await db.from('exai_media_files').select('path').eq('account_id', account.id).in('path', paths).is('deleted_at', null);
+      const retained = new Set((kept ?? []).map((f) => f.path));
+      const unused = paths.filter((p) => !retained.has(p));
+      if (unused.length) await db.storage.from(AI_BUCKET).remove(unused);
+    }
     return { ok: true };
   });
 

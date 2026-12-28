@@ -1914,6 +1914,74 @@ export type Database = {
           },
         ]
       }
+      exai_media_files: {
+        Row: {
+          account_id: string
+          category: string
+          chat_id: string | null
+          created_at: string
+          deleted_at: string | null
+          favorite: boolean
+          id: string
+          message_id: string | null
+          mime: string
+          name: string
+          path: string
+          size_bytes: number
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          category?: string
+          chat_id?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          favorite?: boolean
+          id?: string
+          message_id?: string | null
+          mime?: string
+          name: string
+          path: string
+          size_bytes?: number
+        }
+        Update: {
+          account_id?: string
+          category?: string
+          chat_id?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          favorite?: boolean
+          id?: string
+          message_id?: string | null
+          mime?: string
+          name?: string
+          path?: string
+          size_bytes?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exai_media_files_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "exai_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exai_media_files_chat_id_fkey"
+            columns: ["chat_id"]
+            isOneToOne: false
+            referencedRelation: "exai_chats"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exai_media_files_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "exai_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       exai_messages: {
         Row: {
           attachments: NonNullable<Json>
@@ -6072,6 +6140,7 @@ export type Database = {
       entry_spin_skip: { Args: Record<PropertyKey, never>; Returns: undefined }
       entry_spin_status: { Args: Record<PropertyKey, never>; Returns: Json }
       entry_spin_take: { Args: { _paid: boolean }; Returns: Json }
+      exai_media_category: { Args: { _mime: string }; Returns: string }
       expire_unanswered_calls: {
         Args: Record<PropertyKey, never>
         Returns: undefined

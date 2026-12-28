@@ -181,9 +181,11 @@ export async function storeAccountFile(request: Request): Promise<Response> {
   const type = accountFileKind(bytes, name);
   if (!type) return new Response('Unsupported', { status: 415 });
   const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
-  const path = `${account.id}/${crypto.randomUUID()}.${type.ext}`;
+  const { mediaFolder } = await import('./exai-media');
+  const path = mediaFolder(account.id, type.mime, `${crypto.randomUUID()}.${type.ext}`);
   const { error } = await db.storage.from(AI_BUCKET).upload(path, bytes, { contentType: type.mime });
   if (error) return new Response('Failed', { status: 500 });
+  try { const { indexMedia } = await import('./exai-media.server'); await indexMedia(account.id, path, name, type.mime, size); } catch { await db.storage.from(AI_BUCKET).remove([path]); return new Response('Failed', { status: 500 }); }
   const attachment: AiAttachment = { kind: type.kind, path, name, mime: type.mime };
   return Response.json({ attachment }, { headers: { 'cache-control': 'no-store' } });
 }

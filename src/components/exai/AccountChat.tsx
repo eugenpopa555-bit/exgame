@@ -12,7 +12,7 @@ import { prepareImage } from '@/lib/storage';
 import { AI_ATTACH_MAX, AI_FALLBACK_IDEAS, AI_FILE_MAX, aiThanks, fileType, parseAttachments, readEvents, visibleAiThreads, type AiAttachment, type AiErrorCode } from '@/lib/ex-ai';
 import { aiAccountIdeaCards, aiIdeaBrand, aiIdeaSets, aiInterests, aiPhoneFacts } from '@/lib/ex-ai-ideas';
 import { saveAiPicture } from '@/lib/ex-ai-save';
-import { createExaiTranslateRoom, exaiChat, exaiChats, exaiDeleteAccount, exaiFileUrl, exaiGallery, exaiLike, exaiSaveVoice, exaiSignOut, prepareExaiVoice } from '@/lib/exai-account.functions';
+import { createExaiTranslateRoom, exaiChat, exaiChats, exaiDeleteAccount, exaiFileUrl, exaiLike, exaiSaveVoice, exaiSignOut, prepareExaiVoice } from '@/lib/exai-account.functions';
 import { askedPage } from '@/lib/ex-page';
 import { ACCOUNT_ERRORS, ACCOUNT_TEXT_MAX, ACCOUNT_VOICE_TURNS, APP_AGENT, type AccountInfo, type AccountLine, type AccountUi } from '@/lib/exai-account';
 import type { GuestTurn } from '@/lib/guest-translate';
@@ -46,6 +46,8 @@ import type { Words } from './GuestAi';
 import { offline, offlineOwner, mediaBytes, saveOfflineAnswer, type OfflineMedia, type OfflineCategory } from '@/lib/exai-offline';
 import { aiDocs, docFileName } from '@/lib/ex-doc';
 import { OfflinePanel } from './OfflinePanel';
+import { MediaLibrary } from './MediaLibrary';
+import { preserveDocuments } from '@/lib/exai-media-docs';
 
 // The voice call and the translator are loaded apart from the chat, so the chat itself opens sooner.
 const loadVoice = () => import('./GuestAi'), loadTranslate = () => import('./GuestTranslate');
@@ -144,13 +146,13 @@ function Launcher({ storeKey, top, label, hint, onOpen, bare, children }: { stor
  * account's own session, never through a game account.
  */
 export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: AccountInfo; ui: AccountUi; lang: LangChoice; onLang: (to: LangChoice) => void; onLeft: () => void }) {
-  const listChats = useServerFn(exaiChats), openChat = useServerFn(exaiChat), listImages = useServerFn(exaiGallery), like = useServerFn(exaiLike);
+  const listChats = useServerFn(exaiChats), openChat = useServerFn(exaiChat), like = useServerFn(exaiLike);
   const signOut = useServerFn(exaiSignOut), removeAccount = useServerFn(exaiDeleteAccount), saveVoice = useServerFn(exaiSaveVoice);
   const prepareVoice = useServerFn(prepareExaiVoice), createRoom = useServerFn(createExaiTranslateRoom);
   const client = useQueryClient();
   useChatViewport();
   const ru = ui === 'ru';
-  const T: Words = (ro, russian, en) => (ui === 'ru' ? russian : ui === 'en' ? en : ro);
+  const T: Words = useCallback((ro, russian, en) => (ui === 'ru' ? russian : ui === 'en' ? en : ro), [ui]);
 
   const [chatId, setChatId] = useState<string | null>(null);
   const [messages, setMessages] = useState<AccountLine[]>([]);
@@ -212,8 +214,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
   // Once the chat is shown and the phone is idle, the voice and translator parts are fetched so their buttons open at once.
   useEffect(() => { const timer = window.setTimeout(() => { void loadVoice().catch(() => undefined); void loadTranslate().catch(() => undefined); }, 2500); return () => window.clearTimeout(timer); }, []);
   const chats = useQuery({ queryKey: ['exai-chats'], queryFn: () => listChats(), staleTime: 30_000 });
-  const gallery = useQuery({ queryKey: ['exai-gallery'], queryFn: () => listImages(), enabled: view === 'images', staleTime: 30_000 });
-  const refresh = () => { void client.invalidateQueries({ queryKey: ['exai-chats'] }); void client.invalidateQueries({ queryKey: ['exai-gallery'] }); };
+  const refresh = () => { void client.invalidateQueries({ queryKey: ['exai-chats'] }); void client.invalidateQueries({ queryKey: ['exai-gallery'] }); void client.invalidateQueries({ queryKey: ['exai-media'] }); };
 
   const fresh = () => { abort.current?.abort(); abort.current = null; setStatus('ready'); setStage(null); setDrawing(false); setChatId(null); setMessages([]); setNext([]); setText(''); setDrafts([]); setMenu(false); setSide(false); setView('chat'); setRowMenu(null); setFind(null); };
 
@@ -240,7 +241,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
       if (remove && localOwner) await offline({ op: 'clear', owner: localOwner });
       await offline({ op: 'lock' });
       fresh(); setConfirmDelete(false); setSettings(false);
-      client.removeQueries({ queryKey: ['exai-chats'] }); client.removeQueries({ queryKey: ['exai-gallery'] }); client.removeQueries({ queryKey: ['exai-file'] }); client.removeQueries({ queryKey: ['exai-video'] });
+      client.removeQueries({ queryKey: ['exai-chats'] }); client.removeQueries({ queryKey: ['exai-gallery'] }); client.removeQueries({ queryKey: ['exai-file'] }); client.removeQueries({ queryKey: ['exai-video'] }); client.removeQueries({ queryKey: ['exai-media'] });
       onLeft();
     } catch { toast.error(T('Nu a reușit. Verifică internetul și încearcă din nou.', 'Не получилось. Проверь интернет и попробуй снова.', 'That did not work. Check your internet connection and try again.')); }
   };
@@ -421,6 +422,21 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
   const ideaSets = useMemo(() => aiIdeaSets(aiAccountIdeaCards(ui, phone), aiInterests((titles ?? []).map((chat) => chat.title))), [ui, phone, titles]);
   const ideas = ideaSets.length ? ideaSets[ideaTurn % ideaSets.length]! : [];
   const special = mode !== 'general';
+  const preservedDocs = useRef(new Set<string>());
+  useEffect(() => {
+    if (busy || loading) return;
+    let cancelled = false;
+    const pending = messages.filter((m) => m.role === 'assistant' && aiDocs(m.text).length && !preservedDocs.current.has(m.id));
+    void (async () => {
+      for (const m of pending) {
+        if (cancelled) break;
+        preservedDocs.current.add(m.id);
+        try { await preserveDocuments(m.id, m.text); void client.invalidateQueries({ queryKey: ['exai-media'] }); }
+        catch { preservedDocs.current.delete(m.id); if (!cancelled) toast.error(T('Documentul nu s-a salvat în bibliotecă. Redeschide conversația pentru a încerca din nou.', 'Документ не сохранён в медиатеку. Открой чат снова для повтора.', 'Document was not saved to the library. Reopen the chat to retry.')); }
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [busy, loading, messages, client, T]);
   const rotate = empty && !special && !open && view === 'chat' && !overlay && ideaSets.length > 1;
   useEffect(() => {
     if (!rotate) return;
@@ -449,14 +465,11 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
   return <div className="exai" lang={ui}>
     <header className="exai-top">
       <button type="button" className="exai-round" aria-label={T('Conversații și cont', 'Чаты и аккаунт', 'Conversations and account')} onClick={() => { setMenu(false); setSide(true); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16M4 15h10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></button>
-      {view === 'images' && <h1 className="exai-title">{T('Imagini', 'Изображения', 'Pictures')}</h1>}
+      {view === 'images' && <h1 className="exai-title">{T('Biblioteca media', 'Медиатека', 'Media library')}</h1>}
       <div className="exai-top-actions">{messages.length > 0 && !busy && <button type="button" className="exai-round" disabled={localSaving || !localOwner} aria-label={T('Salvează conversația offline', 'Сохранить чат офлайн', 'Save conversation offline')} onClick={() => saveLocal(messages)}><Download /></button>}{view === 'images' && <button type="button" className="exai-round" aria-label={T('Înapoi la chat', 'Назад в чат', 'Back to the chat')} onClick={() => setView('chat')}><X /></button>}</div>
     </header>
 
-    {view === 'images' ? <div className="exai-gallery">
-      {gallery.data?.images.length ? <div className="exai-gallery-grid">{gallery.data.images.map((file) => <AccountImage key={file.path} file={file} onOpen={setViewer} label={openImage} />)}</div>
-        : <p className="exai-note">{gallery.isLoading ? T('Se încarcă…', 'Загрузка…', 'Loading…') : gallery.isError ? T('Imaginile nu au putut fi încărcate.', 'Не удалось загрузить изображения.', 'The pictures could not be loaded.') : T('Aici apar imaginile create în chat.', 'Здесь появятся картинки, созданные в чате.', 'Pictures made in the chat appear here.')}</p>}
-    </div> : empty ? <div className="exai-empty">
+    {view === 'images' ? <MediaLibrary T={T} owner={localOwner} onChat={(id) => void pick(id)} /> : empty ? <div className="exai-empty">
       <img src={face.url} alt="EX AI" width={720} height={252} className="exai-face" />
       {special ? <><h1>{STUDIO[mode].name}</h1><p>{studioPick(STUDIO[mode].hint, ui)}</p></> : <><h1>{first ? T(`Salut, ${first}! 👋`, `Привет, ${first}! 👋`, `Hi, ${first}! 👋`) : T('Salut! 👋', 'Привет! 👋', 'Hi! 👋')}</h1>
       <p>{T('Cu ce te pot ajuta?', 'Чем могу помочь?', 'How can I help?')}</p></>}

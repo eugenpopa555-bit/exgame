@@ -32,8 +32,9 @@ export const isUuid = (value: unknown): value is string => typeof value === 'str
 /** A stored file belongs to a player only when it sits directly in that player's own folder. */
 export function ownsPath(userId: string, path: unknown): path is string {
   if (typeof path !== 'string' || !isUuid(userId)) return false;
-  const [folder, file, ...rest] = path.split('/');
-  return folder === userId && rest.length === 0 && !!file && /^[\w-]{1,80}\.[a-z0-9]{2,5}$/i.test(file);
+  const legacy = path.startsWith(`${userId}/`) ? path.slice(userId.length + 1) : null;
+  const match = new RegExp(`^users/${userId}/(?:images|videos|pdf|audio|documents|other)/([\\w-]{1,80}\\.[a-z0-9]{2,5})$`, 'i').exec(path);
+  return !!match || (legacy !== null && /^[\w-]{1,80}\.[a-z0-9]{2,5}$/i.test(legacy));
 }
 
 const text = (value: unknown, max: number) => (typeof value === 'string' ? value.slice(0, max) : '');
