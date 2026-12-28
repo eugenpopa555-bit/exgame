@@ -1,7 +1,7 @@
 import { isUuid } from './ex-ai';
 import { VIDEO_SECONDS } from './ex-video';
 
-/** A film is a chain of short sequences from one screenplay, asked for in Video mode by naming a length. */
+/** A film is a chain of short sequences from one screenplay, after a length is specified or chosen. */
 export const FILM_MARK = ':::exai-film';
 export const FILM_MAX_SECONDS = 300;
 export const FILM_MIN_SECONDS = 10;
@@ -10,25 +10,45 @@ export const FILM_PHOTOS = 3;
 export const FILM_DAILY = 1;
 export const FILM_TOTAL_DAILY = 5;
 export const hasFilm = (body: string) => body.startsWith(`${FILM_MARK}\n`);
+export const FILM_DURATION_MARK = ':::exai-film-duration';
+export const needsFilmDuration = (body: string) => body.startsWith(`${FILM_DURATION_MARK}\n`);
+export const FILM_MINUTES = [1, 2, 3, 4, 5] as const;
+export const filmDurationQuestion = (lang: 'ro' | 'ru' | 'en') => `${FILM_DURATION_MARK}\n${lang === 'ru' ? 'Какой длины сделать фильм? Выбери от 1 до 5 минут — затем я начну создавать связанные сцены.' : lang === 'en' ? 'How long should the film be? Choose 1 to 5 minutes, then I’ll start creating the connected scenes.' : 'Ce durată vrei pentru film? Alege de la 1 la 5 minute, apoi încep să creez secvențele legate între ele.'}`;
 
-const MINUTE = '(?:minute|minuta|minut|mins?|минуты|минуту|минута|минут|мин)';
+const MINUTE = '(?:minutes?|minunte|minuta|minut|mins?|минуты|минуту|минута|минут|мин)';
 const SECOND = '(?:secunde|secunda|seconds?|secs?|sec|секунды|секунду|секунда|секунд|сек)';
 const plain = (text: string) => text.toLowerCase().normalize('NFC').replace(/[ăâ]/g, 'a').replace(/î/g, 'i').replace(/[șş]/g, 's').replace(/[țţ]/g, 't');
 
 /**
- * The length the person named, in seconds, or null when the prompt names none longer than one
- * sequence (then it stays a single clip). Longer wishes are cut to the maximum, never refused.
+ * The length the person named, in seconds, or null when absent. Short explicit clips remain
+ * available; missing lengths require a choice. Longer wishes are cut to the maximum.
  */
-export function filmLength(text: string): number | null {
+export function videoLength(text: string): number | null {
   const t = plain(text);
   let seconds = 0;
   const minutes = t.match(new RegExp(`(\\d{1,3}(?:[.,]\\d)?)\\s*(?:de\\s+)?${MINUTE}(?![\\p{L}])`, 'u'));
   if (minutes?.[1]) seconds += Number(minutes[1].replace(',', '.')) * 60;
   else if (new RegExp(`(?:^|[^\\p{L}])(?:un|o|one|a|одну|одна|одной)\\s+${MINUTE}(?![\\p{L}])`, 'u').test(t)) seconds += 60;
+  else {
+    const words = [['doua|doi|two|две|два', 2], ['trei|three|три', 3], ['patru|four|четыре', 4], ['cinci|five|пять', 5]] as const;
+    for (const [word, count] of words) if (new RegExp(`(?:^|[^\\p{L}])(?:${word})\\s+${MINUTE}(?![\\p{L}])`, 'u').test(t)) { seconds += count * 60; break; }
+  }
   const secs = t.match(new RegExp(`(\\d{1,3})\\s*(?:de\\s+)?${SECOND}(?![\\p{L}])`, 'u'));
   if (secs?.[1]) seconds += Number(secs[1]);
-  if (!Number.isFinite(seconds) || seconds < FILM_MIN_SECONDS) return null;
+  if (!Number.isFinite(seconds) || seconds <= 0) return null;
   return Math.min(FILM_MAX_SECONDS, Math.round(seconds));
+}
+
+export function filmLength(text: string): number | null {
+  const seconds = videoLength(text);
+  return seconds !== null && seconds >= FILM_MIN_SECONDS ? seconds : null;
+}
+
+/** Only the immediately preceding saved question can continue its own story. */
+export function filmDurationSource<T extends { role: string; body: string }>(rows: T[], text: string): T | null {
+  const last = rows.at(-1), source = rows.at(-2);
+  const selected = videoLength(text) ?? (/^[1-5]$/.test(text.trim()) ? Number(text.trim()) * 60 : null);
+  return selected && last?.role === 'assistant' && needsFilmDuration(last.body) && source?.role === 'user' ? source : null;
 }
 
 /** How many sequences a film of that length has. */

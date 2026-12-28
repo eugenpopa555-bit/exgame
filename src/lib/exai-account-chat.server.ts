@@ -8,7 +8,7 @@ import { geminiAnswerStream } from './exai-gemini.server';
 import { accountFromRequest } from './exai-account.server';
 import { CLIP_VIDEO_MAX, isClipFile } from './exai-clip';
 import { VIDEO_MARK, validVideoDraft } from './ex-video';
-import { FILM_MARK, filmLength } from './ex-film';
+import { FILM_MARK, filmDurationQuestion, filmDurationSource, videoLength } from './ex-film';
 import { studioNote } from './ex-ai-studio';
 import { ACCOUNT_WEB_DAILY, ACCOUNT_WEB_TOTAL_DAILY, ACCOUNT_FILE_DAILY, ACCOUNT_HISTORY, ACCOUNT_IMG_DAILY, ACCOUNT_IMG_TOTAL_DAILY, ACCOUNT_MSG_DAILY, ACCOUNT_MSG_TOTAL_DAILY, accountError, accountFileKind, chatTitle, type AccountChatInput } from './exai-account';
 
@@ -79,15 +79,19 @@ export async function accountChatStream(input: AccountChatInput, request: Reques
     return new Response(events.map(e=>JSON.stringify(e)).join('\n')+'\n',{headers:STREAM_HEADERS});
   }
 
-  if (input.mode === 'video') {
-    // The prompt submission is the explicit generation action. Never run this from a view.
-    // A named length longer than one sequence asks for a film: one screenplay, then linked sequences.
-    const seconds = filmLength(input.text);
-    const body = `${seconds ? FILM_MARK : VIDEO_MARK}\n${input.text}`;
+  const durationSource = !attachments.length ? filmDurationSource(rows, input.text) : null;
+  if (input.mode === 'video' || durationSource) {
+    // The duration answer continues only the last owner-scoped saved story and photos.
+    const prompt = durationSource ? `${durationSource.body}\n${input.text}` : input.text;
+    const photos = durationSource ? parseAttachments(durationSource.attachments, owner) : attachments;
+    if (!validVideoDraft(prompt, photos)) return fail('failed');
+    const seconds = videoLength(input.text) ?? (durationSource ? Number(input.text.trim()) * 60 : null);
+    const film = seconds !== null && seconds >= 10;
+    const body = seconds === null ? filmDurationQuestion(input.lang) : `${film ? FILM_MARK : VIDEO_MARK}\n${prompt}`;
     const { data: saved } = await db.from('exai_messages').insert({ chat_id: chatId, role: 'assistant', body, attachments: [] }).select('id').single();
     if (!saved) return fail('failed');
-    if (seconds) { const { startAccountFilm } = await import('./exai-film.server'); await startAccountFilm(owner, saved.id, input.text, attachments, seconds, input.lang); }
-    else { const { startAccountVideo } = await import('./exai-video.server'); await startAccountVideo(owner, saved.id, input.text, attachments); }
+    if (film && seconds !== null) { const { startAccountFilm } = await import('./exai-film.server'); await startAccountFilm(owner, saved.id, prompt, photos, seconds, input.lang); }
+    else if (seconds !== null) { const { startAccountVideo } = await import('./exai-video.server'); await startAccountVideo(owner, saved.id, prompt, photos); }
     await db.from('exai_chats').update({ updated_at: new Date().toISOString() }).eq('id', chatId);
     const events: AiStreamEvent[] = [{ t: 'thread', id: chatId, title: chat.title, userMessageId: mine.id }, { t: 'done', id: saved.id, body }];
     return new Response(events.map((event) => JSON.stringify(event)).join('\n') + '\n', { headers: STREAM_HEADERS });

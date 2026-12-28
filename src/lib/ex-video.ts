@@ -9,7 +9,7 @@ export const VIDEO_DAILY = 2;
 export const VIDEO_TOTAL_DAILY = 20;
 export const hasVideo = (body: string) => body.startsWith(`${VIDEO_MARK}\n`);
 /** Clip and film answers are drawn by their players, never as text. */
-export const videoShownBody = (body: string) => hasVideo(body) || body.startsWith(':::exai-film\n') ? '' : body;
+export const videoShownBody = (body: string) => hasVideo(body) || body.startsWith(':::exai-film\n') ? '' : body.startsWith(':::exai-film-duration\n') ? body.slice(':::exai-film-duration\n'.length) : body;
 export type VideoView = { state: 'queued' | 'in_progress' | 'saving' | 'completed' | 'failed' | 'unknown' | 'busy'; progress: number; url?: string };
 /** Provider status is data: never treat missing or malformed status as completion. */
 export function videoStatus(value: unknown): { state: 'queued' | 'in_progress' | 'completed' | 'failed'; progress: number } | null {

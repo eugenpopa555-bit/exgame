@@ -3054,6 +3054,11 @@ a.exlive-credit { text-decoration: underline; }
 /* Film of linked sequences: one screen, quiet controls, the next sequence follows by itself. */
 .exai-film { flex: none; }
 .exai-film video[hidden] { display: none; }
+.exai-film-duration { display: flex; flex-wrap: wrap; gap: .5rem; margin: .6rem 0; }
+.exai-film-duration button { border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: var(--foreground); padding: .65rem .9rem; min-height: 44px; font-weight: 600; }
+.exai-film-duration button:disabled { opacity: .45; }
+.exai-film-duration button:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+.exai-film-duration small { flex-basis: 100%; color: var(--muted-foreground); }
 .exai-film > strong span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .exai-film > strong small { flex: none; font-weight: 500; font-size: .8rem; color: #546177; }
 .exai-film-bar { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: .4rem; padding: .5rem .8rem; font-size: .82rem; color: #546177; }

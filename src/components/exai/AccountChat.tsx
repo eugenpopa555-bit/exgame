@@ -29,7 +29,7 @@ import { AiBooks } from './AiBooks';
 import { AiDocs } from './AiDocs';
 import { AiGeneratedVideo } from './AiGeneratedVideo';
 import { AiGeneratedFilm } from './AiGeneratedFilm';
-import { filmLength, hasFilm } from '@/lib/ex-film';
+import { FILM_MINUTES, filmLength, hasFilm, needsFilmDuration, videoLength } from '@/lib/ex-film';
 import { hasVideo, validVideoDraft, videoShownBody } from '@/lib/ex-video';
 import { AiSongs } from './AiSongs';
 import { AiMidis } from './AiMidi';
@@ -384,12 +384,12 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
   const uploading = drafts.some((d) => !d.attachment);
   const canSend = !busy && !uploading && (text.trim().length > 0 || drafts.length > 0);
 
-  const send = useCallback(async (preset?: string) => {
+  const send = useCallback(async (preset?: string, filmChoice = false) => {
     const body = (preset ?? text).trim().slice(0, ACCOUNT_TEXT_MAX);
     const attachments = drafts.flatMap((d) => (d.attachment ? [d.attachment] : []));
     if (abort.current || uploading || (!body && !attachments.length)) return;
     const sendingTool = selectedTool(body, manualTool, automatic);
-    const sendingMode = requestMode(sendingTool, body, manualTool);
+    const sendingMode = filmChoice ? 'video' : requestMode(sendingTool, body, manualTool);
     if (sendingMode === 'video' && !validVideoDraft(body, attachments)) { toast.error(T('Pentru video, adaugă poze și scrie cum vrei să se miște, sau trimite doar descrierea. Documentele nu sunt acceptate.', 'Для видео добавь фото и опиши движение или отправь только описание. Документы не поддерживаются.', 'For video, add photos and describe the motion, or send just a description. Documents are not supported.')); return; }
     setMessages((old) => [...old, { id: crypto.randomUUID(), role: 'user', text: body, attachments, liked: false }]);
     setText(''); setSpoken(''); setDrafts([]); setMenu(false); setNext([]); setStatus('submitted');
@@ -582,10 +582,14 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
           {message.attachments.some((f) => f.kind === 'image') && <div className="exai-images">{message.attachments.filter((f) => f.kind === 'image').map((file) => <AccountImage key={file.path} file={file} onOpen={setViewer} label={openImage} T={T} />)}</div>}
           {message.attachments.filter((f) => f.kind === 'file' && f.mime !== MUSIC_MIME).map((file) => <span key={file.path} className="exai-file"><FileText />{file.name}</span>)}
           {message.text && <MessageContent>{message.role === 'assistant' ? <MessageResponse components={AI_MARKDOWN}>{videoShownBody(musicShownBody(mapShownBody(midiShownBody(docShownBody(liveShownBody(calendarShown(message.text)))))))}</MessageResponse> : <span className="whitespace-pre-wrap break-words">{message.text}</span>}</MessageContent>}
+          {message.role === 'assistant' && needsFilmDuration(message.text) && <div className="exai-film-duration" role="group" aria-label={T('Durata filmului', 'Длина фильма', 'Film duration')}>
+            {FILM_MINUTES.map((minutes) => <button key={minutes} type="button" disabled={busy || uploading || drafts.length > 0 || message !== messages.at(-1)} onClick={() => void send(T(`${minutes} ${minutes === 1 ? 'minut' : 'minute'}`, `${minutes} ${minutes === 1 ? 'минута' : minutes < 5 ? 'минуты' : 'минут'}`, `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`), true)}>{minutes} min</button>)}
+            <small>{T('Durata mai mare consumă mai multe credite AI.', 'Более длинный фильм расходует больше AI-кредитов.', 'Longer films use more AI credits.')}</small>
+          </div>}
           {message.role === 'assistant' && !(busy && message === messages.at(-1)) && <><CalendarCards body={message.text} T={T} email={account.email} /><AiGeneratedVideo id={message.id} body={message.text} T={T} /><AiGeneratedFilm id={message.id} body={message.text} T={T} /><AnswerCards body={videoShownBody(message.text)} T={T} ui={ui} /><AiSongs id={message.id} body={videoShownBody(message.text)} attachments={message.attachments} T={T} onMade={(file) => setMessages((list) => list.map((item) => (item.id === message.id ? { ...item, attachments: [...item.attachments, file] } : item)))} /><AiShortcuts body={videoShownBody(message.text)} ru={ru} apps={false} />{message.text.trim() && !hasVideo(message.text) && <div className="exai-actions"><AiCopyButton body={message.text} ru={ru} /><button type="button" className="exai-copy" disabled={localSaving || !localOwner} onClick={() => saveLocal([message])}><Download aria-hidden="true" />{T('Salvează offline', 'Сохранить офлайн', 'Save offline')}</button><button type="button" className="exai-copy exai-like" data-liked={message.liked} aria-pressed={message.liked} aria-label={message.liked ? T('Retrage aprecierea', 'Убрать «нравится»', 'Remove the like') : T('Apreciază răspunsul', 'Нравится ответ', 'Like the answer')} onClick={() => void toggleLike(message.id, !message.liked)}><Heart aria-hidden="true" fill={message.liked ? 'currentColor' : 'none'} /><span>{message.liked ? T('Apreciat', 'Нравится', 'Liked') : T('Apreciază', 'Нравится', 'Like')}</span></button></div>}{message.liked && ui !== 'en' && <p className="exai-thanks" role="status">{aiThanks(message.id, ru)}</p>}</>}
           {message.role === 'user' && message.text.trim() && <AiCopyButton own body={message.text} ru={ru} />}
         </Message>)}
-        {status === 'submitted' && <Message from="assistant"><Shimmer className="exai-thinking">{mode === 'video' ? filmLength(messages.at(-1)?.text ?? '') ? T('Scriu scenariul filmului…', 'Пишу сценарий фильма…', 'Writing the film screenplay…') : T('Pornesc videoclipul…', 'Запускаю видео…', 'Starting the video…') : T('Mă gândesc…', 'Думаю…', 'Thinking…')}</Shimmer></Message>}
+        {status === 'submitted' && <Message from="assistant"><Shimmer className="exai-thinking">{mode === 'video' ? filmLength(messages.at(-1)?.text ?? '') ? T('Scriu scenariul filmului…', 'Пишу сценарий фильма…', 'Writing the film screenplay…') : videoLength(messages.at(-1)?.text ?? '') ? T('Pornesc videoclipul…', 'Запускаю видео…', 'Starting the video…') : T('Pregătesc alegerea duratei…', 'Готовлю выбор длительности…', 'Preparing duration choices…') : T('Mă gândesc…', 'Думаю…', 'Thinking…')}</Shimmer></Message>}
         {stage && !drawing && <Message from="assistant"><Shimmer className="exai-thinking">{stage === 'search' ? T('Se caută pe internet…', 'Ищу в интернете…', 'Searching the internet…') : stage === 'read' ? T('Se analizează sursele…', 'Анализирую источники…', 'Reading the sources…') : stage === 'watch' ? T('Privesc videoclipul…', 'Смотрю видео…', 'Watching the video…') : T('Se pregătește răspunsul…', 'Готовлю ответ…', 'Preparing the answer…')}</Shimmer></Message>}
         {busy && !drawing && docWriting(messages.at(-1)?.text ?? '') && <Message from="assistant"><Shimmer className="exai-thinking">{T('Scriu documentul…', 'Пишу документ…', 'Writing the document…')}</Shimmer></Message>}
         {busy && !drawing && midiWriting(messages.at(-1)?.text ?? '') && <Message from="assistant"><Shimmer className="exai-thinking">{T('Scriu notele…', 'Пишу ноты…', 'Writing the notes…')}</Shimmer></Message>}

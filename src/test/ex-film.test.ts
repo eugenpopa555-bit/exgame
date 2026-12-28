@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FILM_MAX_SCENES, filmLength, filmMessagePaths, filmScenePath, filmScenePrompt, filmScenes, hasFilm, parseFilmPlan } from '@/lib/ex-film';
+import { FILM_MAX_SCENES, FILM_MINUTES, filmDurationQuestion, filmDurationSource, videoLength, needsFilmDuration, filmLength, filmMessagePaths, filmScenePath, filmScenePrompt, filmScenes, hasFilm, parseFilmPlan } from '@/lib/ex-film';
 import { hasVideo, videoShownBody } from '@/lib/ex-video';
 
 const owner = '11111111-1111-4111-8111-111111111111', id = '22222222-2222-4222-8222-222222222222';
@@ -11,11 +11,36 @@ describe('EX AI film length', () => {
     expect(filmLength('a cartoon about a fox, 1 minute 30 seconds')).toBe(90);
     expect(filmLength('un filmuleț de un minut')).toBe(60);
     expect(filmLength('30 de secunde cu o mașină')).toBe(30);
+    expect(filmLength('cartoon for 2 minutes')).toBe(120);
+    expect(filmLength('film de două minute')).toBe(120);
+    expect(filmLength('five minutes about a fox')).toBe(300);
   });
-  it('keeps a prompt without a length, or with one sequence, a single clip', () => {
+  it('distinguishes missing duration from an explicitly requested short clip', () => {
     expect(filmLength('un dragon de cristal zboară')).toBeNull();
     expect(filmLength('clip de 5 secunde')).toBeNull();
     expect(filmLength('un câine minunat aleargă')).toBeNull();
+    expect(videoLength('un câine minunat aleargă')).toBeNull();
+    expect(videoLength('clip de 5 secunde')).toBe(5);
+  });
+  it('offers all five minute choices and hides the saved question marker', () => {
+    expect(FILM_MINUTES).toEqual([1, 2, 3, 4, 5]);
+    for (const lang of ['ro', 'ru', 'en'] as const) {
+      const body = filmDurationQuestion(lang);
+      expect(needsFilmDuration(body)).toBe(true);
+      expect(videoShownBody(body)).not.toContain(':::');
+      expect(videoShownBody(body)).toContain('?');
+    }
+  });
+  it('continues the original saved story and photos only after a duration answer', () => {
+    const story = { role: 'user', body: 'Un dragon găsește o vulpe', attachments: ['own-photo'] };
+    const rows = [story, { role: 'assistant', body: filmDurationQuestion('ro'), attachments: [] }];
+    for (const minute of FILM_MINUTES) {
+      expect(filmDurationSource(rows, `${minute} minute`)).toBe(story);
+      expect(filmDurationSource(rows, String(minute))).toBe(story);
+    }
+    expect(filmDurationSource(rows, 'salut')).toBeNull();
+    expect(filmDurationSource([...rows, { role: 'user', body: 'altă poveste', attachments: [] }], '2 minute')).toBeNull();
+    expect(filmDurationSource([story], '2 minute')).toBeNull();
   });
   it('cuts a longer wish to five minutes: 60 sequences', () => {
     expect(filmLength('film de 20 minute')).toBe(300);

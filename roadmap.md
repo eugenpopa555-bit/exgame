@@ -1,3 +1,7 @@
+# EX AI film duration choice (Dec 28)
+- [x] Ask in chat only when Video duration is missing; 1–5 minute choices preserve story and photos.
+- [x] 34 focused tests and 1280×1800 / 430×751 browser checks passed: all five choices, no generation before selection, disabled old choices, direct start with an explicit duration; independent review clean. No paid film or physical-phone trial.
+
 # EX AI downloads centre + llama.cpp engine (Dec 28)
 - [x] Descărcări page in the EX AI menu: 9 categories, resumable SHA-256-verified downloads by R2 signed links, storage bar, Wi-Fi only, simultaneous limit, selected delete; media-library offline copies listed; reader lists downloads offline.
 - [x] llama.cpp CPU engine in Android project 3.0 (native downloads, activation after real load + generation, offline chat in the reader). Desktop run with a real small GGUF passed; Java and JNI compile. Not built or run with the NDK or on a phone here.
