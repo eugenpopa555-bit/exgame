@@ -93,3 +93,5 @@
 - EX AI daily usage caps go through `allowUsage` (`ex-ai-limits.server.ts`), gated by the superadmin-only `ai_daily_limits` site setting and kept on when it cannot be read; anti-spam and duplicate guards call `allowAction` directly; why: the owner switches caps from Admin without opening spam paths.
 
 - EX AI video starts only from the authenticated Video-mode prompt submission; a service-only per-message job and unique active-account claim prevent duplicate inference. Polling reads caller-scoped jobs and streams completed bytes into private storage, never generates; daily usage uses the Admin switch and credit pause. Why: avoid cross-account access, repeated charges and expiring provider-only playback.
+
+- Separate EX AI normal text chat streams directly through the owner Gemini key with terminal quota handling and no paid fallback; existing voice/media/game providers stay unchanged. Why: the owner selected Gemini-only normal answers.

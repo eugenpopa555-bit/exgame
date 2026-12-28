@@ -7,6 +7,9 @@ import face from '@/assets/ex-ai-logo.webp.asset.json';
 import { AccountChat } from './AccountChat';
 import type { Words } from './GuestAi';
 import { EXAI_PRIVACY_PATH, EXAI_TERMS_PATH } from '@/lib/exai-legal';
+import { OfflinePanel } from './OfflinePanel';
+import { offline } from '@/lib/exai-offline';
+import { registerExaiOffline } from '@/lib/exai-offline-register';
 import { useExaiLang } from './ExaiLegal';
 
 const PROBLEMS: Record<string, [string, string, string]> = {
@@ -29,17 +32,32 @@ export function AccountAi({ problem }: { problem?: string }) {
   const client = useQueryClient();
   const { ui, choice, choose } = useExaiLang();
   const [inApp, setInApp] = useState(false);
+  const [online, setOnline] = useState(true);
+  const [local, setLocal] = useState(false);
+  useEffect(() => {
+    const check = () => setOnline(navigator.onLine); check();
+    window.addEventListener('online', check); window.addEventListener('offline', check);
+    void registerExaiOffline();
+    return () => { window.removeEventListener('online', check); window.removeEventListener('offline', check); };
+  }, []);
   const T: Words = (ro, ru, en) => (ui === 'ru' ? ru : ui === 'en' ? en : ro);
 
   useEffect(() => { setInApp(navigator.userAgent.includes(APP_AGENT)); }, []);
 
-  const who = useQuery({ queryKey: ['exai-me'], queryFn: () => me(), staleTime: 60_000, retry: 1 });
+  const who = useQuery({ queryKey: ['exai-me'], queryFn: () => me(), enabled: online, staleTime: 60_000, retry: 1 });
   const account = who.data?.account ?? null;
   // Inside the app, the sign-in is tied to this phone before the button can be pressed.
   const proof = useQuery({ queryKey: ['exai-app-proof'], queryFn: () => appStart(), enabled: inApp && who.isSuccess && !account, staleTime: 5 * 60_000, refetchInterval: 5 * 60_000, retry: 2 });
 
+  useEffect(() => {
+    const lock = () => { if (who.isSuccess && !account && online) void offline({ op: 'lock' }).catch(() => undefined); };
+    lock(); window.addEventListener('exai-offline-ready', lock);
+    return () => window.removeEventListener('exai-offline-ready', lock);
+  }, [who.isSuccess, account, online]);
+  if ((!online && !account) || local) return <OfflinePanel T={T} {...(online ? { onClose: () => setLocal(false) } : {})} />;
+
   if (who.isPending) return <div className="exai"><p className="exai-note" role="status">{T('Se deschide…', 'Открываю…', 'Opening…')}</p></div>;
-  if (who.isError) return <div className="exai guest-ai-closed"><p className="exai-note" role="alert">{T('Nu am putut deschide pagina. Verifică internetul.', 'Не удалось открыть страницу. Проверь интернет.', 'The page could not open. Check your internet connection.')}</p><button type="button" className="exai-new" onClick={() => void who.refetch()}>{T('Încearcă iar', 'Ещё раз', 'Try again')}</button></div>;
+  if (who.isError) return <div className="exai guest-ai-closed"><p className="exai-note" role="alert">{T('Nu am putut deschide pagina. Verifică internetul.', 'Не удалось открыть страницу. Проверь интернет.', 'The page could not open. Check your internet connection.')}</p><button type="button" className="exai-new" onClick={() => void who.refetch()}>{T('Încearcă iar', 'Ещё раз', 'Try again')}</button><button type="button" className="exai-new" onClick={() => setLocal(true)}>{T('Salvate offline', 'Сохранено офлайн', 'Saved offline')}</button></div>;
 
   if (!account) {
     const reason = problem ? PROBLEMS[problem] : undefined;

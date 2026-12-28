@@ -89,6 +89,7 @@ public class MainActivity extends Activity {
     private boolean failed;
     private boolean signingIn;
     private InAppBrowser browser;
+    private OfflineLibrary localLibrary;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -107,6 +108,7 @@ public class MainActivity extends Activity {
         setContentView(root);
         keepClearOfBarsAndKeyboard();
         hideClockBar();
+        localLibrary = new OfflineLibrary(this, root);
         // Websites open in their own window over the conversation; that window is a separate page view with no way into the app.
         browser = new InAppBrowser(this, root, new InAppBrowser.Host() {
             @Override
@@ -161,7 +163,11 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 if (!failed) offline.setVisibility(View.GONE);
-                if (!failed && insideExAi(Uri.parse(String.valueOf(url)))) sharePhone();
+                if (!failed && insideExAi(Uri.parse(String.valueOf(url)))) {
+                    sharePhone();
+                    Uri page = Uri.parse(url);
+                    if ("/exai".equals(page.getPath())) localLibrary.connect(view, Uri.parse("https://" + home.getHost()));
+                }
             }
 
             // When the phone runs out of memory and stops the page, the screen starts again instead of the app closing.
@@ -579,6 +585,11 @@ public class MainActivity extends Activity {
             public void onClick(View v) { web.loadUrl(home.toString()); }
         });
         box.addView(again, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        Button saved = new Button(this);
+        saved.setText("Salvate offline / Saved offline");
+        saved.setAllCaps(false);
+        saved.setOnClickListener(v -> localLibrary.open());
+        box.addView(saved);
         return box;
     }
 
@@ -638,6 +649,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (localLibrary != null && localLibrary.close()) return;
         if (fullscreenView != null) { closeFullscreen(); return; }
         // An open website goes back a page, then closes; the conversation under it is untouched.
         if (browser != null && browser.back()) return;
@@ -678,6 +690,7 @@ public class MainActivity extends Activity {
         if (waitingMicrophone != null) { waitingMicrophone.deny(); waitingMicrophone = null; }
         if (waitingFiles != null) { waitingFiles.onReceiveValue(null); waitingFiles = null; }
         if (browser != null) browser.destroy();
+        if (localLibrary != null) localLibrary.destroy();
         root.removeView(web);
         web.destroy();
         super.onDestroy();

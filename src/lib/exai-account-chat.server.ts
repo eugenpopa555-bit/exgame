@@ -3,7 +3,8 @@ import { allowUsage } from './ex-ai-limits.server';
 import { aiCreditsPaused } from './ex-ai-credit.server';
 import { AI_BUCKET, AI_FILE_MAX, ownsPath, parseAttachments, type AiAttachment, type AiErrorCode, type AiStreamEvent } from './ex-ai';
 import { IMAGE_MODEL, SIZES, fromBase64, toBase64 } from './ex-ai.server';
-import { STREAM_HEADERS, answerStream, type AnswerOptions, type AnswerPart, type DrawRequest } from './guest-ai.server';
+import { STREAM_HEADERS, type AnswerOptions, type AnswerPart, type DrawRequest } from './guest-ai.server';
+import { geminiAnswerStream } from './exai-gemini.server';
 import { accountFromRequest } from './exai-account.server';
 import { VIDEO_MARK, validVideoDraft } from './ex-video';
 import { studioNote } from './ex-ai-studio';
@@ -20,7 +21,7 @@ const DOC_NOTE = ' Documente: poți crea documente descărcabile PDF, Word, Exce
 const MIDI_NOTE = ' Fișiere MIDI pentru FL Studio și alte programe de muzică: poți scrie note reale (bas, acorduri, melodie, tobe) pe care aplicația le transformă într-un fișier .mid descărcabil. Folosește asta când persoana cere un bas, acorduri, o linie melodică, un pattern de tobe, un fișier MIDI sau ceva pentru FL Studio, Ableton ori alt program; nu poți crea fișiere .flp, deci spune scurt că primește MIDI, pe care îl trage în proiect. Dacă nu știi tonalitatea, tempoul sau acordurile piesei ei și cererea depinde de ele, întreabă-le întâi într-o propoziție. Scrie o propoziție scurtă, apoi blocul: primul rând exact „:::midi Titlul”, apoi rânduri simple, apoi un rând care conține doar „:::”. Rândurile din bloc: „tempo 124”; „track Nume | sunet”, unde sunetul este unul dintre bass, sub, piano, keys, pad, lead, pluck, strings, guitar, organ, brass, bell sau drums; apoi câte o notă pe rând: „început notă durată tărie”, cu începutul și durata în bătăi (0 este începutul, o măsură 4/4 are 4 bătăi, 0.5 este optime, 0.25 șaisprezecime), nota ca nume cu octavă unde C4 este Do central (basul stă de obicei între C1 și C3), mai multe note deodată unite cu + (A3+C4+E4), iar tăria opțională între 1 și 127. Pe o pistă drums folosește numele kick, snare, clap, hat, openhat, tom, crash, ride, rim, shaker. Exemplu de rânduri: „track Bas | bass”, „0 A1 0.5 110”, „0.5 A1 0.25”, „1 C2 1”. Scrie toate notele, măsură cu măsură, fără „repetă” și fără comentarii în bloc; de obicei 4 sau 8 măsuri, cel mult 8 piste. Aplicația arată singură un card cu ascultare și butonul Descarcă MIDI, deci nu pune linkuri. După bloc explică în una-două propoziții ce ai scris (tonalitate, ritm).';
 const MAP_NOTE = ' Hartă și drumuri: aplicația arată o hartă reală cu locul persoanei, destinația, drumul, distanța și timpul. Când persoana vrea să călătorească sau să ajungă undeva, întreabă cum ajunge într-un loc, cât de departe este ori cât face până acolo, scrie un rând separat exact așa: 🗺 **Destinația, cu oraș și țară** — de exemplu 🗺 **Turnul Eiffel, Paris, Franța**. Dacă persoana a spus de unde pleacă, scrie 🗺 **Plecare → Destinație**, de exemplu 🗺 **Chișinău, Moldova → Brașov, România**. Un singur rând pentru o destinație, cel mult două într-un răspuns. Aplicația cere singură locul persoanei și calculează distanța și timpul reale, deci nu inventa kilometri, ore sau trasee exacte și nu pune linkuri către hărți; poți spune în cuvinte ce merită văzut sau cu ce se ajunge de obicei.';
 const MUSIC_NOTE = ' Muzică: aplicația poate compune o melodie reală de 30 de secunde. Când persoana cere să creezi o melodie, un cântec, un beat sau un instrumental, scrie o propoziție scurtă și un rând separat exact așa: 🎵 **Titlul melodiei** — descrierea muzicii în engleză (gen, stare, tempo, instrumente și, dacă se cere voce, despre ce cântă și în ce limbă), de exemplu 🎵 **Zori de vară** — upbeat tropical house, 120 bpm, bright synths, warm bass, female vocals in Romanian about a summer morning. Un singur astfel de rând într-un răspuns. Aplicația arată un card cu butonul „Creează melodia”; melodia apare după ce persoana îl apasă, deci nu spune că ai creat-o deja și nu pune linkuri. Nu cere imitarea vocii unui artist real și nu copia melodii sau versuri existente.';
-const WEB_NOTE = ' Căutare cerută: persoana a pornit butonul cu glob „Caută pe internet”. Răspunde pe baza informațiilor actuale de pe internet: folosește rezultatele primite mai jos și web_search pentru ce lipsește, compară sursele între ele și spune clar dacă nu ai găsit ceva.';
+const WEB_NOTE = ' Căutare cerută: persoana a pornit butonul cu glob „Caută pe internet”. Răspunde pe baza informațiilor actuale de pe internet: folosește rezultatele primite mai jos; nu inventa că ai verificat alte pagini, compară sursele între ele și spune clar dacă nu ai găsit ceva.';
 const LANG = { ro: 'română', ru: 'rusă', en: 'engleză' } as const;
 
 /**
@@ -82,8 +83,8 @@ export async function accountChatStream(input: AccountChatInput, request: Reques
   if (input.text) parts.push({ type: 'input_text', text: input.text });
   for (const file of attachments) {
     if (file.kind === 'image') {
-      const { data: link } = await db.storage.from(AI_BUCKET).createSignedUrl(file.path, 900);
-      if (link?.signedUrl) parts.push({ type: 'input_image', image_url: link.signedUrl, detail: 'auto' });
+      const { data: blob } = await db.storage.from(AI_BUCKET).download(file.path);
+      if (blob && blob.size <= AI_FILE_MAX) parts.push({ type: 'input_image', image_url: `data:${file.mime || 'image/jpeg'};base64,${toBase64(new Uint8Array(await blob.arrayBuffer()))}`, detail: 'auto' });
       continue;
     }
     const { data: blob } = await db.storage.from(AI_BUCKET).download(file.path);
@@ -121,7 +122,7 @@ export async function accountChatStream(input: AccountChatInput, request: Reques
     return error ? 'failed' : { kind: 'image', path, name: 'ex-ai.jpg', mime: 'image/jpeg', generated: true, prompt: args.prompt.slice(0, 600) };
   };
 
-  return answerStream({
+  return geminiAnswerStream({
     label: 'EX AI account chat',
     input: modelInput,
     first: { t: 'thread', id: chatId, title: chat.title, userMessageId: mine.id },

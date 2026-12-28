@@ -43,6 +43,9 @@ import { STUDIO, STUDIO_KEY, STUDIO_SENSI_PATH, parseStudio, studioPick, type St
 import launcherArt from '@/assets/exai-studio/launcher.webp.asset.json';
 import { STUDIO_ART, StudioMenu } from './StudioMenu';
 import type { Words } from './GuestAi';
+import { offline, offlineOwner, mediaBytes, saveOfflineAnswer, type OfflineMedia, type OfflineCategory } from '@/lib/exai-offline';
+import { aiDocs, docFileName } from '@/lib/ex-doc';
+import { OfflinePanel } from './OfflinePanel';
 
 // The voice call and the translator are loaded apart from the chat, so the chat itself opens sooner.
 const loadVoice = () => import('./GuestAi'), loadTranslate = () => import('./GuestTranslate');
@@ -174,6 +177,23 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
   const [help, setHelp] = useState<LegalKind | 'faq' | null>(null);
   const [feedback, setFeedback] = useState<FeedbackKind | null>(null);
   const [settings, setSettings] = useState(false);
+  const [localView, setLocalView] = useState(false);
+  const [localOwner, setLocalOwner] = useState('');
+  const [autoLocal, setAutoLocal] = useState(false);
+  const [localSaving, setLocalSaving] = useState(false);
+  const localQueue = useRef<Promise<void>>(Promise.resolve());
+  const getLocalFile = useServerFn(exaiFileUrl);
+  useEffect(() => {
+    let alive = true;
+    const bind = async () => {
+      if (navigator.userAgent.includes(APP_AGENT) && !window.__exaiOfflineSend) return;
+      const owner = await offlineOwner(account.email);
+      await offline({ op: 'bind', owner }); const prefs = await offline({ op: 'prefs', owner });
+      if (alive) { setLocalOwner(owner); setAutoLocal(prefs.auto === true); }
+    };
+    void bind().catch(() => undefined); window.addEventListener('exai-offline-ready', bind);
+    return () => { alive = false; window.removeEventListener('exai-offline-ready', bind); };
+  }, [account.email]);
   const [find, setFind] = useState<string | null>(null);
   const [rowMenu, setRowMenu] = useState<string | null>(null);
   const [archived, setArchived] = useState(false);
@@ -216,6 +236,9 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
     try {
       const reply = remove ? await removeAccount() : await signOut();
       if (!reply.ok) throw new Error('failed');
+      await localQueue.current.catch(() => undefined);
+      if (remove && localOwner) await offline({ op: 'clear', owner: localOwner });
+      await offline({ op: 'lock' });
       fresh(); setConfirmDelete(false); setSettings(false);
       client.removeQueries({ queryKey: ['exai-chats'] }); client.removeQueries({ queryKey: ['exai-gallery'] }); client.removeQueries({ queryKey: ['exai-file'] }); client.removeQueries({ queryKey: ['exai-video'] });
       onLeft();
@@ -277,7 +300,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
       const key = answer;
       setMessages((old) => (old.some((m) => m.id === key) ? old.map((m) => (m.id === key ? change(m) : m)) : [...old, change({ id: key, role: 'assistant', text: '', attachments: [], liked: false })]));
     };
-    const failed = (code: AiErrorCode) => patch((m) => ({ ...m, text: m.text || T(...ACCOUNT_ERRORS[code]) }));
+    const failed = (code: AiErrorCode) => patch((m) => ({ ...m, text: code === 'refused' ? T(...ACCOUNT_ERRORS[code]) : m.text ? `${m.text}\n\n${T(...ACCOUNT_ERRORS[code])}` : T(...ACCOUNT_ERRORS[code]) }));
     try {
       const response = await fetch('/api/ex-ai-account-chat', { method: 'POST', signal: control.signal, credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chatId: current.current, text: body, attachments, lang: ui, mode, web }) });
       if (response.status === 401) { onLeft(); failed('failed'); return; }
@@ -309,6 +332,45 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
       refresh();
     }
   }, [text, drafts, uploading, ui, mode, web]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const keepLocal = async (lines: AccountLine[], automatic = false) => {
+    if (!localOwner || !lines.length) throw new Error('Local library not ready');
+    const id = lines.length === 1 ? `answer-${lines[0]!.id}` : `${automatic ? 'auto' : 'chat'}-${chatId ?? lines[0]!.id}`;
+    const old = (await offline({ op: 'get', owner: localOwner, id })).entry;
+    const media: OfflineMedia[] = [];
+    for (const line of lines) {
+      for (const attachment of line.attachments) {
+        if (attachment.mime === MUSIC_MIME) continue;
+        const name = `${line.id.slice(0, 8)}-${attachment.name}`;
+        const saved = old?.media.find((m) => m.name === name);
+        if (saved) { media.push(saved); continue; }
+        const { url } = await getLocalFile({ data: { path: attachment.path } });
+        if (!url) throw new Error('File unavailable');
+        const response = await fetch(url); if (!response.ok) throw new Error('File download failed');
+        media.push(await mediaBytes(await response.blob(), name));
+      }
+      for (const doc of aiDocs(line.text)) {
+        const name = `${line.id.slice(0, 8)}-${docFileName(doc.title, doc.kind)}`;
+        const saved = old?.media.find((m) => m.name === name);
+        if (saved) { media.push(saved); continue; }
+        const { buildDoc } = await import('@/lib/ex-doc-build'); media.push(await mediaBytes(await buildDoc(doc), name));
+      }
+    }
+    const body = lines.length === 1 ? lines[0]!.text : lines.map((line) => `## ${line.role === 'user' ? T('Eu', 'Я', 'Me') : 'EX AI'}\n\n${line.text}`).join('\n\n---\n\n');
+    const category: OfflineCategory = lines.length > 1 ? 'conversations' : media.length ? (media.some((m) => m.mime === 'application/pdf') ? 'documents' : 'images') : 'answers';
+    const title = chats.data?.chats.find((chat) => chat.id === chatId)?.title || lines[0]!.text.slice(0, 80) || 'EX AI';
+    await saveOfflineAnswer(localOwner, id, title, body, media, category, automatic);
+  };
+  const saveLocal = (lines: AccountLine[]) => {
+    setLocalSaving(true);
+    localQueue.current = localQueue.current.catch(() => undefined).then(() => keepLocal(lines)).then(() => { toast.success(T('Salvat pe acest dispozitiv.', 'Сохранено на этом устройстве.', 'Saved on this device.')); }).catch(() => { toast.error(T('Nu s-a salvat complet. Verifică internetul și spațiul telefonului.', 'Копия не сохранена полностью. Проверь интернет и место на телефоне.', 'The complete copy was not saved. Check internet and device space.')); }).finally(() => setLocalSaving(false));
+  };
+  useEffect(() => {
+    if (!autoLocal || !localOwner || busy || loading || !chatId || !messages.length) return;
+    const lines = [...messages];
+    localQueue.current = localQueue.current.catch(() => undefined).then(() => keepLocal(lines, true)).catch(() => { toast.error(T('Salvarea automată locală nu a reușit.', 'Локальное автосохранение не удалось.', 'Local autosave failed.')); });
+  }, [autoLocal, localOwner, busy, loading, chatId, messages]); // eslint-disable-line react-hooks/exhaustive-deps
+  const openLocal = () => { if (window.__exaiOfflineSend) void offline({ op: 'open', owner: localOwner }).catch(() => toast.error(T('Biblioteca locală nu este disponibilă.', 'Локальная библиотека недоступна.', 'Local library unavailable.'))); else setLocalView(true); };
 
   const voiceClosed = (turns: GuestTurn[]) => {
     setOverlay(null);
@@ -388,7 +450,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
     <header className="exai-top">
       <button type="button" className="exai-round" aria-label={T('Conversații și cont', 'Чаты и аккаунт', 'Conversations and account')} onClick={() => { setMenu(false); setSide(true); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16M4 15h10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></button>
       {view === 'images' && <h1 className="exai-title">{T('Imagini', 'Изображения', 'Pictures')}</h1>}
-      <div className="exai-top-actions">{view === 'images' && <button type="button" className="exai-round" aria-label={T('Înapoi la chat', 'Назад в чат', 'Back to the chat')} onClick={() => setView('chat')}><X /></button>}</div>
+      <div className="exai-top-actions">{messages.length > 0 && !busy && <button type="button" className="exai-round" disabled={localSaving || !localOwner} aria-label={T('Salvează conversația offline', 'Сохранить чат офлайн', 'Save conversation offline')} onClick={() => saveLocal(messages)}><Download /></button>}{view === 'images' && <button type="button" className="exai-round" aria-label={T('Înapoi la chat', 'Назад в чат', 'Back to the chat')} onClick={() => setView('chat')}><X /></button>}</div>
     </header>
 
     {view === 'images' ? <div className="exai-gallery">
@@ -407,7 +469,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
           {message.attachments.some((f) => f.kind === 'image') && <div className="exai-images">{message.attachments.filter((f) => f.kind === 'image').map((file) => <AccountImage key={file.path} file={file} onOpen={setViewer} label={openImage} />)}</div>}
           {message.attachments.filter((f) => f.kind === 'file' && f.mime !== MUSIC_MIME).map((file) => <span key={file.path} className="exai-file"><FileText />{file.name}</span>)}
           {message.text && <MessageContent>{message.role === 'assistant' ? <MessageResponse components={AI_MARKDOWN}>{videoShownBody(musicShownBody(mapShownBody(midiShownBody(docShownBody(liveShownBody(message.text))))))}</MessageResponse> : <span className="whitespace-pre-wrap break-words">{message.text}</span>}</MessageContent>}
-          {message.role === 'assistant' && !(busy && message === messages.at(-1)) && <><AiGeneratedVideo id={message.id} body={message.text} T={T} /><AnswerCards body={videoShownBody(message.text)} T={T} ui={ui} /><AiSongs id={message.id} body={videoShownBody(message.text)} attachments={message.attachments} T={T} onMade={(file) => setMessages((list) => list.map((item) => (item.id === message.id ? { ...item, attachments: [...item.attachments, file] } : item)))} /><AiShortcuts body={videoShownBody(message.text)} ru={ru} apps={false} />{message.text.trim() && !hasVideo(message.text) && <div className="exai-actions"><AiCopyButton body={message.text} ru={ru} /><button type="button" className="exai-copy exai-like" data-liked={message.liked} aria-pressed={message.liked} aria-label={message.liked ? T('Retrage aprecierea', 'Убрать «нравится»', 'Remove the like') : T('Apreciază răspunsul', 'Нравится ответ', 'Like the answer')} onClick={() => void toggleLike(message.id, !message.liked)}><Heart aria-hidden="true" fill={message.liked ? 'currentColor' : 'none'} /><span>{message.liked ? T('Apreciat', 'Нравится', 'Liked') : T('Apreciază', 'Нравится', 'Like')}</span></button></div>}{message.liked && ui !== 'en' && <p className="exai-thanks" role="status">{aiThanks(message.id, ru)}</p>}</>}
+          {message.role === 'assistant' && !(busy && message === messages.at(-1)) && <><AiGeneratedVideo id={message.id} body={message.text} T={T} /><AnswerCards body={videoShownBody(message.text)} T={T} ui={ui} /><AiSongs id={message.id} body={videoShownBody(message.text)} attachments={message.attachments} T={T} onMade={(file) => setMessages((list) => list.map((item) => (item.id === message.id ? { ...item, attachments: [...item.attachments, file] } : item)))} /><AiShortcuts body={videoShownBody(message.text)} ru={ru} apps={false} />{message.text.trim() && !hasVideo(message.text) && <div className="exai-actions"><AiCopyButton body={message.text} ru={ru} /><button type="button" className="exai-copy" disabled={localSaving || !localOwner} onClick={() => saveLocal([message])}><Download aria-hidden="true" />{T('Salvează offline', 'Сохранить офлайн', 'Save offline')}</button><button type="button" className="exai-copy exai-like" data-liked={message.liked} aria-pressed={message.liked} aria-label={message.liked ? T('Retrage aprecierea', 'Убрать «нравится»', 'Remove the like') : T('Apreciază răspunsul', 'Нравится ответ', 'Like the answer')} onClick={() => void toggleLike(message.id, !message.liked)}><Heart aria-hidden="true" fill={message.liked ? 'currentColor' : 'none'} /><span>{message.liked ? T('Apreciat', 'Нравится', 'Liked') : T('Apreciază', 'Нравится', 'Like')}</span></button></div>}{message.liked && ui !== 'en' && <p className="exai-thanks" role="status">{aiThanks(message.id, ru)}</p>}</>}
           {message.role === 'user' && message.text.trim() && <AiCopyButton own body={message.text} ru={ru} />}
         </Message>)}
         {status === 'submitted' && <Message from="assistant"><Shimmer className="exai-thinking">{mode === 'video' ? T('Pornesc videoclipul…', 'Запускаю видео…', 'Starting the video…') : T('Mă gândesc…', 'Думаю…', 'Thinking…')}</Shimmer></Message>}
@@ -462,6 +524,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
       <button type="button" className="exai-round exai-side-close" aria-label={T('Închide', 'Закрыть', 'Close')} onClick={closeSide}><X /></button>
       <div className="exai-side-scroll">
         <nav className="exai-side-nav">
+          <button type="button" onClick={openLocal}><Download />{T('Salvate offline', 'Сохранено офлайн', 'Saved offline')}</button>
           <button type="button" onClick={fresh}><Home />{T('Acasă', 'Главная', 'Home')}</button>
           <button type="button" onClick={() => { setSide(false); setView('images'); }}><Images />{T('Imagini', 'Изображения', 'Pictures')}</button>
           <button type="button" aria-pressed={archived} onClick={() => setArchived((value) => !value)}><Archive />{archived ? T('Toate conversațiile', 'Все чаты', 'All conversations') : T('Arhivate', 'Архив', 'Archived')}</button>
@@ -488,6 +551,10 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
             ? <button type="button" data-danger="true" onClick={() => void leave(true)}><UserX />{T('Da, șterge contul și conversațiile', 'Да, удалить аккаунт и чаты', 'Yes, delete the account and chats')}</button>
             : <button type="button" data-danger="true" onClick={() => setConfirmDelete(true)}><UserX />{T('Șterge contul EX AI', 'Удалить аккаунт EX AI', 'Delete the EX AI account')}</button>}
         </nav>
+        <h2 className="exai-acc-head">{T('Salvare locală', 'Локальное сохранение', 'Local saving')}</h2>
+        <nav className="exai-side-nav"><button type="button" role="switch" aria-checked={autoLocal} disabled={!localOwner} onClick={() => { const value = !autoLocal; void offline({ op: 'prefs', owner: localOwner, auto: value }).then(() => setAutoLocal(value)).catch(() => toast.error(T('Setarea nu s-a salvat.', 'Настройка не сохранена.', 'Setting not saved.'))); }}>{T('Salvare automată offline', 'Автосохранение офлайн', 'Automatic offline saving')} · {autoLocal ? 'ON' : 'OFF'}</button>
+        <button type="button" onClick={openLocal}><Download />{T('Salvate offline', 'Сохранено офлайн', 'Saved offline')}</button>
+        <button type="button" data-danger="true" onClick={() => { if (!window.confirm(T('Ștergi toate datele locale ale contului? Conversațiile online rămân.', 'Удалить все локальные данные аккаунта? Онлайн-чаты останутся.', 'Delete all local account data? Online chats stay.'))) return; setAutoLocal(false); void offline({ op: 'prefs', owner: localOwner, auto: false }).then(() => localQueue.current).then(() => offline({ op: 'clear', owner: localOwner })).then(() => toast.success(T('Datele locale au fost șterse.', 'Локальные данные удалены.', 'Local data deleted.'))).catch(() => toast.error(T('Ștergerea nu a reușit.', 'Удаление не удалось.', 'Deletion failed.'))); }}>{T('Șterge toate datele locale', 'Удалить все локальные данные', 'Delete all local data')}</button></nav>
         <h2 className="exai-acc-head">{T('Limbă', 'Язык', 'Language')}</h2>
         <div className="exai-langs" role="group" aria-label={T('Limbă', 'Язык', 'Language')}>{LANG_CHOICES.map((code) => <button key={code} type="button" className="exglass-pill" aria-pressed={lang === code} onClick={() => onLang(code)}>{T(...LANG_NAMES[code])}</button>)}</div>
         <h2 className="exai-acc-head">{T('Ajutor și suport', 'Помощь и поддержка', 'Help and support')}</h2>
@@ -500,6 +567,7 @@ export function AccountChat({ account, ui, lang, onLang, onLeft }: { account: Ac
           <button type="button" onClick={() => setHelp('terms')}><ScrollText />{T('Termeni și condiții', 'Условия использования', 'Terms of Service')}</button>
         </nav>
     </div></GlassOverlay>}
+    {localView && <OfflinePanel T={T} onClose={() => setLocalView(false)} />}
     {help && <GlassOverlay label={help === 'faq' ? T('Întrebări frecvente', 'Частые вопросы', 'Frequently asked questions') : T(...LEGAL_TITLE[help])} closeLabel={back} onClose={() => setHelp(null)}><div className="exglass-body">{help === 'faq' ? <FaqText ui={ui} /> : <LegalText kind={help} ui={ui} />}</div></GlassOverlay>}
     {feedback && <AccountFeedback start={feedback} ui={ui} T={T} onClose={() => setFeedback(null)} />}
     {overlay === 'studio' && <StudioMenu active={mode} lang={ui} T={T} onPick={chooseMode} onClose={closeStudio} />}
