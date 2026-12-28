@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Film, RotateCw } from 'lucide-react';
 import { hasVideo, type VideoView } from '@/lib/ex-video';
 import type { Words } from './GuestAi';
+import { VideoDownload } from './VideoDownload';
 
 /** Rendering and polling can only read an existing job, never submit or regenerate it. */
 export function AiGeneratedVideo({ id, body, T }: { id: string; body: string; T: Words }) {
@@ -24,5 +25,6 @@ export function AiGeneratedVideo({ id, body, T }: { id: string; body: string; T:
       {!failed && !query.isError && <><progress max={100} {...(result?.progress ? { value: result.progress } : {})} />{!!result?.progress && <small>{result.progress}%</small>}</>}
       {(query.isError || result?.state === 'unknown') && <button type="button" className="exai-copy" onClick={() => void query.refetch()}><RotateCw size={16} />{T('Verifică progresul', 'Проверить прогресс', 'Check progress')}</button>}
     </div>}
+    {result?.url && <VideoDownload urls={[result.url]} clip={result.url} title="EX AI video" T={T} />}
   </section>;
 }

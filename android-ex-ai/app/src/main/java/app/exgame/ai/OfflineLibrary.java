@@ -129,10 +129,10 @@ final class OfflineLibrary {
     }
     private byte[] decode(JSONObject media) throws Exception {
         String mime=media.getString("mime"),data=media.getString("data");
-        if(!mime.matches("image/(jpeg|png|webp|gif)|video/(mp4|webm)|audio/(mpeg|mp4|wav|ogg|midi|flac)|application/(octet-stream|json)|application/pdf|text/(plain|csv|markdown)|application/vnd\\..+|application/msword")||data.length()>34*1024*1024)throw new Exception("Unsupported media");
+        if(!mime.matches("image/(jpeg|png|webp|gif)|video/(mp4|webm)|audio/(mpeg|mp4|wav|ogg|midi|flac)|application/(octet-stream|json|zip)|application/pdf|text/(plain|csv|markdown)|application/vnd\\..+|application/msword")||data.length()>34*1024*1024)throw new Exception("Unsupported media");
         byte[] bytes=Base64.decode(data,Base64.DEFAULT);if(bytes.length>24*1024*1024)throw new Exception("Too large");return bytes;
     }
-    private String safeExtension(String mime){return mime.equals("application/pdf")?".pdf":mime.equals("image/jpeg")?".jpg":mime.equals("image/png")?".png":".bin";}
+    private String safeExtension(String mime){return mime.equals("application/pdf")?".pdf":mime.equals("image/jpeg")?".jpg":mime.equals("image/png")?".png":mime.equals("video/mp4")?".mp4":mime.equals("video/webm")?".webm":mime.equals("application/zip")?".zip":".bin";}
     private void erase(File f){File[] children=f.listFiles();if(children!=null)for(File c:children)erase(c);f.delete();}
     void open() {
         if (reader != null) return;

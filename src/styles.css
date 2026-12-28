@@ -3059,6 +3059,11 @@ a.exlive-credit { text-decoration: underline; }
 .exai-film-duration button:disabled { opacity: .45; }
 .exai-film-duration button:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 .exai-film-duration small { flex-basis: 100%; color: var(--muted-foreground); }
+.exai-video-download { display: grid; gap: .65rem; padding: .8rem; border-top: 1px solid var(--border); }
+.exai-video-download-actions, .exai-video-download-ready { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.exai-video-download button { min-height: 44px; white-space: normal; text-align: left; }
+.exai-video-download small { color: var(--muted-foreground); overflow-wrap: anywhere; }
+.exai-video-download p { color: var(--destructive); font-size: .85rem; margin: 0; }
 .exai-film > strong span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .exai-film > strong small { flex: none; font-weight: 500; font-size: .8rem; color: #546177; }
 .exai-film-bar { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: .4rem; padding: .5rem .8rem; font-size: .82rem; color: #546177; }

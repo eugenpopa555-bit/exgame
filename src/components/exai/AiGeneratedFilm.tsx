@@ -4,6 +4,8 @@ import { Clapperboard, Play, RotateCw, SkipBack, SkipForward, Square } from 'luc
 import { hasFilm, type FilmView } from '@/lib/ex-film';
 import { VIDEO_SECONDS } from '@/lib/ex-video';
 import type { Words } from './GuestAi';
+import { VideoDownload } from './VideoDownload';
+import { canExportFilm } from '@/lib/ex-film-export';
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 
@@ -71,6 +73,7 @@ export function AiGeneratedFilm({ id, body, T }: { id: string; body: string; T: 
         <span aria-live="off">{T('Secvența', 'Сцена', 'Sequence')} {current + 1} / {result?.total ?? urls.length} · {clock(current * VIDEO_SECONDS)}</span>
         <button type="button" onClick={() => go(current + 1)} disabled={current + 1 >= urls.length} aria-label={T('Secvența următoare', 'Следующая сцена', 'Next sequence')}><SkipForward size={18} /></button>
       </div>
+      <VideoDownload urls={urls} clip={urls[current]!} film complete={!!result && canExportFilm(result.state, result.done, result.total, urls.length)} title={result?.title || label} T={T} />
     </>}
     {(note || working || canResume) && <div className={urls.length ? 'exai-film-note' : 'exai-video-state'} role="status">
       {!urls.length && <Clapperboard size={32} />}

@@ -1,3 +1,9 @@
+# EX AI video and film downloads (Dec 28)
+- [x] Clip/sequence downloads and finished-film local MP4 joining without re-encoding; incompatible sources keep original ordered ZIP files.
+- [x] Preparation/progress, cancellation, fresh-tap Save/Share; bounded 96 MB browser exports, existing 24 MB native share limit, updated Android MP4/WebM/ZIP filename handling.
+- [x] 42 focused tests pass; actual browser downloads: joined MP4 with H264/AAC, three ordered colour sequences decoded successfully, ZIP originals byte-identical, single and partial clips, incompatible fallback, cancellation and simulated file-share activation; desktop and 430×751 layout checked.
+- [ ] Owner trial needed: real AI-generated film and physical iPhone/Android saving; updated Android source is not compiled or installed here (requires a new APK for ZIP support).
+
 # EX AI film duration choice (Dec 28)
 - [x] Ask in chat only when Video duration is missing; 1–5 minute choices preserve story and photos.
 - [x] 34 focused tests and 1280×1800 / 430×751 browser checks passed: all five choices, no generation before selection, disabled old choices, direct start with an explicit duration; independent review clean. No paid film or physical-phone trial.
@@ -838,4 +844,5 @@
 - [x] Each sequence paid once (compare-and-set), credit pause checked per sequence; unit tests for length parsing, prompts, state machine.
 - [ ] Real generation never run: AI credit balance was 0 on Dec 28. Unverified with the provider: 5-second sequence request, attaching the previous sequence as reference (falls back to text-only link if refused), visual consistency.
 - [x] Owner confirmed the 5-minute maximum (60 paid sequences). Review findings fixed (order kept when Stop arrives mid-send; idle film no longer blocks the account).
-- [ ] Not built: one downloadable merged file; progress with the chat closed.
+- [x] Compatible completed sequences can now be joined locally as one downloadable MP4; ZIP fallback preserves incompatible sequences.
+- [ ] Not built: progress with the chat closed.
