@@ -2725,7 +2725,7 @@ html[data-perf="low"] .kc-chest, html[data-perf="low"] .kc-key { animation: none
 .dark .exai-studio, .dark .exai-studio-bar { --studio-surface: oklch(0.25 0.012 260); --studio-ink: oklch(0.96 0.005 260); --studio-shadow: oklch(0.08 0 0 / .3); }
 .exai-studio { position: fixed; inset: 0; z-index: 90; overflow: clip; background: color-mix(in oklab, var(--studio-surface) 86%, transparent); backdrop-filter: blur(14px); animation: exai-studio-in .22s ease both; color: var(--studio-ink); }
 .exai-studio-stage { position: relative; height: 100%; max-width: 28rem; margin: 0 auto; overflow: clip; touch-action: none; user-select: none; }
-.exai-studio-glass { position: absolute; right: 34px; top: calc(50% - var(--studio-radius, 150px)); width: var(--studio-radius, 150px); height: calc(var(--studio-radius, 150px) * 2); border-radius: 100% 0 0 100% / 50% 0 0 50%; border: 0; pointer-events: none; background: radial-gradient(ellipse at 14% 22%, color-mix(in oklab, var(--studio-light) 55%, transparent), transparent 58%), radial-gradient(ellipse at 84% 85%, color-mix(in oklab, var(--studio-light) 28%, transparent), transparent 65%), color-mix(in oklab, var(--studio-surface) 45%, transparent); backdrop-filter: blur(18px) saturate(125%); box-shadow: inset 10px 0 22px color-mix(in oklab, var(--studio-light) 25%, transparent), inset -8px -12px 28px var(--studio-shadow), -14px 10px 38px var(--studio-shadow); }
+.exai-studio-glass { position: absolute; left: calc(var(--studio-cx) - var(--studio-radius) - 12px); top: calc(50% - var(--studio-radius) - 12px); width: calc(var(--studio-radius) * 2 + 24px); height: calc(var(--studio-radius) * 2 + 24px); border-radius: 50%; border: 24px solid color-mix(in oklab, var(--studio-surface) 60%, transparent); pointer-events: none; background: none; box-shadow: inset 5px 0 12px color-mix(in oklab, var(--studio-light) 55%, transparent), inset -4px -8px 15px var(--studio-shadow), -5px 6px 24px var(--studio-shadow); }
 .exai-studio-item, .exai-studio-label button, .exai-studio-controls button, .exai-studio-close.exai-studio-close { position: relative; overflow: hidden; isolation: isolate; border: 0; background: linear-gradient(145deg, color-mix(in oklab, var(--studio-light) 24%, transparent), transparent 65%), color-mix(in oklab, var(--studio-surface) 76%, transparent); color: var(--studio-ink); box-shadow: inset 0 2px 3px color-mix(in oklab, var(--studio-light) 44%, transparent), inset 0 -3px 8px var(--studio-shadow), 0 8px 22px var(--studio-shadow); }
 .exai-studio-item { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 76px; height: 76px; padding: 0; border-radius: 24px; }
 .exai-studio-item[data-center="true"] { background-color: color-mix(in oklab, var(--studio-surface) 96%, transparent); }
@@ -2736,11 +2736,11 @@ html[data-perf="low"] .kc-chest, html[data-perf="low"] .kc-key { animation: none
 /* The light leaves entirely at 2 seconds, then remains absent for one second. */
 @keyframes exai-crystal-reflection { 0% { transform: translateX(-120%); opacity: 0; } 8% { opacity: 1; } 60% { opacity: 1; } 66.666%, 100% { transform: translateX(120%); opacity: 0; } }
 .exai-studio[data-motion="false"] *::after { animation-play-state: paused; }
-.exai-studio-label { position: absolute; top: calc(50% + var(--studio-radius, 150px) + 22px); left: 20px; right: 20px; display: grid; gap: 6px; justify-items: center; text-align: center; color: var(--studio-ink); animation: exai-studio-label .2s ease both; }
+.exai-studio-label { position: absolute; top: 50%; transform: translateY(-50%); left: 14px; width: calc(100% - 235px); display: grid; gap: 8px; justify-items: center; text-align: center; color: var(--studio-ink); animation: exai-studio-label .2s ease both; }
 .exai-studio-label strong { font-family: var(--font-sans); font-weight: 650; font-size: 1.05rem; line-height: 1.2; }
 .exai-studio-label small { max-width: 24em; font-size: .8rem; line-height: 1.4; }
 .exai-studio-label button { margin-top: 5px; padding: 10px 24px; border-radius: 9999px; font-weight: 600; font-size: .85rem; }
-.exai-studio-controls { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); display: grid; gap: 12px; }
+.exai-studio-controls { position: absolute; left: 18px; bottom: calc(env(safe-area-inset-bottom) + 18px); display: flex; gap: 10px; }
 .exai-studio-controls button { min-width: 44px; min-height: 44px; padding: 10px; border-radius: 18px; font-size: .75rem; }
 .exai-studio-close.exai-studio-close { position: absolute; left: 14px; top: calc(env(safe-area-inset-top) + 14px); }
 .exai-studio-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 4px 6px; }
@@ -2756,7 +2756,7 @@ html[data-perf="low"] .kc-chest, html[data-perf="low"] .kc-key { animation: none
 @keyframes exai-chip-in { from { opacity: 0; transform: translateY(4px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes exai-studio-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes exai-studio-label { from { opacity: 0; } to { opacity: 1; } }
-@media (max-height: 500px) { .exai-studio-label { top: auto; bottom: 12px; left: 10px; right: auto; width: 130px; } .exai-studio-label small { display: none; } }
+@media (max-width: 360px), (max-height: 500px) { .exai-studio-label { width: calc(100% - 205px); } .exai-studio-label small { display: none; } }
 @media (prefers-reduced-motion: reduce) { .exai-studio, .exai-studio-label, .exai-studio-chip, .exai-studio *::after { animation: none; } }
 
 .exglass { position: fixed; inset: 0; z-index: 95; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; overflow: clip; background: color-mix(in oklab, var(--foreground) 46%, transparent); backdrop-filter: blur(14px) saturate(140%); animation: exai-studio-in .2s ease both; }

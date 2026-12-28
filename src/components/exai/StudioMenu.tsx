@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { X } from 'lucide-react';
 import { TOOL_IDS, toolName, toolHint, type ToolId } from '@/lib/exai-tool-intent';
-import { centerIndex, isTap, releaseTarget, slotLook, slotOffset } from '@/lib/radial-menu';
+import { arcGeometry, centerIndex, isTap, slotLook, slotOffset } from '@/lib/radial-menu';
 import { ToolMark } from './ToolMark';
 import type { Words } from './GuestAi';
 
 function geometry(w: number, h: number) {
-  const radius = Math.min(w * .36, h * .29, 160), cx = w - 34, cy = h / 2, step = .95;
-  return { radius, step, point: (angle: number) => ({ x: cx - radius * Math.cos(angle), y: cy + radius * Math.sin(angle) }) };
+  return arcGeometry(w, h);
 }
 const COUNT = TOOL_IDS.length;
 const ICON = 76;
@@ -32,6 +31,7 @@ export function StudioMenu({ active, lang, T, onPick, onClose }: { active: ToolI
     const el = stage.current; if (!el) return;
     const g = geometry(el.clientWidth, el.clientHeight);
     el.style.setProperty('--studio-radius', `${g.radius}px`);
+    el.style.setProperty('--studio-cx', `${g.cx}px`);
     TOOL_IDS.forEach((_, i) => {
       const node = items.current[i]; if (!node) return;
       const o = slotOffset(i, pos.current, COUNT), look = slotLook(o), at = g.point(o * g.step);
@@ -86,6 +86,7 @@ export function StudioMenu({ active, lang, T, onPick, onClose }: { active: ToolI
     if (!d || d.id !== event.pointerId) return;
     if (!d.moved && isTap(event.clientX - d.x, event.clientY - d.y)) return;
     d.moved = true; moved.current = true;
+    event.currentTarget.setPointerCapture(event.pointerId);
     const px = slotPx(), now = performance.now(), dt = Math.max(1, now - d.lastT);
     d.speed = (-(event.clientY - d.lastY) / px) / (dt / 1000);
     d.lastY = event.clientY; d.lastT = now;
@@ -96,7 +97,7 @@ export function StudioMenu({ active, lang, T, onPick, onClose }: { active: ToolI
     const d = drag.current;
     if (!d || d.id !== event.pointerId) return;
     drag.current = null;
-    if (d.moved) glide(releaseTarget(pos.current, performance.now() - d.lastT > 120 ? 0 : d.speed));
+    if (d.moved) glide(Math.round(pos.current));
   };
   const tap = (index: number) => {
     if (moved.current) { moved.current = false; return; }
