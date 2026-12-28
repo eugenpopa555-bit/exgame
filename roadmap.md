@@ -776,3 +776,7 @@
 - [ ] Not possible before Publish: a real Google sign-in (Google only returns to exgame.app) and the Android return from the phone browser; owner to try both after publishing.
 - [ ] Possible follow-up if the owner asks: Admin view of EX AI accounts with block and editable limits.
 - Addresses registered with Google: origins https://exgame.app and https://www.exgame.app; redirect URIs https://exgame.app/api/public/ex-ai-google and https://www.exgame.app/api/public/ex-ai-google.
+
+## EX AI access (Dec 28)
+- [x] Keep Google sign-in on /exai and the phone icon, per owner choice; do not substitute the guest page.
+- [ ] Restore and verify usable EX AI: waiting for Lovable Cloud startup; real Google authorization still needs the owner’s Google client redirect settings.
