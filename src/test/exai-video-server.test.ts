@@ -5,9 +5,10 @@ vi.mock('@/lib/ex-ai-credit.server', () => ({ aiCreditsPaused: m.paused }));
 vi.mock('@/lib/ex-ai-limits.server', () => ({ allowUsage: m.usage }));
 vi.mock('@lovable.dev/ai-gateway', () => ({ generateVideo: m.generate, getVideo: m.get, downloadVideo: m.download, GatewayError: class extends Error {} }));
 vi.mock('@/integrations/supabase/client.server', () => ({ supabaseAdmin: {
-  from: () => ({ insert: m.insert, update: m.update, select: () => { const q = { eq: (...args: unknown[]) => { m.eq(...args); return q; }, in: () => q, maybeSingle: m.read }; return q; } }),
+  from: () => ({ insert: m.insert, update: m.update, select: () => { const q = { eq: (...args: unknown[]) => { m.eq(...args); return q; }, in: () => q, limit: async () => ({ data: [] }), maybeSingle: m.read }; return q; } }),
   storage: { from: () => ({ createSignedUrl: m.signed, download: m.imageDownload, upload: m.upload, remove: m.remove }) },
 } }));
+vi.mock('@/lib/exai-film.server', () => ({ filmSlotFree: async () => true }));
 import { accountVideoStatus, startAccountVideo } from '@/lib/exai-video.server';
 const owner = '11111111-1111-4111-8111-111111111111', id = '22222222-2222-4222-8222-222222222222';
 const request = () => new Request('https://exgame.app/api/ex-ai-account-video', { method: 'POST', body: JSON.stringify({ messageId: id }) });

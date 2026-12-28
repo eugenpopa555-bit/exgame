@@ -49,6 +49,7 @@ import { Route as ApiAiGuestChatRouteImport } from './routes/api/ai-guest-chat'
 import { Route as ApiExAiAccountChatRouteImport } from './routes/api/ex-ai-account-chat'
 import { Route as ApiExAiAccountDocRouteImport } from './routes/api/ex-ai-account-doc'
 import { Route as ApiExAiAccountFileRouteImport } from './routes/api/ex-ai-account-file'
+import { Route as ApiExAiAccountFilmRouteImport } from './routes/api/ex-ai-account-film'
 import { Route as ApiExAiAccountMusicRouteImport } from './routes/api/ex-ai-account-music'
 import { Route as ApiExAiAccountVideoRouteImport } from './routes/api/ex-ai-account-video'
 import { Route as ApiExAiBookTextRouteImport } from './routes/api/ex-ai-book-text'
@@ -298,6 +299,11 @@ const ApiExAiAccountDocRoute = ApiExAiAccountDocRouteImport.update({
 const ApiExAiAccountFileRoute = ApiExAiAccountFileRouteImport.update({
   id: '/api/ex-ai-account-file',
   path: '/api/ex-ai-account-file',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiExAiAccountFilmRoute = ApiExAiAccountFilmRouteImport.update({
+  id: '/api/ex-ai-account-film',
+  path: '/api/ex-ai-account-film',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiExAiAccountMusicRoute = ApiExAiAccountMusicRouteImport.update({
@@ -594,6 +600,7 @@ export interface FileRoutesByFullPath {
   '/api/ex-ai-account-chat': typeof ApiExAiAccountChatRoute
   '/api/ex-ai-account-doc': typeof ApiExAiAccountDocRoute
   '/api/ex-ai-account-file': typeof ApiExAiAccountFileRoute
+  '/api/ex-ai-account-film': typeof ApiExAiAccountFilmRoute
   '/api/ex-ai-account-music': typeof ApiExAiAccountMusicRoute
   '/api/ex-ai-account-video': typeof ApiExAiAccountVideoRoute
   '/api/ex-ai-book-text': typeof ApiExAiBookTextRoute
@@ -683,6 +690,7 @@ export interface FileRoutesByTo {
   '/api/ex-ai-account-chat': typeof ApiExAiAccountChatRoute
   '/api/ex-ai-account-doc': typeof ApiExAiAccountDocRoute
   '/api/ex-ai-account-file': typeof ApiExAiAccountFileRoute
+  '/api/ex-ai-account-film': typeof ApiExAiAccountFilmRoute
   '/api/ex-ai-account-music': typeof ApiExAiAccountMusicRoute
   '/api/ex-ai-account-video': typeof ApiExAiAccountVideoRoute
   '/api/ex-ai-book-text': typeof ApiExAiBookTextRoute
@@ -775,6 +783,7 @@ export interface FileRoutesById {
   '/api/ex-ai-account-chat': typeof ApiExAiAccountChatRoute
   '/api/ex-ai-account-doc': typeof ApiExAiAccountDocRoute
   '/api/ex-ai-account-file': typeof ApiExAiAccountFileRoute
+  '/api/ex-ai-account-film': typeof ApiExAiAccountFilmRoute
   '/api/ex-ai-account-music': typeof ApiExAiAccountMusicRoute
   '/api/ex-ai-account-video': typeof ApiExAiAccountVideoRoute
   '/api/ex-ai-book-text': typeof ApiExAiBookTextRoute
@@ -868,6 +877,7 @@ export interface FileRouteTypes {
     | '/api/ex-ai-account-chat'
     | '/api/ex-ai-account-doc'
     | '/api/ex-ai-account-file'
+    | '/api/ex-ai-account-film'
     | '/api/ex-ai-account-music'
     | '/api/ex-ai-account-video'
     | '/api/ex-ai-book-text'
@@ -957,6 +967,7 @@ export interface FileRouteTypes {
     | '/api/ex-ai-account-chat'
     | '/api/ex-ai-account-doc'
     | '/api/ex-ai-account-file'
+    | '/api/ex-ai-account-film'
     | '/api/ex-ai-account-music'
     | '/api/ex-ai-account-video'
     | '/api/ex-ai-book-text'
@@ -1048,6 +1059,7 @@ export interface FileRouteTypes {
     | '/api/ex-ai-account-chat'
     | '/api/ex-ai-account-doc'
     | '/api/ex-ai-account-file'
+    | '/api/ex-ai-account-film'
     | '/api/ex-ai-account-music'
     | '/api/ex-ai-account-video'
     | '/api/ex-ai-book-text'
@@ -1139,6 +1151,7 @@ export interface RootRouteChildren {
   ApiExAiAccountChatRoute: typeof ApiExAiAccountChatRoute
   ApiExAiAccountDocRoute: typeof ApiExAiAccountDocRoute
   ApiExAiAccountFileRoute: typeof ApiExAiAccountFileRoute
+  ApiExAiAccountFilmRoute: typeof ApiExAiAccountFilmRoute
   ApiExAiAccountMusicRoute: typeof ApiExAiAccountMusicRoute
   ApiExAiAccountVideoRoute: typeof ApiExAiAccountVideoRoute
   ApiExAiBookTextRoute: typeof ApiExAiBookTextRoute
@@ -1466,6 +1479,13 @@ declare module '@tanstack/react-router' {
       path: '/api/ex-ai-account-file'
       fullPath: '/api/ex-ai-account-file'
       preLoaderRoute: typeof ApiExAiAccountFileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/ex-ai-account-film': {
+      id: '/api/ex-ai-account-film'
+      path: '/api/ex-ai-account-film'
+      fullPath: '/api/ex-ai-account-film'
+      preLoaderRoute: typeof ApiExAiAccountFilmRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/ex-ai-account-music': {
@@ -1882,6 +1902,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiExAiAccountChatRoute: ApiExAiAccountChatRoute,
   ApiExAiAccountDocRoute: ApiExAiAccountDocRoute,
   ApiExAiAccountFileRoute: ApiExAiAccountFileRoute,
+  ApiExAiAccountFilmRoute: ApiExAiAccountFilmRoute,
   ApiExAiAccountMusicRoute: ApiExAiAccountMusicRoute,
   ApiExAiAccountVideoRoute: ApiExAiAccountVideoRoute,
   ApiExAiBookTextRoute: ApiExAiBookTextRoute,

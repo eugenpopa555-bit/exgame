@@ -8,6 +8,7 @@ import { accountFromRequest, appCookie, appProof, endSession, sessionCookie } fr
 import { readCookie, ACCOUNT_CHATS_SHOWN, ACCOUNT_TEXT_MAX, ACCOUNT_VOICE_DAILY, ACCOUNT_VOICE_TOTAL_DAILY, ACCOUNT_VOICE_TURNS, chatTitle, type AccountChat, type AccountInfo, type AccountLine } from './exai-account';
 import { guestShortKey } from './guest-translate';
 import { videoMessagePath } from './ex-video';
+import { filmMessagePaths } from './ex-film';
 import { AI_BUCKET, ownsPath, parseAttachments, type AiAttachment } from './ex-ai';
 import { isTranslateLang, type TranslateLang } from './ex-ai-translate';
 import { ROOM_CREATE_DAILY, ROOM_WAIT_MS } from './translate-room';
@@ -107,6 +108,9 @@ export const exaiDeleteChat = createServerFn({ method: 'POST' }).validator(idInp
     const { error } = await db.from('exai_chats').delete().eq('id', chat.id).eq('account_id', account.id);
     if (error) return { ok: false };
     const paths = (rows ?? []).flatMap((row) => { const video = videoMessagePath(account.id, row); return [...parseAttachments(row.attachments, account.id).map((file) => file.path), ...(video ? [video] : [])]; });
+    // Film sequences are never catalogued, so they are removed directly, in small batches.
+    const scenes = (rows ?? []).flatMap((row) => filmMessagePaths(account.id, row));
+    for (let i = 0; i < scenes.length; i += 60) await db.storage.from(AI_BUCKET).remove(scenes.slice(i, i + 60));
     // Catalog files survive deletion of their originating chat; the catalog FK becomes null.
     if (paths.length) {
       const { data: kept } = await db.from('exai_media_files').select('path').eq('account_id', account.id).in('path', paths).is('deleted_at', null);

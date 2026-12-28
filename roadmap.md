@@ -828,3 +828,10 @@
 - [x] Compact icon/name/source/X chip, spoken user-caption detection without changing the voice relay; uniform 12-tool glass menu, single semicircular piece, 2-second reflection + 1-second pause, visible pause control, hidden/reduced-motion handling.
 - [x] 60 focused tests; browser verifies automatic/manual sends with stubbed responses, full menu, persistence, disabled detection, light/dark, 320/430/768 layouts, hidden/reduced motion and teardown; build OK. Connected services untouched.
 - [ ] Requires physical devices: Safari/iPhone and Android voice trial, DPI/text-size extremes and real 60/120 FPS/battery measurement. Spoken indicator is local; this change does not add new voice execution of video/document/map tools.
+
+## EX AI films from linked sequences (Dec 28)
+- [x] Video mode + a named length (10 s – 5 min) = one screenplay with fixed characters/style, sequences made one after another, each linked to the previous; one film card plays them in order, with Stop / Continue; attached photos used in every sequence.
+- [x] Each sequence paid once (compare-and-set), credit pause checked per sequence; unit tests for length parsing, prompts, state machine.
+- [ ] Real generation never run: AI credit balance was 0 on Dec 28. Unverified with the provider: 5-second sequence request, attaching the previous sequence as reference (falls back to text-only link if refused), visual consistency.
+- [x] Owner confirmed the 5-minute maximum (60 paid sequences). Review findings fixed (order kept when Stop arrives mid-send; idle film no longer blocks the account).
+- [ ] Not built: one downloadable merged file; progress with the chat closed.

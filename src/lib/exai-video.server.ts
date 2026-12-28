@@ -6,6 +6,7 @@ import { toBase64 } from './ex-ai.server';
 import { accountFromRequest } from './exai-account.server';
 import { aiCreditsPaused } from './ex-ai-credit.server';
 import { allowUsage } from './ex-ai-limits.server';
+import { filmSlotFree } from './exai-film.server';
 import { VIDEO_DAILY, VIDEO_MODEL, VIDEO_TOTAL_DAILY, validVideoDraft, videoStatus, type VideoView } from './ex-video';
 const JOB_LIFETIME = 48 * 60 * 60_000;
 type VideoInput = Extract<VideoRequest, { model: typeof VIDEO_MODEL }>['input'];
@@ -15,6 +16,8 @@ const admin = async () => (await import('@/integrations/supabase/client.server')
 export async function startAccountVideo(accountId: string, messageId: string, prompt: string, photos: AiAttachment[] = []): Promise<void> {
   if (!validVideoDraft(prompt, photos) || photos.some((file) => !ownsPath(accountId, file.path))) return;
   const db = await admin();
+  // A film in work owns the account's one generation slot.
+  if (!(await filmSlotFree(db, accountId))) return;
   // Permanent per-message claim plus a partial unique account index: retries and tabs cannot pay twice.
   let { error: claim } = await db.from('exai_video_jobs').insert({ message_id: messageId, account_id: accountId });
   if (claim?.code === '23505') {

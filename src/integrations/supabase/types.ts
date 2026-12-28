@@ -2053,6 +2053,82 @@ export type Database = {
         }
         Relationships: []
       }
+      exai_films: {
+        Row: {
+          account_id: string
+          bible: string
+          chain: boolean
+          created_at: string
+          done: number
+          job_id: string | null
+          job_started_at: string | null
+          message_id: string
+          photos: NonNullable<Json>
+          progress: number
+          reason: string | null
+          scenes: NonNullable<Json>
+          state: string
+          step: string
+          title: string
+          total: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          bible?: string
+          chain?: boolean
+          created_at?: string
+          done?: number
+          job_id?: string | null
+          job_started_at?: string | null
+          message_id: string
+          photos?: NonNullable<Json>
+          progress?: number
+          reason?: string | null
+          scenes?: NonNullable<Json>
+          state?: string
+          step?: string
+          title?: string
+          total: number
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string
+          bible?: string
+          chain?: boolean
+          created_at?: string
+          done?: number
+          job_id?: string | null
+          job_started_at?: string | null
+          message_id?: string
+          photos?: NonNullable<Json>
+          progress?: number
+          reason?: string | null
+          scenes?: NonNullable<Json>
+          state?: string
+          step?: string
+          title?: string
+          total?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exai_films_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "exai_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exai_films_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: true
+            referencedRelation: "exai_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       exai_live_cache: {
         Row: {
           expires_at: string
